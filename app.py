@@ -4,8 +4,14 @@ app = Flask(__name__)
 
 
 @app.route("/")
+@app.route("/home")
+@app.route("/homepage")
 def home():
     return render_template("homepage.html")
+
+@app.route("/dashboard")
+def dashboard():
+    return render_template("dashboard.html")
 
 @app.route("/about")
 def about():
