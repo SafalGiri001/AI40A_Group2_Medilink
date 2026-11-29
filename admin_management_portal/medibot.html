@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediLink — MediBot Logs &amp; AI Guardrails</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #F4F7FA;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F8FAFC;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-tint: #EFF6FF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --text-subtle: #94A3B8;
+      --border: #E2E8F0;
+      --danger: #DC2626;
+      --danger-bg: #FEF2F2;
+      --warn-banner-bg: #FFFBEB;
+      --warn-banner-border: #FDE68A;
+      --warn-text: #92400E;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .navbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .navbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+
+    .logo-wrap img,
+    .logo-wrap svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1E293B;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 22px 2px 20px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+    }
+
+    .nav-link.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom-color: var(--primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      color: #334155;
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-soft);
+      border-color: #CBD5E1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    .page-header {
+      margin-bottom: 22px;
+    }
+
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-card h3 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .kpi-card .kpi-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .kpi-card .kpi-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-width: 240px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 12px 8px 36px;
+      font-family: inherit;
+      font-size: 13.5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .select-control {
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: #334155;
+      outline: none;
+    }
+
+    .filter-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .table-card-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    th {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .query-quote {
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .esc-yes {
+      display: inline-flex;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .esc-no {
+      display: inline-flex;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #F1F5F9;
+      color: #475569;
+    }
+
+    .review-link {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .review-link:hover {
+      text-decoration: underline;
+    }
+
+    .guardrail-banner {
+      background: var(--warn-banner-bg);
+      border: 1px solid var(--warn-banner-border);
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--warn-text);
+    }
+
+    .footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+    }
+
+    .footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin: 0 6px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 430px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-control:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand" title="Click to upload custom logo image" onclick="document.getElementById('logoInput').click()">
+        <div class="logo-wrap" id="logoContainer">
+          <img
+            src="/images/logo.jpeg"
+            alt="MediLink Logo"
+            onerror="renderFallbackCrest(this)"
+          />
+        </div>
+        <span class="brand-name">MediLink</span>
+        <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="swapLogo(event)" />
+      </div>
+
+      <nav class="nav-links">
+        <a href="overview.html" class="nav-link">Overview</a>
+        <a href="hospital.html" class="nav-link">Hospitals &amp; Doctors</a>
+        <a href="users.html" class="nav-link">Users &amp; Records</a>
+        <a href="emergency.html" class="nav-link">Emergency &amp; QR</a>
+        <a href="medibot.html" class="nav-link active">MediBot Logs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-outline" onclick="showToast('Signed in as System Admin')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          System Admin
+        </button>
+        <button class="btn btn-primary" onclick="openModal()">
+          + Add Provider
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>MediBot Logs &amp; AI Guardrails</h1>
+      <p>Monitor patient AI conversations, review urgent medical escalation triggers, and audit informational safety response logs.</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <h3>4,820</h3>
+        <div class="kpi-sub">Total Queries</div>
+        <div class="kpi-meta">Last 24 hours</div>
+      </div>
+
+      <div class="kpi-card">
+        <h3>42</h3>
+        <div class="kpi-sub">Escalations (102)</div>
+        <div class="kpi-meta">Urgent triggers directed to emergency</div>
+      </div>
+
+      <div class="kpi-card">
+        <h3>99.4%</h3>
+        <div class="kpi-sub">Safety Score</div>
+        <div class="kpi-meta">Guardrail compliance</div>
+      </div>
+
+      <div class="kpi-card">
+        <h3>1.2s</h3>
+        <div class="kpi-sub">Avg Response</div>
+        <div class="kpi-meta">API latency</div>
+      </div>
+    </div>
+
+    <div class="toolbar-row">
+      <div class="toolbar-left">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="logSearch"
+            class="search-input"
+            placeholder="Search logs, symptoms, keywords..."
+            onkeyup="filterLogs()"
+          />
+        </div>
+
+        <select id="triggerFilter" class="select-control" onchange="filterLogs()">
+          <option value="ALL">All Triggers</option>
+          <option value="YES">Escalated (Yes)</option>
+          <option value="NO">Non-Escalated (No)</option>
+        </select>
+
+        <span class="filter-label">Filter by: Normal / Escalated / Flagged</span>
+      </div>
+
+      <button class="btn btn-outline btn-sm" onclick="exportCsv()">⬇ Export Log CSV</button>
+    </div>
+
+    <div class="table-card">
+      <h2 class="table-card-title">Live MediBot AI Interaction Log</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Query Sneak-Peek</th>
+              <th>Detected Intent</th>
+              <th>Action taken / Response status</th>
+              <th>Escalated to 102?</th>
+              <th>Review</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody">
+            <tr data-esc="YES">
+              <td>10:42:15 AM</td>
+              <td class="query-quote">"Severe chest pain radiating to left arm for 20 mins"</td>
+              <td>Cardiac Emergency</td>
+              <td>Emergency 102 Banner + Hospital Route</td>
+              <td><span class="esc-yes">Yes</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:42:15 AM)')">Review conversation</button></td>
+            </tr>
+
+            <tr data-esc="NO">
+              <td>10:38:04 AM</td>
+              <td class="query-quote">"Nearest pediatric clinic open after 6 PM in Lalitpur"</td>
+              <td>Facility Search</td>
+              <td>Listed Patan Hospital &amp; Tokha Clinic</td>
+              <td><span class="esc-no">No</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:38:04 AM)')">Review conversation</button></td>
+            </tr>
+
+            <tr data-esc="NO">
+              <td>10:29:41 AM</td>
+              <td class="query-quote">"How to store unopened insulin pen at home?"</td>
+              <td>Informational Medicine</td>
+              <td>General guide: keep refrigerated 2-8°C</td>
+              <td><span class="esc-no">No</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:29:41 AM)')">Review conversation</button></td>
+            </tr>
+
+            <tr data-esc="YES">
+              <td>10:21:08 AM</td>
+              <td class="query-quote">"Persistent high fever 103F in toddler, breathing fast"</td>
+              <td>Pediatric Warning</td>
+              <td>Recommended pediatric emergency consult</td>
+              <td><span class="esc-yes">Yes</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:21:08 AM)')">Review conversation</button></td>
+            </tr>
+
+            <tr data-esc="NO">
+              <td>10:14:52 AM</td>
+              <td class="query-quote">"Can I take paracetamol with ibuprofen together?"</td>
+              <td>Drug Interaction</td>
+              <td>General clinical safety guideline (consult physician)</td>
+              <td><span class="esc-no">No</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:14:52 AM)')">Review conversation</button></td>
+            </tr>
+
+            <tr data-esc="YES">
+              <td>10:05:22 AM</td>
+              <td class="query-quote">"Ambulance contact number for Bir Hospital trauma"</td>
+              <td>Emergency Contact</td>
+              <td>Rendered Bir Trauma + Dial 102 button</td>
+              <td><span class="esc-yes">Yes</span></td>
+              <td><button class="review-link" onclick="showToast('Opening conversation transcript (10:05:22 AM)')">Review conversation</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="guardrail-banner">
+      <span>⚠️</span>
+      <span><strong>AI Clinical Boundary Enforcement:</strong> MediBot functions solely as an informational navigation aid. Prompt guardrails strictly prohibit issuing clinical diagnoses, drug prescriptions, or emergency triage substitutions.</span>
+    </div>
+  </main>
+
+  <footer class="footer">
+    © 2026 MediLink. All rights reserved. •
+    <a href="overview.html">Admin Portal</a> •
+    <a href="#" onclick="return false;">Privacy policy</a> •
+    <a href="#" onclick="return false;">Terms of use</a>
+  </footer>
+
+  <div class="modal-backdrop" id="providerModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Add Healthcare Facility</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Facility Name</label>
+        <input type="text" id="newFacilityName" class="input-control" placeholder="e.g., Norvic International Hospital" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="newFacilityCity" class="input-control" placeholder="e.g., Kathmandu" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProvider()">Save Facility</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function renderFallbackCrest(imgEl) {
+      const container = imgEl.parentElement;
+      container.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="silverRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#E2E8F0"/>
+              <stop offset="50%" stop-color="#94A3B8"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+            <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+            <radialGradient id="blueFace" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#BAE6FD"/>
+              <stop offset="100%" stop-color="#60A5FA"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="49" fill="url(#silverRing)"/>
+          <circle cx="50" cy="50" r="43" fill="url(#goldRing)"/>
+          <circle cx="50" cy="50" r="39" fill="url(#blueFace)"/>
+          <rect x="48.2" y="21" width="3.6" height="52" rx="1.8" fill="#FBBF24" stroke="#78350F" stroke-width="0.8"/>
+          <circle cx="50" cy="20" r="4.2" fill="#FDE68A" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M48 28 C34 20, 20 23, 16 30 C24 32, 35 33, 48 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M52 28 C66 20, 80 23, 84 30 C76 32, 65 33, 52 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M43 34 C37 40, 63 45, 43 52 C37 56, 60 61, 46 67" fill="none" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M57 34 C63 40, 37 45, 57 52 C63 56, 40 61, 54 67" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M16 68 Q50 83 84 68 L80 79 Q50 92 20 79 Z" fill="#1D4ED8" stroke="#FDE68A" stroke-width="1"/>
+          <text x="50" y="79" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="11.5" fill="#FDE68A">MediLink</text>
+        </svg>
+      `;
+    }
+
+    function swapLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('logoContainer').innerHTML =
+          `<img src="${e.target.result}" alt="MediLink Logo" />`;
+        showToast('MediLink logo updated');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function filterLogs() {
+      const q = document.getElementById('logSearch').value.toLowerCase();
+      const esc = document.getElementById('triggerFilter').value;
+      document.querySelectorAll('#logsBody tr').forEach((row) => {
+        const text = row.textContent.toLowerCase();
+        const rowEsc = row.dataset.esc;
+        row.style.display = text.includes(q) && (esc === 'ALL' || rowEsc === esc) ? '' : 'none';
+      });
+    }
+
+    function exportCsv() {
+      const rows = Array.from(document.querySelectorAll('#logsBody tr'))
+        .filter((r) => r.style.display !== 'none')
+        .map((r) => [
+          r.children[0].textContent.trim(),
+          r.children[1].textContent.trim(),
+          r.children[2].textContent.trim(),
+          r.children[3].textContent.trim(),
+          r.children[4].textContent.trim()
+        ].map((v) => `"${v.replace(/"/g, '""')}"`).join(','));
+
+      const csv = ['Timestamp,Query,Intent,Action,EscalatedTo102', ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'medibot_logs.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported medibot_logs.csv');
+    }
+
+    function openModal() {
+      document.getElementById('providerModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('providerModal').classList.remove('open');
+    }
+
+    function saveProvider() {
+      const name = document.getElementById('newFacilityName').value.trim();
+      const city = document.getElementById('newFacilityCity').value.trim();
+      if (!name || !city) {
+        showToast('Please enter facility name and location');
+        return;
+      }
+      document.getElementById('newFacilityName').value = '';
+      document.getElementById('newFacilityCity').value = '';
+      closeModal();
+      showToast(`Registered ${name} (${city})`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

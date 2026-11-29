@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediLink — Emergency &amp; QR Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #F4F7FA;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F8FAFC;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-tint: #EFF6FF;
+      --primary-border: #DBEAFE;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --text-subtle: #94A3B8;
+      --border: #E2E8F0;
+      --success: #16A34A;
+      --success-bg: #F0FDF4;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .navbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .navbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+
+    .logo-wrap img,
+    .logo-wrap svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1E293B;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 22px 2px 20px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+    }
+
+    .nav-link.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom-color: var(--primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      color: #334155;
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-soft);
+      border-color: #CBD5E1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-xs {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    .page-header {
+      margin-bottom: 22px;
+    }
+
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .two-col-grid .card {
+      margin-bottom: 0;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .hotline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hotline-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+    }
+
+    .hotline-name {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .hotline-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .routing-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #CBD5E1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #FFFFFF;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    .qr-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 16px;
+      font-size: 13.5px;
+    }
+
+    .qr-stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .qr-stat-row:last-child {
+      border-bottom: none;
+    }
+
+    .qr-stat-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .qr-stat-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .status-pill {
+      background: var(--success-bg);
+      color: var(--success);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .rule-pill {
+      background: var(--primary-tint);
+      color: var(--primary);
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .qr-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .map-box {
+      position: relative;
+      height: 210px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background:
+        linear-gradient(135deg, rgba(219, 234, 254, 0.55), rgba(226, 232, 240, 0.75)),
+        radial-gradient(circle at 60% 45%, rgba(37, 99, 235, 0.14), transparent 55%);
+      overflow: hidden;
+      padding: 14px;
+    }
+
+    .map-overlay-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 265px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .map-chip {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .map-pin {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--primary-border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .map-pin::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #EF4444;
+    }
+
+    .pin-tuth { top: 38px; right: 24%; }
+    .pin-bir { top: 82px; left: 46%; }
+    .pin-patan { bottom: 26px; left: 50%; }
+
+    .guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+    }
+
+    .guide-title {
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .guide-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+    }
+
+    .footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin: 0 6px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 430px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-control:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand" title="Click to upload custom logo image" onclick="document.getElementById('logoInput').click()">
+        <div class="logo-wrap" id="logoContainer">
+          <img
+            src="/images/logo.jpeg"
+            alt="MediLink Logo"
+            onerror="renderFallbackCrest(this)"
+          />
+        </div>
+        <span class="brand-name">MediLink</span>
+        <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="swapLogo(event)" />
+      </div>
+
+      <nav class="nav-links">
+        <a href="overview.html" class="nav-link">Overview</a>
+        <a href="hospital.html" class="nav-link">Hospitals &amp; Doctors</a>
+        <a href="users.html" class="nav-link">Users &amp; Records</a>
+        <a href="emergency.html" class="nav-link active">Emergency &amp; QR</a>
+        <a href="medibot.html" class="nav-link">MediBot Logs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-outline" onclick="showToast('Signed in as System Admin')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          System Admin
+        </button>
+        <button class="btn btn-primary" onclick="openModal()">
+          + Add Provider
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Emergency &amp; QR Management</h1>
+      <p>Manage emergency hotlines, rapid first-aid routing, and patient Emergency QR code generation &amp; verification.</p>
+    </div>
+
+    <div class="two-col-grid">
+      <section class="card">
+        <h2 class="card-title">Emergency Hotline Direct Routing</h2>
+        <p class="card-desc">Configure emergency hotline routing with national dispatch numbers.</p>
+
+        <div class="hotline-list">
+          <div class="hotline-row">
+            <span class="hotline-name">Ambulance dispatch (102)</span>
+            <div class="hotline-right">
+              <span class="routing-badge">Primary routing</span>
+              <label class="switch">
+                <input type="checkbox" checked onchange="showToast('Ambulance dispatch (102) routing updated')" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="hotline-row">
+            <span class="hotline-name">Police emergency (100)</span>
+            <div class="hotline-right">
+              <button class="btn btn-outline btn-xs" onclick="showToast('Editing Police emergency (100)')">✎ Edit</button>
+              <label class="switch">
+                <input type="checkbox" checked onchange="showToast('Police emergency (100) updated')" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="hotline-row">
+            <span class="hotline-name">Blood Bank coordination (Red Cross)</span>
+            <div class="hotline-right">
+              <button class="btn btn-outline btn-xs" onclick="showToast('Editing Blood Bank coordination')">✎ Edit</button>
+              <label class="switch">
+                <input type="checkbox" checked onchange="showToast('Blood Bank coordination updated')" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="hotline-row">
+            <span class="hotline-name">Nepal Trauma Emergency Helpline</span>
+            <div class="hotline-right">
+              <button class="btn btn-outline btn-xs" onclick="showToast('Editing Nepal Trauma Emergency Helpline')">✎ Edit</button>
+              <label class="switch">
+                <input type="checkbox" checked onchange="showToast('Nepal Trauma Emergency Helpline updated')" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Emergency QR System Controls</h2>
+        <p class="card-desc" style="visibility:hidden">Spacer</p>
+
+        <div class="qr-stats">
+          <div class="qr-stat-row">
+            <span class="qr-stat-label">Total Generated QRs</span>
+            <span class="qr-stat-val" id="qrTotal">8,620</span>
+          </div>
+          <div class="qr-stat-row">
+            <span class="qr-stat-label">Scans in Last 24 Hours</span>
+            <span class="qr-stat-val" id="qrScans">142 scans</span>
+          </div>
+          <div class="qr-stat-row">
+            <span class="qr-stat-label">Emergency QR Status</span>
+            <span class="status-pill">All Systems Operational</span>
+          </div>
+          <div class="qr-stat-row">
+            <span class="qr-stat-label">QR Code Security Rule</span>
+            <span class="qr-stat-val" style="font-size:12.5px; font-weight:600;">
+              Automatic expiry on emergency contact revoke
+              <span class="rule-pill" style="margin-left:6px;">Enabled</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="qr-actions">
+          <button class="btn btn-outline btn-sm" onclick="generateTestQr()">⚡ Generate Test QR Profile</button>
+          <button class="btn btn-outline btn-sm" onclick="showToast('Auditing active QR access tokens...')">🕒 Audit QR Access Tokens</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="card-title" style="margin-bottom:14px;">Emergency Dispatch Live Map &amp; Facilities Coverage</h2>
+      <div class="map-box">
+        <div class="map-overlay-cards">
+          <div class="map-chip">Average response time: 14 mins</div>
+          <div class="map-chip">Coverage area: 18 municipalities</div>
+          <div class="map-chip">Active emergency ambulances connected: 42</div>
+        </div>
+        <span class="map-pin pin-tuth">TUTH</span>
+        <span class="map-pin pin-bir">Bir Hospital</span>
+        <span class="map-pin pin-patan">Patan Hospital</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Emergency First-Aid Guides Content Manager</h2>
+      <p class="card-desc">List of emergency step-by-step guides editable by admin.</p>
+
+      <div class="guide-list">
+        <div class="guide-row">
+          <span class="guide-title">Cardiac arrest step-by-step guide</span>
+          <div class="guide-meta">
+            <span>👁 33 views</span>
+            <span>Last Updated: 1d ago</span>
+          </div>
+        </div>
+
+        <div class="guide-row">
+          <span class="guide-title">Trauma/Bleeding step-by-step guide</span>
+          <div class="guide-meta">
+            <span>👁 22 views</span>
+            <span>Last Updated: 2d ago</span>
+          </div>
+        </div>
+
+        <div class="guide-row">
+          <span class="guide-title">Burns step-by-step guide</span>
+          <div class="guide-meta">
+            <span>👁 23 views</span>
+            <span>Last Updated: 3d ago</span>
+          </div>
+        </div>
+
+        <div class="guide-row">
+          <span class="guide-title">Poisoning step-by-step guide</span>
+          <div class="guide-meta">
+            <span>👁 9 views</span>
+            <span>Last Updated: 4d ago</span>
+          </div>
+        </div>
+
+        <div class="guide-row">
+          <span class="guide-title">Snakebite step-by-step guide</span>
+          <div class="guide-meta">
+            <span>👁 8 views</span>
+            <span>Last Updated: 5d ago</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    © 2026 MediLink. All rights reserved. •
+    <a href="overview.html">Admin Portal</a> •
+    <a href="#" onclick="return false;">Privacy policy</a> •
+    <a href="#" onclick="return false;">Terms of use</a>
+  </footer>
+
+  <div class="modal-backdrop" id="providerModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Add Healthcare Facility</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Facility Name</label>
+        <input type="text" id="newFacilityName" class="input-control" placeholder="e.g., Norvic International Hospital" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="newFacilityCity" class="input-control" placeholder="e.g., Kathmandu" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProvider()">Save Facility</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function renderFallbackCrest(imgEl) {
+      const container = imgEl.parentElement;
+      container.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="silverRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#E2E8F0"/>
+              <stop offset="50%" stop-color="#94A3B8"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+            <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+            <radialGradient id="blueFace" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#BAE6FD"/>
+              <stop offset="100%" stop-color="#60A5FA"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="49" fill="url(#silverRing)"/>
+          <circle cx="50" cy="50" r="43" fill="url(#goldRing)"/>
+          <circle cx="50" cy="50" r="39" fill="url(#blueFace)"/>
+          <rect x="48.2" y="21" width="3.6" height="52" rx="1.8" fill="#FBBF24" stroke="#78350F" stroke-width="0.8"/>
+          <circle cx="50" cy="20" r="4.2" fill="#FDE68A" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M48 28 C34 20, 20 23, 16 30 C24 32, 35 33, 48 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M52 28 C66 20, 80 23, 84 30 C76 32, 65 33, 52 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M43 34 C37 40, 63 45, 43 52 C37 56, 60 61, 46 67" fill="none" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M57 34 C63 40, 37 45, 57 52 C63 56, 40 61, 54 67" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M16 68 Q50 83 84 68 L80 79 Q50 92 20 79 Z" fill="#1D4ED8" stroke="#FDE68A" stroke-width="1"/>
+          <text x="50" y="79" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="11.5" fill="#FDE68A">MediLink</text>
+        </svg>
+      `;
+    }
+
+    function swapLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('logoContainer').innerHTML =
+          `<img src="${e.target.result}" alt="MediLink Logo" />`;
+        showToast('MediLink logo updated');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    let qrCount = 8620;
+    function generateTestQr() {
+      qrCount += 1;
+      document.getElementById('qrTotal').textContent = qrCount.toLocaleString();
+      showToast('Generated sandbox Emergency QR test profile');
+    }
+
+    function openModal() {
+      document.getElementById('providerModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('providerModal').classList.remove('open');
+    }
+
+    function saveProvider() {
+      const name = document.getElementById('newFacilityName').value.trim();
+      const city = document.getElementById('newFacilityCity').value.trim();
+      if (!name || !city) {
+        showToast('Please enter facility name and location');
+        return;
+      }
+      document.getElementById('newFacilityName').value = '';
+      document.getElementById('newFacilityCity').value = '';
+      closeModal();
+      showToast(`Registered ${name} (${city})`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

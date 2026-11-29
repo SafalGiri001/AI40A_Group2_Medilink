@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediLink — Users &amp; Health Records Oversight</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #F4F7FA;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F8FAFC;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-tint: #EFF6FF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --text-subtle: #94A3B8;
+      --border: #E2E8F0;
+      --success: #16A34A;
+      --success-bg: #F0FDF4;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .navbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .navbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logo-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+    }
+
+    .logo-wrap img,
+    .logo-wrap svg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1E293B;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-link {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 22px 2px 20px;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text-main);
+    }
+
+    .nav-link.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom-color: var(--primary);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      color: #334155;
+      border-color: var(--border);
+    }
+
+    .btn-outline:hover {
+      background: var(--bg-soft);
+      border-color: #CBD5E1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+
+    .page-header {
+      margin-bottom: 22px;
+    }
+
+    .page-header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .page-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary-tint);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .kpi-info h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .kpi-info .kpi-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .kpi-info .kpi-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px 9px 36px;
+      font-family: inherit;
+      font-size: 13.5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13.5px;
+    }
+
+    th {
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .user-name {
+      font-weight: 600;
+      color: var(--text-main);
+      display: block;
+    }
+
+    .user-joined {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .qr-active {
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .qr-inactive {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .health-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .health-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+    }
+
+    .health-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .health-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .health-stat {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .health-pct {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 24.8%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
+
+    .health-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .audit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #334155;
+    }
+
+    .audit-list li::before {
+      content: "• ";
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .privacy-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #334155;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .privacy-bar svg {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .privacy-bar strong {
+      color: var(--text-main);
+    }
+
+    .footer {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 24px 32px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-subtle);
+    }
+
+    .footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      margin: 0 6px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 430px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h3 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .input-control:focus {
+      border-color: var(--primary);
+      background: #FFFFFF;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .two-col-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+      .kpi-grid,
+      .health-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="brand" title="Click to upload custom logo image" onclick="document.getElementById('logoInput').click()">
+        <div class="logo-wrap" id="logoContainer">
+          <img
+            src="/images/logo.jpeg"
+            alt="MediLink Logo"
+            onerror="renderFallbackCrest(this)"
+          />
+        </div>
+        <span class="brand-name">MediLink</span>
+        <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="swapLogo(event)" />
+      </div>
+
+      <nav class="nav-links">
+        <a href="overview.html" class="nav-link">Overview</a>
+        <a href="hospital.html" class="nav-link">Hospitals &amp; Doctors</a>
+        <a href="users.html" class="nav-link active">Users &amp; Records</a>
+        <a href="emergency.html" class="nav-link">Emergency &amp; QR</a>
+        <a href="medibot.html" class="nav-link">MediBot Logs</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-outline" onclick="showToast('Signed in as System Admin')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          System Admin
+        </button>
+        <button class="btn btn-primary" onclick="openModal()">
+          + Add Provider
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>Users &amp; Health Records Oversight</h1>
+      <p>Audit patient accounts, record sync health, and manage digital health record access logs while ensuring strict privacy guidelines.</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <h3>12,480</h3>
+          <div class="kpi-sub">Active Users</div>
+          <div class="kpi-meta">+412 this week</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <h3>8,620</h3>
+          <div class="kpi-sub">Emergency QR Profiles</div>
+          <div class="kpi-meta">Activated</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <h3>42,150</h3>
+          <div class="kpi-sub">Records Stored</div>
+          <div class="kpi-meta">PDFs, reports, digital prescriptions</div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="kpi-info">
+          <h3>99.98%</h3>
+          <div class="kpi-sub">Cryptographic Integrity</div>
+          <div class="kpi-meta">Encrypted data</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col-grid">
+      <section class="card">
+        <h2 class="card-title">Recent User Registrations &amp; Accounts</h2>
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="userSearch"
+            class="search-input"
+            placeholder="Search"
+            onkeyup="filterUsers()"
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Registration Date</th>
+                <th>QR Status</th>
+                <th>Account Status</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr>
+                <td>
+                  <span class="user-name">Safal Giri</span>
+                  <span class="user-joined">Joined Today</span>
+                </td>
+                <td>Kathmandu</td>
+                <td><span class="qr-active">QR Active</span></td>
+                <td><span class="status-badge">Active</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="user-name">Pranisha Shrestha</span>
+                  <span class="user-joined">Joined Yesterday</span>
+                </td>
+                <td>Lalitpur</td>
+                <td><span class="qr-active">QR Active</span></td>
+                <td><span class="status-badge">Active</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="user-name">Ramesh Thapa</span>
+                  <span class="user-joined">Joined Nov 25</span>
+                </td>
+                <td>Bhaktapur</td>
+                <td><span class="qr-inactive">QR Inactive</span></td>
+                <td><span class="status-badge">Active</span></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="user-name">Maya Gurung</span>
+                  <span class="user-joined">Joined Nov 24</span>
+                </td>
+                <td>Pokhara</td>
+                <td><span class="qr-active">QR Active</span></td>
+                <td><span class="status-badge">Active</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Health Records System Health &amp; Sync Status</h2>
+        <div class="health-grid">
+          <div class="health-box">
+            <div class="health-label">Storage Usage</div>
+            <div class="health-value-row">
+              <span class="health-stat">24.8 GB <span style="font-size:13px; font-weight:500; color:#64748B;">of 100 GB</span></span>
+              <span class="health-pct">24.8%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="health-box">
+            <div class="health-label">Average Upload Size</div>
+            <div class="health-stat">1.8 MB</div>
+            <div class="health-note">PDF, Images</div>
+          </div>
+
+          <div class="health-box">
+            <div class="health-label">Prescription Adherence Reminders Sent</div>
+            <div class="health-stat">1,420</div>
+            <div class="health-note">today</div>
+          </div>
+
+          <div class="health-box">
+            <div class="health-label">Digital Records Security Audit Log</div>
+            <ul class="audit-list">
+              <li>Encrypted backup verified</li>
+              <li>QR access token rotation</li>
+              <li>Secure PDF parse verification</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="privacy-bar">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      <span><strong>Data Protection &amp; Privacy Notice:</strong> Admins cannot view raw clinical reports or sensitive patient medical history without explicit user emergency QR presentation.</span>
+    </div>
+  </main>
+
+  <footer class="footer">
+    © 2026 MediLink. All rights reserved. •
+    <a href="overview.html">Admin Portal</a> •
+    <a href="#" onclick="return false;">Privacy policy</a> •
+    <a href="#" onclick="return false;">Terms of use</a>
+  </footer>
+
+  <div class="modal-backdrop" id="providerModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Add Healthcare Facility</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button>
+      </div>
+      <div class="form-group">
+        <label>Facility Name</label>
+        <input type="text" id="newFacilityName" class="input-control" placeholder="e.g., Norvic International Hospital" />
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" id="newFacilityCity" class="input-control" placeholder="e.g., Kathmandu" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProvider()">Save Facility</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function renderFallbackCrest(imgEl) {
+      const container = imgEl.parentElement;
+      container.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="silverRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#E2E8F0"/>
+              <stop offset="50%" stop-color="#94A3B8"/>
+              <stop offset="100%" stop-color="#CBD5E1"/>
+            </linearGradient>
+            <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FDE68A"/>
+              <stop offset="50%" stop-color="#D97706"/>
+              <stop offset="100%" stop-color="#F59E0B"/>
+            </linearGradient>
+            <radialGradient id="blueFace" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#BAE6FD"/>
+              <stop offset="100%" stop-color="#60A5FA"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="49" fill="url(#silverRing)"/>
+          <circle cx="50" cy="50" r="43" fill="url(#goldRing)"/>
+          <circle cx="50" cy="50" r="39" fill="url(#blueFace)"/>
+          <rect x="48.2" y="21" width="3.6" height="52" rx="1.8" fill="#FBBF24" stroke="#78350F" stroke-width="0.8"/>
+          <circle cx="50" cy="20" r="4.2" fill="#FDE68A" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M48 28 C34 20, 20 23, 16 30 C24 32, 35 33, 48 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M52 28 C66 20, 80 23, 84 30 C76 32, 65 33, 52 34 Z" fill="#F59E0B" stroke="#78350F" stroke-width="0.8"/>
+          <path d="M43 34 C37 40, 63 45, 43 52 C37 56, 60 61, 46 67" fill="none" stroke="#FDE68A" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M57 34 C63 40, 37 45, 57 52 C63 56, 40 61, 54 67" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M16 68 Q50 83 84 68 L80 79 Q50 92 20 79 Z" fill="#1D4ED8" stroke="#FDE68A" stroke-width="1"/>
+          <text x="50" y="79" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="bold" font-size="11.5" fill="#FDE68A">MediLink</text>
+        </svg>
+      `;
+    }
+
+    function swapLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('logoContainer').innerHTML =
+          `<img src="${e.target.result}" alt="MediLink Logo" />`;
+        showToast('MediLink logo updated');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function filterUsers() {
+      const query = document.getElementById('userSearch').value.toLowerCase();
+      document.querySelectorAll('#usersBody tr').forEach((row) => {
+        row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+      });
+    }
+
+    function openModal() {
+      document.getElementById('providerModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('providerModal').classList.remove('open');
+    }
+
+    function saveProvider() {
+      const name = document.getElementById('newFacilityName').value.trim();
+      const city = document.getElementById('newFacilityCity').value.trim();
+      if (!name || !city) {
+        showToast('Please enter facility name and location');
+        return;
+      }
+      document.getElementById('newFacilityName').value = '';
+      document.getElementById('newFacilityCity').value = '';
+      closeModal();
+      showToast(`Registered ${name} (${city})`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
