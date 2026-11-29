@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}MediLink{% endblock %}</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png"
+          href="{{ url_for('static', filename='images/logo.png') }}">
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Global CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Page-specific CSS -->
+    {% block stylesheets %}{% endblock %}
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+
+    <!-- Header -->
+    {% block header %}
+    <header class="header">
+        <a href="{{ url_for('login') }}" class="brand">
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="MediLink Logo"
+                class="logo-img"
+            >
+            <span>MediLink</span>
+        </a>
+
+        <a href="#" class="help-link">
+            <i data-lucide="help-circle"></i>
+            Need help?
+        </a>
+    </header>
+    {% endblock %}
+
+    <!-- Main Content -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    {% block footer %}
+    <footer class="footer">
+        <span>&copy; 2026 MediLink. All rights reserved.</span>
+
+        <div>
+            <a href="#">Privacy Policy</a>
+            &middot;
+            <a href="#">Terms of Use</a>
+        </div>
+    </footer>
+    {% endblock %}
+
+    <!-- Global JavaScript -->
+    <script>
+        lucide.createIcons();
+    </script>
+
+    <!-- Page-specific JavaScript -->
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

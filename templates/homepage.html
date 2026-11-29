@@ -1,16 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediLink — Smart Healthcare Platform</title>
-  <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.png') }}" />
+{% extends "base.html" %}
+
+{% block title %}MediLink — Smart Healthcare Platform{% endblock %}
+
+{% block stylesheets %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/homepage.css') }}" />
-  <!-- Lucide Icons -->
+{% endblock %}
+
+{% block extra_head %}
   <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
-  <div class="page-wrapper">
+{% endblock %}
+
+{% block content %}
+<div class="page-wrapper">
     <!-- Top Navigation Bar (Matches Login Page Header Style) -->
     <header class="top-header">
       <div class="header-container">
@@ -166,9 +167,10 @@
       </nav>
     </footer>
   </div>
+{% endblock %}
 
+{% block scripts %}
   <script>
     lucide.createIcons();
   </script>
-</body>
-</html>
+{% endblock %}

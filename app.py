@@ -2,7 +2,7 @@ from flask import Flask, render_template
 
 app = Flask(__name__)
 
-
+# Public website
 @app.route("/")
 def home():
     return render_template("homepage.html")
@@ -11,6 +11,8 @@ def home():
 def about():
     return render_template("about.html")
 
+# Authentication pages (front-end demo pages; server-side authentication
+# and database integration still need to be implemented separately).
 @app.route("/login")
 def login():
     return render_template("login-page.html")
@@ -44,7 +46,7 @@ def privacy():
 def terms():
     return render_template("terms-of-use.html")
 
-
+# User areas
 @app.route("/profile")
 @app.route("/index")
 def profile():
