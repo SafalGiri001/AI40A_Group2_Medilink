@@ -29,7 +29,7 @@
         <nav class="main-nav" aria-label="Primary Navigation">
           <a href="{{ url_for('home') }}" class="nav-link">Home</a>
           <a href="{{ url_for('dashboard') }}" class="nav-link">Dashboard</a>
-          <a href="#map-view" class="nav-link active">Interactive Map</a>
+          <a href="{{ url_for('facility_map') }}" class="nav-link active">Interactive Map</a>
           <a href="{{ url_for('about') }}" class="nav-link">About</a>
         </nav>
 
@@ -200,35 +200,39 @@
     const facilityList = document.getElementById("facilityList");
     const facilityCount = document.getElementById("facilityCount");
 
-    function renderDetails(facility) {
-      detailCard.innerHTML = `
-        <div class="detail-content">
-          <span class="badge-${facility.type}">${facility.typeLabel}</span>
-          <h2 class="detail-title">${facility.name}</h2>
-          <p class="detail-specialty">${facility.specialty}</p>
+function renderDetails(facility) {
+  detailCard.innerHTML = `
+    <div class="detail-content">
+      <span class="badge-${facility.type}">${facility.typeLabel}</span>
+      <h2 class="detail-title">${facility.name}</h2>
+      <p class="detail-specialty">${facility.specialty}</p>
 
-          <div class="detail-rows">
-            <div class="detail-row">
-              <strong>Address</strong>
-              <span>${facility.address}</span>
-            </div>
-            <div class="detail-row">
-              <strong>Contact</strong>
-              <span>${facility.phone}</span>
-            </div>
-            <div class="detail-row">
-              <strong>Hours</strong>
-              <span>${facility.hours}</span>
-            </div>
-          </div>
-
-          <div class="detail-actions">
-            <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-primary-sm">Call Facility</a>
-            <button type="button" class="btn-secondary-sm" onclick="focusFacility(${facility.id})">Center on Pin</button>
-          </div>
+      <div class="detail-rows">
+        <div class="detail-row">
+          <strong>Address</strong>
+          <span>${facility.address}</span>
         </div>
-      `;
-    }
+        <div class="detail-row">
+          <strong>Contact</strong>
+          <span>${facility.phone}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Hours</strong>
+          <span>${facility.hours}</span>
+        </div>
+      </div>
+
+      <div class="detail-actions">
+        <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-primary-sm">Call Facility</a>
+        <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("centerPinBtn")?.addEventListener("click", () => {
+    focusFacility(facility.id);
+  });
+}
 
     function focusFacility(id) {
       const target = facilities.find((f) => f.id === id);
@@ -239,7 +243,6 @@
         el.classList.toggle("selected", Number(el.dataset.id) === id);
       });
     }
-    window.focusFacility = focusFacility;
 
     function renderMapAndList() {
       markerLayers.forEach((layer) => map.removeLayer(layer));
