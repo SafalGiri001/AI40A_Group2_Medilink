@@ -6,19 +6,16 @@
   <title>Interactive Map — MediLink</title>
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
-  <!-- Leaflet (Free interactive map fallback so it works right away without an API key) -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
   />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
   <div class="page-wrapper">
-    <!-- Top Header (Matches MediLink Visual Language) -->
     <header class="top-header">
       <div class="header-container">
         <a href="{{ url_for('home') }}" class="brand" aria-label="MediLink Home">
