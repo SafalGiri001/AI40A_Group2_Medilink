@@ -60,5 +60,9 @@ def profile():
 def admin():
     return render_template("Admin Management Portal/index.html")
 
+@app.route("/map")
+def facility_map():
+    return render_template("map.html")
+
 if __name__ == "__main__":
     app.run(debug=True)
