@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find Facilities | MediLink</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="MediLink home"><span class="logo" aria-hidden="true">M</span>MediLink</a>
+  <a class="help" href="#">Back to home</a>
+</header>
+<main>
+  <div class="page-heading">
+    <h1>Find Healthcare Near You</h1>
+    <p class="sub">Discover nearby healthcare facilities and narrow your results by distance.</p>
+  </div>
+  <section class="panel" aria-label="Proximity filter controls">
+    <div class="panel-top">
+      <h2 class="panel-title">Location preferences</h2>
+      <label class="switch">
+      <input type="checkbox" id="proxToggle">
+      <span class="track"></span>
+        <span class="switch-text">Enable proximity filter</span>
+      </label>
+    </div>
+    <div id="proxOptions" class="options off">
+      <p class="loc">Your location: <strong id="locStatus">demo location (city centre)</strong>
+        <button type="button" id="locBtn" disabled>Use my location</button></p>
+      <label for="range">Show facilities within <strong id="rangeVal">5 km</strong></label>
+      <input type="range" id="range" min="1" max="20" value="5" disabled>
+      <div class="ticks"><span>1 km</span><span>20 km</span></div>
+    </div>
+    <div class="sortrow">
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="near">Distance: nearest first</option>
+        <option value="far">Distance: farthest first</option>
+        <option value="name">Name: A to Z</option>
+      </select>
+    </div>
+  </section>
+  <div class="results-heading">
+    <h2>Nearby facilities</h2>
+    <p id="count" role="status" aria-live="polite"></p>
+  </div>
+  <section id="results" class="grid" aria-label="Healthcare facility results"></section>
+</main>
+<footer>
+  <span>&copy; 2026 MediLink. All rights reserved.</span>
+  <span>Sample data for demonstration</span>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
