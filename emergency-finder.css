@@ -1,14 +1,5 @@
-/* ==========================================================
-   MediLink – Emergency Finder styles (HTML + CSS only)
-   Sections:
-   1. Design tokens      5. Filters
-   2. Reset & base       6. Facility list
-   3. Sidebar            7. Detail panel
-   4. Top bar & heading  8. Responsive
-   ========================================================== */
 
 
-/* ---------- 1. Design tokens ---------- */
 :root {
   --blue:        #1a6fa8;
   --blue-dark:   #155a8a;
@@ -33,7 +24,6 @@
 }
 
 
-/* ---------- 2. Reset & base ---------- */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -68,14 +58,20 @@ input {
   color: inherit;
 }
 
-/* Icons (Bootstrap Icons font, loaded in the HTML <head>) */
 .bi {
   flex-shrink: 0;
   font-size: 18px;
   line-height: 1;
 }
 
-/* Hide an element visually but keep it usable by keyboards and screen readers */
+/* Lucide icons (same size and line weight as before) */
+.lucide {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.7;
+  flex-shrink: 0;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -100,6 +96,8 @@ input {
 
 .link-icon {
   font-size: 13px;
+  width: 14px;
+  height: 14px;
 }
 
 .app {
@@ -108,7 +106,6 @@ input {
 }
 
 
-/* ---------- 3. Sidebar ---------- */
 .sidebar {
   position: sticky;
   top: 0;
@@ -121,7 +118,6 @@ input {
   border-right: 1px solid var(--line);
 }
 
-/* Brand */
 .brand {
   display: flex;
   align-items: center;
@@ -144,7 +140,6 @@ input {
   color: var(--blue);
 }
 
-/* Navigation */
 .nav {
   display: flex;
   flex-direction: column;
@@ -164,7 +159,8 @@ input {
   transition: background 0.15s, color 0.15s;
 }
 
-.nav-item .bi {
+.nav-item .bi,
+.nav-item .lucide {
   color: #6f8294;
 }
 
@@ -173,7 +169,8 @@ input {
   color: var(--blue);
 }
 
-.nav-item:hover .bi {
+.nav-item:hover .bi,
+.nav-item:hover .lucide {
   color: var(--blue);
 }
 
@@ -184,7 +181,6 @@ input {
   font-weight: 500;
 }
 
-/* Bottom: help card + profile + logout */
 .sidebar-bottom {
   display: flex;
   flex-direction: column;
@@ -207,6 +203,8 @@ input {
 }
 
 .help-icon {
+  width: 22px;
+  height: 22px;
   font-size: 22px;
   color: var(--blue);
 }
@@ -225,8 +223,6 @@ input {
   color: var(--muted);
 }
 
-
-/* ---------- 4. Top bar & page heading ---------- */
 .main {
   flex: 1;
   min-width: 0;
@@ -300,7 +296,6 @@ h1 {
 }
 
 
-/* ---------- 5. Filters ---------- */
 .filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 210px;
@@ -337,8 +332,6 @@ h1 {
   cursor: pointer;
 }
 
-
-/* ---------- 6. Facility list ---------- */
 .finder {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 392px;
@@ -372,7 +365,6 @@ h1 {
   color: var(--muted);
 }
 
-/* One facility card (a <label> wrapping a hidden radio) */
 .facility {
   position: relative;
   display: grid;
@@ -390,13 +382,11 @@ h1 {
   border-color: #b7c8d6;
 }
 
-/* Selected state */
 .facility:has(input:checked) {
   border-color: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
 }
 
-/* Keyboard focus ring */
 .facility:has(input:focus-visible) {
   outline: 3px solid rgba(26, 111, 168, 0.35);
   outline-offset: 2px;
@@ -445,7 +435,6 @@ h1 {
   color: var(--blue);
 }
 
-/* "Selected" text, bottom-right – only visible on the chosen card */
 .selected-label {
   position: absolute;
   right: 18px;
@@ -459,7 +448,6 @@ h1 {
   display: block;
 }
 
-/* Badges */
 .badge {
   display: inline-block;
   align-self: start;
@@ -476,7 +464,6 @@ h1 {
 }
 
 
-/* ---------- 7. Detail panel ---------- */
 .card {
   background: var(--white);
   border: 1px solid var(--line);
@@ -488,7 +475,6 @@ h1 {
   padding: 24px 20px 22px;
 }
 
-/* Show the panel that matches the checked facility */
 .finder:has(#f1:checked) #detail-1,
 .finder:has(#f2:checked) #detail-2,
 .finder:has(#f3:checked) #detail-3 {
@@ -570,6 +556,9 @@ h1 {
 }
 
 .btn-directions {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -597,13 +586,17 @@ h1 {
   font-size: 14px;
 }
 
+.btn-directions .lucide {
+  width: 15px;
+  height: 15px;
+}
+
 .disclaimer {
   margin-top: 16px;
   font-size: 11px;
   color: var(--muted);
 }
 
-/* Emergency warning at the bottom of the page */
 .emergency-warning {
   margin-top: 26px;
   font-size: 11.5px;
@@ -611,7 +604,6 @@ h1 {
 }
 
 
-/* ---------- 8. Responsive ---------- */
 @media (max-width: 1000px) {
   .finder {
     grid-template-columns: 1fr;
