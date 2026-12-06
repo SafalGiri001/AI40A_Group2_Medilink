@@ -1,13 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediLink Log-In</title>
-    <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/logo.png') }}" />
+{% extends "base.html" %}
+
+{% block title %}MediLink Log-In{% endblock %}
+
+{% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/login-page.css') }}">
-</head>
-<body class="page-wrapper">
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
     <header class="top-header">
         <a href="{{ url_for('home') }}" class="logo">
             <span class="logo-image">
@@ -90,11 +91,12 @@
     <a href="{{ url_for('terms') }}">Terms of use</a>
   </div>
 </footer>
+{% endblock %}
 
+{% block scripts %}
     <script src="https://unpkg.com/lucide@latest"></script>
-        <script>
-            lucide.createIcons();
-        </script>
+    <script>
+        lucide.createIcons();
+    </script>
     <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
-</body>
-</html>
+{% endblock %}

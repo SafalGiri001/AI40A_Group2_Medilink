@@ -1,20 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactive Map — MediLink</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}" />
+{% extends "base.html" %}
+
+{% block title %}Interactive Map — MediLink{% endblock %}
+
+{% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+{% endblock %}
+
+{% block head_scripts %}
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
   <div class="page-wrapper">
     <header class="top-header">
       <div class="header-container">
@@ -117,7 +115,9 @@
       </nav>
     </footer>
   </div>
+{% endblock %}
 
+{% block scripts %}
   <script>
     lucide.createIcons();
 
@@ -322,5 +322,4 @@ function renderDetails(facility) {
 
     renderMapAndList();
   </script>
-</body>
-</html>
+{% endblock %}

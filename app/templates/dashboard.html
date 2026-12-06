@@ -1,15 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard — MediLink</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}" />
+{% extends "base.html" %}
+
+{% block title %}Dashboard — MediLink{% endblock %}
+
+{% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+{% endblock %}
+
+{% block head_scripts %}
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
   <div class="portal-shell">
     <!-- Left Sidebar Navigation (Jinja-ready base shell for future portal pages) -->
     <aside class="sidebar" aria-label="Portal Navigation">
@@ -409,9 +411,10 @@
       </footer>
     </div>
   </div>
+{% endblock %}
 
+{% block scripts %}
   <script>
     lucide.createIcons();
   </script>
-</body>
-</html>
+{% endblock %}
