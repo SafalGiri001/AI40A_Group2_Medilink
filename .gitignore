@@ -224,3 +224,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local-only project docs (requirements, rubric, notes) - never commit
+/docs/
