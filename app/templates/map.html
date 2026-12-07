@@ -71,13 +71,6 @@
               <span class="toggle-track" aria-hidden="true"></span>
               <span class="proximity-label">Nearby facilities</span>
             </label>
-            <label class="radius-label" for="radiusSelect">Within</label>
-            <select id="radiusSelect" class="radius-select" disabled>
-              <option value="1">1 km</option>
-              <option value="3">3 km</option>
-              <option value="5" selected>5 km</option>
-              <option value="10">10 km</option>
-            </select>
           </div>
           <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
 
@@ -101,15 +94,48 @@
         </div>
 
         <aside id="facilityDetailCard" class="card detail-card" aria-live="polite">
-          <div class="detail-empty">
-            <div class="detail-icon-badge" aria-hidden="true">
-              <i data-lucide="building-2" class="icon-md"></i>
+          <div id="detailContent">
+            <div class="detail-empty">
+              <div class="detail-icon-badge" aria-hidden="true">
+                <i data-lucide="building-2" class="icon-md"></i>
+              </div>
+              <h2 class="detail-empty-title">Select a marker on the map</h2>
+              <p class="detail-empty-text">
+                Click any facility pin on the map—or pick one from the list below—to see its name, address, contact details, and hours.
+              </p>
             </div>
-            <h2 class="detail-empty-title">Select a marker on the map</h2>
-            <p class="detail-empty-text">
-              Click any facility pin on the map—or pick one from the list below—to see its name, address, contact details, and hours.
-            </p>
           </div>
+
+          <section id="proximityPanel" class="proximity-panel" hidden aria-label="Proximity filter settings">
+            <div class="proximity-panel-heading">
+              <i data-lucide="map-pin" aria-hidden="true"></i>
+              <h3>Proximity Filter</h3>
+            </div>
+
+            <div class="distance-control-card">
+              <div class="distance-control-heading">
+                <span>Filter by distance</span>
+                <output id="radiusValue" for="radiusSlider">5 km</output>
+              </div>
+              <label class="distance-label" for="radiusSlider">Distance: <strong id="radiusText">5 km</strong></label>
+              <input type="range" id="radiusSlider" min="1" max="20" step="1" value="5">
+              <div class="range-limits"><span>1 km</span><span>20 km</span></div>
+            </div>
+
+            <div class="facility-type-filter">
+              <h3><i data-lucide="filter" aria-hidden="true"></i> Facility Types</h3>
+              <div class="facility-type-options">
+                <label><input type="checkbox" class="facility-type-check" value="hospital" checked><span>Hospitals</span></label>
+                <label><input type="checkbox" class="facility-type-check" value="clinic" checked><span>Clinics</span></label>
+                <label><input type="checkbox" class="facility-type-check" value="pharmacy" checked><span>Pharmacies</span></label>
+                <label><input type="checkbox" class="facility-type-check" value="trauma" checked><span>Trauma Centers</span></label>
+              </div>
+            </div>
+
+            <button type="button" id="resetProximityBtn" class="reset-proximity-btn">
+              <i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset Filters
+            </button>
+          </section>
         </aside>
       </section>
 
@@ -203,10 +229,15 @@
     let proximityEnabled = false;
 
     const detailCard = document.getElementById("facilityDetailCard");
+    const detailContent = document.getElementById("detailContent");
+    const proximityPanel = document.getElementById("proximityPanel");
+    const radiusSlider = document.getElementById("radiusSlider");
+    const radiusValue = document.getElementById("radiusValue");
+    const radiusText = document.getElementById("radiusText");
+    const facilityTypeChecks = [...document.querySelectorAll(".facility-type-check")];
     const facilityList = document.getElementById("facilityList");
     const facilityCount = document.getElementById("facilityCount");
     const proximityToggle = document.getElementById("proximityToggle");
-    const radiusSelect = document.getElementById("radiusSelect");
     const proximityStatus = document.getElementById("proximityStatus");
 
     // Calculate straight-line distance between two geographic coordinates.
@@ -226,17 +257,21 @@
         ? [...facilities]
         : facilities.filter((facility) => facility.type === activeFilter);
 
+      if (proximityEnabled) {
+        const selectedTypes = facilityTypeChecks.filter((check) => check.checked).map((check) => check.value);
+        visible = visible.filter((facility) => selectedTypes.includes(facility.type));
+      }
+
       if (proximityEnabled && userCoordinates) {
-        const radius = Number(radiusSelect.value);
-        visible = visible.filter((facility) => {
-          const distance = distanceInKm(
-            userCoordinates.latitude,
-            userCoordinates.longitude,
-            facility.lat,
-            facility.lng
-          );
-          return distance <= radius;
-        });
+        const radius = Number(radiusSlider.value);
+        visible = visible.filter((facility) => distanceInKm(
+          userCoordinates.latitude,
+          userCoordinates.longitude,
+          facility.lat,
+          facility.lng
+        ) <= radius);
+        visible.sort((a, b) => distanceInKm(userCoordinates.latitude, userCoordinates.longitude, a.lat, a.lng) -
+          distanceInKm(userCoordinates.latitude, userCoordinates.longitude, b.lat, b.lng));
       }
 
       return visible;
@@ -250,7 +285,7 @@
         proximityStatus.textContent = "Waiting for your location permission...";
         proximityStatus.classList.remove("is-active");
       } else {
-        proximityStatus.textContent = `${count} ${count === 1 ? "facility" : "facilities"} within ${radiusSelect.value} km of your location.`;
+        proximityStatus.textContent = `${count} ${count === 1 ? "facility" : "facilities"} within ${radiusSlider.value} km of your location.`;
         proximityStatus.classList.add("is-active");
       }
     }
@@ -260,7 +295,8 @@
         alert("Location is not supported by your browser.");
         proximityToggle.checked = false;
         proximityEnabled = false;
-        radiusSelect.disabled = true;
+        proximityPanel.hidden = true;
+        detailCard.classList.remove("proximity-active");
         renderMapAndList();
         return;
       }
@@ -299,7 +335,8 @@
           alert("Location permission was denied or unavailable. Please allow location access and try again.");
           proximityToggle.checked = false;
           proximityEnabled = false;
-          radiusSelect.disabled = true;
+          proximityPanel.hidden = true;
+          detailCard.classList.remove("proximity-active");
           updateProximityStatus(0);
           renderMapAndList();
         },
@@ -308,7 +345,7 @@
     }
 
     function renderDetails(facility) {
-  detailCard.innerHTML = `
+  detailContent.innerHTML = `
     <div class="detail-content">
       <span class="badge-${facility.type}">${facility.typeLabel}</span>
       <h2 class="detail-title">${facility.name}</h2>
@@ -356,7 +393,6 @@
       markerLayers = [];
 
       const filtered = getVisibleFacilities();
-      const radius = Number(radiusSelect.value);
       facilityCount.textContent = `${filtered.length} ${filtered.length === 1 ? "facility" : "facilities"} shown`;
       facilityList.innerHTML = "";
       updateProximityStatus(filtered.length);
@@ -421,16 +457,33 @@
 
     proximityToggle.addEventListener("change", () => {
       proximityEnabled = proximityToggle.checked;
-      radiusSelect.disabled = !proximityEnabled;
-
+      proximityPanel.hidden = !proximityEnabled;
+      detailCard.classList.toggle("proximity-active", proximityEnabled);
       if (proximityEnabled && !userCoordinates) {
         requestUserLocation();
       } else {
         renderMapAndList();
       }
+      if (window.lucide) lucide.createIcons();
     });
 
-    radiusSelect.addEventListener("change", renderMapAndList);
+    radiusSlider.addEventListener("input", () => {
+      radiusValue.textContent = `${radiusSlider.value} km`;
+      radiusText.textContent = `${radiusSlider.value} km`;
+      renderMapAndList();
+    });
+
+    facilityTypeChecks.forEach((check) => check.addEventListener("change", renderMapAndList));
+
+    document.getElementById("resetProximityBtn").addEventListener("click", () => {
+      radiusSlider.value = 5;
+      radiusValue.textContent = "5 km";
+      radiusText.textContent = "5 km";
+      facilityTypeChecks.forEach((check) => { check.checked = true; });
+      document.querySelectorAll(".filter-btn").forEach((button) => button.classList.toggle("active", button.dataset.type === "all"));
+      activeFilter = "all";
+      renderMapAndList();
+    });
 
     document.getElementById("locateBtn").addEventListener("click", () => {
       requestUserLocation();
