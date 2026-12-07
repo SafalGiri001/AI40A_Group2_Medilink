@@ -1,15 +1,19 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MediLink Dashboard</title>
+{% block title %}Admin Management Portal — MediLink{% endblock %}
+
+{% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ap_style.css') }}">
-    <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
+{% endblock %}
 
+{% block head_scripts %}
+    <script src="https://unpkg.com/lucide@latest"></script>
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
     <div class="dashboard">
 
         <header class="header">
@@ -196,11 +200,11 @@
         </footer>
 
     </div>
+{% endblock %}
 
+{% block scripts %}
     <script src="{{ url_for('static', filename='js/style.js') }}"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-        <script>
-            lucide.createIcons();
-        </script>
-</body>
-</html>
+    <script>
+        lucide.createIcons();
+    </script>
+{% endblock %}
