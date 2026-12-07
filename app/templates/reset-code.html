@@ -13,11 +13,11 @@
 
 {% block content %}
   <header class="header">
-    <a href="{{ url_for('profile') }}" class="brand">
+    <a href="{{ url_for('profile.profile') }}" class="brand">
       <img src="{{ url_for('static', filename='images/WhatsApp Image 2026-11-23 at 16.12.49.jpeg') }}" alt="MediLink Logo" class="brand-logo" />
       <span class="brand-name">MediLink</span>
     </a>
-    <a href="{{ url_for('about') }}#contact" class="help-link">
+    <a href="{{ url_for('pages.about') }}#contact" class="help-link">
       <i data-lucide="help-circle"></i> Need help?
     </a>
   </header>
@@ -57,7 +57,7 @@
   <footer class="footer">
     <span>&copy; 2026 MediLink. All rights reserved.</span>
     <div>
-      <a href="{{ url_for('privacy') }}">Privacy policy</a> &middot; <a href="{{ url_for('terms') }}">Terms of use</a>
+      <a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &middot; <a href="{{ url_for('pages.terms') }}">Terms of use</a>
     </div>
   </footer>
 {% endblock %}

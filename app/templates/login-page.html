@@ -10,7 +10,7 @@
 
 {% block content %}
     <header class="top-header">
-        <a href="{{ url_for('home') }}" class="logo">
+        <a href="{{ url_for('pages.home') }}" class="logo">
             <span class="logo-image">
                 <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="MediLink Logo">
             </span>
@@ -64,7 +64,7 @@
     <input type="checkbox" />
     <span>Remember me</span>
   </label>
-  <a href="{{ url_for('forgot_password') }}" class="forgot-link">Forgot password?</a>
+  <a href="{{ url_for('auth.forgot_password') }}" class="forgot-link">Forgot password?</a>
 </div>
 
 <!-- Error message (used by auth.js) -->
@@ -75,7 +75,7 @@
 <hr class="divider" />
 
 <p class="signup-text">
-  Don't have an account? <a href="{{ url_for('signup') }}" class="signup-link">Sign up</a>
+  Don't have an account? <a href="{{ url_for('auth.signup') }}" class="signup-link">Sign up</a>
 </p>
 </form>
 
@@ -86,9 +86,9 @@
     <footer class="page-footer">
   <span>© 2026 MediLink. All rights reserved.</span>
   <div class="footer-links">
-    <a href="{{ url_for('privacy') }}">Privacy policy</a>
+    <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
     <span>·</span>
-    <a href="{{ url_for('terms') }}">Terms of use</a>
+    <a href="{{ url_for('pages.terms') }}">Terms of use</a>
   </div>
 </footer>
 {% endblock %}
