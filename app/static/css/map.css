@@ -505,3 +505,169 @@ body {
   .top-header, .page-footer { padding-left: 18px; padding-right: 18px; }
   .page-footer { flex-direction: column; gap: 8px; text-align: center; }
 }
+
+/* Proximity Filter */
+.proximity-control {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-height: 40px;
+  padding: 5px 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+}
+
+.proximity-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.proximity-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.toggle-track {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  flex: 0 0 34px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background-color 0.2s ease;
+}
+
+.toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease;
+}
+
+.proximity-toggle input:checked + .toggle-track {
+  background: var(--brand-blue);
+}
+
+.proximity-toggle input:checked + .toggle-track::after {
+  transform: translateX(15px);
+}
+
+.proximity-toggle input:focus-visible + .toggle-track {
+  outline: 3px solid #b9d0f5;
+  outline-offset: 2px;
+}
+
+.radius-label {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.radius-select {
+  min-width: 68px;
+  padding: 6px 22px 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.radius-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.proximity-status {
+  flex-basis: 100%;
+  margin: -2px 0 0;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.proximity-status.is-active {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.facility-distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 9px;
+  color: #0f766e;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.facility-distance svg {
+  width: 14px;
+  height: 14px;
+}
+
+.no-facilities-message {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 22px;
+  border: 1px dashed var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  text-align: center;
+  font-size: 0.86rem;
+}
+
+.no-facilities-message strong {
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 960px) {
+  .map-toolbar {
+    align-items: flex-start;
+  }
+
+  .proximity-control {
+    order: 2;
+  }
+}
+
+@media (max-width: 640px) {
+  .map-toolbar,
+  .filter-pills {
+    width: 100%;
+  }
+
+  .filter-pills {
+    flex-wrap: wrap;
+  }
+
+  .proximity-control {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  #locateBtn {
+    width: 100%;
+  }
+}

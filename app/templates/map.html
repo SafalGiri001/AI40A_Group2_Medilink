@@ -65,6 +65,22 @@
             <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
           </div>
 
+          <div class="proximity-control">
+            <label class="proximity-toggle" for="proximityToggle">
+              <input type="checkbox" id="proximityToggle">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span class="proximity-label">Nearby facilities</span>
+            </label>
+            <label class="radius-label" for="radiusSelect">Within</label>
+            <select id="radiusSelect" class="radius-select" disabled>
+              <option value="1">1 km</option>
+              <option value="3">3 km</option>
+              <option value="5" selected>5 km</option>
+              <option value="10">10 km</option>
+            </select>
+          </div>
+          <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
+
           <button type="button" id="locateBtn" class="btn-secondary-sm">
             <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
             <span>My Location</span>
@@ -183,12 +199,115 @@
     let activeFilter = "all";
     let markerLayers = [];
     let userMarker = null;
+    let userCoordinates = null;
+    let proximityEnabled = false;
 
     const detailCard = document.getElementById("facilityDetailCard");
     const facilityList = document.getElementById("facilityList");
     const facilityCount = document.getElementById("facilityCount");
+    const proximityToggle = document.getElementById("proximityToggle");
+    const radiusSelect = document.getElementById("radiusSelect");
+    const proximityStatus = document.getElementById("proximityStatus");
 
-function renderDetails(facility) {
+    // Calculate straight-line distance between two geographic coordinates.
+    function distanceInKm(lat1, lng1, lat2, lng2) {
+      const earthRadiusKm = 6371;
+      const toRadians = (degrees) => degrees * Math.PI / 180;
+      const dLat = toRadians(lat2 - lat1);
+      const dLng = toRadians(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
+        Math.sin(dLng / 2) ** 2;
+      return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getVisibleFacilities() {
+      let visible = activeFilter === "all"
+        ? [...facilities]
+        : facilities.filter((facility) => facility.type === activeFilter);
+
+      if (proximityEnabled && userCoordinates) {
+        const radius = Number(radiusSelect.value);
+        visible = visible.filter((facility) => {
+          const distance = distanceInKm(
+            userCoordinates.latitude,
+            userCoordinates.longitude,
+            facility.lat,
+            facility.lng
+          );
+          return distance <= radius;
+        });
+      }
+
+      return visible;
+    }
+
+    function updateProximityStatus(count) {
+      if (!proximityEnabled) {
+        proximityStatus.textContent = "Turn on Nearby facilities to filter by distance.";
+        proximityStatus.classList.remove("is-active");
+      } else if (!userCoordinates) {
+        proximityStatus.textContent = "Waiting for your location permission...";
+        proximityStatus.classList.remove("is-active");
+      } else {
+        proximityStatus.textContent = `${count} ${count === 1 ? "facility" : "facilities"} within ${radiusSelect.value} km of your location.`;
+        proximityStatus.classList.add("is-active");
+      }
+    }
+
+    function requestUserLocation(onSuccess) {
+      if (!navigator.geolocation) {
+        alert("Location is not supported by your browser.");
+        proximityToggle.checked = false;
+        proximityEnabled = false;
+        radiusSelect.disabled = true;
+        renderMapAndList();
+        return;
+      }
+
+      proximityStatus.textContent = "Finding your location...";
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          userCoordinates = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          };
+
+          if (userMarker) map.removeLayer(userMarker);
+          userMarker = L.circleMarker(
+            [userCoordinates.latitude, userCoordinates.longitude],
+            {
+              radius: 9,
+              fillColor: "#0f766e",
+              color: "#ffffff",
+              weight: 3,
+              opacity: 1,
+              fillOpacity: 1
+            }
+          ).addTo(map).bindTooltip("Your Current Location", { direction: "top" });
+
+          map.setView(
+            [userCoordinates.latitude, userCoordinates.longitude],
+            14,
+            { animate: true }
+          );
+
+          if (typeof onSuccess === "function") onSuccess();
+          renderMapAndList();
+        },
+        () => {
+          alert("Location permission was denied or unavailable. Please allow location access and try again.");
+          proximityToggle.checked = false;
+          proximityEnabled = false;
+          radiusSelect.disabled = true;
+          updateProximityStatus(0);
+          renderMapAndList();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    function renderDetails(facility) {
   detailCard.innerHTML = `
     <div class="detail-content">
       <span class="badge-${facility.type}">${facility.typeLabel}</span>
@@ -236,14 +355,26 @@ function renderDetails(facility) {
       markerLayers.forEach((layer) => map.removeLayer(layer));
       markerLayers = [];
 
-      const filtered = activeFilter === "all"
-        ? facilities
-        : facilities.filter((f) => f.type === activeFilter);
-
+      const filtered = getVisibleFacilities();
+      const radius = Number(radiusSelect.value);
       facilityCount.textContent = `${filtered.length} ${filtered.length === 1 ? "facility" : "facilities"} shown`;
       facilityList.innerHTML = "";
+      updateProximityStatus(filtered.length);
+
+      if (filtered.length === 0) {
+        facilityList.innerHTML = `
+          <div class="no-facilities-message">
+            <strong>No facilities found in this area.</strong>
+            <span>Try increasing the radius or choosing another facility type.</span>
+          </div>
+        `;
+      }
 
       filtered.forEach((f) => {
+        const distance = userCoordinates
+          ? distanceInKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
+          : null;
+
         const pin = L.circleMarker([f.lat, f.lng], {
           radius: 9,
           fillColor: markerColors[f.type] || "#2f68b8",
@@ -268,10 +399,15 @@ function renderDetails(facility) {
           </div>
           <div class="facility-name">${f.name}</div>
           <div class="facility-address">${f.address}</div>
+          ${proximityEnabled && distance !== null
+            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distance.toFixed(1)} km away</div>`
+            : ""}
         `;
         item.addEventListener("click", () => focusFacility(f.id));
         facilityList.appendChild(item);
       });
+
+      if (window.lucide) lucide.createIcons();
     }
 
     document.querySelectorAll(".filter-btn").forEach((btn) => {
@@ -283,32 +419,21 @@ function renderDetails(facility) {
       });
     });
 
-    document.getElementById("locateBtn").addEventListener("click", () => {
-      if (!navigator.geolocation) {
-        alert("Geolocation is not supported by your browser.");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const { latitude, longitude } = pos.coords;
-          if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.circleMarker([latitude, longitude], {
-            radius: 9,
-            fillColor: "#0f766e",
-            color: "#ffffff",
-            weight: 3,
-            opacity: 1,
-            fillOpacity: 1
-          })
-            .addTo(map)
-            .bindTooltip("Your Current Location", { direction: "top" });
+    proximityToggle.addEventListener("change", () => {
+      proximityEnabled = proximityToggle.checked;
+      radiusSelect.disabled = !proximityEnabled;
 
-          map.setView([latitude, longitude], 14, { animate: true });
-        },
-        () => {
-          alert("Location permission was denied or unavailable. Map remains centered on Kathmandu.");
-        }
-      );
+      if (proximityEnabled && !userCoordinates) {
+        requestUserLocation();
+      } else {
+        renderMapAndList();
+      }
+    });
+
+    radiusSelect.addEventListener("change", renderMapAndList);
+
+    document.getElementById("locateBtn").addEventListener("click", () => {
+      requestUserLocation();
     });
 
     renderMapAndList();
