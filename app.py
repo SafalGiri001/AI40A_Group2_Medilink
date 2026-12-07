@@ -60,5 +60,17 @@ def profile():
 def admin():
     return render_template("Admin Management Portal/index.html")
 
+@app.route("/map")
+def facility_map():
+    return render_template("map.html")
+
+@app.route("/emergencyfinder")
+def emergency_finder():
+    return render_template("emergency-finder.html")
+
+@app.route("/emergency-contact")
+def emergency_contact():
+    return render_template("emergency-contact.html")
+
 if __name__ == "__main__":
     app.run(debug=True)
