@@ -64,9 +64,5 @@ def admin():
 def facility_map():
     return render_template("map.html")
 
-@app.route("/emergencyfinder")
-def emergency_finder():
-    return render_template("emergency-finder.html")
-
 if __name__ == "__main__":
     app.run(debug=True)

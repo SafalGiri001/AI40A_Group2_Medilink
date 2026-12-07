@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediLink | Emergency Contacts</title>
+  <link rel="stylesheet" href="emergency contact.css" />
+  <!-- Lucide Icons -->gitn
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <!-- Replace src with your 2nd image file path -->
+        <img src="WhatsApp Image 2026-11-23 at 16.12.49.jpeg" alt="MediLink Logo" class="logo" />
+        <span>MediLink</span>
+      </div>
+
+      <nav class="nav">
+        <a href="#"><i data-lucide="home"></i> Home</a>
+        <a href="#"><i data-lucide="building-2"></i> Find Hospital</a>
+        <a href="#"><i data-lucide="map-pin"></i> Nearby Services</a>
+        <a href="#"><i data-lucide="folder"></i> My Health Records</a>
+        <a href="#"><i data-lucide="calendar"></i> Appointments</a>
+        <a href="#" class="active"><i data-lucide="phone-call"></i> Emergency Service</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="headphones"></i>
+          <strong>Here to help</strong>
+          <p>Support for your care journey.</p>
+          <a href="#">Contact support &rarr;</a>
+        </div>
+
+        <div class="user-links">
+          <a href="#"><i data-lucide="user"></i> Profile</a>
+          <a href="#"><i data-lucide="log-out"></i> Logout</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main">
+      <header class="topbar">
+        <div class="location">
+          <i data-lucide="map-pin"></i>
+          <span>Kathmandu</span>
+          <i data-lucide="chevron-down"></i>
+        </div>
+
+       <div class="profile-area">
+          <button class="icon-btn" aria-label="Notifications" data-icon="bell"></button>
+          <div class="divider"></div>
+          <div class="avatar" id="userAvatar"></div>
+          <span class="username" id="userName"></span>
+          <span data-icon="chevron"></span>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="title-row">
+          <h1>MediLink | Emergency Contacts</h1>
+          <a href="#" class="need-help">
+            <i data-lucide="help-circle"></i> Need help?
+          </a>
+        </div>
+
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="searchInput" placeholder="Search" />
+        </div>
+
+        <!-- Sections dynamically populated by script.js -->
+        <div id="sectionsContainer"></div>
+      </main>
+
+      <footer class="footer">
+        <span>&copy; 2026 MediLink. All rights reserved.</span>
+        <div class="footer-links">
+          <a href="#">Privacy policy</a>
+          <span>&middot;</span>
+          <a href="#">Terms of use</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="emergency contact.js"></script>
+</body>
+</html>
