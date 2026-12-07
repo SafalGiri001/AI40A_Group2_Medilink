@@ -229,3 +229,4 @@ __marimo__/
 
 # Local-only project docs (requirements, rubric, notes) - never commit
 /docs/
+.DS_Store
