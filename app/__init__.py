@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from flask import Flask
 
 from app.models.database import Database
@@ -5,6 +7,10 @@ from app.models.database import Database
 
 def create_app():
     app = Flask(__name__)
+
+    @app.context_processor
+    def inject_current_year():
+        return {"current_year": datetime.now().year}
 
      # step 2: Initialize database tables
     with app.app_context():

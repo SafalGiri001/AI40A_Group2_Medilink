@@ -36,7 +36,7 @@
 
 {% block footer %}
   <footer>
-    <span>&copy; 2026 MediLink. All rights reserved.</span>
+    <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
     <span><a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &nbsp;&middot;&nbsp; <a href="{{ url_for('pages.terms') }}">Terms of use</a></span>
   </footer>
 {% endblock %}
