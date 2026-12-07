@@ -4,6 +4,10 @@ from flask import Flask
 def create_app():
     app = Flask(__name__)
 
+     # step 2: Initialize database tables
+    with app.app_context():
+        Database.create_tables()
+
     from app.routes.admin_routes import AdminRoutes
     from app.routes.auth_routes import AuthRoutes
     from app.routes.dashboard_routes import DashboardRoutes

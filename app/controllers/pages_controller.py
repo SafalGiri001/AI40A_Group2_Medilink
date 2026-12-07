@@ -2,6 +2,8 @@ from flask import render_template
 
 
 class PagesController:
+    def __init__(self):
+        pass
 
     def home(self):
         return render_template("homepage.html")
