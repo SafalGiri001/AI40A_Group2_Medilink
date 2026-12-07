@@ -14,7 +14,7 @@
     <!-- Top Navigation Bar (Matches Login Page Header Style) -->
     <header class="top-header">
       <div class="header-container">
-        <a href="{{ url_for('home') }}" class="brand" aria-label="MediLink Home">
+        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
           <img
             src="{{ url_for('static', filename='images/logo.jpeg') }}"
             alt="MediLink Logo"
@@ -24,20 +24,20 @@
         </a>
 
         <nav class="main-nav" aria-label="Primary Navigation">
-          <a href="{{ url_for('home') }}" class="nav-link active">Home</a>
-          <a href="#hospitals" class="nav-link">Find Hospitals</a>
-          <a href="#records" class="nav-link">Health Records</a>
-          <a href="#medibot" class="nav-link">MediBot</a>
-          <a href="#about" class="nav-link">About</a>
-          <a href="#contact" class="nav-link">Contact</a>
+          <a href="{{ url_for('pages.home') }}" class="nav-link active">Home</a>
+          <a href="#" class="nav-link">Find Hospitals</a>
+          <a href="#" class="nav-link">Health Records</a>
+          <a href="#" class="nav-link">MediBot</a>
+          <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
+          <a href="#" class="nav-link">Contact</a>
         </nav>
 
         <div class="header-actions">
-          <a href="{{ url_for('login') }}" class="btn-outline-sm">
+          <a href="{{ url_for('auth.login') }}" class="btn-outline-sm">
             <i data-lucide="user" class="icon-xs" aria-hidden="true"></i>
             <span>Log in</span>
           </a>
-          <a href="{{ url_for('signup') }}" class="btn-primary-sm">
+          <a href="{{ url_for('auth.signup') }}" class="btn-primary-sm">
             <i data-lucide="user-plus" class="icon-xs" aria-hidden="true"></i>
             <span>Sign up</span>
           </a>
@@ -118,7 +118,7 @@
             <div class="feature-icon-badge" aria-hidden="true">
               <i data-lucide="shield-plus"></i>
             </div>
-            <a href="{{ url_for('emergency_contact') }}" class="feature-card">
+            <a href="{{ url_for('emergency.emergency_contact') }}" class="feature-card">
               <h3 class="feature-title">Emergency Support</h3>
               <p class="feature-desc">Quick access to urgent care and emergency contacts.</p>
             </a>
@@ -162,9 +162,9 @@
     <footer class="page-footer">
       <p class="copyright">© 2026 MediLink. All rights reserved.</p>
       <nav class="footer-links" aria-label="Legal">
-        <a href="{{ url_for('privacy') }}">Privacy policy</a>
+        <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
         <span class="dot" aria-hidden="true">·</span>
-        <a href="{{ url_for('terms') }}">Terms of use</a>
+        <a href="{{ url_for('pages.terms') }}">Terms of use</a>
       </nav>
     </footer>
   </div>
