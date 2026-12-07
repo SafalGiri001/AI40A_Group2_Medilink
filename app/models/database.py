@@ -56,16 +56,21 @@ class Database:
             )
         """)
 
-            # NEW: create the default admin if it does not exist
-        admin = db.fetch_one(
-            "SELECT * FROM users WHERE email = %s", ("admin@gmail.com",)
-        )
-        if not admin:
-            from werkzeug.security import generate_password_hash
-
-            db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                ("Admin", "admin@gmail.com", generate_password_hash("admin123"), "admin"),
+        if config.ADMIN_EMAIL and config.ADMIN_PASSWORD:
+            admin = db.fetch_one(
+                "SELECT * FROM users WHERE email = %s", (config.ADMIN_EMAIL,)
             )
+            if not admin:
+                from werkzeug.security import generate_password_hash
+
+                db.execute(
+                    "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                    (
+                        "Admin",
+                        config.ADMIN_EMAIL,
+                        generate_password_hash(config.ADMIN_PASSWORD),
+                        "admin",
+                    ),
+                )
     
         db.close()
