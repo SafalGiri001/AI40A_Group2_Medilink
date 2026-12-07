@@ -1,5 +1,7 @@
 from flask import Flask
 
+from app.models.database import Database
+
 
 def create_app():
     app = Flask(__name__)
@@ -9,19 +11,31 @@ def create_app():
         Database.create_tables()
 
     from app.routes.admin_routes import AdminRoutes
-    from app.routes.auth_routes import AuthRoutes
-    from app.routes.dashboard_routes import DashboardRoutes
-    from app.routes.emergency_routes import EmergencyRoutes
-    from app.routes.map_routes import MapRoutes
-    from app.routes.pages_routes import PagesRoutes
-    from app.routes.profile_routes import ProfileRoutes
+    admin_routes = AdminRoutes()
+    app.register_blueprint(admin_routes.bp)
 
-    PagesRoutes(app).register()
-    AuthRoutes(app).register()
-    DashboardRoutes(app).register()
-    MapRoutes(app).register()
-    EmergencyRoutes(app).register()
-    ProfileRoutes(app).register()
-    AdminRoutes(app).register()
+    from app.routes.auth_routes import AuthRoutes
+    auth_routes = AuthRoutes()
+    app.register_blueprint(auth_routes.bp)
+
+    from app.routes.dashboard_routes import DashboardRoutes
+    dashboard_routes = DashboardRoutes()
+    app.register_blueprint(dashboard_routes.bp)
+
+    from app.routes.emergency_routes import EmergencyRoutes
+    emergency_routes = EmergencyRoutes()
+    app.register_blueprint(emergency_routes.bp)
+
+    from app.routes.map_routes import MapRoutes
+    map_routes = MapRoutes()
+    app.register_blueprint(map_routes.bp)
+
+    from app.routes.pages_routes import PagesRoutes
+    pages_routes = PagesRoutes()
+    app.register_blueprint(pages_routes.bp)
+
+    from app.routes.profile_routes import ProfileRoutes
+    profile_routes = ProfileRoutes()
+    app.register_blueprint(profile_routes.bp)
 
     return app
