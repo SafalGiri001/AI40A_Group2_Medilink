@@ -9,8 +9,8 @@ class PagesRoutes:
 
     def register(self):
         self.bp.add_url_rule("/", "home", self.controller.home)
-        self.bp.add_url_rule("/home", "home", self.controller.home)
-        self.bp.add_url_rule("/homepage", "home", self.controller.home)
+        self.bp.add_url_rule("/home", "home_page", self.controller.home)
+        self.bp.add_url_rule("/homepage", "homepage", self.controller.home)
         self.bp.add_url_rule("/about", "about", self.controller.about)
         self.bp.add_url_rule("/privacy-policy", "privacy", self.controller.privacy)
         self.bp.add_url_rule("/terms-of-use", "terms", self.controller.terms)

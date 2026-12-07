@@ -10,4 +10,4 @@ class ProfileRoutes:
 
     def register(self):
         self.bp.add_url_rule("/profile", "profile", self.controller.profile)
-        self.bp.add_url_rule("/index", "profile", self.controller.profile)
+
