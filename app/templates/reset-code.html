@@ -11,7 +11,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 {% endblock %}
 
-{% block content %}
+{% block header %}
   <header class="header">
     <a href="{{ url_for('profile.profile') }}" class="brand">
       <img src="{{ url_for('static', filename='images/WhatsApp Image 2026-11-23 at 16.12.49.jpeg') }}" alt="MediLink Logo" class="brand-logo" />
@@ -21,7 +21,9 @@
       <i data-lucide="help-circle"></i> Need help?
     </a>
   </header>
+{% endblock %}
 
+{% block content %}
   <main class="container">
     <section class="login-card">
       <div class="card-icon"><i data-lucide="lock"></i></div>
@@ -54,6 +56,9 @@
     </p>
   </main>
 
+{% endblock %}
+
+{% block footer %}
   <footer class="footer">
     <span>&copy; 2026 MediLink. All rights reserved.</span>
     <div>
