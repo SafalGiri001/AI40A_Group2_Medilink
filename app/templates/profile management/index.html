@@ -1,13 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Profile | MediLink</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pm_style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
+{% block title %}My Profile — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pm_style.css') }}">
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
   <div class="app">
 
     <!-- ===== Sidebar ===== -->
@@ -184,11 +186,12 @@
       </main>
     </div>
   </div>
+{% endblock %}
 
+{% block scripts %}
   <!-- Lucide icons (version pinned so icons don't change unexpectedly) -->
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script>
     lucide.createIcons();
   </script>
-</body>
-</html>
+{% endblock %}
