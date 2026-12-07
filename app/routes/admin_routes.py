@@ -1,11 +1,12 @@
+from flask import Blueprint
 from app.controllers.admin_controller import AdminController
 
 
 class AdminRoutes:
 
-    def __init__(self, app):
-        self.app = app
+    def __init__(self):
+        self.bp = Blueprint("admin", __name__)
         self.controller = AdminController()
 
     def register(self):
-        self.app.add_url_rule("/admin", "admin", self.controller.admin)
+        self.bp.add_url_rule("/admin", "admin", self.controller.admin)

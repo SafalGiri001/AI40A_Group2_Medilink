@@ -2,6 +2,8 @@ from flask import render_template
 
 
 class AuthController:
+    def __init__(self):
+        pass
 
     def login(self):
         return render_template("login-page.html")
