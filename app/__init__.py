@@ -1,0 +1,56 @@
+from datetime import datetime
+
+from flask import Flask
+
+import config
+from app.models.database import Database
+
+
+def create_app():
+    app = Flask(__name__)
+    app.secret_key = config.SECRET_KEY
+
+    @app.context_processor
+    def inject_current_year():
+        return {"current_year": datetime.now().year}
+
+     # step 2: Initialize database tables
+    with app.app_context():
+        Database.create_tables()
+
+    from app.routes.admin_routes import AdminRoutes
+    admin_routes = AdminRoutes()
+    admin_routes.register()  
+    app.register_blueprint(admin_routes.bp)
+
+    from app.routes.auth_routes import AuthRoutes
+    auth_routes = AuthRoutes()
+    auth_routes.register()
+    app.register_blueprint(auth_routes.bp)
+
+    from app.routes.dashboard_routes import DashboardRoutes
+    dashboard_routes = DashboardRoutes()
+    dashboard_routes.register()
+    app.register_blueprint(dashboard_routes.bp)
+
+    from app.routes.emergency_routes import EmergencyRoutes
+    emergency_routes = EmergencyRoutes()
+    emergency_routes.register()
+    app.register_blueprint(emergency_routes.bp)
+
+    from app.routes.map_routes import MapRoutes
+    map_routes = MapRoutes()
+    map_routes.register()
+    app.register_blueprint(map_routes.bp)
+
+    from app.routes.pages_routes import PagesRoutes
+    pages_routes = PagesRoutes()
+    pages_routes.register()
+    app.register_blueprint(pages_routes.bp)
+
+    from app.routes.profile_routes import ProfileRoutes
+    profile_routes = ProfileRoutes()
+    profile_routes.register()
+    app.register_blueprint(profile_routes.bp)
+
+    return app

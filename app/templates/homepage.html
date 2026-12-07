@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% set active_page = 'home' %}
+
+{% block title %}MediLink — Smart Healthcare Platform{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/homepage.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Hero Section -->
+      <section class="hero-section" aria-labelledby="hero-heading">
+        <div class="hero-card">
+          <div class="hero-text">
+            <div class="pill-badge">
+              <i data-lucide="heart-pulse" class="pill-icon" aria-hidden="true"></i>
+              <span>Your Health, Our Priority</span>
+            </div>
+
+            <h1 id="hero-heading" class="hero-title">Welcome to MediLink</h1>
+            <p class="hero-subtitle">
+              A smart and reliable healthcare platform to find hospitals, manage your health records, and get instant assistance with MediBot.
+            </p>
+
+            <div class="hero-buttons">
+                <a href="#hospitals" class="btn-primary">
+                    <i data-lucide="search" class="icon-sm" aria-hidden="true"></i>
+                    <span>Find Hospitals</span>
+                    <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
+                </a>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="emblem-frame">
+              <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt=""
+                class="hero-emblem"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Services / Features Grid -->
+      <section class="features-section" aria-labelledby="features-heading">
+        <div class="section-header">
+          <h2 id="features-heading" class="section-title">Everything you need for better care</h2>
+          <p class="section-subtitle">Simple tools designed to keep your medical needs organized and accessible.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <div class="feature-icon-badge" aria-hidden="true">
+              <i data-lucide="hospital"></i>
+            </div>
+            <h3 class="feature-title">Find Hospitals</h3>
+            <p class="feature-desc">Locate nearby hospitals and specialists with ease.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-badge" aria-hidden="true">
+              <i data-lucide="file-check-2"></i>
+            </div>
+            <h3 class="feature-title">Manage Records</h3>
+            <p class="feature-desc">Keep all your medical records safely in one place.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-badge" aria-hidden="true">
+              <i data-lucide="bot"></i>
+            </div>
+            <h3 class="feature-title">MediBot Assistant</h3>
+            <p class="feature-desc">Get instant health guidance and navigation support.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-badge" aria-hidden="true">
+              <i data-lucide="shield-plus"></i>
+            </div>
+            <a href="{{ url_for('emergency.emergency_contact') }}" class="feature-card">
+              <h3 class="feature-title">Emergency Support</h3>
+              <p class="feature-desc">Quick access to urgent care and emergency contacts.</p>
+            </a>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon-badge" aria-hidden="true">
+              <i data-lucide="bell-ring"></i>
+            </div>
+            <h3 class="feature-title">Smart Reminders</h3>
+            <p class="feature-desc">Never miss your upcoming checkups or medications.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Mission / Innovation Callout Card -->
+      <section id="about" class="mission-section" aria-labelledby="mission-heading">
+        <div class="mission-card">
+          <div class="mission-left">
+            <span class="mission-eyebrow">A HEALTHIER TOMORROW</span>
+            <h2 id="mission-heading" class="mission-title">
+              Powered by Innovation,<br />Driven by Care
+            </h2>
+          </div>
+
+          <div class="mission-divider" aria-hidden="true"></div>
+
+          <p class="mission-desc">
+            MediLink bridges the gap between technology and healthcare, making quality medical services more accessible, organized, and user-friendly for everyone.
+          </p>
+
+          <a href="#learn-more" class="btn-white">
+            <span>Learn More</span>
+            <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
+          </a>
+        </div>
+      </section>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}
