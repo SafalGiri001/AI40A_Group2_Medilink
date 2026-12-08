@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}{{ profile.doctor.short_name if profile else 'Find Hospital & Doctors' }} — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor_profile.css') }}">
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+  {% set doc = profile.doctor if profile else none %}
+  <div class="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar" aria-label="Main navigation">
+      <a href="{{ url_for('pages.home') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="nav" aria-label="Primary portal navigation">
+        <a href="{{ url_for('pages.home') }}" class="nav-item">
+          <i data-lucide="house"></i>
+          <span>Home</span>
+        </a>
+        <a href="{{ url_for('doctors.find_hospital') }}" class="nav-item active" aria-current="page">
+          <i data-lucide="hospital"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
+          <i data-lucide="map-pin"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item">
+          <i data-lucide="folder-heart"></i>
+          <span>My Health Records</span>
+        </a>
+        <a href="#appointments" class="nav-item" id="openAppointmentsBtn">
+          <i data-lucide="calendar-check"></i>
+          <span>Appointments</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="headphones" class="help-icon"></i>
+          <h4>Here to help</h4>
+          <p>Support for your care journey.</p>
+          <a href="{{ url_for('emergency.emergency_contact') }}" class="link">
+            Contact support <i data-lucide="arrow-right" class="link-icon"></i>
+          </a>
+        </div>
+
+        <a href="{{ url_for('profile.profile') }}" class="nav-item">
+          <i data-lucide="user"></i>
+          <span>Profile</span>
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="nav-item muted">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== Main Area ===== -->
+    <div class="main">
+
+      <!-- Top Bar -->
+      <header class="topbar">
+        <p class="tagline">Your health, connected.</p>
+
+        <!-- Database-connected Doctor / Specialty / Clinic Search -->
+        <div class="search-wrapper">
+          <div class="search-box">
+            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="doctorSearchInput"
+              class="search-input"
+              placeholder="Search doctors, specialties, clinics..."
+              aria-label="Search doctors, specialties, clinics"
+              autocomplete="off"
+            />
+          </div>
+          <div id="doctorSearchDropdown" class="search-dropdown" role="listbox" aria-label="Doctor search results" hidden></div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="patient-meta">
+            <span class="patient-name" id="patientFullName">{{ patient.full_name }}</span>
+            <span class="patient-id" id="patientCode">Patient ID: {{ patient.patient_code }}</span>
+          </div>
+          <a href="{{ url_for('profile.profile') }}" class="profile-link">
+            <span>My profile</span>
+            <i data-lucide="arrow-right" class="link-icon"></i>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Page Content -->
+      <main class="content">
+
+        <!-- Breadcrumb -->
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('doctors.find_hospital') }}" id="breadcrumbRoot">Find Hospital</a>
+          <span class="crumb-sep" aria-hidden="true">&gt;</span>
+          <span id="breadcrumbHospital">{{ doc.hospital_name if doc else 'Hospital' }}</span>
+          <span class="crumb-sep" aria-hidden="true">&gt;</span>
+          <strong id="breadcrumbDoctor">{{ doc.short_name if doc else 'Doctor' }}</strong>
+        </nav>
+
+        {% if profile %}
+        <div class="profile-layout">
+
+          <!-- ===== Left Column: Doctor Details ===== -->
+          <div class="left-col">
+
+            <!-- Doctor Hero Card -->
+            <section class="card doctor-hero" aria-labelledby="doctorFullName">
+              <div class="doctor-photo-box">
+                <img
+                  id="doctorPhoto"
+                  src="{{ doc.image_url }}"
+                  alt="{{ doc.full_name }}"
+                  class="doctor-photo"
+                />
+              </div>
+
+              <div class="doctor-summary">
+                <h1 id="doctorFullName">{{ doc.full_name }}</h1>
+                <p class="doctor-specialty" id="doctorSpecialty">{{ doc.specialty }}</p>
+                <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+
+                <div class="doctor-stats">
+                  <span class="rating-group">
+                    <span class="star-icon" aria-hidden="true">&#9733;</span>
+                    <strong id="doctorRating">{{ '%.1f'|format(doc.rating) }}</strong>
+                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> reviews)</span>
+                  </span>
+
+                  <span class="exp-badge">
+                    <i data-lucide="briefcase" class="exp-icon" aria-hidden="true"></i>
+                    <span id="doctorExperience">{{ doc.experience_label }}</span>
+                  </span>
+                </div>
+
+                <div class="license-box">
+                  <p>
+                    NMC Reg. No. <span id="doctorNmc">{{ doc.nmc_reg_no }}</span>
+                    / License # <span id="doctorLicense">{{ doc.license_no }}</span>
+                  </p>
+                  <p>Languages: <span id="doctorLanguages">{{ doc.languages }}</span></p>
+                </div>
+
+                <p class="doctor-bio" id="doctorBio">{{ doc.bio }}</p>
+              </div>
+            </section>
+
+            <!-- Specialties & Education Row -->
+            <section class="two-col-cards" aria-label="Specialties and Credentials">
+              <article class="card info-card">
+                <h2>Specialties &amp; Expertise</h2>
+                <div class="chip-list" id="specialtiesList">
+                  {% for tag in profile.specialties %}
+                    <span class="soft-chip">{{ tag }}</span>
+                  {% endfor %}
+                </div>
+              </article>
+
+              <article class="card info-card">
+                <h2>Education &amp; Licensing</h2>
+                <ul class="edu-list" id="educationList">
+                  {% for edu in profile.education %}
+                    <li class="edu-item">
+                      <i data-lucide="{{ edu.icon_name }}" class="edu-icon" aria-hidden="true"></i>
+                      <span>{{ edu.credential_text }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              </article>
+            </section>
+
+            <!-- Patient Reviews Card -->
+            <section class="card reviews-card" aria-labelledby="reviewsHeading">
+              <div class="card-head-row">
+                <h2 id="reviewsHeading">Patient Reviews</h2>
+                <button type="button" class="link-btn" id="toggleAllReviewsBtn">
+                  View all <span id="reviewsCountLink">{{ doc.review_count }}</span> reviews
+                  <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <div class="reviews-list" id="reviewsList">
+                {% for rev in profile.reviews[:2] %}
+                  <article class="review-item">
+                    <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
+                      {% for _ in range(rev.rating) %}
+                        <span class="star-icon" aria-hidden="true">&#9733;</span>
+                      {% endfor %}
+                    </div>
+                    <p class="review-quote">"{{ rev.comment }}"</p>
+                    <div class="reviewer-row">
+                      <span class="reviewer-avatar" aria-hidden="true">
+                        <i data-lucide="user" class="reviewer-user-icon"></i>
+                      </span>
+                      <span class="reviewer-name">- {{ rev.patient_name }}</span>
+                    </div>
+                  </article>
+                {% endfor %}
+              </div>
+            </section>
+
+          </div>
+
+          <!-- ===== Right Column: Booking, Clinic Info, Insurances ===== -->
+          <aside class="right-col" aria-label="Appointment Booking and Clinic Details">
+
+            <!-- Book an appointment card -->
+            <section class="card booking-card" aria-labelledby="bookingHeading">
+              <h2 id="bookingHeading">Book an appointment</h2>
+
+              <div class="date-strip-label">Time</div>
+              <div class="date-carousel">
+                <button type="button" class="carousel-arrow" id="prevDatesBtn" aria-label="Previous dates">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+
+                <div class="date-cards" id="dateCardsContainer" role="listbox" aria-label="Available dates">
+                  {% for d in profile.dates %}
+                    <button
+                      type="button"
+                      class="date-card{% if loop.first %} active{% endif %}"
+                      data-date="{{ d.slot_date }}"
+                    >
+                      <span class="date-month">{{ d.slot_month }}</span>
+                      <span class="date-day">{{ d.slot_day }}</span>
+                      <span class="date-short">{{ d.slot_month_short }}</span>
+                    </button>
+                  {% endfor %}
+                </div>
+
+                <button type="button" class="carousel-arrow" id="nextDatesBtn" aria-label="Next dates">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+              </div>
+
+              <div class="time-slots-grid" id="timeSlotsContainer">
+                {% if profile.dates %}
+                  {% for slot in profile.dates[0].slots %}
+                    {% if loop.index0 % 2 == 0 %}
+                      <div class="time-row-label">Time</div>
+                    {% endif %}
+                    <button
+                      type="button"
+                      class="time-slot-btn{% if loop.first and not slot.is_booked %} active{% endif %}{% if slot.is_booked %} booked{% endif %}"
+                      data-slot-id="{{ slot.id }}"
+                      {% if slot.is_booked %}disabled{% endif %}
+                    >
+                      {{ slot.slot_time }}{% if slot.is_booked %} (Booked){% endif %}
+                    </button>
+                  {% endfor %}
+                {% endif %}
+              </div>
+
+              <button type="button" class="btn-book" id="bookAppointmentBtn">
+                Book Appointment
+              </button>
+
+              <div id="bookingStatusMsg" class="booking-status" role="status" aria-live="polite" hidden></div>
+
+              <!-- Consultation Fees Elevated Sub-card -->
+              <div class="fees-card">
+                <h3>Consultation Fees</h3>
+                <p id="opdFeeText">
+                  OPD Consultation: ${{ doc.opd_fee_usd }} / Rs. {{ '{:,}'.format(doc.opd_fee_npr) }}
+                </p>
+                <p id="followupFeeText">
+                  Follow-up (within {{ doc.followup_days }} days): ${{ doc.followup_fee_usd }} / Rs. {{ '{:,}'.format(doc.followup_fee_npr) }}
+                </p>
+              </div>
+            </section>
+
+            <!-- Clinic Information card -->
+            <section class="card clinic-card" aria-labelledby="clinicHeading">
+              <h2 id="clinicHeading">Clinic Information</h2>
+
+              <div class="clinic-body">
+                <div class="clinic-details">
+                  <p class="clinic-dept" id="clinicDepartment">
+                    {{ doc.hospital_name }} -<br>{{ doc.clinic_department }}
+                  </p>
+
+                  <div class="clinic-row">
+                    <i data-lucide="phone" class="clinic-icon" aria-hidden="true"></i>
+                    <div>
+                      <div id="clinicPhonePrimary">{{ doc.clinic_phone_primary }}</div>
+                      <div class="clinic-sub">or local: <span id="clinicPhoneLocal">{{ doc.clinic_phone_local }}</span></div>
+                    </div>
+                  </div>
+
+                  <div class="clinic-row">
+                    <i data-lucide="clock" class="clinic-icon" aria-hidden="true"></i>
+                    <div>Hours: <span id="clinicHours">{{ doc.clinic_hours }}</span></div>
+                  </div>
+                </div>
+
+                <a href="{{ url_for('map.facility_map') }}" class="clinic-minimap" title="View on Interactive Map" aria-label="View clinic location on map">
+                  <svg viewBox="0 0 110 88" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
+                    <rect width="110" height="88" rx="8" fill="#e9eef4" />
+                    <path d="M0 24 L42 32 L54 0" fill="none" stroke="#ffffff" stroke-width="5" />
+                    <path d="M0 64 L110 48" fill="none" stroke="#ffffff" stroke-width="6" />
+                    <path d="M48 0 L62 88" fill="none" stroke="#ffffff" stroke-width="5" />
+                    <path d="M74 0 L110 18 L110 42 L74 34 Z" fill="#cde5c9" />
+                    <path d="M0 72 Q25 58 46 88 L0 88 Z" fill="#bdd8f1" />
+                    <circle cx="62" cy="40" r="14" fill="#d9e7f5" opacity="0.6" />
+                    <path d="M62 20 C54.8 20 49 25.8 49 33 C49 42.5 62 56 62 56 C62 56 75 42.5 75 33 C75 25.8 69.2 20 62 20 Z" fill="#dc2626" />
+                    <circle cx="62" cy="33" r="4.5" fill="#ffffff" />
+                  </svg>
+                </a>
+              </div>
+            </section>
+
+            <!-- Insurances Accepted card -->
+            <section class="card insurance-card" aria-labelledby="insuranceHeading">
+              <h2 id="insuranceHeading">Insurances Accepted</h2>
+              <div class="chip-list" id="insurancesList">
+                {% for ins in profile.insurances %}
+                  <span class="soft-chip">{{ ins }}</span>
+                {% endfor %}
+              </div>
+            </section>
+
+          </aside>
+        </div>
+        {% else %}
+          <div class="card empty-state">
+            <h2>No doctors found in database</h2>
+            <p>Please check your database connection or seed data.</p>
+          </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Appointments Modal (connected to /api/appointments) -->
+  <div id="appointmentsModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="appointmentsModalTitle">
+      <div class="modal-head">
+        <h2 id="appointmentsModalTitle">My Booked Appointments</h2>
+        <button type="button" class="modal-close" id="closeAppointmentsModal" aria-label="Close modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="appointmentsModalBody" class="modal-body">
+        <p class="muted-note">Loading appointments...</p>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    window.INITIAL_DOCTOR_PROFILE = {{ profile | tojson }};
+    window.ALL_DOCTORS_SUMMARY = {{ all_doctors | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/doctor_profile.js') }}"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}
