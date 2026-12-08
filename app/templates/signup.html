@@ -8,7 +8,7 @@
 
 {% block header %}
   <header class="header">
-    <a href="#" class="brand">
+    <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
         <img
           src="{{ url_for('static', filename='images/logo.png') }}"
           alt="MediLink Logo"
@@ -85,7 +85,7 @@
         <div class="terms">
           <label>
             <input type="checkbox" id="terms" checked />
-            <span>I agree to the <a href="#">Terms of Use</a> and <a href="#">Privacy Policy</a></span>
+            <span>I agree to the <a href="{{ url_for('pages.terms') }}">Terms of Use</a> and <a href="{{ url_for('pages.privacy') }}">Privacy Policy</a></span>
           </label>
           <p class="note">A confirmation email will be sent to your inbox upon registration.</p>
           <small class="error-msg" id="termsError"></small>
@@ -109,7 +109,7 @@
   <footer class="footer">
     <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
     <div>
-      <a href="#">Privacy policy</a> &middot; <a href="#">Terms of use</a>
+      <a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &middot; <a href="{{ url_for('pages.terms') }}">Terms of use</a>
     </div>
   </footer>
 {% endblock %}
@@ -118,4 +118,5 @@
   <script>
     lucide.createIcons();
   </script>
+  <script src="{{ url_for('static', filename='js/signup.js') }}"></script>
 {% endblock %}
