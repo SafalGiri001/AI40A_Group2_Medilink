@@ -168,3 +168,27 @@ function filterCategory(category) {
     });
 
 }
+
+// BUTTON EVENT LISTENERS
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.querySelectorAll("[data-topic]").forEach(button => {
+        button.addEventListener("click", function () {
+            showGuide(this.dataset.topic);
+        });
+    });
+
+    document.querySelectorAll("[data-filter]").forEach(button => {
+        button.addEventListener("click", function () {
+            filterCategory(this.dataset.filter);
+        });
+    });
+
+    document.getElementById("backButton").addEventListener("click", closeGuide);
+
+    document.getElementById("searchButton").addEventListener("click", searchTopics);
+
+    document.getElementById("searchInput").addEventListener("input", searchTopics);
+
+});
