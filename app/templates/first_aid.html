@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% set active_page = 'first_aid' %}
+
+{% block title %}First Aid Guidelines — MediLink{% endblock %}
+
+{% block styles %}
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/first_aid.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+
+<main class="main-content">
+  <!-- First Aid Hero Section -->
+  <section class="card hero-card" aria-labelledby="first-aid-heading">
+<div class="pill-badge">
+  <i data-lucide="heart-pulse" class="pill-icon" aria-hidden="true"></i>
+  <span>Medilink Health Guide</span>
+</div>
+<h1 id="first-aid-heading" class="page-title">
+  First Aid Guidelines
+</h1>
+<p class="page-subtitle">
+  Quick and reliable first aid information for common injuries,
+  medical conditions and emergency situations. Learn what to do
+  when it matters most.
+</p>
+<!-- Search -->
+<div class="search-box">
+  <i data-lucide="search"></i>
+  <input
+    type="search"
+    id="searchInput"
+    placeholder="Search first aid topics (e.g. burns, CPR, fever...)"
+    aria-label="Search first aid topics"
+  />
+  <button type="button" id="searchButton" class="btn-primary">
+    Search
+  </button>
+</div>
+  </section>
+  <!-- First Aid Categories -->
+  <section class="section-block" aria-labelledby="categories-heading">
+<div class="section-header">
+  <h2 id="categories-heading" class="section-title">
+    First Aid Categories
+  </h2>
+  <p class="section-subtitle">
+    Find quick guidance for different situations.
+  </p>
+</div>
+<div class="pillars-grid">
+  <article class="card pillar-card category-card" data-category="injuries">
+    <div class="icon-badge">
+      <i data-lucide="bandage"></i>
+    </div>
+    <h3 class="pillar-title">Injuries</h3>
+    <p class="pillar-desc">
+      Learn about cuts, burns, fractures, sprains and other physical injuries.
+    </p>
+    <button class="text-button" data-filter="injuries">
+      Explore Topics →
+    </button>
+  </article>
+  <article class="card pillar-card category-card" data-category="medical">
+    <div class="icon-badge">
+      <i data-lucide="stethoscope"></i>
+    </div>
+    <h3 class="pillar-title">Medical Conditions</h3>
+    <p class="pillar-desc">
+      Find guidance about fever, allergic reactions, asthma and seizures.
+    </p>
+    <button class="text-button" data-filter="medical">
+      Explore Topics →
+    </button>
+  </article>
+  <article class="card pillar-card category-card" data-category="emergency">
+    <div class="icon-badge">
+      <i data-lucide="siren"></i>
+    </div>
+    <h3 class="pillar-title">Emergency Situations</h3>
+    <p class="pillar-desc">
+      Learn about CPR, choking, heart attacks and stroke emergencies.
+    </p>
+    <button class="text-button" data-filter="emergency">
+      Explore Topics →
+    </button>
+  </article>
+</div>
+  </section>
+  <!-- First Aid Information Cards -->
+  <section class="section-block" id="guides">
+<div class="section-header">
+  <h2 class="section-title" id="guides-heading">
+    Featured First Aid Guides
+  </h2>
+  <p class="section-subtitle">
+    Select a topic to learn the correct first aid steps.
+  </p>
+</div>
+<div class="pillars-grid" id="guideContainer">
+  <!-- Cuts -->
+  <article class="card pillar-card guide-card" data-category="injuries">
+    <div class="icon-badge">
+      <i data-lucide="bandage"></i>
+    </div>
+    <h3 class="pillar-title">Cuts and Bleeding</h3>
+    <p class="pillar-desc">
+      Learn how to clean minor wounds and control bleeding.
+    </p>
+    <button class="text-button" data-topic="bleeding">
+      View Instructions →
+    </button>
+  </article>
+  <!-- Burns -->
+  <article class="card pillar-card guide-card" data-category="injuries">
+    <div class="icon-badge">
+      <i data-lucide="flame"></i>
+    </div>
+    <h3 class="pillar-title">Burns</h3>
+    <p class="pillar-desc">
+      Learn how to provide immediate first aid for burns.
+    </p>
+    <button class="text-button" data-topic="burns">
+      View Instructions →
+    </button>
+  </article>
+  <!-- CPR -->
+  <article class="card pillar-card guide-card" data-category="emergency">
+    <div class="icon-badge">
+      <i data-lucide="heart-pulse"></i>
+    </div>
+    <h3 class="pillar-title">CPR</h3>
+    <p class="pillar-desc">
+      Understand the basic steps of cardiopulmonary resuscitation.
+    </p>
+    <button class="text-button" data-topic="cpr">
+      View Instructions →
+    </button>
+  </article>
+  <!-- Choking -->
+  <article class="card pillar-card guide-card" data-category="emergency">
+    <div class="icon-badge">
+      <i data-lucide="wind"></i>
+    </div>
+    <h3 class="pillar-title">Choking</h3>
+    <p class="pillar-desc">
+      Learn what to do when someone is choking.
+    </p>
+    <button class="text-button" data-topic="choking">
+      View Instructions →
+    </button>
+  </article>
+  <!-- Fever -->
+  <article class="card pillar-card guide-card" data-category="medical">
+    <div class="icon-badge">
+      <i data-lucide="thermometer"></i>
+    </div>
+    <h3 class="pillar-title">Fever</h3>
+    <p class="pillar-desc">
+      Learn how to manage fever and recognise warning signs.
+    </p>
+    <button class="text-button" data-topic="fever">
+      View Instructions →
+    </button>
+  </article>
+  <!-- Seizures -->
+  <article class="card pillar-card guide-card" data-category="medical">
+    <div class="icon-badge">
+      <i data-lucide="brain"></i>
+    </div>
+    <h3 class="pillar-title">Seizures</h3>
+    <p class="pillar-desc">
+      Learn how to keep someone safe during a seizure.
+    </p>
+    <button class="text-button" data-topic="seizure">
+      View Instructions →
+    </button>
+  </article>
+</div>
+<p id="noResults" class="empty-message" hidden>
+  No matching first aid topics found.
+</p>
+  </section>
+  <!-- Detailed Instructions -->
+  <section class="section-block card instructions-section" id="instructions" hidden>
+<button type="button" id="backButton" class="text-button">
+  ← Back to Guidelines
+</button>
+<div class="section-header">
+  <h2 id="guideTitle" class="section-title"></h2>
+</div>
+<div class="warning-card">
+  <div class="icon-badge">
+    <i data-lucide="alert-triangle"></i>
+  </div>
+  <h3>When to Seek Emergency Help</h3>
+  <p id="guideWarning"></p>
+</div>
+<h3 class="card-heading">Step-by-Step Instructions</h3>
+<ol id="guideSteps" class="instruction-list"></ol>
+  </section>
+  <!-- Emergency Warning -->
+  <section class="card scope-card emergency-card" aria-labelledby="emergency-heading">
+<div class="scope-icon">
+  <i data-lucide="alert-octagon"></i>
+</div>
+<div class="scope-content">
+  <h2 id="emergency-heading" class="scope-title">
+    Emergency? Get Immediate Help!
+  </h2>
+  <p class="scope-text">
+    If someone experiences severe bleeding, difficulty breathing,
+    unconsciousness, chest pain or another life-threatening condition,
+    contact emergency services immediately.
+  </p>
+  <a href="tel:112" class="btn-primary emergency-button">
+    <i data-lucide="phone"></i>
+    Call Emergency Services
+  </a>
+</div>
+  </section>
+  <!-- Medical Disclaimer -->
+  <section class="card disclaimer-card">
+<div class="icon-badge">
+  <i data-lucide="shield-check"></i>
+</div>
+<div>
+  <h3 class="card-heading">Important Medical Disclaimer</h3>
+  <p class="card-body">
+    The information provided in MediLink First Aid Guidelines is
+    for educational purposes only. It does not replace professional
+    medical advice, diagnosis, treatment or certified first aid training.
+    Always seek assistance from qualified healthcare professionals.
+  </p>
+</div>
+  </section>
+</main>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="{{ url_for('static', filename='js/first_aid.js') }}"></script>
+<script>
+  if (window.lucide) {
+    lucide.createIcons();
+  }
+</script>
+
+{% endblock %}

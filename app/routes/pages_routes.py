@@ -14,3 +14,4 @@ class PagesRoutes:
         self.bp.add_url_rule("/about", "about", self.controller.about)
         self.bp.add_url_rule("/privacy-policy", "privacy", self.controller.privacy)
         self.bp.add_url_rule("/terms-of-use", "terms", self.controller.terms)
+        self.bp.add_url_rule(   "/first-aid","first_aid",self.controller.first_aid)

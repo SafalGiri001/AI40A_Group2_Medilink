@@ -16,3 +16,6 @@ class PagesController:
 
     def terms(self):
         return render_template("terms-of-use.html")
+
+    def first_aid(self):
+        return render_template("first_aid.html")
