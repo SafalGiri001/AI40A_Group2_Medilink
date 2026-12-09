@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}City General Hospital — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='hp_style.css') }}" />
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+  <div class="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a href="{{ url_for('pages.home') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#" class="nav-item">
+          <i data-lucide="house"></i>
+          <span>Home</span>
+        </a>
+        <a href="#" class="nav-item active">
+          <i data-lucide="hospital"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="map-pin"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="file-heart"></i>
+          <span>My Health Records</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="calendar-check"></i>
+          <span>Appointments</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="life-buoy" class="help-icon"></i>
+          <h4>Here to help</h4>
+          <p>Support for your care journey.</p>
+          <a href="#" class="link">
+            Contact support <i data-lucide="arrow-right" class="link-icon"></i>
+          </a>
+        </div>
+
+        <a href="#" class="nav-item">
+          <i data-lucide="user"></i>
+          <span>Profile</span>
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="nav-item muted">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== Main area ===== -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="location-picker" aria-label="Select city">
+            <i data-lucide="map-pin" class="loc-pin"></i>
+            <span>{{ city | default('Kathmandu') }}</span>
+            <i data-lucide="chevron-down" class="loc-chevron"></i>
+          </button>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="icon-btn" aria-label="Notifications">
+            <i data-lucide="bell"></i>
+          </button>
+
+          <a href="#" class="user-chip" aria-label="Account menu">
+            <span class="avatar">SG</span>
+            <span class="user-name">Safal Giri</span>
+            <i data-lucide="chevron-down" class="user-chevron"></i>
+          </a>
+        </div>
+      </header>
+
+      <!-- Page content -->
+      <main class="content">
+
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="#">Find Hospital</a> / <span>Hospital profile</span>
+        </nav>
+
+        <!-- Hospital header: cover photo, logo, name, overview -->
+        <section class="card hospital-head">
+          <img src="{{ url_for('static', filename='images/hospital-cover.jpg') }}"
+               alt="City General Hospital building" class="cover">
+
+          <div class="head-body">
+            <div class="hospital-logo" aria-hidden="true">
+              <i data-lucide="hospital"></i>
+            </div>
+            <div>
+              <p class="eyebrow">Hospital profile · Sample listing</p>
+              <h1>{{ hospital_name | default('City General Hospital') }}</h1>
+              <p class="overview">{{ overview | default('A multispecialty hospital offering outpatient consultations, diagnostic services, inpatient care, and a 24-hour emergency department.') }}</p>
+            </div>
+          </div>
+        </section>
+
+        <div class="profile-grid">
+
+          <!-- Left column -->
+          <div class="col">
+
+            <section class="card section-card">
+              <h2>Departments &amp; specialties</h2>
+              <p class="section-sub">Find the right department and see its associated doctors.</p>
+
+              <div class="dept-table" role="table" aria-label="Departments and associated doctors">
+                <div class="dept-row dept-header" role="row">
+                  <span role="columnheader">Department &amp; specialties</span>
+                  <span role="columnheader">Associated doctor</span>
+                </div>
+
+                {% for d in departments %}
+                <div class="dept-row" role="row">
+                  <div role="cell">
+                    <p class="dept-name">{{ d.name }}</p>
+                    <p class="dept-meta">{{ d.tags }}</p>
+                  </div>
+                  <div role="cell">
+                    <p class="dept-name">{{ d.doctor }}</p>
+                    <p class="dept-meta">{{ d.role }}</p>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </section>
+
+            <section class="card section-card">
+              <h2>Hospital facilities</h2>
+              <p class="section-sub">On-site services and amenities for patients and visitors.</p>
+
+              <ul class="facility-grid">
+                {% for f in facilities %}
+                <li class="facility-tile">
+                  <strong>{{ f.name }}</strong>
+                  <span>{{ f.desc }}</span>
+                </li>
+                {% endfor %}
+              </ul>
+            </section>
+
+          </div>
+
+          <!-- Right column -->
+          <div class="col">
+
+            <section class="card section-card">
+              <h2>Location &amp; contact</h2>
+
+              <p class="label">Address</p>
+              <p class="value">{{ address }}</p>
+
+              <p class="label">Main reception · Sample</p>
+              <p class="value">+1 (202) 555-0134</p>
+
+              <button type="button" class="btn-directions">
+                Open in Navigation <i data-lucide="navigation"></i>
+              </button>
+              <p class="disclaimer">In-app navigation preview for this sample listing.</p>
+            </section>
+
+            <section class="card section-card">
+              <h2>Operating hours</h2>
+
+              <p class="label">Outpatient clinics</p>
+              <p class="value">Mon–Sat, 8:00 AM–6:00 PM</p>
+              <p class="value">Sunday closed</p>
+
+              <p class="label">Emergency department</p>
+              <p class="value">Open 24 hours, every day</p>
+            </section>
+
+            <section class="card emergency-card" aria-label="Emergency contact">
+              <h2>Emergency contact</h2>
+              <p class="emergency-phone">+1 (202) 555-0172 <span>· Sample only</span></p>
+              <p class="emergency-warning">East entrance, Gate 2. In a life-threatening emergency, contact your local emergency services.</p>
+            </section>
+
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}

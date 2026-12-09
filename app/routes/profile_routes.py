@@ -10,4 +10,6 @@ class ProfileRoutes:
 
     def register(self):
         self.bp.add_url_rule("/profile", "profile", self.controller.profile)
+        self.bp.add_url_rule("/hospitalprofile", "hospitalprofile", self.controller.hospitalprofile)
+   
 

@@ -7,3 +7,6 @@ class ProfileController:
 
     def profile(self):
         return render_template("profilemanagement.html")
+
+    def hospitalprofile(self):
+        return render_template("hospitalprofile.html")
