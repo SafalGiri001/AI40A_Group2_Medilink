@@ -25,7 +25,7 @@
 {% block content %}
   <main class="container">
     <section class="login-card">
-      <div class="card-icon"><i data-lucide="heart-pulse"></i></div>
+      <div class="card-badge"><i data-lucide="heart-pulse"></i></div>
       <h1>Create your MediLink account</h1>
       <p class="subtitle">Register to manage your health, all in one place.</p>
 
@@ -42,7 +42,7 @@
       </div>
 
   
-      <form id="signupForm" novalidate>
+      <form id="signupForm" action="{{ url_for('auth.signup') }}" method="POST" novalidate>
         <div class="field">
           <label for="fullName">Full name <span>*</span></label>
           <div class="input-box">
@@ -82,19 +82,19 @@
               <i data-lucide="eye-off"></i>
             </button>
           </div>
-          <small class="error-msg" id="passwordError"></small>
+          <small class="error-msg" id="confirmError"></small>
         </div>        
 
         <div class="terms">
           <label>
-            <input type="checkbox" id="terms" checked />
+            <input type="checkbox" id="terms" />
             <span>I agree to the <a href="{{ url_for('pages.terms') }}">Terms of Use</a> and <a href="{{ url_for('pages.privacy') }}">Privacy Policy</a></span>
           </label>
           <p class="note">A confirmation email will be sent to your inbox upon registration.</p>
           <small class="error-msg" id="termsError"></small>
         </div>
 
-        <button type="submit" class="btn-submit">
+        <button type="submit" class="btn-submit" disabled>
           <i data-lucide="arrow-right"></i> Sign up
         </button>
       </form>
