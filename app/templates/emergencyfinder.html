@@ -16,7 +16,7 @@
     <!-- ===== Sidebar ===== -->
     <aside class="sidebar">
       <a href="{{ url_for('pages.home') }}" class="brand">
-        <img src="{{ url_for('static', filename='images/medilink.jpeg') }}" alt="MediLink logo" class="brand-logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
         <span class="brand-name">MediLink</span>
       </a>
 
@@ -50,7 +50,7 @@
         <!-- ===== Sidebar ===== -->
         <aside class="sidebar">
             <a href="#" class="brand">
-                <img src="{{ url_for('static', filename='images/medilink.jpeg') }}" alt="MediLink logo" class="brand-logo">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
                 <span class="brand-name">MediLink</span>
             </a>
 
@@ -303,8 +303,6 @@
             </main>
         </div>
     </div>
-<<<<<<< HEAD
-  </div>
 {% endblock %}
 
 {% block footer %}{% endblock %}
@@ -314,13 +312,3 @@
     lucide.createIcons();
   </script>
 {% endblock %}
-=======
-{% endblock %}
-
-{% block scripts %}
-    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-    <script>
-        lucide.createIcons();
-    </script>
-{% endblock %}
->>>>>>> a648ccb (refactor: restructure emergency finder HTML template for improved readability and maintainability)
