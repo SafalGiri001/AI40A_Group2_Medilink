@@ -1,6 +1,4 @@
 // MediLink front-end authentication (demo only: real security needs a server).
-const MAX_ATTEMPTS = 5;
-const LOCK_MINUTES = 15;
 const TIMEOUT_MINUTES = 15;
 
 // ---------- helpers ----------
@@ -38,9 +36,9 @@ function requireLogin() {                         // call this on every protecte
 function logout() { sessionStorage.clear(); location.href = "/login"; }
 
 // ---------- login page ----------
-const form = document.getElementById("loginForm");
-if (form) {
-  const msg = document.getElementById("msg");
+// Credentials are checked by the server; this only keeps the password toggle working.
+const loginForm = document.getElementById("loginForm");
+if (loginForm) {
   const pw = document.getElementById("password");
 
   document.getElementById("toggle").onclick = e => {
@@ -52,50 +50,7 @@ if (form) {
       lucide.createIcons();
     }
   };
-
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const email = document.getElementById("email").value.trim().toLowerCase();
-    const password = pw.value;
-    msg.className = "";
-
-    if (!/^\S+@\S+\.\S+$/.test(email)) return (msg.textContent = "Enter a valid email address.");
-    if (!password) return (msg.textContent = "Enter your password.");
-
-    // Requirement 3: block after too many failures
-    const fails = read("fails", {});
-    const f = fails[email] || { count: 0, until: 0 };
-    if (Date.now() < f.until) {
-      logEvent("Blocked attempt on locked account " + email);
-      return (msg.textContent = "Account locked. Try again in " +
-        Math.ceil((f.until - Date.now()) / 60000) + " minutes.");
-    }
-
-    const users = read("users", {});
-    if (users[email] && users[email] === await hash(password)) {
-      delete fails[email]; write("fails", fails);
-      if (read("mfaUsers", {})[email]) { startMfa(email); return; }   // MFA enabled -> code page
-      startSession(email);
-      location.href = "/profile";               // change to your dashboard page
-      return;
-    }
-
-    f.count += 1;
-    if (f.count >= MAX_ATTEMPTS) { f.until = Date.now() + LOCK_MINUTES * 60000; f.count = 0; }
-    fails[email] = f; write("fails", fails);
-    logEvent("Failed login for " + email);
-    msg.textContent = "Wrong email or password.";
-  };
 }
-
-// Demo account so you can test: medilink@example.com / Medi@1234
-(async () => {
-  const users = read("users", {});
-  if (!users["medilink@example.com"]) {
-    users["medilink@example.com"] = await hash("Medi@1234");
-    write("users", users);
-  }
-})();
 
 // ---------- sign up page ----------
 const signupForm = document.getElementById("signupForm");
