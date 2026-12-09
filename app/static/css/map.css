@@ -127,9 +127,9 @@
 
 .map-layout {
   display: grid;
-  grid-template-columns: 1.45fr 0.85fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 0.9fr);
   gap: 22px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .map-card {
@@ -138,6 +138,13 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.map-side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
 }
 
 /* Google Maps-style floating route pill */
@@ -195,7 +202,7 @@
 
 .map-canvas {
   width: 100%;
-  height: 440px;
+  height: 560px;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 1px solid var(--border-color);
@@ -236,10 +243,10 @@
 
 /* Detail Panel */
 .detail-card {
-  padding: 26px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .detail-empty {
@@ -346,16 +353,16 @@
   flex-wrap: wrap;
 }
 
-/* Facility List Below */
+/* Facility List in the map sidebar */
 .list-card {
-  padding: 24px 26px;
+  padding: 20px 22px;
 }
 
 .list-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .section-heading {
@@ -370,8 +377,11 @@
 
 .facility-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .facility-item {
@@ -419,10 +429,10 @@
 @media (max-width: 960px) {
   .map-layout { grid-template-columns: 1fr; }
   .map-canvas { height: 340px; }
+  .facility-grid { max-height: none; overflow-y: visible; }
 }
 
 @media (max-width: 640px) {
-  .facility-grid { grid-template-columns: 1fr; }
   .route-badge-dest { max-width: 110px; }
 }
 

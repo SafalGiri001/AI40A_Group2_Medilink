@@ -76,6 +76,7 @@
           </div>
         </div>
 
+        <div class="map-side">
         <aside id="facilityDetailCard" class="card detail-card" aria-live="polite">
           <div id="detailContent">
             <div class="detail-empty">
@@ -111,15 +112,16 @@
             </button>
           </section>
         </aside>
-      </section>
 
-      <!-- US14: facility quick list synced with map markers -->
-      <section class="card list-card" aria-labelledby="facility-list-heading">
-        <div class="list-header">
-          <h2 id="facility-list-heading" class="section-heading">Available Map Markers</h2>
-          <span id="facilityCount" class="count-label">7 facilities shown</span>
+        <!-- US14: facility quick list synced with map markers -->
+        <section class="card list-card" aria-labelledby="facility-list-heading">
+          <div class="list-header">
+            <h2 id="facility-list-heading" class="section-heading">Available Map Markers</h2>
+            <span id="facilityCount" class="count-label">7 facilities shown</span>
+          </div>
+          <div id="facilityList" class="facility-grid"></div>
+        </section>
         </div>
-        <div id="facilityList" class="facility-grid"></div>
       </section>
     </main>
 {% endblock %}
