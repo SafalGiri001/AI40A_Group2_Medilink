@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Interactive Map — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" crossorigin="" />
+{% endblock %}
+
+{% block head_scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block header %}
+  <header class="top-header">
+    <div class="header-container">
+      <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="{{ url_for('pages.home') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('map.facility_map') }}" class="nav-link active">Interactive Map</a>
+        <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="{{ url_for('dashboard.dashboard') }}" class="btn-outline-sm">
+          <i data-lucide="layout-dashboard" class="icon-xs" aria-hidden="true"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn-primary-sm">
+          <i data-lucide="user" class="icon-xs" aria-hidden="true"></i>
+          <span>Log in</span>
+        </a>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <!-- Main Content -->
+  <main id="map-view" class="main-content">
+    <section class="page-intro">
+      <div>
+        <div class="pill-badge">
+          <i data-lucide="map-pin" class="pill-icon" aria-hidden="true"></i>
+          <span>User Story 14 &middot; Facility Map</span>
+        </div>
+        <h1 class="page-title">Healthcare Facilities Map</h1>
+        <p class="page-subtitle">
+          Explore hospitals, trauma centers, and pharmacies on the map, compare travel times by car, bike, or walking, and click any marker to view facility details.
+        </p>
+      </div>
+
+      <div class="map-toolbar">
+        <div class="filter-pills" role="group" aria-label="Filter by facility type">
+          <button type="button" class="filter-btn active" data-type="all">All</button>
+          <button type="button" class="filter-btn" data-type="hospital">Hospitals</button>
+          <button type="button" class="filter-btn" data-type="trauma">Trauma Centers</button>
+          <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
+        </div>
+
+        <!-- Travel Mode Selector -->
+        <div class="travel-mode-group" role="group" aria-label="Select travel mode">
+          <button type="button" class="mode-btn active" data-mode="driving" title="Car">
+            <i data-lucide="car" class="icon-xs" aria-hidden="true"></i>
+            <span>Car</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="cycling" title="Bike">
+            <i data-lucide="bike" class="icon-xs" aria-hidden="true"></i>
+            <span>Bike</span>
+          </button>
+          <button type="button" class="mode-btn" data-mode="walking" title="Walking">
+            <i data-lucide="footprints" class="icon-xs" aria-hidden="true"></i>
+            <span>Walk</span>
+          </button>
+        </div>
+
+        <div class="proximity-control">
+          <label class="proximity-toggle" for="proximityToggle">
+            <input type="checkbox" id="proximityToggle">
+            <span class="toggle-track" aria-hidden="true"></span>
+            <span class="proximity-label">Nearby facilities</span>
+          </label>
+        </div>
+        <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
+
+        <button type="button" id="locateBtn" class="btn-secondary-sm">
+          <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
+          <span>My Location</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Map + Selected Facility Detail Panel -->
+    <section class="map-layout" aria-label="Interactive Map and Facility Details">
+      <div class="card map-card">
+        <div id="routeBadge" class="route-badge" role="status" aria-live="polite" hidden>
+          <span id="routeBadgeMeta" class="route-badge-meta">Calculating route…</span>
+          <span id="routeBadgeDest" class="route-badge-dest"></span>
+          <button type="button" id="clearRouteBadgeBtn" class="route-badge-clear" aria-label="Clear route">✕</button>
+        </div>
+        <div id="facilityMap" class="map-canvas" role="region" aria-label="Interactive healthcare facility map"></div>
+        <div class="map-legend">
+          <span class="legend-item"><span class="dot-marker marker-hospital"></span> Hospital</span>
+          <span class="legend-item"><span class="dot-marker marker-trauma"></span> Trauma Center</span>
+          <span class="legend-item"><span class="dot-marker marker-pharmacy"></span> Pharmacy</span>
+          <span class="legend-item"><span class="dot-marker marker-user"></span> Your Location</span>
+        </div>
+      </div>
+
+      <aside id="facilityDetailCard" class="card detail-card" aria-live="polite">
+        <div id="detailContent">
+          <div class="detail-empty">
+            <div class="detail-icon-badge" aria-hidden="true">
+              <i data-lucide="building-2" class="icon-md"></i>
+            </div>
+            <h2 class="detail-empty-title">Select a marker on the map</h2>
+            <p class="detail-empty-text">
+              Click any facility pin on the map—or pick one from the list below—to see its name, address, contact details, hours, and estimated travel time.
+            </p>
+          </div>
+        </div>
+
+        <section id="proximityPanel" class="proximity-panel" hidden aria-label="Proximity filter settings">
+          <div class="proximity-panel-heading">
+            <i data-lucide="map-pin" aria-hidden="true"></i>
+            <h3>Proximity Filter</h3>
+          </div>
+
+          <div class="distance-control-card">
+            <div class="distance-control-heading">
+              <span>Filter by distance</span>
+              <output id="radiusValue" for="radiusSlider">5 km</output>
+            </div>
+            <label class="distance-label" for="radiusSlider">Distance: <strong id="radiusText">5 km</strong></label>
+            <input type="range" id="radiusSlider" min="1" max="20" step="1" value="5">
+            <div class="range-limits"><span>1 km</span><span>20 km</span></div>
+          </div>
+
+          <div class="facility-type-filter">
+            <h3><i data-lucide="filter" aria-hidden="true"></i> Facility Types</h3>
+            <div class="facility-type-options">
+              <label><input type="checkbox" class="facility-type-check" value="hospital" checked><span>Hospitals</span></label>
+              <label><input type="checkbox" class="facility-type-check" value="clinic" checked><span>Clinics</span></label>
+              <label><input type="checkbox" class="facility-type-check" value="pharmacy" checked><span>Pharmacies</span></label>
+              <label><input type="checkbox" class="facility-type-check" value="trauma" checked><span>Trauma Centers</span></label>
+            </div>
+          </div>
+
+          <button type="button" id="resetProximityBtn" class="reset-proximity-btn">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset Filters
+          </button>
+        </section>
+      </aside>
+    </section>
+
+    <!-- Facility Quick List (Syncs with Map Markers) -->
+    <section class="card list-card" aria-labelledby="facility-list-heading">
+      <div class="list-header">
+        <h2 id="facility-list-heading" class="section-heading">Available Map Markers</h2>
+        <span id="facilityCount" class="count-label">4 facilities shown</span>
+      </div>
+      <div id="facilityList" class="facility-grid"></div>
+    </section>
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+{% endblock %}
