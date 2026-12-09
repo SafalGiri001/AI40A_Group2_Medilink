@@ -258,10 +258,64 @@ body {
 }
 
 .map-card {
+  position: relative;
   padding: 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Google Maps-style floating route pill */
+.route-badge {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #1e3a8a;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  max-width: calc(100% - 56px);
+}
+
+.route-badge[hidden] {
+  display: none;
+}
+
+.route-badge-meta {
+  white-space: nowrap;
+}
+
+.route-badge-dest {
+  font-weight: 400;
+  opacity: 0.92;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 190px;
+}
+
+.route-badge-clear {
+  border: 0;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.route-badge-clear:hover {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .map-canvas {
@@ -271,6 +325,11 @@ body {
   overflow: hidden;
   border: 1px solid var(--border-color);
   z-index: 1;
+}
+
+/* Keep map & sidebar clean by hiding LRM's verbose turn-by-turn box */
+.leaflet-routing-container {
+  display: none !important;
 }
 
 .map-legend {
@@ -392,6 +451,20 @@ body {
   font-weight: 500;
 }
 
+.detail-route-summary {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .detail-actions {
   display: flex;
   gap: 10px;
@@ -504,6 +577,7 @@ body {
   .facility-grid { grid-template-columns: 1fr; }
   .top-header, .page-footer { padding-left: 18px; padding-right: 18px; }
   .page-footer { flex-direction: column; gap: 8px; text-align: center; }
+  .route-badge-dest { max-width: 110px; }
 }
 
 /* Proximity Filter */
