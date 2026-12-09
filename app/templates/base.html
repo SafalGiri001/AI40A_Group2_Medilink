@@ -23,12 +23,11 @@
 
       <nav class="main-nav" aria-label="Primary Navigation">
         <a href="{{ url_for('pages.home') }}" class="nav-link{% if active_page == 'home' %} active{% endif %}">Home</a>
-        <a href="{{ url_for('pages.home') }}#hospitals" class="nav-link">Find Hospitals</a>
         <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}">Interactive Map</a>
-        <a href="{{ url_for('pages.home') }}#records" class="nav-link">Health Records</a>
-        <a href="{{ url_for('pages.home') }}#medibot" class="nav-link">MediBot</a>
+        <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}">First Aid</a>
+        <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link">Emergency</a>
         <a href="{{ url_for('pages.about') }}" class="nav-link{% if active_page == 'about' %} active{% endif %}">About</a>
-        <a href="#contact" class="nav-link">Contact</a>
+        <a href="{{ url_for('pages.about') }}#contact" class="nav-link">Contact</a>
       </nav>
 
       <div class="header-actions">
