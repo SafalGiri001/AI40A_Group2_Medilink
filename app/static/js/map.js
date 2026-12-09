@@ -100,7 +100,6 @@
   const radiusSlider = document.getElementById("radiusSlider");
   const radiusValue = document.getElementById("radiusValue");
   const radiusText = document.getElementById("radiusText");
-  const facilityTypeChecks = [...document.querySelectorAll(".facility-type-check")];
   const facilityList = document.getElementById("facilityList");
   const facilityCount = document.getElementById("facilityCount");
   const proximityToggle = document.getElementById("proximityToggle");
@@ -210,13 +209,6 @@
       activeFilter === "all"
         ? [...facilities]
         : facilities.filter((facility) => facility.type === activeFilter);
-
-    if (proximityEnabled) {
-      const selectedTypes = facilityTypeChecks
-        .filter((check) => check.checked)
-        .map((check) => check.value);
-      visible = visible.filter((facility) => selectedTypes.includes(facility.type));
-    }
 
     if (proximityEnabled && userCoordinates) {
       const radius = Number(radiusSlider.value);
@@ -464,15 +456,10 @@
     renderMapAndList();
   });
 
-  facilityTypeChecks.forEach((check) => check.addEventListener("change", renderMapAndList));
-
   document.getElementById("resetProximityBtn").addEventListener("click", () => {
     radiusSlider.value = 5;
     radiusValue.textContent = "5 km";
     radiusText.textContent = "5 km";
-    facilityTypeChecks.forEach((check) => {
-      check.checked = true;
-    });
     document
       .querySelectorAll(".filter-btn")
       .forEach((button) => button.classList.toggle("active", button.dataset.type === "all"));
