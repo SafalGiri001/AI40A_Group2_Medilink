@@ -62,15 +62,6 @@
         </div>
 
         <div class="field">
-          <label for="username">Username <span>*</span></label>
-          <div class="input-box">
-            <i data-lucide="id-card"></i>
-            <input type="text" id="username" placeholder="Create a unique username" />
-          </div>
-          <small class="error-msg" id="usernameError"></small>
-        </div>
-
-        <div class="field">
           <label for="password">Password <span>*</span></label>
           <div class="input-box">
             <i data-lucide="lock"></i>
@@ -81,6 +72,18 @@
           </div>
           <small class="error-msg" id="passwordError"></small>
         </div>
+
+        <div class="field">
+          <label for="c-password">Confirm Password <span>*</span></label>
+          <div class="input-box">
+            <i data-lucide="lock"></i>
+            <input type="password" id="c-password" placeholder="Confirm a password" />
+            <button type="button" id="togglePwd" aria-label="Show password">
+              <i data-lucide="eye-off"></i>
+            </button>
+          </div>
+          <small class="error-msg" id="passwordError"></small>
+        </div>        
 
         <div class="terms">
           <label>
