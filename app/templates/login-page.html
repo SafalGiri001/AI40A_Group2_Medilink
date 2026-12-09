@@ -8,11 +8,11 @@
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block content %}
+{% block header %}
     <header class="top-header">
         <a href="{{ url_for('pages.home') }}" class="logo">
             <span class="logo-image">
-                <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="MediLink Logo">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo">
             </span>
             <span class="logo-text">MediLink</span>
         </a>
@@ -21,7 +21,9 @@
             <i data-lucide="circle-question-mark"></i> Need help?
         </a>
     </header>
+{% endblock %}
 
+{% block content %}
     <main class="main-content">
         <section class="login-card">
             <div class="card-badge"><i data-lucide="heart-pulse"></i></div>
@@ -83,18 +85,9 @@
    <p class="security-note"><i data-lucide="shield-check"></i> Your health information stays private and secure.</p>
  </main>
 
-    <footer class="page-footer">
-  <span>© 2026 MediLink. All rights reserved.</span>
-  <div class="footer-links">
-    <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
-    <span>·</span>
-    <a href="{{ url_for('pages.terms') }}">Terms of use</a>
-  </div>
-</footer>
 {% endblock %}
 
 {% block scripts %}
-    <script src="https://unpkg.com/lucide@latest"></script>
     <script>
         lucide.createIcons();
     </script>

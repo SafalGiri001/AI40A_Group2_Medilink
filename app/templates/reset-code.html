@@ -3,25 +3,22 @@
 {% block title %}MediLink - Enter Code{% endblock %}
 
 {% block styles %}
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/signup.css') }}" />
 {% endblock %}
 
-{% block head_scripts %}
-  <script src="https://unpkg.com/lucide@latest"></script>
-{% endblock %}
-
-{% block content %}
+{% block header %}
   <header class="header">
     <a href="{{ url_for('profile.profile') }}" class="brand">
-      <img src="{{ url_for('static', filename='images/WhatsApp Image 2026-11-23 at 16.12.49.jpeg') }}" alt="MediLink Logo" class="brand-logo" />
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
       <span class="brand-name">MediLink</span>
     </a>
     <a href="{{ url_for('pages.about') }}#contact" class="help-link">
       <i data-lucide="help-circle"></i> Need help?
     </a>
   </header>
+{% endblock %}
 
+{% block content %}
   <main class="container">
     <section class="login-card">
       <div class="card-icon"><i data-lucide="lock"></i></div>
@@ -54,8 +51,11 @@
     </p>
   </main>
 
+{% endblock %}
+
+{% block footer %}
   <footer class="footer">
-    <span>&copy; 2026 MediLink. All rights reserved.</span>
+    <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
     <div>
       <a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &middot; <a href="{{ url_for('pages.terms') }}">Terms of use</a>
     </div>

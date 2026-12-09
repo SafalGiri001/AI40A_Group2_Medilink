@@ -1,17 +1,19 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Forgot password | MediLink</title>
+{% extends "base.html" %}
+
+{% block title %}Forgot password | MediLink{% endblock %}
+
+{% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
+{% endblock %}
+
+{% block header %}
   <header class="topbar">
-    <a class="brand" href="{{ url_for('profile.profile') }}"><img class="logo" src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="MediLink Logo">MediLink</a>
+    <a class="brand" href="{{ url_for('pages.home') }}"><img class="logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo">MediLink</a>
     <a class="help" href="{{ url_for('pages.about') }}#contact">Need help?</a>
   </header>
+{% endblock %}
 
+{% block content %}
   <main>
     <section class="card">
       <div class="badge lock" aria-hidden="true"></div>
@@ -30,12 +32,15 @@
     </section>
     <p class="secure">Your health information stays private and secure.</p>
   </main>
+{% endblock %}
 
+{% block footer %}
   <footer>
-    <span>&copy; 2026 MediLink. All rights reserved.</span>
+    <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
     <span><a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &nbsp;&middot;&nbsp; <a href="{{ url_for('pages.terms') }}">Terms of use</a></span>
   </footer>
+{% endblock %}
 
+{% block scripts %}
   <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
-</body>
-</html>
+{% endblock %}

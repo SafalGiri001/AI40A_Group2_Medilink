@@ -6,10 +6,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
 {% endblock %}
 
-{% block head_scripts %}
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
   <div class="portal-shell">
@@ -402,7 +400,7 @@
 
       <!-- Footer -->
       <footer class="page-footer">
-        <p class="copyright">© 2026 MediLink. All rights reserved.</p>
+        <p class="copyright">© {{ current_year }} MediLink. All rights reserved.</p>
         <nav class="footer-links" aria-label="Legal">
           <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
           <span class="dot" aria-hidden="true">·</span>

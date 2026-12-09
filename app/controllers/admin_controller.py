@@ -6,4 +6,4 @@ class AdminController:
         pass
 
     def admin(self):
-        return render_template("Admin Management Portal/index.html")
+        return render_template("adminmanagement.html")

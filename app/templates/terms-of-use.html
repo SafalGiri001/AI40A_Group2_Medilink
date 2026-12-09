@@ -1,15 +1,15 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terms of Use — MediLink</title>
-  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}" />
+{% extends "base.html" %}
+{% set active_page = 'terms' %}
+
+{% block title %}Terms of Use — MediLink{% endblock %}
+
+{% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}" />
-  <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body>
-  <div class="page-wrapper">
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block header %}
     <header class="top-header">
       <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
@@ -22,7 +22,9 @@
         <a href="{{ url_for('auth.login') }}" class="header-link">Log in</a>
       </nav>
     </header>
+{% endblock %}
 
+{% block content %}
     <main class="main-content">
       <article class="legal-card">
         <div class="doc-badge">
@@ -89,19 +91,10 @@
         </div>
       </article>
     </main>
+{% endblock %}
 
-    <footer class="page-footer">
-      <p class="copyright">© 2026 MediLink. All rights reserved.</p>
-      <nav class="footer-links" aria-label="Legal">
-        <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
-        <span class="dot" aria-hidden="true">·</span>
-        <a href="{{ url_for('pages.terms') }}" class="active-footer">Terms of use</a>
-      </nav>
-    </footer>
-  </div>
-
+{% block scripts %}
   <script>
     lucide.createIcons();
   </script>
-</body>
-</html>
+{% endblock %}
