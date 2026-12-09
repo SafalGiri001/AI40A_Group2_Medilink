@@ -126,6 +126,7 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-outline-sm {
@@ -134,10 +135,19 @@ body {
     border: 1px solid var(--border-input);
 }
 
+.btn-outline-sm:hover {
+    background: #f4f7fb;
+}
+
 .btn-primary-sm {
     color: white;
     background: var(--brand-blue);
     border: 1px solid var(--brand-blue);
+}
+
+.btn-primary-sm:hover {
+    background: var(--brand-blue-hover);
+    border-color: var(--brand-blue-hover);
 }
 
 .icon-xs {
@@ -165,6 +175,11 @@ body {
 .footer-links a {
     color: var(--text-muted);
     text-decoration: none;
+}
+
+.footer-links a:hover {
+    color: var(--text-secondary);
+    text-decoration: underline;
 }
 
 /* RESPONSIVE */

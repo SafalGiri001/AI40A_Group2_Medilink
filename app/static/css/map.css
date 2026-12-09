@@ -1,36 +1,4 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-:root {
-  --bg-page: #f2f6fb;
-  --bg-surface: #ffffff;
-  --bg-subtle: #e7eef6;
-  --text-primary: #162238;
-  --text-secondary: #64748b;
-  --text-muted: #8292a6;
-  --brand-blue: #2f68b8;
-  --brand-blue-hover: #255599;
-  --border-color: #e6ecf4;
-  --border-input: #d6dfeb;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 18px;
-  --shadow-card: 0 12px 32px rgba(22, 34, 56, 0.06);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
-body {
-  font-family: var(--font-sans);
-  background-color: var(--bg-page);
-  color: var(--text-primary);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
+/* Map page styles. Global reset, tokens, header, buttons and footer live in base.css. */
 
 .page-wrapper {
   min-height: 100vh;
@@ -38,80 +6,11 @@ body {
   flex-direction: column;
 }
 
-/* Header */
+/* Leaflet controls sit at z-index 800; keep the sticky header above them. */
 .top-header {
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
-  padding: 14px 32px;
-  position: sticky;
-  top: 0;
-  z-index: 200;
+  z-index: 1100;
 }
 
-.header-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--text-primary);
-}
-
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.brand-name {
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.main-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.nav-link {
-  text-decoration: none;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  padding: 7px 14px;
-  border-radius: var(--radius-md);
-}
-
-.nav-link:hover {
-  color: var(--text-primary);
-  background-color: #f4f7fb;
-}
-
-.nav-link.active {
-  background-color: var(--bg-subtle);
-  color: var(--brand-blue);
-  font-weight: 600;
-}
-
-.header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-outline-sm,
-.btn-primary-sm,
 .btn-secondary-sm {
   height: 38px;
   padding: 0 14px;
@@ -126,29 +25,6 @@ body {
   gap: 6px;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-outline-sm {
-  color: var(--text-primary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-input);
-}
-
-.btn-outline-sm:hover {
-  background-color: #f4f7fb;
-}
-
-.btn-primary-sm {
-  color: #ffffff;
-  background-color: var(--brand-blue);
-  border: 1px solid var(--brand-blue);
-}
-
-.btn-primary-sm:hover {
-  background-color: var(--brand-blue-hover);
-}
-
-.btn-secondary-sm {
   color: var(--text-primary);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-input);
@@ -158,7 +34,6 @@ body {
   background-color: #f4f7fb;
 }
 
-.icon-xs { width: 15px; height: 15px; }
 .icon-md { width: 22px; height: 22px; }
 
 /* Main Content */
@@ -541,42 +416,13 @@ body {
   color: var(--text-secondary);
 }
 
-/* Footer */
-.page-footer {
-  padding: 18px 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.footer-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-links a {
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.footer-links a:hover {
-  color: var(--text-secondary);
-  text-decoration: underline;
-}
-
 @media (max-width: 960px) {
-  .main-nav { display: none; }
   .map-layout { grid-template-columns: 1fr; }
   .map-canvas { height: 340px; }
 }
 
 @media (max-width: 640px) {
   .facility-grid { grid-template-columns: 1fr; }
-  .top-header, .page-footer { padding-left: 18px; padding-right: 18px; }
-  .page-footer { flex-direction: column; gap: 8px; text-align: center; }
   .route-badge-dest { max-width: 110px; }
 }
 
