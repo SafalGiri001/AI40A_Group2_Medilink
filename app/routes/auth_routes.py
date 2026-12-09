@@ -12,6 +12,7 @@ class AuthRoutes:
         self.bp.add_url_rule(
             "/login", "login", self.controller.login, methods=["GET", "POST"]
         )
+        self.bp.add_url_rule("/logout", "logout", self.controller.logout)
         self.bp.add_url_rule("/signup", "signup", self.controller.signup)
         self.bp.add_url_rule(
             "/forgot-password", "forgot_password", self.controller.forgot_password

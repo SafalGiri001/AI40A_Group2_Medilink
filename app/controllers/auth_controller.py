@@ -33,6 +33,10 @@ class AuthController:
 
         return render_template("login-page.html")
 
+    def logout(self):
+        session.clear()
+        return redirect(url_for("auth.login"))
+
     def signup(self):
         return render_template("signup.html")
 
