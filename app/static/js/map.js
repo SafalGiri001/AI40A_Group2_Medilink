@@ -67,15 +67,15 @@
     },
     {
       id: 5,
-      name: "Bir Hospital Trauma Centre",
+      name: "Kirtipur Hospital Trauma Unit",
       type: "trauma",
       typeLabel: "Trauma Center",
-      address: "Kantipath, Kathmandu 44600",
-      phone: "+977-1-4221119",
+      address: "Kirtipur, Kathmandu 44600",
+      phone: "+977-1-4331030",
       hours: "Open 24 Hours (Emergency)",
       specialty: "Trauma, Emergency & Critical Care",
-      lat: 27.7048,
-      lng: 85.3126,
+      lat: 27.6795,
+      lng: 85.279,
     },
     {
       id: 6,
@@ -103,10 +103,10 @@
     },
   ];
 
-  const markerColors = {
-    hospital: "#2f68b8",
-    trauma: "#dc2626",
-    pharmacy: "#15803d",
+  const markerIcons = {
+    hospital: "hospital",
+    trauma: "siren",
+    pharmacy: "pill",
   };
 
   // ---------------------------------------------------------------------------
@@ -282,6 +282,37 @@
     }
   }
 
+  // US13 — current location marker. While the marker sits near the center of
+  // the map it shows a pulsing blue glow; once the user pans away it becomes a
+  // static pin.
+  const USER_FOCUS_RADIUS_PX = 60;
+
+  const userIconFocused = L.divIcon({
+    className: "user-location-marker",
+    html: '<span class="user-location-pulse"></span><span class="user-location-dot"></span>',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
+
+  const userIconPin = L.divIcon({
+    className: "user-location-marker",
+    html: '<span class="user-location-pin"></span>',
+    iconSize: [30, 38],
+    iconAnchor: [15, 38],
+  });
+
+  function updateUserMarkerFocus() {
+    if (!userMarker || !userCoordinates) return;
+    const userPoint = map.latLngToContainerPoint([
+      userCoordinates.latitude,
+      userCoordinates.longitude,
+    ]);
+    const mapCenter = map.getSize().divideBy(2);
+    const focused = userPoint.distanceTo(mapCenter) <= USER_FOCUS_RADIUS_PX;
+    const nextIcon = focused ? userIconFocused : userIconPin;
+    if (userMarker.options.icon !== nextIcon) userMarker.setIcon(nextIcon);
+  }
+
   function requestUserLocation(onSuccess) {
     proximityStatus.textContent = "Finding your location...";
     getUserLocation()
@@ -289,25 +320,19 @@
         userCoordinates = coords;
 
         if (userMarker) map.removeLayer(userMarker);
-        userMarker = L.circleMarker(
+        userMarker = L.marker(
           [userCoordinates.latitude, userCoordinates.longitude],
-          {
-            radius: 9,
-            fillColor: "#0f766e",
-            color: "#ffffff",
-            weight: 3,
-            opacity: 1,
-            fillOpacity: 1,
-          }
+          { icon: userIconFocused, zIndexOffset: 1000, title: "Your location" }
         )
           .addTo(map)
-          .bindTooltip("Your Current Location", { direction: "top" });
+          .bindTooltip("You are here", { direction: "top" });
 
         map.setView(
           [userCoordinates.latitude, userCoordinates.longitude],
           14,
           { animate: true }
         );
+        updateUserMarkerFocus();
 
         if (typeof onSuccess === "function") onSuccess();
         renderMapAndList();
@@ -392,8 +417,21 @@
     selectedFacilityId = target.id;
     map.setView([target.lat, target.lng], 15, { animate: true });
     renderDetails(target);
+    markerLayers.forEach((layer) => {
+      layer.getElement()?.classList.toggle("is-selected", layer.facilityId === id);
+    });
     document.querySelectorAll(".facility-item").forEach((el) => {
       el.classList.toggle("selected", Number(el.dataset.id) === id);
+    });
+  }
+
+  function createFacilityMarker(f) {
+    const iconName = markerIcons[f.type] || "cross";
+    return L.divIcon({
+      className: "facility-marker",
+      html: `<span class="facility-marker-badge facility-marker-${escapeHtml(f.type)}"><i data-lucide="${iconName}"></i></span>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
     });
   }
 
@@ -422,14 +460,12 @@
         ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
         : null;
 
-      const pin = L.circleMarker([f.lat, f.lng], {
-        radius: 9,
-        fillColor: markerColors[f.type] || "#2f68b8",
-        color: "#ffffff",
-        weight: 2.5,
-        opacity: 1,
-        fillOpacity: 0.95,
+      const pin = L.marker([f.lat, f.lng], {
+        icon: createFacilityMarker(f),
+        title: f.name,
       }).addTo(map);
+      pin.facilityId = f.id;
+      if (selectedFacilityId === f.id) pin.getElement()?.classList.add("is-selected");
 
       pin.bindTooltip(escapeHtml(f.name), { direction: "top" });
       pin.on("click", () => focusFacility(f.id));
@@ -507,6 +543,8 @@
   document.getElementById("locateBtn").addEventListener("click", () => {
     requestUserLocation();
   });
+
+  map.on("moveend zoomend", updateUserMarkerFocus);
 
   clearRouteBadgeBtn.addEventListener("click", clearRoute);
 
