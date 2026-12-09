@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from flask import render_template, session
 
 
@@ -12,4 +14,5 @@ class DashboardController:
             "dashboard.html",
             user_name=user_name,
             initials=initials or "ML",
+            today=datetime.now().strftime("%A, %B %d, %Y"),
         )
