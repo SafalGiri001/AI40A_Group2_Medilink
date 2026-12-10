@@ -6,4 +6,4 @@ class ProfileController:
         pass
 
     def profile(self):
-        return render_template("profilemanagement.html")
+        return render_template("profilemanagement.html", profile={})
