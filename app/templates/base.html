@@ -26,7 +26,7 @@
         <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}">Interactive Map</a>
         <a href="{{ url_for('doctors.search') }}" class="nav-link{% if active_page == 'doctors' %} active{% endif %}">Find a Doctor</a>
         <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}">First Aid</a>
-        <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link">Emergency</a>
+        <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}">Emergency</a>
         <a href="{{ url_for('pages.about') }}" class="nav-link{% if active_page == 'about' %} active{% endif %}">About</a>
         <a href="{{ url_for('pages.about') }}#contact" class="nav-link">Contact</a>
       </nav>
