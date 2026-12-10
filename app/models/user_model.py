@@ -69,3 +69,38 @@ class UserModel(BaseModel):
                 (self.name, self.email, user_id),
             )
         db.close()
+
+    def email_exists(self, exclude_id=None):
+        """Check if this email is already used. exclude_id skips one user."""
+        db = Database()
+        if exclude_id:
+            result = db.fetch_one(
+                "SELECT id FROM users WHERE email = %s AND id != %s",
+                (self.email, exclude_id),
+            )
+        else:
+            result = db.fetch_one(
+                "SELECT id FROM users WHERE email = %s", (self.email,)
+            )
+        db.close()
+        return result is not None
+
+    @classmethod
+    def from_db(cls, data):
+        """Build a user object from a database row (dictionary)."""
+        if data is None:
+            return None
+        user = cls()
+        user.name = data["name"]
+        user.email = data["email"]
+        user.__password = data["password"]
+        user.role = data["role"]
+        return user
+
+    def __str__(self):
+        """What print(user) shows."""
+        return f"UserModel(name={self.name}, email={self.email}, role={self.role})"
+
+    def __repr__(self):
+        """Developer-friendly text for debugging."""
+        return f"<UserModel email={self.email}>"
