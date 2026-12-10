@@ -8,7 +8,9 @@ import re
 from flask import jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+import config
 from app.controllers.base_controller import BaseController
+from app.extensions import limiter
 from app.models.user_model import UserModel
 
 
@@ -16,6 +18,7 @@ class AuthController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
 
+    @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def login(self):
         if request.method == "POST":
             email = request.form.get("email", "").strip().lower()
@@ -33,6 +36,7 @@ class AuthController(BaseController):
                 )
 
             session.clear()
+            session.permanent = True
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]

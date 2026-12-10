@@ -30,6 +30,7 @@
             <h1 class="card-title">Welcome to MediLink</h1>
             <p class="card-subtitle">Log in to manage your health, all in one place.</p>
             <form class="login-form" id="loginForm" method="post" action="{{ url_for('auth.login') }}" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <!-- Email -->
   <div class="form-group">
     <label for="email" class="form-label">Email address</label>
