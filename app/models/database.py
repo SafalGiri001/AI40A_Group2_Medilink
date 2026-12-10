@@ -1,3 +1,4 @@
+from werkzeug.security import generate_password_hash
 import config
 import pymysql
 
@@ -45,32 +46,33 @@ class Database:
     def create_tables():
         """Create the database tables if they do not exist yet."""
         db = Database()
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(100) NOT NULL,
-                email VARCHAR(100) NOT NULL UNIQUE,
-                password VARCHAR(255) NOT NULL,
-                role VARCHAR(20) NOT NULL DEFAULT 'user',
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        if config.ADMIN_EMAIL and config.ADMIN_PASSWORD:
-            admin = db.fetch_one(
-                "SELECT * FROM users WHERE email = %s", (config.ADMIN_EMAIL,)
-            )
-            if not admin:
-                from werkzeug.security import generate_password_hash
-
-                db.execute(
-                    "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                    (
-                        "Admin",
-                        config.ADMIN_EMAIL,
-                        generate_password_hash(config.ADMIN_PASSWORD),
-                        "admin",
-                    ),
+        try:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(100) NOT NULL,
+                    email VARCHAR(100) NOT NULL UNIQUE,
+                    password VARCHAR(255) NOT NULL,
+                    role VARCHAR(20) NOT NULL DEFAULT 'user',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
-    
-        db.close()
+            """)
+
+            admin_email = getattr(config, "ADMIN_EMAIL", None)
+            admin_password = getattr(config, "ADMIN_PASSWORD", None)
+            if admin_email and admin_password:
+                admin = db.fetch_one(
+                    "SELECT * FROM users WHERE email = %s", (admin_email,)
+                )
+                if not admin:
+                    db.execute(
+                        "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                        (
+                            "Admin",
+                            admin_email,
+                            generate_password_hash(admin_password),
+                            "admin",
+                        ),
+                    )
+        finally:
+            db.close()

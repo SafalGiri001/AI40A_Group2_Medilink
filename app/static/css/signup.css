@@ -80,18 +80,25 @@ body {
 .card-badge {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background-color: #e8eef5;
-  overflow: hidden;
+  border-radius: 10px;
+  background-color: #e7eef6;
+  color: #2f68b8;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: 20px;
 }
 
-.card-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.card-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.card-subtitle {
+  font-size: 0.925rem;
+  color: #64748b;
+  margin-bottom: 24px;
 }
 
 h1 {
@@ -184,7 +191,8 @@ form {
   box-shadow: 0 0 0 3px rgba(25, 103, 210, 0.12);
 }
 
-#togglePwd {
+#togglePwd,
+#togglePwdConfirm {
   position: absolute;
   right: 12px;
   background: none;
@@ -194,7 +202,8 @@ form {
   color: #64748B;
 }
 
-#togglePwd svg {
+#togglePwd svg,
+#togglePwdConfirm svg {
   position: static;
 }
 
@@ -256,6 +265,15 @@ form {
 
 .btn-submit:hover {
   background: #1557B0;
+}
+
+.btn-submit:hover:not(:disabled) {
+  background: #1557B0;
+}
+
+.btn-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-submit svg {

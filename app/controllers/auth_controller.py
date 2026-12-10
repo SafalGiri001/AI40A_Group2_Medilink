@@ -3,7 +3,9 @@ AuthController inherits every helper from BaseController (inheritance)
 and owns a UserModel instance to talk to the users table (composition).
 """
 
-from flask import redirect, render_template, request, session, url_for
+import re
+
+from flask import jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from app.controllers.base_controller import BaseController
@@ -45,6 +47,53 @@ class AuthController(BaseController):
 
     def signup(self):
         return render_template("signup.html")
+
+    def api_register(self):
+        data = request.get_json(silent=True) or {}
+
+        full_name = str(data.get("fullName", "")).strip()
+        email = str(data.get("email", "")).strip().lower()
+        password = str(data.get("password", ""))
+        confirm_password = str(data.get("confirmPassword", ""))
+
+        errors = {}
+
+        if len(full_name) < 2:
+            errors["fullName"] = "Full name is required."
+
+        if not email or not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+            errors["email"] = "Please enter a valid email address."
+
+        if (
+            len(password) < 8
+            or not re.search(r"[A-Za-z]", password)
+            or not re.search(r"\d", password)
+        ):
+            errors["password"] = (
+                "Password must be at least 8 characters and include a letter and a number."
+            )
+
+        if password != confirm_password:
+            errors["confirmPassword"] = "Passwords do not match."
+
+        if errors:
+            return jsonify({"errors": errors}), 400
+
+        user = UserModel(full_name, email, password, role="user")
+        if user.email_exists():
+            return jsonify(
+                {"errors": {"email": "An account with this email already exists."}}
+            ), 409
+
+        user.save()
+
+        return jsonify(
+            {
+                "message": "Account created! Please log in.",
+                "redirect": url_for("auth.login"),
+            }
+        ), 201
+
 
     def forgot_password(self):
         return render_template("forgot.html")
