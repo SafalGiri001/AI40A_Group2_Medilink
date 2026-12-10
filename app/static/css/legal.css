@@ -6,23 +6,6 @@
   padding: 0;
 }
 
-:root {
-  --bg-page: #f2f6fb;
-  --bg-surface: #ffffff;
-  --bg-subtle: #e7eef6;
-  --text-primary: #162238;
-  --text-secondary: #64748b;
-  --text-muted: #8292a6;
-  --brand-blue: #2f68b8;
-  --brand-blue-hover: #255599;
-  --border-color: #e6ecf4;
-  --border-input: #d6dfeb;
-  --radius-md: 10px;
-  --radius-lg: 18px;
-  --shadow-card: 0 12px 32px rgba(22, 34, 56, 0.06);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
-
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-page);
@@ -35,58 +18,6 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-/* Header (Matches Login & Home) */
-.top-header {
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-color);
-  padding: 14px 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  color: var(--text-primary);
-}
-
-.brand-logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.brand-name {
-  font-size: 1.2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.header-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.header-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-weight: 500;
-  transition: color 0.15s ease;
-}
-
-.header-link:hover {
-  color: var(--text-primary);
 }
 
 .icon-sm { width: 16px; height: 16px; }

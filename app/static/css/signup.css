@@ -15,48 +15,60 @@ body {
 }
 
 /* Header */
-.header {
-  background: #FFFFFF;
-  border-bottom: 1px solid #E5ECF4;
-  padding: 14px 48px;
+.top-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e6ecf4;
+  padding: 14px 32px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
 
-.brand {
-  display: flex;
+.logo {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   text-decoration: none;
-}
-
-.brand-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.brand-name {
-  font-size: 1.35rem;
-  font-weight: 700;
   color: #162238;
-  letter-spacing: -0.02em;
+}
+
+.logo-image {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: #e7eef6;
+  color: #2f68b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.logo-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.logo-text {
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
 .help-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   text-decoration: none;
-  color: #64748B;
-  font-size: 13px;
+  color: #3b7182;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
-.help-link:hover {
-  color: #10243E;
+.help-link [data-lucide] {
+  width: 16px;
+  color: #3b7182;
 }
 
 /* Main Card */
@@ -80,18 +92,25 @@ body {
 .card-badge {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background-color: #e8eef5;
-  overflow: hidden;
+  border-radius: 10px;
+  background-color: #e7eef6;
+  color: #2f68b8;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin-bottom: 20px;
 }
 
-.card-badge img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.card-title {
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.card-subtitle {
+  font-size: 0.925rem;
+  color: #64748b;
+  margin-bottom: 24px;
 }
 
 h1 {
@@ -184,7 +203,8 @@ form {
   box-shadow: 0 0 0 3px rgba(25, 103, 210, 0.12);
 }
 
-#togglePwd {
+#togglePwd,
+#togglePwdConfirm {
   position: absolute;
   right: 12px;
   background: none;
@@ -194,7 +214,8 @@ form {
   color: #64748B;
 }
 
-#togglePwd svg {
+#togglePwd svg,
+#togglePwdConfirm svg {
   position: static;
 }
 
@@ -256,6 +277,15 @@ form {
 
 .btn-submit:hover {
   background: #1557B0;
+}
+
+.btn-submit:hover:not(:disabled) {
+  background: #1557B0;
+}
+
+.btn-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-submit svg {

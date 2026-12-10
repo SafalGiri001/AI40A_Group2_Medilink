@@ -16,7 +16,7 @@
     <!-- ===== Sidebar ===== -->
     <aside class="sidebar">
       <a href="{{ url_for('pages.home') }}" class="brand">
-        <img src="{{ url_for('static', filename='images/medilink.jpeg') }}" alt="MediLink logo" class="brand-logo">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
         <span class="brand-name">MediLink</span>
       </a>
 
@@ -62,7 +62,7 @@
           <i data-lucide="user"></i>
           <span>Profile</span>
         </a>
-        <a href="#" class="nav-item muted">
+        <a href="{{ url_for('auth.logout') }}" class="nav-item muted">
           <i data-lucide="log-out"></i>
           <span>Logout</span>
         </a>

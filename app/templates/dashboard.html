@@ -59,7 +59,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a href="{{ url_for('auth.login') }}" class="sidebar-link logout-link">
+        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
           <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
           <span>Log out</span>
         </a>
@@ -91,8 +91,8 @@
           </button>
 
           <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
-            <span class="user-avatar">AR</span>
-            <span class="user-name">Alice Roth</span>
+            <span class="user-avatar">{{ initials }}</span>
+            <span class="user-name">{{ user_name or "Guest" }}</span>
           </a>
         </div>
       </header>
@@ -102,8 +102,8 @@
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
-            <h1 id="greeting-heading" class="greeting-title">Good evening, Alice</h1>
-            <p class="greeting-date">Sunday, November 29, 2026 · Here is your health overview</p>
+            <h1 id="greeting-heading" class="greeting-title">{% if user_name %}Good evening, {{ user_name }}{% else %}Good evening{% endif %}</h1>
+            <p class="greeting-date">{{ today }} · Here is your health overview</p>
           </div>
 
           <div class="greeting-actions">
