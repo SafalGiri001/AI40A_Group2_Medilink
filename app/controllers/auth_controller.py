@@ -1,12 +1,18 @@
+"""
+AuthController inherits every helper from BaseController (inheritance)
+and owns a UserModel instance to talk to the users table (composition).
+"""
+
 from flask import redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 
 
-class AuthController:
+class AuthController(BaseController):
     def __init__(self):
-        pass
+        self.user_model = UserModel()
 
     def login(self):
         if request.method == "POST":
@@ -18,7 +24,7 @@ class AuthController:
                     "login-page.html", error="Enter your email and password."
                 )
 
-            user = UserModel().find_by("email", email)
+            user = self.user_model.find_by("email", email)
             if not user or not check_password_hash(user["password"], password):
                 return render_template(
                     "login-page.html", error="Wrong email or password."
@@ -28,7 +34,7 @@ class AuthController:
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
-            session["user_role"] = user["role"]
+            session["role"] = user["role"]
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")
