@@ -92,6 +92,7 @@ body {
     font-weight: 500;
     padding: 7px 14px;
     border-radius: var(--radius-md);
+    white-space: nowrap;
     transition: 0.15s ease;
 }
 
@@ -184,6 +185,27 @@ body {
 }
 
 /* RESPONSIVE */
+
+@media (max-width: 1180px) {
+    .main-nav {
+        gap: 1px;
+    }
+
+    .nav-link {
+        padding: 7px 8px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .top-header {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+
+    .header-container {
+        gap: 12px;
+    }
+}
 
 @media (max-width: 960px) {
     .main-nav {

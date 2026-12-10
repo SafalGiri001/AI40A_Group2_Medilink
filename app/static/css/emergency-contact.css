@@ -266,6 +266,18 @@ input:focus-visible {
 
 .btn-outline-sm:hover { background: var(--primary-soft); }
 
+/* Restored from d0d0ab7. The markup pairs this with .btn-outline-sm, which already
+   owns the layout, so only the icon size is left to set here. */
+.need-help {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.need-help svg {
+  width: 16px;
+  height: 16px;
+}
+
 /* Cards */
 .card {
   background: var(--surface);

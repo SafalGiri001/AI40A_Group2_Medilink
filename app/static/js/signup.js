@@ -93,7 +93,10 @@ form.addEventListener('submit', async (e) => {
   try {
     const res = await fetch('/api/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.getElementById('csrfToken').value
+      },
       body: JSON.stringify({ fullName, email, password, confirmPassword })
     });
 
