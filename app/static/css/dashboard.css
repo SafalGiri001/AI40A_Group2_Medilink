@@ -385,6 +385,23 @@ body {
   background-color: var(--brand-blue-hover);
 }
 
+/* Need help button variant */
+.btn-outline-sm.need-help {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+}
+
+.btn-outline-sm.need-help:hover {
+  background-color: #f0f7ff;
+  border-color: var(--brand-blue-hover);
+  color: var(--brand-blue-hover);
+}
+
+.btn-outline-sm.need-help .icon-xs {
+  width: 15px;
+  height: 15px;
+}
+
 /* 4. KPI Summary Strip */
 .kpi-grid {
   display: grid;

@@ -333,3 +333,30 @@ body {
 .footer-links a:hover {
   text-decoration: underline;
 }
+
+/* Need help button - restored from commit d0d0ab7 */
+.need-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1368aa;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #1368aa;
+  background: transparent;
+  transition: background 0.2s, color 0.2s;
+}
+
+.need-help:hover {
+  background: #1368aa;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.need-help svg {
+  width: 16px;
+  height: 16px;
+}
