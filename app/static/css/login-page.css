@@ -260,30 +260,6 @@ body{
   color: #162238; 
 }
 
-.page-footer {
-  padding: 16px 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  color: #8292a6;
-}
-
-.footer-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-links a {
-  color: #8292a6;
-  text-decoration: none;
-}
-
-.footer-links a:hover {
-  text-decoration: underline;
-}
-
 .security-note {
   display: flex;
   align-items: center;
