@@ -32,13 +32,21 @@ class UserModel(BaseModel):
         return check_password_hash(self.__password, plain_password)
 
     def save(self):
-        """Insert this user into the database."""
+        """Insert this user and the patient record linked to it."""
         db = Database()
-        db.execute(
-            "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-            (self.name, self.email, self.__password, self.role),
-        )
-        db.close()
+        try:
+            user_id = db.execute(
+                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                (self.name, self.email, self.__password, self.role),
+            )
+            db.execute(
+                "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                "VALUES (%s, %s, %s, %s)",
+                (user_id, f"ML-{user_id:05d}", self.name, self.email),
+            )
+            return user_id
+        finally:
+            db.close()
 
     def update(self, user_id, update_password=False):
         """Update a user. Only change the password if update_password=True."""
