@@ -1,51 +1,64 @@
-from werkzeug.security import generate_password_hash
-import config
 import pymysql
+from werkzeug.security import generate_password_hash
+
+import config
+
 
 class Database:
     """Handles all MySQL work for the app."""
 
     def __init__(self):
         """Open a database connection when the object is created."""
-        self.__connection = pymysql.connect(      # NEW
-            host=config.MYSQL_HOST,               # NEW
-            user=config.MYSQL_USER,               # NEW
-            password=config.MYSQL_PASSWORD,       # NEW
-            database=config.MYSQL_DATABASE,       # NEW
-            cursorclass=pymysql.cursors.DictCursor,  # NEW
-        )
+        self.__connection = self.__connect()
 
-    def fetch_one(self, query, params=None):   # NEW
+    @staticmethod
+    def __connect(include_database=True):
+        """Open a connection, optionally without selecting a database."""
+        options = {
+            "host": config.MYSQL_HOST,
+            "user": config.MYSQL_USER,
+            "password": config.MYSQL_PASSWORD,
+            "charset": "utf8mb4",
+            "cursorclass": pymysql.cursors.DictCursor,
+        }
+        if include_database:
+            options["database"] = config.MYSQL_DATABASE
+        return pymysql.connect(**options)
+
+    def fetch_one(self, query, params=None):
         """Run a query and return ONE result (or None)."""
-        cursor = self.__connection.cursor()
-        cursor.execute(query, params)
-        result = cursor.fetchone()
-        cursor.close()
-        return result
+        with self.__connection.cursor() as cursor:
+            cursor.execute(query, params)
+            return cursor.fetchone()
 
-    def fetch_all(self, query, params=None):   # NEW
+    def fetch_all(self, query, params=None):
         """Run a query and return ALL results as a list."""
-        cursor = self.__connection.cursor()
-        cursor.execute(query, params)
-        results = cursor.fetchall()
-        cursor.close()
-        return results
+        with self.__connection.cursor() as cursor:
+            cursor.execute(query, params)
+            return cursor.fetchall()
 
-    def execute(self, query, params=None):   # NEW
+    def execute(self, query, params=None):
         """Run a query that changes data (INSERT, UPDATE, DELETE)."""
-        cursor = self.__connection.cursor()
-        cursor.execute(query, params)
-        self.__connection.commit()
-        cursor.close()
+        try:
+            with self.__connection.cursor() as cursor:
+                cursor.execute(query, params)
+                last_id = cursor.lastrowid
+            self.__connection.commit()
+            return last_id
+        except Exception:
+            self.__connection.rollback()
+            raise
 
-    def close(self):   # NEW
+    def close(self):
         """Close the database connection."""
         self.__connection.close()
 
-    @staticmethod
-    def create_tables():
-        """Create the database tables if they do not exist yet."""
-        db = Database()
+    @classmethod
+    def create_tables(cls):
+        """Create the database and tables if they do not exist yet."""
+        cls.__create_database()
+
+        db = cls()
         try:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -54,6 +67,18 @@ class Database:
                     email VARCHAR(100) NOT NULL UNIQUE,
                     password VARCHAR(255) NOT NULL,
                     role VARCHAR(20) NOT NULL DEFAULT 'user',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS patients (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT DEFAULT NULL,
+                    patient_code VARCHAR(30) NOT NULL UNIQUE,
+                    full_name VARCHAR(120) NOT NULL,
+                    email VARCHAR(120) DEFAULT NULL,
+                    phone VARCHAR(40) DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -76,3 +101,15 @@ class Database:
                     )
         finally:
             db.close()
+
+    @classmethod
+    def __create_database(cls):
+        """Connect to the server and create the app database if it is missing."""
+        database = config.MYSQL_DATABASE.replace("`", "``")
+        connection = cls.__connect(include_database=False)
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{database}`")
+            connection.commit()
+        finally:
+            connection.close()
