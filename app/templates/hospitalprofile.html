@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}City General Hospital — MediLink{% endblock %}
+{% block title %}{{ hospital_name | default('Hospital Profile') }} — MediLink{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='hp_style.css') }}" />
@@ -10,6 +10,20 @@
 {% block footer %}{% endblock %}
 
 {% block content %}
+  {% set user_name = current_user_name | default('') %}
+  {% set initials = (user_name[:2] | upper) if user_name else 'ME' %}
+  {% set dept_list = departments if departments is defined and departments else [
+    {"name": "Emergency & Trauma", "tags": "24/7 triage · Acute care", "doctor": "Duty Medical Officer", "role": "Emergency Department"},
+    {"name": "General Medicine", "tags": "Outpatient · Consultations", "doctor": "Attending Physician", "role": "Internal Medicine"},
+    {"name": "Diagnostics & Lab", "tags": "Pathology · Imaging", "doctor": "Chief Pathologist", "role": "Diagnostic Wing"}
+  ] %}
+  {% set facility_list = facilities if facilities is defined and facilities else [
+    {"name": "24/7 Emergency", "desc": "Rapid triage and urgent stabilization"},
+    {"name": "Diagnostic Lab & Imaging", "desc": "On-site blood work and scans"},
+    {"name": "Pharmacy", "desc": "Prescription medications available"},
+    {"name": "Inpatient Care", "desc": "Wards and patient monitoring"}
+  ] %}
+
   <div class="app">
 
     <!-- ===== Sidebar ===== -->
@@ -20,11 +34,11 @@
       </a>
 
       <nav class="nav" aria-label="Main navigation">
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('pages.home') }}" class="nav-item">
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="#" class="nav-item active">
+        <a href="#" class="nav-item active" aria-current="page">
           <i data-lucide="hospital"></i>
           <span>Find Hospital</span>
         </a>
@@ -82,8 +96,8 @@
           </button>
 
           <a href="#" class="user-chip" aria-label="Account menu">
-            <span class="avatar">SG</span>
-            <span class="user-name">Safal Giri</span>
+            <span class="avatar">{{ initials }}</span>
+            <span class="user-name">{{ user_name or 'Account' }}</span>
             <i data-lucide="chevron-down" class="user-chevron"></i>
           </a>
         </div>
@@ -98,17 +112,21 @@
 
         <!-- Hospital header: cover photo, logo, name, overview -->
         <section class="card hospital-head">
-          <img src="{{ url_for('static', filename='images/hospital-cover.jpg') }}"
-               alt="City General Hospital building" class="cover">
+          <img
+            src="{{ url_for('static', filename='images/hospital-cover.jpg') }}"
+            alt="{{ hospital_name | default('Hospital') }} building"
+            class="cover"
+            onerror="this.style.display='none';"
+          >
 
           <div class="head-body">
             <div class="hospital-logo" aria-hidden="true">
               <i data-lucide="hospital"></i>
             </div>
             <div>
-              <p class="eyebrow">Hospital profile · Sample listing</p>
-              <h1>{{ hospital_name | default('City General Hospital') }}</h1>
-              <p class="overview">{{ overview | default('A multispecialty hospital offering outpatient consultations, diagnostic services, inpatient care, and a 24-hour emergency department.') }}</p>
+              <p class="eyebrow">Hospital profile</p>
+              <h1>{{ hospital_name | default('Hospital Overview') }}</h1>
+              <p class="overview">{{ overview | default('Outpatient consultations, diagnostic services, inpatient care, and emergency support.') }}</p>
             </div>
           </div>
         </section>
@@ -128,7 +146,7 @@
                   <span role="columnheader">Associated doctor</span>
                 </div>
 
-                {% for d in departments %}
+                {% for d in dept_list %}
                 <div class="dept-row" role="row">
                   <div role="cell">
                     <p class="dept-name">{{ d.name }}</p>
@@ -148,7 +166,7 @@
               <p class="section-sub">On-site services and amenities for patients and visitors.</p>
 
               <ul class="facility-grid">
-                {% for f in facilities %}
+                {% for f in facility_list %}
                 <li class="facility-tile">
                   <strong>{{ f.name }}</strong>
                   <span>{{ f.desc }}</span>
@@ -166,32 +184,31 @@
               <h2>Location &amp; contact</h2>
 
               <p class="label">Address</p>
-              <p class="value">{{ address }}</p>
+              <p class="value">{{ address | default('Address not set yet') }}</p>
 
-              <p class="label">Main reception · Sample</p>
-              <p class="value">+1 (202) 555-0134</p>
+              <p class="label">Main reception</p>
+              <p class="value">{{ phone | default('Contact number not set yet') }}</p>
 
               <button type="button" class="btn-directions">
                 Open in Navigation <i data-lucide="navigation"></i>
               </button>
-              <p class="disclaimer">In-app navigation preview for this sample listing.</p>
+              <p class="disclaimer">Confirm availability and directions before traveling.</p>
             </section>
 
             <section class="card section-card">
               <h2>Operating hours</h2>
 
               <p class="label">Outpatient clinics</p>
-              <p class="value">Mon–Sat, 8:00 AM–6:00 PM</p>
-              <p class="value">Sunday closed</p>
+              <p class="value">{{ opd_hours | default('Hours vary by department') }}</p>
 
               <p class="label">Emergency department</p>
-              <p class="value">Open 24 hours, every day</p>
+              <p class="value">{{ er_hours | default('Check facility status') }}</p>
             </section>
 
             <section class="card emergency-card" aria-label="Emergency contact">
               <h2>Emergency contact</h2>
-              <p class="emergency-phone">+1 (202) 555-0172 <span>· Sample only</span></p>
-              <p class="emergency-warning">East entrance, Gate 2. In a life-threatening emergency, contact your local emergency services.</p>
+              <p class="emergency-phone">{{ emergency_phone | default('Contact local emergency services') }}</p>
+              <p class="emergency-warning">{{ emergency_note | default('In a life-threatening emergency, contact local emergency services immediately.') }}</p>
             </section>
 
           </div>
