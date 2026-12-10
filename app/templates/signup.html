@@ -7,16 +7,14 @@
 {% endblock %}
 
 {% block header %}
-  <header class="header">
-    <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-        <img
-          src="{{ url_for('static', filename='images/logo.png') }}"
-          alt="MediLink Logo"
-          class="brand-logo"
-        />
-        <span class="brand-name">MediLink</span>
-      </a>
-    <a href="#" class="help-link">
+  <header class="top-header">
+    <a href="{{ url_for('pages.home') }}" class="logo">
+      <span class="logo-image">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo">
+      </span>
+      <span class="logo-text">MediLink</span>
+    </a>
+    <a href="{{ url_for('pages.about') }}#contact" class="help-link">
       <i data-lucide="help-circle"></i> Need help?
     </a>
   </header>
