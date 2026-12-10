@@ -53,20 +53,18 @@ body{
 }
 
 .help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   text-decoration: none;
   color: #3b7182;
   font-size: 0.875rem;
   font-weight: 500;
-  display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    text-decoration: none;
-    color: #3b7182;
 }
 
 .help-link [data-lucide] {
-    width: 16px;
-    color: #3b7182
+  width: 16px;
+  color: #3b7182;
 }
 
 .main-content {
@@ -151,23 +149,6 @@ body{
 
 .with-right-icon {
   padding-right: 40px;
-}
-
-.icon-left {
-  position: absolute;
-  left: 12px;
-  color: #8292a6;
-  pointer-events: none;
-}
-
-.icon-right-btn {
-  position: absolute;
-  right: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  color: #8292a6;
 }
 
 .form-options {
