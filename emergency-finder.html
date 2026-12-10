@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency Finder | MediLink</title>
+  <link rel="stylesheet" href="emergency-finder.css">
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a href="#" class="brand">
+        <img src="Medilink logo.png" alt="MediLink logo" class="brand-logo">
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#" class="nav-item">
+          <i data-lucide="house"></i>
+          <span>Home</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="hospital"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="map-pin"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="file-heart"></i>
+          <span>My Health Records</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="calendar-check"></i>
+          <span>Appointments</span>
+        </a>
+        <a href="#" class="nav-item active" aria-current="page">
+          <i data-lucide="siren"></i>
+          <span>Emergency Finder</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="life-buoy" class="help-icon"></i>
+          <h4>Here to help</h4>
+          <p>Support for your care journey.</p>
+          <a href="#" class="link">
+            Contact support
+            <i data-lucide="arrow-right" class="link-icon"></i>
+          </a>
+        </div>
+
+        <a href="#" class="nav-item">
+          <i data-lucide="user"></i>
+          <span>Profile</span>
+        </a>
+        <a href="#" class="nav-item muted">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== Main area ===== -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <header class="topbar">
+        <p class="tagline">Your health, connected.</p>
+        <input type="search" class="search" placeholder="Search hospitals, services, records..." aria-label="Search">
+        <p class="preview-note">Preview · sample facilities and routes</p>
+      </header>
+
+      <main class="content">
+
+        <!-- Page heading -->
+        <p class="breadcrumb">Dashboard / Emergency Finder</p>
+        <h1>Emergency Finder</h1>
+        <p class="subtitle">Find nearby emergency care and get directions quickly.</p>
+
+        <!-- Filters -->
+        <div class="filters">
+          <div class="location-box">
+            <span>Location: Central district · sample location</span>
+            <a href="#" class="link">Change</a>
+          </div>
+
+          <select class="filter-select" aria-label="Search radius">
+            <option>Within 5 km</option>
+            <option>Within 10 km</option>
+            <option>Within 20 km</option>
+          </select>
+
+          <select class="filter-select" aria-label="Sort order">
+            <option>Nearest first</option>
+            <option>Name (A–Z)</option>
+          </select>
+        </div>
+
+        <!--
+          Facility list + detail panel.
+          Each facility card contains a hidden radio button. Choosing a card
+          checks its radio, and the CSS (:has) shows the matching detail panel.
+        -->
+        <div class="finder">
+
+          <!-- Facility list -->
+          <section class="list" aria-labelledby="list-title">
+            <div class="list-head">
+              <h2 id="list-title">3 facilities nearby</h2>
+              <span class="sorted">Sorted by distance</span>
+            </div>
+
+            <!-- Facility 1 -->
+            <label class="facility">
+              <input type="radio" name="facility" id="f1" class="visually-hidden" checked>
+              <span class="facility-num">01</span>
+              <span class="facility-main">
+                <span class="facility-name">City General Hospital</span>
+                <span class="facility-type">24-hour emergency department</span>
+                <span class="facility-address">18 Central Avenue, Central district</span>
+                <span class="facility-tags">Emergency care · Trauma · Diagnostics</span>
+                <span class="facility-distance">1.2 km &nbsp;·&nbsp; Approx. 5 min drive</span>
+              </span>
+              <span class="badge badge-open">Open 24/7</span>
+              <span class="selected-label">Selected</span>
+            </label>
+
+            <!-- Facility 2 -->
+            <label class="facility">
+              <input type="radio" name="facility" id="f2" class="visually-hidden">
+              <span class="facility-num">02</span>
+              <span class="facility-main">
+                <span class="facility-name">Riverside Medical Center</span>
+                <span class="facility-type">24-hour emergency department</span>
+                <span class="facility-address">42 Riverside Road, Central district</span>
+                <span class="facility-tags">Emergency care · Pediatric emergency</span>
+                <span class="facility-distance">2.6 km &nbsp;·&nbsp; Approx. 9 min drive</span>
+              </span>
+              <span class="badge badge-open">Open 24/7</span>
+              <span class="selected-label">Selected</span>
+            </label>
+
+            <!-- Facility 3 -->
+            <label class="facility">
+              <input type="radio" name="facility" id="f3" class="visually-hidden">
+              <span class="facility-num">03</span>
+              <span class="facility-main">
+                <span class="facility-name">Northside Community Hospital</span>
+                <span class="facility-type">Emergency department</span>
+                <span class="facility-address">75 North Road, Central district</span>
+                <span class="facility-tags">Emergency care · Imaging · Laboratory</span>
+                <span class="facility-distance">4.1 km &nbsp;·&nbsp; Approx. 14 min drive</span>
+              </span>
+              <span class="badge badge-open">Open 24/7</span>
+              <span class="selected-label">Selected</span>
+            </label>
+          </section>
+
+          <!-- Detail panel (one block per facility, only one is visible) -->
+          <aside class="detail-wrap" aria-live="polite">
+
+            <!-- Details: facility 1 -->
+            <article class="card detail" id="detail-1">
+              <span class="pill">NEAREST FACILITY</span>
+              <h2>City General Hospital</h2>
+              <p class="detail-type">Emergency department</p>
+              <hr>
+
+              <p class="label">Location</p>
+              <p class="value">18 Central Avenue, Central district</p>
+              <p class="muted">Emergency entrance: east side, Gate 2</p>
+
+              <p class="big-distance">1.2 km away</p>
+              <p class="muted">Approx. 5 min drive from your location</p>
+
+              <h3>Emergency services</h3>
+              <ul class="services">
+                <li>24-hour emergency department</li>
+                <li>Trauma assessment and urgent treatment</li>
+                <li>On-site laboratory and diagnostic imaging</li>
+              </ul>
+
+              <span class="badge badge-open badge-wide">Open 24 hours</span>
+
+              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                Get directions
+                <i data-lucide="arrow-right"></i>
+              </button>
+              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
+            </article>
+
+            <!-- Details: facility 2 -->
+            <article class="card detail" id="detail-2">
+              <span class="pill">FACILITY DETAILS</span>
+              <h2>Riverside Medical Center</h2>
+              <p class="detail-type">Emergency department</p>
+              <hr>
+
+              <p class="label">Location</p>
+              <p class="value">42 Riverside Road, Central district</p>
+              <p class="muted">Emergency entrance: north side, Gate 1</p>
+
+              <p class="big-distance">2.6 km away</p>
+              <p class="muted">Approx. 9 min drive from your location</p>
+
+              <h3>Emergency services</h3>
+              <ul class="services">
+                <li>24-hour emergency department</li>
+                <li>Pediatric emergency care</li>
+                <li>Ambulance bay and rapid triage</li>
+              </ul>
+
+              <span class="badge badge-open badge-wide">Open 24 hours</span>
+
+              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                Get directions
+                <i data-lucide="arrow-right"></i>
+              </button>
+              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
+            </article>
+
+            <!-- Details: facility 3 -->
+            <article class="card detail" id="detail-3">
+              <span class="pill">FACILITY DETAILS</span>
+              <h2>Northside Community Hospital</h2>
+              <p class="detail-type">Emergency department</p>
+              <hr>
+
+              <p class="label">Location</p>
+              <p class="value">75 North Road, Central district</p>
+              <p class="muted">Emergency entrance: main entrance, front</p>
+
+              <p class="big-distance">4.1 km away</p>
+              <p class="muted">Approx. 14 min drive from your location</p>
+
+              <h3>Emergency services</h3>
+              <ul class="services">
+                <li>Emergency department</li>
+                <li>Diagnostic imaging</li>
+                <li>On-site laboratory services</li>
+              </ul>
+
+              <span class="badge badge-open badge-wide">Open 24 hours</span>
+
+              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                Get directions
+                <i data-lucide="arrow-right"></i>
+              </button>
+              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
+            </article>
+
+          </aside>
+        </div>
+
+        <p class="emergency-warning">
+          Life-threatening emergency? Contact your local emergency services immediately.
+          Do not delay care to use this finder.
+        </p>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Lucide icons (version pinned so icons don't change unexpectedly) -->
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
