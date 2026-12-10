@@ -82,7 +82,7 @@ body{
   width: 100%;
   max-width: 440px;
   background-color: #ffffff;
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--border-color);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(22, 34, 56, 0.06);
   padding: 36px;
