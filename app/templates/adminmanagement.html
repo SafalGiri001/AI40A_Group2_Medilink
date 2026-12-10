@@ -42,7 +42,7 @@
     <i data-lucide="users"></i>
 </div>
                 <p>Total Users</p>
-                <h2>2,480</h2>
+                <h2>{{ stats.total_users }}</h2>
                 <small>Registered users</small>
             </div>
 
@@ -51,7 +51,7 @@
     <i data-lucide="hospital"></i>
 </div>
                 <p>Hospitals</p>
-                <h2>85</h2>
+                <h2>{{ stats.hospitals }}</h2>
                 <small>Listed hospitals</small>
             </div>
 
@@ -60,7 +60,7 @@
     <i data-lucide="clipboard-plus"></i>
 </div>
                 <p>Doctors</p>
-                <h2>320</h2>
+                <h2>{{ stats.doctors }}</h2>
                 <small>Listed doctors</small>
             </div>
 
@@ -69,7 +69,7 @@
     <i data-lucide="file-text"></i>
 </div>
                 <p>Medical Reports</p>
-                <h2>1,250</h2>
+                <h2>{{ stats.medical_reports }}</h2>
                 <small>Uploaded reports</small>
             </div>
 
@@ -122,22 +122,22 @@
 
                 <div class="overview-item">
                     <span>Active Users</span>
-                    <strong>2,310</strong>
+                    <strong>{{ stats.active_users }}</strong>
                 </div>
 
                 <div class="overview-item">
                     <span>Pending Registrations</span>
-                    <strong>24</strong>
+                    <strong>{{ stats.pending_registrations }}</strong>
                 </div>
 
                 <div class="overview-item">
                     <span>Emergency Contacts</span>
-                    <strong>156</strong>
+                    <strong>{{ stats.emergency_contacts }}</strong>
                 </div>
 
                 <div class="overview-item">
                     <span>Health Records</span>
-                    <strong>890</strong>
+                    <strong>{{ stats.health_records }}</strong>
                 </div>
             </div>
 
@@ -159,33 +159,18 @@
                     </thead>
 
                     <tbody>
+                        {% for user in recent_users %}
                         <tr>
-                            <td>Aarav Sharma</td>
-                            <td>aarav@example.com</td>
-                            <td>23 Nov 2026</td>
-                            <td><span class="active">Active</span></td>
+                            <td>{{ user.name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.created_at.strftime('%d %b %Y') if user.created_at else '' }}</td>
+                            <td><span class="active">{{ user.role|capitalize }}</span></td>
                         </tr>
-
+                        {% else %}
                         <tr>
-                            <td>Sita Thapa</td>
-                            <td>sita@example.com</td>
-                            <td>22 Nov 2026</td>
-                            <td><span class="active">Active</span></td>
+                            <td colspan="4">No users found.</td>
                         </tr>
-
-                        <tr>
-                            <td>Rohan Karki</td>
-                            <td>rohan@example.com</td>
-                            <td>21 Nov 2026</td>
-                            <td><span class="pending">Pending</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>Priya Gurung</td>
-                            <td>priya@example.com</td>
-                            <td>20 Nov 2026</td>
-                            <td><span class="active">Active</span></td>
-                        </tr>
+                        {% endfor %}
                     </tbody>
                 </table>
             </div>
