@@ -1,4 +1,4 @@
-"""Seed the MediLink database with demo signup accounts.
+"""Seed the MediLink database with demo accounts and emergency contacts.
 
 Run with: python seed.py
 """
@@ -9,6 +9,36 @@ from app.models.user_model import UserModel
 DEMO_USERS = [
     ("Demo Patient", "demo@medilink.com", "Demo1234", "user"),
     ("Test Patient", "test@medilink.com", "Test1234", "user"),
+]
+
+EMERGENCY_CONTACTS = [
+    (
+        "Ambulance Services",
+        1,
+        [
+            ("National Ambulance Service", "24/7 emergency medical transport", "102", 1),
+            ("Red Cross Ambulance", "Emergency and medical transport", "4228094", 2),
+            ("Air Rescue Ambulance", "Critical air rescue and transport", "1142", 3),
+        ],
+    ),
+    (
+        "Emergency & Trauma Care",
+        2,
+        [
+            ("Emergency Trauma Center", "Acute trauma and surgical care", "4221119", 1),
+            ("24/7 Cardiac Emergency", "Immediate cardiac care and support", "4412505", 2),
+            ("Pediatric Emergency Ward", "Specialized pediatric urgent care", "4411550", 3),
+        ],
+    ),
+    (
+        "Blood & Poison Control",
+        3,
+        [
+            ("Central Blood Bank", "24/7 blood and plasma services", "4288485", 1),
+            ("Poison Control Helpline", "Emergency poison and toxicity support", "1166", 2),
+            ("24/7 Medical Helpline", "Instant medical advice and support", "1115", 3),
+        ],
+    ),
 ]
 
 
@@ -56,10 +86,39 @@ def link_missing_patients():
         db.close()
 
 
+def seed_emergency_contacts():
+    db = Database()
+    try:
+        added = 0
+        for category, category_order, items in EMERGENCY_CONTACTS:
+            for title, description, phone, item_order in items:
+                if db.fetch_one(
+                    "SELECT id FROM emergency_contacts WHERE category = %s AND title = %s",
+                    (category, title),
+                ):
+                    continue
+
+                db.execute(
+                    "INSERT INTO emergency_contacts "
+                    "(category, title, description, phone, category_order, item_order) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (category, title, description, phone, category_order, item_order),
+                )
+                added += 1
+
+        if added:
+            print(f"added {added} emergency contacts")
+        else:
+            print("emergency contacts already seeded")
+    finally:
+        db.close()
+
+
 def main():
     Database.create_tables()
     seed_users()
     link_missing_patients()
+    seed_emergency_contacts()
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:
