@@ -27,7 +27,7 @@
             </p>
 
             <div class="hero-buttons">
-                <a href="#hospitals" class="btn-primary">
+                <a href="{{ url_for('map.facility_map') }}" class="btn-primary">
                     <i data-lucide="search" class="icon-sm" aria-hidden="true"></i>
                     <span>Find Hospitals</span>
                     <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
@@ -79,15 +79,13 @@
             <p class="feature-desc">Get instant health guidance and navigation support.</p>
           </article>
 
-          <article class="feature-card">
+          <a href="{{ url_for('emergency.emergency_contact') }}" class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">
               <i data-lucide="shield-plus"></i>
             </div>
-            <a href="{{ url_for('emergency.emergency_contact') }}" class="feature-card">
-              <h3 class="feature-title">Emergency Support</h3>
-              <p class="feature-desc">Quick access to urgent care and emergency contacts.</p>
-            </a>
-          </article>
+            <h3 class="feature-title">Emergency Support</h3>
+            <p class="feature-desc">Quick access to urgent care and emergency contacts.</p>
+          </a>
 
           <article class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">
@@ -115,7 +113,7 @@
             MediLink bridges the gap between technology and healthcare, making quality medical services more accessible, organized, and user-friendly for everyone.
           </p>
 
-          <a href="#learn-more" class="btn-white">
+          <a href="{{ url_for('pages.about') }}" class="btn-white">
             <span>Learn More</span>
             <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
           </a>

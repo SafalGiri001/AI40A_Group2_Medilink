@@ -56,7 +56,7 @@
           <i data-lucide="user"></i>
           <span>Profile</span>
         </a>
-        <a href="{{ url_for('auth.login') }}" class="nav-item muted">
+        <a href="{{ url_for('auth.logout') }}" class="nav-item muted">
           <i data-lucide="log-out"></i>
           <span>Logout</span>
         </a>
@@ -114,6 +114,7 @@
 
           <!-- Profile form -->
           <form class="card form-card" action="#" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <h2>Personal information</h2>
             <p class="hint-top">Fields marked * are required.</p>
             <hr>

@@ -1,18 +1,32 @@
-from datetime import datetime
-
-from flask import Flask
+from datetime import datetime, timedelta
+from flask import Flask, render_template
 
 import config
+from app.extensions import csrf, limiter
 from app.models.database import Database
 
 
 def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
+        minutes=config.SESSION_TIMEOUT_MINUTES
+    )
+    app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+
+    csrf.init_app(app)
+    limiter.init_app(app)
 
     @app.context_processor
     def inject_current_year():
         return {"current_year": datetime.now().year}
+
+    @app.errorhandler(429)
+    def too_many_requests(error):
+        return render_template(
+            "login-page.html",
+            error="Too many login attempts. Please wait a minute and try again.",
+        ), 429
 
      # step 2: Initialize database tables
     with app.app_context():
@@ -32,6 +46,11 @@ def create_app():
     dashboard_routes = DashboardRoutes()
     dashboard_routes.register()
     app.register_blueprint(dashboard_routes.bp)
+
+    from app.routes.doctor_routes import DoctorRoutes
+    doctor_routes = DoctorRoutes()
+    doctor_routes.register()
+    app.register_blueprint(doctor_routes.bp)
 
     from app.routes.emergency_routes import EmergencyRoutes
     emergency_routes = EmergencyRoutes()

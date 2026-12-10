@@ -53,20 +53,18 @@ body{
 }
 
 .help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   text-decoration: none;
   color: #3b7182;
   font-size: 0.875rem;
   font-weight: 500;
-  display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    text-decoration: none;
-    color: #3b7182;
 }
 
 .help-link [data-lucide] {
-    width: 16px;
-    color: #3b7182
+  width: 16px;
+  color: #3b7182;
 }
 
 .main-content {
@@ -82,7 +80,7 @@ body{
   width: 100%;
   max-width: 440px;
   background-color: #ffffff;
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--border-color);
   border-radius: 18px;
   box-shadow: 0 12px 32px rgba(22, 34, 56, 0.06);
   padding: 36px;
@@ -153,23 +151,6 @@ body{
   padding-right: 40px;
 }
 
-.icon-left {
-  position: absolute;
-  left: 12px;
-  color: #8292a6;
-  pointer-events: none;
-}
-
-.icon-right-btn {
-  position: absolute;
-  right: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  color: #8292a6;
-}
-
 .form-options {
   display: flex;
   align-items: center;
@@ -184,6 +165,12 @@ body{
   gap: 8px;
   color: #64748b;
   cursor: pointer;
+}
+
+.remember-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand-blue);
 }
 
 .forgot-link,
@@ -226,6 +213,13 @@ body{
   color: #64748b;
 }
 
+.form-error {
+  min-height: 20px;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: #D93025;
+}
+
 /* --- Updated Icon Positioning --- */
 
 .icon-left {
@@ -264,30 +258,6 @@ body{
 /* Optional: Turns the eye icon slightly darker when you hover over it */
 .icon-right-btn:hover {
   color: #162238; 
-}
-
-.page-footer {
-  padding: 16px 32px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.78rem;
-  color: #8292a6;
-}
-
-.footer-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.footer-links a {
-  color: #8292a6;
-  text-decoration: none;
-}
-
-.footer-links a:hover {
-  text-decoration: underline;
 }
 
 .security-note {

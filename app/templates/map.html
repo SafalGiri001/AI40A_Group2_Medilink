@@ -2,45 +2,20 @@
 
 {% block title %}Interactive Map — MediLink{% endblock %}
 
+{% set active_page = 'map' %}
+
 {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" crossorigin="" />
 {% endblock %}
 
 {% block head_scripts %}
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
 {% endblock %}
 
 {% block body_class %}page-wrapper{% endblock %}
-
-{% block header %}
-    <header class="top-header">
-      <div class="header-container">
-        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-          <span class="brand-name">MediLink</span>
-        </a>
-
-        <nav class="main-nav" aria-label="Primary Navigation">
-          <a href="{{ url_for('pages.home') }}" class="nav-link">Home</a>
-          <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link">Dashboard</a>
-          <a href="{{ url_for('map.facility_map') }}" class="nav-link active">Interactive Map</a>
-          <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
-        </nav>
-
-        <div class="header-actions">
-          <a href="{{ url_for('dashboard.dashboard') }}" class="btn-outline-sm">
-            <i data-lucide="layout-dashboard" class="icon-xs" aria-hidden="true"></i>
-            <span>Dashboard</span>
-          </a>
-          <a href="{{ url_for('auth.login') }}" class="btn-primary-sm">
-            <i data-lucide="user" class="icon-xs" aria-hidden="true"></i>
-            <span>Log in</span>
-          </a>
-        </div>
-      </div>
-    </header>
-{% endblock %}
 
 {% block content %}
     <!-- Main Content -->
@@ -49,7 +24,7 @@
         <div>
           <div class="pill-badge">
             <i data-lucide="map-pin" class="pill-icon" aria-hidden="true"></i>
-            <span>User Story 14 &middot; Facility Map</span>
+            <span>Kathmandu Valley &middot; Facility Map</span>
           </div>
           <h1 class="page-title">Healthcare Facilities Map</h1>
           <p class="page-subtitle">
@@ -58,6 +33,7 @@
         </div>
 
         <div class="map-toolbar">
+          <!-- US14 / US16 / US17: hospitals, pharmacies and trauma centers on one map -->
           <div class="filter-pills" role="group" aria-label="Filter by facility type">
             <button type="button" class="filter-btn active" data-type="all">All</button>
             <button type="button" class="filter-btn" data-type="hospital">Hospitals</button>
@@ -65,6 +41,7 @@
             <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
           </div>
 
+          <!-- US13: proximity filter toggle -->
           <div class="proximity-control">
             <label class="proximity-toggle" for="proximityToggle">
               <input type="checkbox" id="proximityToggle">
@@ -72,40 +49,48 @@
               <span class="proximity-label">Nearby facilities</span>
             </label>
           </div>
-          <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
 
+          <!-- US13: geolocation -->
           <button type="button" id="locateBtn" class="btn-secondary-sm">
             <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
             <span>My Location</span>
           </button>
+          <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
         </div>
       </section>
 
-      <!-- Map + Selected Facility Detail Panel -->
+      <!-- US14: map and selected facility details; US15: direction badges -->
       <section class="map-layout" aria-label="Interactive Map and Facility Details">
         <div class="card map-card">
+          <div id="routeBadge" class="route-badge" role="status" aria-live="polite" hidden>
+            <span id="routeBadgeMeta" class="route-badge-meta">Calculating route…</span>
+            <span id="routeBadgeDest" class="route-badge-dest"></span>
+            <button type="button" id="clearRouteBadgeBtn" class="route-badge-clear" aria-label="Clear route">✕</button>
+          </div>
           <div id="facilityMap" class="map-canvas" role="region" aria-label="Interactive healthcare facility map"></div>
           <div class="map-legend">
-            <span class="legend-item"><span class="dot-marker marker-hospital"></span> Hospital</span>
-            <span class="legend-item"><span class="dot-marker marker-trauma"></span> Trauma Center</span>
-            <span class="legend-item"><span class="dot-marker marker-pharmacy"></span> Pharmacy</span>
-            <span class="legend-item"><span class="dot-marker marker-user"></span> Your Location</span>
+            <span class="legend-item"><span class="legend-icon legend-hospital"><i data-lucide="hospital"></i></span> Hospital</span>
+            <span class="legend-item"><span class="legend-icon legend-trauma"><i data-lucide="siren"></i></span> Trauma Center</span>
+            <span class="legend-item"><span class="legend-icon legend-pharmacy"><i data-lucide="pill"></i></span> Pharmacy</span>
+            <span class="legend-item"><span class="legend-user-dot"></span> Your Location</span>
           </div>
         </div>
 
+        <div class="map-side">
         <aside id="facilityDetailCard" class="card detail-card" aria-live="polite">
           <div id="detailContent">
             <div class="detail-empty">
               <div class="detail-icon-badge" aria-hidden="true">
                 <i data-lucide="building-2" class="icon-md"></i>
               </div>
-              <h2 class="detail-empty-title">Select a marker on the map</h2>
+              <h2 class="detail-empty-title">Choose a facility</h2>
               <p class="detail-empty-text">
-                Click any facility pin on the map—or pick one from the list below—to see its name, address, contact details, and hours.
+                Tap a pin on the map or pick a facility from the list to see its address, contact details, and hours.
               </p>
             </div>
           </div>
 
+          <!-- US13: proximity filter settings -->
           <section id="proximityPanel" class="proximity-panel" hidden aria-label="Proximity filter settings">
             <div class="proximity-panel-heading">
               <i data-lucide="map-pin" aria-hidden="true"></i>
@@ -122,373 +107,25 @@
               <div class="range-limits"><span>1 km</span><span>20 km</span></div>
             </div>
 
-            <div class="facility-type-filter">
-              <h3><i data-lucide="filter" aria-hidden="true"></i> Facility Types</h3>
-              <div class="facility-type-options">
-                <label><input type="checkbox" class="facility-type-check" value="hospital" checked><span>Hospitals</span></label>
-                <label><input type="checkbox" class="facility-type-check" value="clinic" checked><span>Clinics</span></label>
-                <label><input type="checkbox" class="facility-type-check" value="pharmacy" checked><span>Pharmacies</span></label>
-                <label><input type="checkbox" class="facility-type-check" value="trauma" checked><span>Trauma Centers</span></label>
-              </div>
-            </div>
-
             <button type="button" id="resetProximityBtn" class="reset-proximity-btn">
               <i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset Filters
             </button>
           </section>
         </aside>
-      </section>
 
-      <!-- Facility Quick List (Syncs with Map Markers) -->
-      <section class="card list-card" aria-labelledby="facility-list-heading">
-        <div class="list-header">
-          <h2 id="facility-list-heading" class="section-heading">Available Map Markers</h2>
-          <span id="facilityCount" class="count-label">4 facilities shown</span>
+        <!-- US14: facility quick list synced with map markers -->
+        <section class="card list-card" aria-labelledby="facility-list-heading">
+          <div class="list-header">
+            <h2 id="facility-list-heading" class="section-heading">Facilities</h2>
+            <span id="facilityCount" class="count-label">7 facilities shown</span>
+          </div>
+          <div id="facilityList" class="facility-grid"></div>
+        </section>
         </div>
-        <div id="facilityList" class="facility-grid"></div>
       </section>
     </main>
 {% endblock %}
 
 {% block scripts %}
-  <script>
-    lucide.createIcons();
-
-    // Sample placeholder facilities (replace with JSON from Flask/MySQL later)
-    const facilities = [
-      {
-        id: 1,
-        name: "Norvic International Hospital",
-        type: "hospital",
-        typeLabel: "Hospital",
-        address: "Thapathali, Kathmandu 44600",
-        phone: "+977-1-5970032",
-        hours: "Open 24 Hours",
-        specialty: "Multi-specialty, Emergency & Cardiology",
-        lat: 27.6904,
-        lng: 85.3196
-      },
-      {
-        id: 2,
-        name: "National Trauma Center",
-        type: "trauma",
-        typeLabel: "Trauma Center",
-        address: "Mahankal, Kathmandu 44600",
-        phone: "+977-1-4219608",
-        hours: "Open 24 Hours (Emergency)",
-        specialty: "Trauma & Emergency Care",
-        lat: 27.7056,
-        lng: 85.3156
-      },
-      {
-        id: 3,
-        name: "Patan Hospital",
-        type: "hospital",
-        typeLabel: "Hospital",
-        address: "Lagankhel, Lalitpur 44700",
-        phone: "+977-1-5522266",
-        hours: "Open 24 Hours",
-        specialty: "General Medicine, Surgery & OPD",
-        lat: 27.6681,
-        lng: 85.3206
-      },
-      {
-        id: 4,
-        name: "CareWell 24/7 Pharmacy",
-        type: "pharmacy",
-        typeLabel: "Pharmacy",
-        address: "Kupondole, Lalitpur 44600",
-        phone: "+977-1-5541120",
-        hours: "Open Daily · 6:00 AM – 11:00 PM",
-        specialty: "Prescription Medicines & Essentials",
-        lat: 27.6845,
-        lng: 85.3162
-      }
-    ];
-
-    const markerColors = {
-      hospital: "#2f68b8",
-      trauma: "#dc2626",
-      pharmacy: "#15803d"
-    };
-
-    // Initialize interactive map centered on Kathmandu Valley
-    const map = L.map("facilityMap", {
-      zoomControl: true
-    }).setView([27.688, 85.318], 13);
-
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
-
-    let activeFilter = "all";
-    let markerLayers = [];
-    let userMarker = null;
-    let userCoordinates = null;
-    let proximityEnabled = false;
-
-    const detailCard = document.getElementById("facilityDetailCard");
-    const detailContent = document.getElementById("detailContent");
-    const proximityPanel = document.getElementById("proximityPanel");
-    const radiusSlider = document.getElementById("radiusSlider");
-    const radiusValue = document.getElementById("radiusValue");
-    const radiusText = document.getElementById("radiusText");
-    const facilityTypeChecks = [...document.querySelectorAll(".facility-type-check")];
-    const facilityList = document.getElementById("facilityList");
-    const facilityCount = document.getElementById("facilityCount");
-    const proximityToggle = document.getElementById("proximityToggle");
-    const proximityStatus = document.getElementById("proximityStatus");
-
-    // Calculate straight-line distance between two geographic coordinates.
-    function distanceInKm(lat1, lng1, lat2, lng2) {
-      const earthRadiusKm = 6371;
-      const toRadians = (degrees) => degrees * Math.PI / 180;
-      const dLat = toRadians(lat2 - lat1);
-      const dLng = toRadians(lng2 - lng1);
-      const a = Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRadians(lat1)) * Math.cos(toRadians(lat2)) *
-        Math.sin(dLng / 2) ** 2;
-      return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    function getVisibleFacilities() {
-      let visible = activeFilter === "all"
-        ? [...facilities]
-        : facilities.filter((facility) => facility.type === activeFilter);
-
-      if (proximityEnabled) {
-        const selectedTypes = facilityTypeChecks.filter((check) => check.checked).map((check) => check.value);
-        visible = visible.filter((facility) => selectedTypes.includes(facility.type));
-      }
-
-      if (proximityEnabled && userCoordinates) {
-        const radius = Number(radiusSlider.value);
-        visible = visible.filter((facility) => distanceInKm(
-          userCoordinates.latitude,
-          userCoordinates.longitude,
-          facility.lat,
-          facility.lng
-        ) <= radius);
-        visible.sort((a, b) => distanceInKm(userCoordinates.latitude, userCoordinates.longitude, a.lat, a.lng) -
-          distanceInKm(userCoordinates.latitude, userCoordinates.longitude, b.lat, b.lng));
-      }
-
-      return visible;
-    }
-
-    function updateProximityStatus(count) {
-      if (!proximityEnabled) {
-        proximityStatus.textContent = "Turn on Nearby facilities to filter by distance.";
-        proximityStatus.classList.remove("is-active");
-      } else if (!userCoordinates) {
-        proximityStatus.textContent = "Waiting for your location permission...";
-        proximityStatus.classList.remove("is-active");
-      } else {
-        proximityStatus.textContent = `${count} ${count === 1 ? "facility" : "facilities"} within ${radiusSlider.value} km of your location.`;
-        proximityStatus.classList.add("is-active");
-      }
-    }
-
-    function requestUserLocation(onSuccess) {
-      if (!navigator.geolocation) {
-        alert("Location is not supported by your browser.");
-        proximityToggle.checked = false;
-        proximityEnabled = false;
-        proximityPanel.hidden = true;
-        detailCard.classList.remove("proximity-active");
-        renderMapAndList();
-        return;
-      }
-
-      proximityStatus.textContent = "Finding your location...";
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          userCoordinates = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          };
-
-          if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.circleMarker(
-            [userCoordinates.latitude, userCoordinates.longitude],
-            {
-              radius: 9,
-              fillColor: "#0f766e",
-              color: "#ffffff",
-              weight: 3,
-              opacity: 1,
-              fillOpacity: 1
-            }
-          ).addTo(map).bindTooltip("Your Current Location", { direction: "top" });
-
-          map.setView(
-            [userCoordinates.latitude, userCoordinates.longitude],
-            14,
-            { animate: true }
-          );
-
-          if (typeof onSuccess === "function") onSuccess();
-          renderMapAndList();
-        },
-        () => {
-          alert("Location permission was denied or unavailable. Please allow location access and try again.");
-          proximityToggle.checked = false;
-          proximityEnabled = false;
-          proximityPanel.hidden = true;
-          detailCard.classList.remove("proximity-active");
-          updateProximityStatus(0);
-          renderMapAndList();
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-      );
-    }
-
-    function renderDetails(facility) {
-  detailContent.innerHTML = `
-    <div class="detail-content">
-      <span class="badge-${facility.type}">${facility.typeLabel}</span>
-      <h2 class="detail-title">${facility.name}</h2>
-      <p class="detail-specialty">${facility.specialty}</p>
-
-      <div class="detail-rows">
-        <div class="detail-row">
-          <strong>Address</strong>
-          <span>${facility.address}</span>
-        </div>
-        <div class="detail-row">
-          <strong>Contact</strong>
-          <span>${facility.phone}</span>
-        </div>
-        <div class="detail-row">
-          <strong>Hours</strong>
-          <span>${facility.hours}</span>
-        </div>
-      </div>
-
-      <div class="detail-actions">
-        <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-primary-sm">Call Facility</a>
-        <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
-      </div>
-    </div>
-  `;
-
-  document.getElementById("centerPinBtn")?.addEventListener("click", () => {
-    focusFacility(facility.id);
-  });
-}
-
-    function focusFacility(id) {
-      const target = facilities.find((f) => f.id === id);
-      if (!target) return;
-      map.setView([target.lat, target.lng], 15, { animate: true });
-      renderDetails(target);
-      document.querySelectorAll(".facility-item").forEach((el) => {
-        el.classList.toggle("selected", Number(el.dataset.id) === id);
-      });
-    }
-
-    function renderMapAndList() {
-      markerLayers.forEach((layer) => map.removeLayer(layer));
-      markerLayers = [];
-
-      const filtered = getVisibleFacilities();
-      facilityCount.textContent = `${filtered.length} ${filtered.length === 1 ? "facility" : "facilities"} shown`;
-      facilityList.innerHTML = "";
-      updateProximityStatus(filtered.length);
-
-      if (filtered.length === 0) {
-        facilityList.innerHTML = `
-          <div class="no-facilities-message">
-            <strong>No facilities found in this area.</strong>
-            <span>Try increasing the radius or choosing another facility type.</span>
-          </div>
-        `;
-      }
-
-      filtered.forEach((f) => {
-        const distance = userCoordinates
-          ? distanceInKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-          : null;
-
-        const pin = L.circleMarker([f.lat, f.lng], {
-          radius: 9,
-          fillColor: markerColors[f.type] || "#2f68b8",
-          color: "#ffffff",
-          weight: 2.5,
-          opacity: 1,
-          fillOpacity: 0.95
-        }).addTo(map);
-
-        pin.bindTooltip(f.name, { direction: "top" });
-        pin.on("click", () => focusFacility(f.id));
-        markerLayers.push(pin);
-
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = "facility-item";
-        item.dataset.id = f.id;
-        item.innerHTML = `
-          <div class="facility-item-top">
-            <span class="badge-${f.type}">${f.typeLabel}</span>
-            <span class="facility-hours">${f.hours}</span>
-          </div>
-          <div class="facility-name">${f.name}</div>
-          <div class="facility-address">${f.address}</div>
-          ${proximityEnabled && distance !== null
-            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distance.toFixed(1)} km away</div>`
-            : ""}
-        `;
-        item.addEventListener("click", () => focusFacility(f.id));
-        facilityList.appendChild(item);
-      });
-
-      if (window.lucide) lucide.createIcons();
-    }
-
-    document.querySelectorAll(".filter-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        activeFilter = btn.dataset.type;
-        renderMapAndList();
-      });
-    });
-
-    proximityToggle.addEventListener("change", () => {
-      proximityEnabled = proximityToggle.checked;
-      proximityPanel.hidden = !proximityEnabled;
-      detailCard.classList.toggle("proximity-active", proximityEnabled);
-      if (proximityEnabled && !userCoordinates) {
-        requestUserLocation();
-      } else {
-        renderMapAndList();
-      }
-      if (window.lucide) lucide.createIcons();
-    });
-
-    radiusSlider.addEventListener("input", () => {
-      radiusValue.textContent = `${radiusSlider.value} km`;
-      radiusText.textContent = `${radiusSlider.value} km`;
-      renderMapAndList();
-    });
-
-    facilityTypeChecks.forEach((check) => check.addEventListener("change", renderMapAndList));
-
-    document.getElementById("resetProximityBtn").addEventListener("click", () => {
-      radiusSlider.value = 5;
-      radiusValue.textContent = "5 km";
-      radiusText.textContent = "5 km";
-      facilityTypeChecks.forEach((check) => { check.checked = true; });
-      document.querySelectorAll(".filter-btn").forEach((button) => button.classList.toggle("active", button.dataset.type === "all"));
-      activeFilter = "all";
-      renderMapAndList();
-    });
-
-    document.getElementById("locateBtn").addEventListener("click", () => {
-      requestUserLocation();
-    });
-
-    renderMapAndList();
-  </script>
+  <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}
