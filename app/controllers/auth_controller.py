@@ -1,14 +1,20 @@
-import re
-from flask import jsonify,redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash,generate_password_hash
+"""
+AuthController inherits every helper from BaseController (inheritance)
+and owns a UserModel instance to talk to the users table (composition).
+"""
 
+import re
+
+from flask import jsonify, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
+
+from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 
 
-
-class AuthController:
+class AuthController(BaseController):
     def __init__(self):
-        pass
+        self.user_model = UserModel()
 
     def login(self):
         if request.method == "POST":
@@ -20,7 +26,7 @@ class AuthController:
                     "login-page.html", error="Enter your email and password."
                 )
 
-            user = UserModel().find_by("email", email)
+            user = self.user_model.find_by("email", email)
             if not user or not check_password_hash(user["password"], password):
                 return render_template(
                     "login-page.html", error="Wrong email or password."
@@ -30,7 +36,7 @@ class AuthController:
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
-            session["user_role"] = user["role"]
+            session["role"] = user["role"]
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")
@@ -44,6 +50,8 @@ class AuthController:
 
     def api_register(self):
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            data = {}
 
         full_name = str(data.get("fullName", "")).strip()
         email = str(data.get("email", "")).strip().lower()
@@ -73,29 +81,17 @@ class AuthController:
         if errors:
             return jsonify({"errors": errors}), 400
 
-        user_model = UserModel()
-        if user_model.find_by("email", email):
+        user = UserModel(full_name, email, password, role="user")
+        if user.email_exists():
             return jsonify(
                 {"errors": {"email": "An account with this email already exists."}}
             ), 409
 
-        password_hash = generate_password_hash(password)
-        created_user = user_model.create(
-            name=full_name,
-            email=email,
-            password=password_hash,
-            role="user",
-        )
-
-        session.clear()
-        session["user_id"] = created_user["id"]
-        session["user_name"] = created_user["name"]
-        session["user_email"] = created_user["email"]
-        session["user_role"] = created_user["role"]
+        user.save()
 
         return jsonify(
             {
-                "message": "Account created! A confirmation email has been sent to your inbox.",
+                "message": "Account created! Please log in.",
                 "redirect": url_for("auth.login"),
             }
         ), 201

@@ -1,12 +1,10 @@
-from flask import render_template, abort
+from flask import abort, render_template
+
+from app.controllers.base_controller import BaseController
 from app.models.database import Database
 
 
-class PagesController:
-
-    def __init__(self):
-        pass
-
+class PagesController(BaseController):
     def home(self):
         return render_template("homepage.html")
 

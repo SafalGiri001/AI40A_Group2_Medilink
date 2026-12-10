@@ -9,21 +9,6 @@
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block header %}
-    <header class="top-header">
-      <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-        <span class="brand-name">MediLink</span>
-      </a>
-
-      <nav class="header-nav" aria-label="Secondary Navigation">
-        <a href="{{ url_for('pages.home') }}" class="header-link">Home</a>
-        <a href="{{ url_for('pages.about') }}" class="header-link">About</a>
-        <a href="{{ url_for('auth.login') }}" class="header-link">Log in</a>
-      </nav>
-    </header>
-{% endblock %}
-
 {% block content %}
     <main class="main-content">
       <article class="legal-card">
