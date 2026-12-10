@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor-search.css') }}">
 {% endblock %}
 
+{% block body_class %}doctor-search-page{% endblock %}
+
 {% block content %}
 <main class="doctor-search">
   <header class="search-header">
@@ -16,8 +18,11 @@
   </header>
 
   <form class="search-bar" method="get" action="{{ url_for('doctors.search') }}">
-    <label class="visually-hidden" for="q">Search doctors</label>
-    <input type="search" id="q" name="q" value="{{ keyword }}" placeholder="Name, keyword, hospital or qualification">
+    <div class="search-field">
+      <label class="visually-hidden" for="q">Search doctors</label>
+      <input type="search" id="q" name="q" value="{{ keyword }}" autocomplete="off" placeholder="Name, keyword, hospital or qualification">
+      <ul class="suggestions" id="suggestions" role="listbox" aria-label="Doctor suggestions" hidden></ul>
+    </div>
 
     <label class="visually-hidden" for="specialty">Specialty</label>
     <select id="specialty" name="specialty">
@@ -33,22 +38,29 @@
     {% endif %}
   </form>
 
-  <p class="result-count">{{ doctors|length }} doctor{{ '' if doctors|length == 1 else 's' }} found</p>
+  <p class="result-count" id="resultCount">{{ doctors|length }} doctor{{ '' if doctors|length == 1 else 's' }} found</p>
 
-  {% if doctors %}
-    <ul class="doctor-list">
-      {% for doctor in doctors %}
-        <li class="doctor-card">
+  <ul class="doctor-list" id="doctorList">
+    {% for doctor in doctors %}
+      <li class="doctor-card" id="doctor-{{ doctor.id }}" data-name="{{ doctor.name|lower }}" data-specialty="{{ doctor.specialty }}">
+        <div class="card-top">
           <h2>{{ doctor.name }}</h2>
-          <p class="specialty">{{ doctor.specialty }}</p>
-          <p class="meta">{{ doctor.qualification }}</p>
-          <p class="meta">{{ doctor.hospital }}</p>
-          <p class="meta">{{ doctor.experience_years }} years experience &middot; Rs. {{ doctor.consultation_fee }}</p>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="empty-state">No doctors match that search. Try a different name or specialty.</p>
-  {% endif %}
+          <span class="badge {{ 'badge-available' if doctor.available else 'badge-unavailable' }}">
+            {{ 'Available' if doctor.available else 'Unavailable' }}
+          </span>
+        </div>
+        <p class="specialty">{{ doctor.specialty }}</p>
+        <p class="meta">{{ doctor.qualification }}</p>
+        <p class="meta">{{ doctor.hospital }}</p>
+        <p class="meta">{{ doctor.experience_years }} years experience &middot; Rs. {{ doctor.consultation_fee }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <p class="empty-state" id="emptyState"{% if doctors %} hidden{% endif %}>No doctors match that search. Try a different name or specialty.</p>
 </main>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/doctor-search.js') }}"></script>
 {% endblock %}

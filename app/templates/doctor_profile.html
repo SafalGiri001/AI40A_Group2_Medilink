@@ -25,9 +25,9 @@
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="{{ url_for('doctors.find_hospital') }}" class="nav-item active" aria-current="page">
-          <i data-lucide="hospital"></i>
-          <span>Find Hospital</span>
+        <a href="{{ url_for('doctors.search') }}" class="nav-item">
+          <i data-lucide="stethoscope"></i>
+          <span>Find a Doctor</span>
         </a>
         <a href="{{ url_for('map.facility_map') }}" class="nav-item">
           <i data-lucide="map-pin"></i>
@@ -104,7 +104,7 @@
 
         <!-- Breadcrumb -->
         <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="{{ url_for('doctors.find_hospital') }}" id="breadcrumbRoot">Find Hospital</a>
+          <a href="{{ url_for('doctors.search') }}" id="breadcrumbRoot">Find a Doctor</a>
           <span class="crumb-sep" aria-hidden="true">&gt;</span>
           <span id="breadcrumbHospital">{{ doc.hospital_name if doc else 'Hospital' }}</span>
           <span class="crumb-sep" aria-hidden="true">&gt;</span>

@@ -1,5 +1,31 @@
+/* Pin the shared header and footer to the viewport so filtering the results,
+   which changes the page height, never shifts them. */
+.doctor-search-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.doctor-search-page .top-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.doctor-search-page .doctor-search {
+  flex: 1;
+}
+
+.doctor-search-page .page-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 100;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-color);
+}
+
 .doctor-search {
-  max-width: 1000px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 40px 24px 64px;
 }
@@ -13,6 +39,8 @@
   color: var(--text-secondary);
 }
 
+/* Search bar */
+
 .search-bar {
   display: flex;
   flex-wrap: wrap;
@@ -20,9 +48,14 @@
   margin: 28px 0 16px;
 }
 
+.search-field {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
 .search-bar input,
 .search-bar select {
-  flex: 1 1 220px;
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border-input);
@@ -30,6 +63,14 @@
   background: var(--bg-surface);
   font: inherit;
   color: var(--text-primary);
+}
+
+.search-field input {
+  width: 100%;
+}
+
+.search-bar select {
+  flex: 0 1 200px;
 }
 
 .search-bar button {
@@ -53,6 +94,51 @@
   font-size: 0.9rem;
 }
 
+/* Live suggestions */
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 200;
+  max-height: 260px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-hover);
+}
+
+/* Scoped under .search-field so these beat the .search-bar button styles above. */
+.search-field .suggestion {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-field .suggestion:hover,
+.search-field .suggestion:focus-visible {
+  background: var(--bg-subtle);
+}
+
+.suggestion-empty {
+  padding: 10px 14px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Results */
+
 .result-count {
   color: var(--text-secondary);
   font-size: 0.9rem;
@@ -63,7 +149,16 @@
   list-style: none;
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@keyframes list-fade {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+.doctor-list.is-updating {
+  animation: list-fade 180ms ease-out;
 }
 
 .doctor-card {
@@ -72,10 +167,29 @@
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.doctor-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.doctor-card.is-highlighted {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 .doctor-card h2 {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .specialty {
@@ -87,6 +201,37 @@
 .meta {
   color: var(--text-secondary);
   font-size: 0.9rem;
+}
+
+/* Availability badges */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-available {
+  background: #e6f6ec;
+  color: #1a7f43;
+}
+
+.badge-unavailable {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
 }
 
 .empty-state {
@@ -105,4 +250,24 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Responsive columns */
+
+@media (max-width: 1100px) {
+  .doctor-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .doctor-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .doctor-list {
+    grid-template-columns: 1fr;
+  }
 }
