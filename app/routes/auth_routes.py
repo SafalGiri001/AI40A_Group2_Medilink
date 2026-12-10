@@ -7,28 +7,21 @@ class AuthRoutes:
     def __init__(self):
         self.bp = Blueprint("auth", __name__)
         self.controller = AuthController()
-        self.register()
 
     def register(self):
-
-        self.bp.add_url_rule(
-            "/signup", "signup", self.controller.signup, methods=["GET", "POST"]
-        )
-        
         self.bp.add_url_rule(
             "/login", "login", self.controller.login, methods=["GET", "POST"]
         )
+        self.bp.add_url_rule("/logout", "logout", self.controller.logout)
         self.bp.add_url_rule(
             "/api/register",
             "api_register",
             self.controller.api_register,
             methods=["POST"],
         )
-
-
-
-        self.bp.add_url_rule("/login", "login", self.controller.login)
-        self.bp.add_url_rule("/signup", "signup", self.controller.signup)
+        self.bp.add_url_rule(
+            "/signup", "signup", self.controller.signup, methods=["GET", "POST"]
+        )
         self.bp.add_url_rule(
             "/forgot-password", "forgot_password", self.controller.forgot_password
         )

@@ -1,0 +1,552 @@
+/*
+ * MediLink interactive healthcare map.
+ * User stories:
+ *   US13 — Proximity filter (geolocation + radius)
+ *   US14 — Facility map (markers, filters, facility list)
+ *   US15 — Navigation (route drawing, ETA/distance)
+ *   US16 — Pharmacy finder (pharmacy markers/filter)
+ *   US17 — Trauma center finder (trauma markers/filter)
+ */
+(function () {
+  "use strict";
+
+  const { haversineKm, formatKm, formatEta, escapeHtml, getUserLocation } = window.MediLink;
+
+  // ---------------------------------------------------------------------------
+  // US14 — Facility map: sample data (replace with backend data later).
+  // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
+  // ---------------------------------------------------------------------------
+  const facilities = [
+    {
+      id: 1,
+      name: "Norvic International Hospital",
+      type: "hospital",
+      typeLabel: "Hospital",
+      address: "Thapathali, Kathmandu 44600",
+      phone: "+977-1-5970032",
+      hours: "Open 24 Hours",
+      specialty: "Multi-specialty, Emergency & Cardiology",
+      lat: 27.6904,
+      lng: 85.3196,
+    },
+    {
+      id: 2,
+      name: "National Trauma Center",
+      type: "trauma",
+      typeLabel: "Trauma Center",
+      address: "Mahankal, Kathmandu 44600",
+      phone: "+977-1-4219608",
+      hours: "Open 24 Hours (Emergency)",
+      specialty: "Trauma & Emergency Care",
+      lat: 27.7056,
+      lng: 85.3156,
+    },
+    {
+      id: 3,
+      name: "Patan Hospital",
+      type: "hospital",
+      typeLabel: "Hospital",
+      address: "Lagankhel, Lalitpur 44700",
+      phone: "+977-1-5522266",
+      hours: "Open 24 Hours",
+      specialty: "General Medicine, Surgery & OPD",
+      lat: 27.6681,
+      lng: 85.3206,
+    },
+    {
+      id: 4,
+      name: "CareWell 24/7 Pharmacy",
+      type: "pharmacy",
+      typeLabel: "Pharmacy",
+      address: "Kupondole, Lalitpur 44600",
+      phone: "+977-1-5541120",
+      hours: "Open Daily · 6:00 AM – 11:00 PM",
+      specialty: "Prescription Medicines & Essentials",
+      lat: 27.6845,
+      lng: 85.3162,
+    },
+    {
+      id: 5,
+      name: "Kirtipur Hospital Trauma Unit",
+      type: "trauma",
+      typeLabel: "Trauma Center",
+      address: "Kirtipur, Kathmandu 44600",
+      phone: "+977-1-4331030",
+      hours: "Open 24 Hours (Emergency)",
+      specialty: "Trauma, Emergency & Critical Care",
+      lat: 27.6795,
+      lng: 85.279,
+    },
+    {
+      id: 6,
+      name: "HealthPlus Pharmacy",
+      type: "pharmacy",
+      typeLabel: "Pharmacy",
+      address: "New Baneshwor, Kathmandu 44600",
+      phone: "+977-1-4781290",
+      hours: "Open Daily · 7:00 AM – 10:00 PM",
+      specialty: "Prescription Medicines & Daily Essentials",
+      lat: 27.6893,
+      lng: 85.3398,
+    },
+    {
+      id: 7,
+      name: "Sagarmatha Pharmacy",
+      type: "pharmacy",
+      typeLabel: "Pharmacy",
+      address: "Jhamsikhel, Lalitpur 44700",
+      phone: "+977-1-5550231",
+      hours: "Open Daily · 8:00 AM – 9:00 PM",
+      specialty: "Prescription Medicines & Health Supplies",
+      lat: 27.6764,
+      lng: 85.309,
+    },
+  ];
+
+  const markerIcons = {
+    hospital: "hospital",
+    trauma: "siren",
+    pharmacy: "pill",
+  };
+
+  // ---------------------------------------------------------------------------
+  // US14 — Facility map: Leaflet setup.
+  // ---------------------------------------------------------------------------
+  const map = L.map("facilityMap", {
+    zoomControl: true,
+  }).setView([27.688, 85.318], 13);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  let activeFilter = "all";
+  let markerLayers = [];
+  let userMarker = null;
+  let userCoordinates = null;
+  let proximityEnabled = false;
+  let routingControl = null;
+  let activeRouteInfo = null;
+  let selectedFacilityId = null;
+
+  const detailCard = document.getElementById("facilityDetailCard");
+  const detailContent = document.getElementById("detailContent");
+  const proximityPanel = document.getElementById("proximityPanel");
+  const radiusSlider = document.getElementById("radiusSlider");
+  const radiusValue = document.getElementById("radiusValue");
+  const radiusText = document.getElementById("radiusText");
+  const facilityList = document.getElementById("facilityList");
+  const facilityCount = document.getElementById("facilityCount");
+  const proximityToggle = document.getElementById("proximityToggle");
+  const proximityStatus = document.getElementById("proximityStatus");
+  const routeBadge = document.getElementById("routeBadge");
+  const routeBadgeMeta = document.getElementById("routeBadgeMeta");
+  const routeBadgeDest = document.getElementById("routeBadgeDest");
+  const clearRouteBadgeBtn = document.getElementById("clearRouteBadgeBtn");
+
+  // ---------------------------------------------------------------------------
+  // US15 — Navigation: route drawing between the user and a facility.
+  // ---------------------------------------------------------------------------
+  function clearRoute() {
+    if (routingControl) {
+      map.removeControl(routingControl);
+      routingControl = null;
+    }
+    activeRouteInfo = null;
+    routeBadge.hidden = true;
+    routeBadgeMeta.textContent = "";
+    routeBadgeDest.textContent = "";
+
+    if (selectedFacilityId !== null) {
+      const current = facilities.find((f) => f.id === selectedFacilityId);
+      if (current) renderDetails(current);
+    }
+  }
+
+  function drawRouteToFacility(facility) {
+    const startRoute = () => {
+      if (!userCoordinates) return;
+      selectedFacilityId = facility.id;
+
+      if (routingControl) {
+        map.removeControl(routingControl);
+        routingControl = null;
+      }
+
+      activeRouteInfo = null;
+      routeBadge.hidden = false;
+      routeBadgeMeta.textContent = "Calculating route…";
+      routeBadgeDest.textContent = `→ ${facility.name}`;
+
+      const currentFacility = facilities.find((f) => f.id === facility.id) || facility;
+      renderDetails(currentFacility);
+
+      routingControl = L.Routing.control({
+        waypoints: [
+          L.latLng(userCoordinates.latitude, userCoordinates.longitude),
+          L.latLng(facility.lat, facility.lng),
+        ],
+        router: L.Routing.osrmv1({
+          serviceUrl: "https://router.project-osrm.org/route/v1",
+        }),
+        lineOptions: {
+          styles: [
+            { color: "#1d4ed8", opacity: 0.9, weight: 6 },
+            { color: "#93c5fd", opacity: 0.45, weight: 10 },
+          ],
+          addWaypoints: false,
+        },
+        createMarker: () => null,
+        addWaypoints: false,
+        draggableWaypoints: false,
+        fitSelectedRoutes: true,
+        show: false,
+      })
+        .on("routesfound", (e) => {
+          const summary = e.routes?.[0]?.summary;
+          if (!summary) return;
+          const etaText = formatEta(summary.totalTime);
+          const kmText = formatKm(summary.totalDistance);
+
+          activeRouteInfo = {
+            facilityId: facility.id,
+            facilityName: facility.name,
+            etaText,
+            kmText,
+          };
+
+          routeBadgeMeta.textContent = `${etaText} · ${kmText}`;
+          routeBadgeDest.textContent = `→ ${facility.name}`;
+
+          if (selectedFacilityId === facility.id) {
+            renderDetails(currentFacility);
+          }
+        })
+        .on("routingerror", () => {
+          routeBadgeMeta.textContent = "Route unavailable";
+          routeBadgeDest.textContent = `→ ${facility.name}`;
+        })
+        .addTo(map);
+    };
+
+    if (!userCoordinates) {
+      requestUserLocation(startRoute);
+    } else {
+      startRoute();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // US13 — Proximity filter: geolocation, radius and nearby sorting.
+  // ---------------------------------------------------------------------------
+  function getVisibleFacilities() {
+    let visible =
+      activeFilter === "all"
+        ? [...facilities]
+        : facilities.filter((facility) => facility.type === activeFilter);
+
+    if (proximityEnabled && userCoordinates) {
+      const radius = Number(radiusSlider.value);
+      visible = visible.filter(
+        (facility) =>
+          haversineKm(
+            userCoordinates.latitude,
+            userCoordinates.longitude,
+            facility.lat,
+            facility.lng
+          ) <= radius
+      );
+      visible.sort(
+        (a, b) =>
+          haversineKm(userCoordinates.latitude, userCoordinates.longitude, a.lat, a.lng) -
+          haversineKm(userCoordinates.latitude, userCoordinates.longitude, b.lat, b.lng)
+      );
+    }
+
+    return visible;
+  }
+
+  function updateProximityStatus(count) {
+    if (!proximityEnabled) {
+      proximityStatus.textContent = "Turn on Nearby facilities to filter by distance.";
+      proximityStatus.classList.remove("is-active");
+    } else if (!userCoordinates) {
+      proximityStatus.textContent = "Waiting for your location permission...";
+      proximityStatus.classList.remove("is-active");
+    } else {
+      proximityStatus.textContent = `${count} ${
+        count === 1 ? "facility" : "facilities"
+      } within ${radiusSlider.value} km of your location.`;
+      proximityStatus.classList.add("is-active");
+    }
+  }
+
+  // US13 — current location marker. While the marker sits near the center of
+  // the map it shows a pulsing blue glow; once the user pans away it becomes a
+  // static pin.
+  const USER_FOCUS_RADIUS_PX = 60;
+
+  const userIconFocused = L.divIcon({
+    className: "user-location-marker",
+    html: '<span class="user-location-pulse"></span><span class="user-location-dot"></span>',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+  });
+
+  const userIconPin = L.divIcon({
+    className: "user-location-marker",
+    html: '<span class="user-location-pin"></span>',
+    iconSize: [30, 38],
+    iconAnchor: [15, 38],
+  });
+
+  function updateUserMarkerFocus() {
+    if (!userMarker || !userCoordinates) return;
+    const userPoint = map.latLngToContainerPoint([
+      userCoordinates.latitude,
+      userCoordinates.longitude,
+    ]);
+    const mapCenter = map.getSize().divideBy(2);
+    const focused = userPoint.distanceTo(mapCenter) <= USER_FOCUS_RADIUS_PX;
+    const nextIcon = focused ? userIconFocused : userIconPin;
+    if (userMarker.options.icon !== nextIcon) userMarker.setIcon(nextIcon);
+  }
+
+  function requestUserLocation(onSuccess) {
+    proximityStatus.textContent = "Finding your location...";
+    getUserLocation()
+      .then((coords) => {
+        userCoordinates = coords;
+
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.marker(
+          [userCoordinates.latitude, userCoordinates.longitude],
+          { icon: userIconFocused, zIndexOffset: 1000, title: "Your location" }
+        )
+          .addTo(map)
+          .bindTooltip("You are here", { direction: "top" });
+
+        map.setView(
+          [userCoordinates.latitude, userCoordinates.longitude],
+          14,
+          { animate: true }
+        );
+        updateUserMarkerFocus();
+
+        if (typeof onSuccess === "function") onSuccess();
+        renderMapAndList();
+      })
+      .catch((error) => {
+        alert(
+          error && error.message === "unsupported"
+            ? "Location is not supported by your browser."
+            : "Location permission was denied or unavailable. Please allow location access and try again."
+        );
+        proximityToggle.checked = false;
+        proximityEnabled = false;
+        proximityPanel.hidden = true;
+        detailCard.classList.remove("proximity-active");
+        updateProximityStatus(0);
+        renderMapAndList();
+      });
+  }
+
+  // ---------------------------------------------------------------------------
+  // US14 — Facility map: detail panel, markers and list rendering.
+  // ---------------------------------------------------------------------------
+  function renderDetails(facility) {
+    const hasActiveRoute = activeRouteInfo && activeRouteInfo.facilityId === facility.id;
+
+    detailContent.innerHTML = `
+      <div class="detail-content">
+        <span class="badge-${escapeHtml(facility.type)}">${escapeHtml(facility.typeLabel)}</span>
+        <h2 class="detail-title">${escapeHtml(facility.name)}</h2>
+        <p class="detail-specialty">${escapeHtml(facility.specialty)}</p>
+
+        <div class="detail-rows">
+          <div class="detail-row">
+            <strong>Address</strong>
+            <span>${escapeHtml(facility.address)}</span>
+          </div>
+          <div class="detail-row">
+            <strong>Contact</strong>
+            <span>${escapeHtml(facility.phone)}</span>
+          </div>
+          <div class="detail-row">
+            <strong>Hours</strong>
+            <span>${escapeHtml(facility.hours)}</span>
+          </div>
+        </div>
+
+        ${
+          hasActiveRoute
+            ? `
+          <div class="detail-route-summary">
+            <span><strong>${activeRouteInfo.etaText}</strong> (${activeRouteInfo.kmText})</span>
+            <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+          </div>
+        `
+            : ""
+        }
+
+        <div class="detail-actions">
+          <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
+          <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>
+          <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("directionsBtn")?.addEventListener("click", () => {
+      drawRouteToFacility(facility);
+    });
+
+    document.getElementById("clearRouteDetailBtn")?.addEventListener("click", () => {
+      clearRoute();
+    });
+
+    document.getElementById("centerPinBtn")?.addEventListener("click", () => {
+      focusFacility(facility.id);
+    });
+  }
+
+  function focusFacility(id) {
+    const target = facilities.find((f) => f.id === id);
+    if (!target) return;
+    selectedFacilityId = target.id;
+    map.setView([target.lat, target.lng], 15, { animate: true });
+    renderDetails(target);
+    markerLayers.forEach((layer) => {
+      layer.getElement()?.classList.toggle("is-selected", layer.facilityId === id);
+    });
+    document.querySelectorAll(".facility-item").forEach((el) => {
+      el.classList.toggle("selected", Number(el.dataset.id) === id);
+    });
+  }
+
+  function createFacilityMarker(f) {
+    const iconName = markerIcons[f.type] || "cross";
+    return L.divIcon({
+      className: "facility-marker",
+      html: `<span class="facility-marker-badge facility-marker-${escapeHtml(f.type)}"><i data-lucide="${iconName}"></i></span>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+    });
+  }
+
+  function renderMapAndList() {
+    markerLayers.forEach((layer) => map.removeLayer(layer));
+    markerLayers = [];
+
+    const filtered = getVisibleFacilities();
+    facilityCount.textContent = `${filtered.length} ${
+      filtered.length === 1 ? "facility" : "facilities"
+    } shown`;
+    facilityList.innerHTML = "";
+    updateProximityStatus(filtered.length);
+
+    if (filtered.length === 0) {
+      facilityList.innerHTML = `
+        <div class="no-facilities-message">
+          <strong>No facilities found in this area.</strong>
+          <span>Try increasing the radius or choosing another facility type.</span>
+        </div>
+      `;
+    }
+
+    filtered.forEach((f) => {
+      const distance = userCoordinates
+        ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
+        : null;
+
+      const pin = L.marker([f.lat, f.lng], {
+        icon: createFacilityMarker(f),
+        title: f.name,
+      }).addTo(map);
+      pin.facilityId = f.id;
+      if (selectedFacilityId === f.id) pin.getElement()?.classList.add("is-selected");
+
+      pin.bindTooltip(escapeHtml(f.name), { direction: "top" });
+      pin.on("click", () => focusFacility(f.id));
+      markerLayers.push(pin);
+
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "facility-item";
+      if (selectedFacilityId === f.id) item.classList.add("selected");
+      item.dataset.id = f.id;
+      item.innerHTML = `
+        <div class="facility-item-top">
+          <span class="badge-${escapeHtml(f.type)}">${escapeHtml(f.typeLabel)}</span>
+          <span class="facility-hours">${escapeHtml(f.hours)}</span>
+        </div>
+        <div class="facility-name">${escapeHtml(f.name)}</div>
+        <div class="facility-address">${escapeHtml(f.address)}</div>
+        ${
+          proximityEnabled && distance !== null
+            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distance.toFixed(1)} km away</div>`
+            : ""
+        }
+      `;
+      item.addEventListener("click", () => focusFacility(f.id));
+      facilityList.appendChild(item);
+    });
+
+    window.MediLink.initIcons();
+  }
+
+  // ---------------------------------------------------------------------------
+  // US14 / US16 / US17 — Facility type filter.
+  // ---------------------------------------------------------------------------
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.type;
+      clearRoute();
+      renderMapAndList();
+    });
+  });
+
+  // US13 — Proximity filter controls.
+  proximityToggle.addEventListener("change", () => {
+    proximityEnabled = proximityToggle.checked;
+    proximityPanel.hidden = !proximityEnabled;
+    detailCard.classList.toggle("proximity-active", proximityEnabled);
+    if (proximityEnabled && !userCoordinates) {
+      requestUserLocation();
+    } else {
+      renderMapAndList();
+    }
+    window.MediLink.initIcons();
+  });
+
+  radiusSlider.addEventListener("input", () => {
+    radiusValue.textContent = `${radiusSlider.value} km`;
+    radiusText.textContent = `${radiusSlider.value} km`;
+    renderMapAndList();
+  });
+
+  document.getElementById("resetProximityBtn").addEventListener("click", () => {
+    radiusSlider.value = 5;
+    radiusValue.textContent = "5 km";
+    radiusText.textContent = "5 km";
+    document
+      .querySelectorAll(".filter-btn")
+      .forEach((button) => button.classList.toggle("active", button.dataset.type === "all"));
+    activeFilter = "all";
+    clearRoute();
+    renderMapAndList();
+  });
+
+  document.getElementById("locateBtn").addEventListener("click", () => {
+    requestUserLocation();
+  });
+
+  map.on("moveend zoomend", updateUserMarkerFocus);
+
+  clearRouteBadgeBtn.addEventListener("click", clearRoute);
+
+  renderMapAndList();
+})();

@@ -8,7 +8,6 @@ from app.models.database import Database
 def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
-    app.secret_key = getattr(config, "SECRET_KEY", "change-this-to-a-long-random-string")
 
     @app.context_processor
     def inject_current_year():

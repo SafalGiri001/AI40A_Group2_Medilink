@@ -5,7 +5,7 @@ FIRST AID GUIDELINES - MEDILINK
 .page-wrapper {
 background: #f5f8fc;
 color: #173b63;
-font-family: ‘Inter’, sans-serif;
+font-family: var(--font-sans);
 }
 
 .main-content {

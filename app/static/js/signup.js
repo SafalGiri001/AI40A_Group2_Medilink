@@ -128,6 +128,6 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     showAlert(duplicateAlert, 'Could not reach the server. Check your connection and try again.');
   } finally {
-    syncSubmitButtonState();
+    syncSubmitState();
   }
 });
