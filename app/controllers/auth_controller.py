@@ -50,6 +50,8 @@ class AuthController(BaseController):
 
     def api_register(self):
         data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            data = {}
 
         full_name = str(data.get("fullName", "")).strip()
         email = str(data.get("email", "")).strip().lower()
