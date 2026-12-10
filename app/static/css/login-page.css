@@ -186,6 +186,12 @@ body{
   cursor: pointer;
 }
 
+.remember-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--brand-blue);
+}
+
 .forgot-link,
 .signup-link {
   color: #2f68b8;
