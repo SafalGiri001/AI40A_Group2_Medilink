@@ -241,3 +241,38 @@ class DoctorModel(BaseModel):
         finally:
             db.close()
         return rows
+
+    def add_review(self, doctor_id, patient_name, rating, comment):
+        """Store a review and refresh the doctor's rating summary. Returns (review, error)."""
+        db = Database()
+        try:
+            doctor = db.fetch_one("SELECT id FROM doctors WHERE id = %s", (doctor_id,))
+            if not doctor:
+                return None, "Doctor not found."
+
+            db.execute(
+                "INSERT INTO doctor_reviews (doctor_id, patient_name, rating, comment) "
+                "VALUES (%s, %s, %s, %s)",
+                (doctor_id, patient_name, rating, comment),
+            )
+
+            summary = db.fetch_one(
+                "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+                "FROM doctor_reviews WHERE doctor_id = %s",
+                (doctor_id,),
+            )
+            average = round(float(summary["average"]), 1)
+            db.execute(
+                "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
+                (summary["total"], average, doctor_id),
+            )
+
+            return {
+                "patient_name": patient_name,
+                "rating": rating,
+                "comment": comment,
+                "rating_average": average,
+                "review_count": summary["total"],
+            }, None
+        finally:
+            db.close()
