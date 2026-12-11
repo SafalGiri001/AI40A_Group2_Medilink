@@ -85,30 +85,19 @@ if (signupForm) {
   const msg = document.getElementById("msg");
 
   signupForm.onsubmit = async e => {
-    e.preventDefault();
     const name = document.getElementById("name").value.trim();
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = document.getElementById("password").value;
     const confirm = document.getElementById("confirm").value;
     msg.className = "";
 
-    if (!name) return (msg.textContent = "Enter your full name.");
-    if (!/^\S+@\S+\.\S+$/.test(email)) return (msg.textContent = "Enter a valid email address.");
-    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password))
-      return (msg.textContent = "Password needs 8+ characters with upper case, lower case and a number.");
-    if (password !== confirm) return (msg.textContent = "Passwords do not match.");
-
-    const users = read("users", {});
-    if (users[email]) return (msg.textContent = "An account with this email already exists.");
-
-    users[email] = await hash(password);          // store only the hash, never the password
-    write("users", users);
-    if (document.getElementById("mfa").checked) {
-      const m = read("mfaUsers", {}); m[email] = true; write("mfaUsers", m);
+    if (!name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8 || password !== confirm) {
+      e.preventDefault();
+      if (!name) msg.textContent = "Enter your full name.";
+      else if (!/^\S+@\S+\.\S+$/.test(email)) msg.textContent = "Enter a valid email address.";
+      else if (password.length < 8) msg.textContent = "Password needs 8+ characters.";
+      else msg.textContent = "Passwords do not match.";
     }
-    msg.className = "ok";
-    msg.textContent = "Account created! Redirecting to login...";
-    setTimeout(() => (location.href = "/login"), 1200);
   };
 }
 

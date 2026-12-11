@@ -100,6 +100,27 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn(b"Asha Rai", profile_response.data)
         get_profile.assert_called_once_with(7)
 
+    @patch("app.controllers.auth_controller.AuthModel.create_user")
+    def test_signup_creates_a_database_user(self, create_user):
+        response = self.client.post(
+            "/signup",
+            data={
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "password": "correct-password",
+                "confirm_password": "correct-password",
+                "terms": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/login")
+        create_user.assert_called_once_with(
+            "Asha Rai",
+            "asha@example.com",
+            "correct-password",
+        )
+
     @patch("app.controllers.auth_controller.AuthModel.authenticate")
     def test_invalid_login_does_not_create_a_session(self, authenticate):
         authenticate.return_value = None

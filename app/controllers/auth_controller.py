@@ -36,6 +36,35 @@ class AuthController:
         return redirect(url_for("auth.login"))
 
     def signup(self):
+        if request.method == "POST":
+            name = request.form.get("name", "").strip()
+            email = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+            confirm_password = request.form.get("confirm_password", "")
+
+            if not name:
+                flash("Enter your full name.", "error")
+            elif not email or "@" not in email:
+                flash("Enter a valid email address.", "error")
+            elif len(password) < 8:
+                flash("Password must be at least 8 characters.", "error")
+            elif password != confirm_password:
+                flash("Passwords do not match.", "error")
+            else:
+                try:
+                    AuthModel.create_user(name, email, password)
+                except ValueError as error:
+                    flash(str(error), "error")
+                else:
+                    flash("Account created. You can now log in.", "success")
+                    return redirect(url_for("auth.login"))
+
+            return render_template(
+                "signup.html",
+                name=name,
+                email=email,
+            ), 400
+
         return render_template("signup.html")
 
     def forgot_password(self):
