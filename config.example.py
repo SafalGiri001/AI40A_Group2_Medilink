@@ -24,3 +24,4 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
 SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
 LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
+FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
