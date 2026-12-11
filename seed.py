@@ -56,6 +56,7 @@ def seed(db):
     clear_tables(db)
     insert_specialties(db)
     insert_doctors(db)
+    print(f"Seeded {len(DOCTORS)} doctors across {len(SPECIALTIES)} specialties.")
 
 
 def clear_tables(db):
