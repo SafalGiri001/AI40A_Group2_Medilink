@@ -272,6 +272,14 @@ body {
     border-right: 1px solid var(--border-color);
     box-shadow: var(--shadow-card-hover);
     overflow-y: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.3s ease, visibility 0.3s;
+}
+
+.site-sidebar.is-open {
+    transform: translateX(0);
+    visibility: visible;
 }
 
 /* FOOTER */
