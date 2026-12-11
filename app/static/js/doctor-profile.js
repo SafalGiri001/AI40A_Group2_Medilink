@@ -20,6 +20,12 @@
   const closeAppointmentsModal = document.getElementById("closeAppointmentsModal");
   const appointmentsModalBody = document.getElementById("appointmentsModalBody");
 
+  const reviewForm = document.getElementById("reviewForm");
+  const starPicker = document.getElementById("starPicker");
+  const reviewComment = document.getElementById("reviewComment");
+  const submitReviewBtn = document.getElementById("submitReviewBtn");
+  const reviewStatus = document.getElementById("reviewStatus");
+
   function fallbackImage() {
     return window.DOCTOR_FALLBACK_IMAGE || "/static/images/doctors/default-doctor.svg";
   }
@@ -218,6 +224,83 @@
 
     if (window.lucide) {
       lucide.createIcons();
+    }
+  }
+
+  // ---------- 2b. Write a Review ----------
+  function chosenRating() {
+    const checked = starPicker ? starPicker.querySelector("input:checked") : null;
+    return checked ? Number(checked.value) : 0;
+  }
+
+  function syncStarPicker() {
+    if (!starPicker) return;
+    const chosen = chosenRating();
+    starPicker.querySelectorAll(".star-choice").forEach((label) => {
+      label.classList.toggle("active", Number(label.querySelector("input").value) <= chosen);
+    });
+  }
+
+  function showReviewMessage(text, type) {
+    reviewStatus.textContent = text;
+    reviewStatus.className = `booking-status ${type}`;
+    reviewStatus.hidden = false;
+  }
+
+  async function handleSubmitReview(event) {
+    event.preventDefault();
+    if (!activeProfile || !activeProfile.doctor) return;
+
+    const rating = chosenRating();
+    const comment = reviewComment.value.trim();
+
+    if (!rating) {
+      showReviewMessage("Please choose a star rating.", "error");
+      return;
+    }
+    if (comment.length < 3) {
+      showReviewMessage("Please write a few words about your experience.", "error");
+      return;
+    }
+
+    submitReviewBtn.disabled = true;
+    submitReviewBtn.textContent = "Submitting...";
+
+    try {
+      const res = await fetch(`/api/doctors/${activeProfile.doctor.id}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.CSRF_TOKEN || ""
+        },
+        body: JSON.stringify({ rating, comment })
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        showReviewMessage(data.error || "Could not save your review.", "error");
+        return;
+      }
+
+      const review = data.review;
+      activeProfile.reviews = [review, ...(activeProfile.reviews || [])];
+      activeProfile.doctor.review_count = review.review_count;
+      activeProfile.doctor.rating = review.rating_average;
+
+      document.getElementById("doctorReviewCount").textContent = review.review_count;
+      document.getElementById("doctorRating").textContent = Number(review.rating_average).toFixed(1);
+
+      showAllReviews = true;
+      renderReviews(activeProfile);
+
+      reviewForm.reset();
+      syncStarPicker();
+      showReviewMessage("Thanks! Your review has been added.", "success");
+    } catch (err) {
+      showReviewMessage("Network error while saving your review.", "error");
+    } finally {
+      submitReviewBtn.disabled = false;
+      submitReviewBtn.textContent = "Submit review";
     }
   }
 
@@ -434,6 +517,15 @@
 
   if (bookBtn) {
     bookBtn.addEventListener("click", handleBookAppointment);
+  }
+
+  if (starPicker) {
+    starPicker.addEventListener("change", syncStarPicker);
+    syncStarPicker();
+  }
+
+  if (reviewForm) {
+    reviewForm.addEventListener("submit", handleSubmitReview);
   }
 
   document.getElementById("prevDatesBtn")?.addEventListener("click", () => {
