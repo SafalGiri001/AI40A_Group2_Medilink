@@ -484,9 +484,16 @@
           </div>
 
           ${hasActiveRoute ? `
-            <div class="detail-route-summary">
-              <span><strong>${activeRouteInfo.etaText}</strong> (${activeRouteInfo.kmText})</span>
-              <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+            <div class="detail-route-summary" style="display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span><strong>${activeRouteInfo.kmText}</strong></span>
+                <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+              </div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:0.9rem;">
+                <span><strong>Walk:</strong> ${formatEta((parseFloat(activeRouteInfo.kmText) / 5) * 3600)}</span>
+                <span><strong>Car:</strong> ${activeRouteInfo.etaText}</span>
+                <span><strong>Bike:</strong> ${formatEta((parseFloat(activeRouteInfo.kmText) / 20) * 3600)}</span>
+              </div>
             </div>
           ` : ""}
 
