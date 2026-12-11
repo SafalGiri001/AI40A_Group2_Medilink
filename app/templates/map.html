@@ -636,6 +636,28 @@
     });
 
     renderMapAndList();
+
+    const params = new URLSearchParams(window.location.search);
+    const paramLat = Number(params.get("lat"));
+    const paramLng = Number(params.get("lng"));
+
+    if (Number.isFinite(paramLat) && Number.isFinite(paramLng)) {
+      const matchedFacility = Array.isArray(facilities)
+        ? facilities.find(
+            (f) =>
+              Math.abs(Number(f.lat) - paramLat) < 0.001 &&
+              Math.abs(Number(f.lng) - paramLng) < 0.001
+          )
+        : null;
+
+      drawRouteToFacility(
+        matchedFacility || {
+          name: "Selected Facility",
+          lat: paramLat,
+          lng: paramLng,
+        }
+      );
+    }
   </script>
   <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}
