@@ -29,3 +29,14 @@ class MapController(BaseController):
             request.args.get("type", "")
         )
         return jsonify({"facilities": facilities, "count": len(facilities)})
+
+    def api_hospital_search(self):
+        """US16 — hospital directory search with query and filter parameters."""
+        open24 = request.args.get("open24", "0").strip().lower() in ("1", "true", "yes")
+        hospitals = self.facility_model.search_hospitals(
+            q=request.args.get("q", ""),
+            category=request.args.get("category", ""),
+            city=request.args.get("city", ""),
+            open24=open24,
+        )
+        return jsonify({"hospitals": hospitals}), 200

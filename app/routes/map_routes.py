@@ -16,3 +16,9 @@ class MapRoutes:
         self.bp.add_url_rule(
             "/api/facilities", "api_facilities", self.controller.api_facilities
         )
+        self.bp.add_url_rule(
+            "/api/hospitals/search",
+            "api_hospital_search",
+            self.controller.api_hospital_search,
+            methods=["GET"],
+        )

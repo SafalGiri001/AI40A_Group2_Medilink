@@ -1,4 +1,5 @@
 import json
+import re
 
 from app.models.base_model import BaseModel
 from app.models.database import Database
@@ -109,6 +110,77 @@ class FacilityModel(BaseModel):
 
         return facilities
 
+    def search_hospitals(self, q="", category="", city="", open24=False):
+        """US16 — hospital directory search across hospitals and trauma centers."""
+        q = (q or "").strip()
+        category = (category or "").strip().lower()
+        city = (city or "").strip()
+        results = []
+
+        db = Database()
+        try:
+            if category in ("", "all", "general", "specialty"):
+                conditions = ["facility_type = 'hospital'"]
+                params = []
+                if q:
+                    like = f"%{q}%"
+                    conditions.append(
+                        "(name LIKE %s OR address LIKE %s OR specialty LIKE %s OR city LIKE %s)"
+                    )
+                    params.extend([like] * 4)
+                if category == "specialty":
+                    conditions.append("specialty IS NOT NULL AND specialty <> ''")
+                elif category == "general":
+                    conditions.append("(specialty IS NULL OR specialty = '')")
+                if city and city.lower() != "all":
+                    conditions.append("city LIKE %s")
+                    params.append(f"%{city}%")
+                if open24:
+                    conditions.append("(hours_badge LIKE %s OR er_hours LIKE %s)")
+                    params.extend(["%24%", "%24%"])
+
+                results.extend(
+                    self.__hospital_search_row(row)
+                    for row in db.fetch_all(
+                        "SELECT id, name, address, city, phone, specialty, hours_badge, "
+                        "er_hours, services, latitude, longitude FROM hospitals WHERE "
+                        + " AND ".join(conditions)
+                        + " ORDER BY name",
+                        tuple(params),
+                    )
+                )
+
+            if category in ("", "all", "trauma"):
+                conditions = ["1 = 1"]
+                params = []
+                if q:
+                    like = f"%{q}%"
+                    conditions.append(
+                        "(name LIKE %s OR address LIKE %s OR trauma_level LIKE %s)"
+                    )
+                    params.extend([like] * 3)
+                if city and city.lower() != "all":
+                    conditions.append("address LIKE %s")
+                    params.append(f"%{city}%")
+                if open24:
+                    conditions.append("emergency_24_7 = 1")
+
+                results.extend(
+                    self.__trauma_search_row(row)
+                    for row in db.fetch_all(
+                        "SELECT id, name, address, phone, trauma_level, emergency_24_7, "
+                        "latitude, longitude FROM trauma_centers WHERE "
+                        + " AND ".join(conditions)
+                        + " ORDER BY name",
+                        tuple(params),
+                    )
+                )
+        finally:
+            db.close()
+
+        results.sort(key=lambda facility: facility["name"])
+        return results
+
     @staticmethod
     def __hospital_row(row):
         """Convert a hospitals row into the shape map.js expects."""
@@ -144,3 +216,64 @@ class FacilityModel(BaseModel):
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }
+
+    @staticmethod
+    def __hospital_search_row(row):
+        """Shape a hospitals row for the hospital directory search payload."""
+        specialty = row["specialty"] or ""
+        category = "specialty" if specialty else "general"
+        hours_badge = row["hours_badge"] or ""
+        er_hours = row["er_hours"] or ""
+        is_24 = "24" in hours_badge or "24" in er_hours
+        services = FacilityModel._decode_json(row["services"])
+        services_summary = ", ".join(
+            service if isinstance(service, str) else service.get("name", "")
+            for service in services
+        )
+        return {
+            "id": f"hospital-{row['id']}",
+            "name": row["name"],
+            "category": category,
+            "categoryLabel": TYPE_LABELS["hospital"]
+            if category == "general"
+            else "Specialty Hospital",
+            "specialty": specialty or "General Medicine",
+            "services_summary": services_summary or hours_badge,
+            "city": row["city"] or "",
+            "address": row["address"] or "",
+            "phone": row["phone"] or "",
+            "hours_text": hours_badge or (er_hours if is_24 else "Scheduled Hours"),
+            "emergency_available": 1 if is_24 else 0,
+            "lat": float(row["latitude"]),
+            "lng": float(row["longitude"]),
+        }
+
+    @staticmethod
+    def __trauma_search_row(row):
+        """Shape a trauma_centers row for the hospital directory search payload."""
+        hours_text = (
+            "Open 24 Hours (Emergency)"
+            if row["emergency_24_7"]
+            else "Emergency hours"
+        )
+        return {
+            "id": f"trauma-{row['id']}",
+            "name": row["name"],
+            "category": "trauma",
+            "categoryLabel": TYPE_LABELS["trauma"],
+            "specialty": row["trauma_level"] or "Trauma & Emergency Care",
+            "services_summary": hours_text,
+            "city": FacilityModel.__city_from_address(row["address"]),
+            "address": row["address"] or "",
+            "phone": row["phone"] or "",
+            "hours_text": hours_text,
+            "emergency_available": 1 if row["emergency_24_7"] else 0,
+            "lat": float(row["latitude"]),
+            "lng": float(row["longitude"]),
+        }
+
+    @staticmethod
+    def __city_from_address(address):
+        tail = (address or "").rsplit(",", 1)[-1]
+        return re.sub(r"\s*\d+\s*$", "", tail).strip()
+
