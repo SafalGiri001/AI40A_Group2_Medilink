@@ -4,6 +4,28 @@ import config
 import pymysql
 
 
+def _ssl_options():
+    """Build the pymysql ssl argument, or None when TLS is not configured."""
+    if not (config.MYSQL_SSL_CA or config.MYSQL_SSL_CERT or config.MYSQL_SSL_KEY):
+        return None
+
+    options = {
+        "check_hostname": config.MYSQL_SSL_VERIFY,
+        "verify_mode": config.MYSQL_SSL_VERIFY,
+    }
+
+    if config.MYSQL_SSL_CA:
+        options["ca"] = config.MYSQL_SSL_CA
+
+    if config.MYSQL_SSL_CERT:
+        options["cert"] = config.MYSQL_SSL_CERT
+
+    if config.MYSQL_SSL_KEY:
+        options["key"] = config.MYSQL_SSL_KEY
+
+    return options
+
+
 def _connect():
     """Open a connection to the configured MySQL server."""
     return pymysql.connect(                      # NEW
@@ -12,10 +34,10 @@ def _connect():
         user=config.MYSQL_USER,                  # NEW
         password=config.MYSQL_PASSWORD,          # NEW
         database=config.MYSQL_DATABASE,          # NEW
+        charset=config.MYSQL_CHARSET,
         connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
-        charset="utf8mb4",
         cursorclass=pymysql.cursors.DictCursor,  # NEW
-        ssl={"ca": config.MYSQL_SSL_CA} if config.MYSQL_SSL_CA else None,
+        ssl=_ssl_options(),
     )
 
 
