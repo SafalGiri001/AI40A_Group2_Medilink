@@ -75,12 +75,17 @@ def create_app():
     @click.option(
         "--reset",
         is_flag=True,
-        help="Delete the seeded doctors, specialties and trauma centers first.",
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
     )
     def seed_command(reset):
         """Insert or update the sample doctor and trauma center data."""
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    if config.SYNC_SEED_ON_START:
+        from app.seed_sync import sync_seed_data
+
+        sync_seed_data()
 
     return app

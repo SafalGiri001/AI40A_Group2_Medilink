@@ -39,6 +39,12 @@ python seed.py --reset
 
 The same command is available as `flask seed` and `flask seed --reset`.
 
+The app runs the same sync every time it starts, so every machine that runs the
+app shows the same doctors. It only inserts and updates; rows that are not part
+of the sample data are removed only by `--reset`. Set `SYNC_SEED_ON_START=0` to
+turn the startup sync off, for example when the app points at a shared
+database.
+
 ## Finding nearby trauma centers
 
 Open the Interactive Map and choose the **Trauma Centers** filter. The page asks
