@@ -1,4 +1,4 @@
-from flask import abort, jsonify, render_template, request
+from flask import abort, jsonify, render_template, request, session
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
@@ -90,3 +90,35 @@ class DoctorController(BaseController):
             return jsonify({"error": error}), 409
 
         return jsonify({"appointment": appointment}), 201
+
+    def create_review(self, doctor_id):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to write a review."}), 401
+
+        data = request.get_json(silent=True) or {}
+
+        try:
+            rating = int(data.get("rating"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Please choose a rating from 1 to 5 stars."}), 400
+
+        if not 1 <= rating <= 5:
+            return jsonify({"error": "Please choose a rating from 1 to 5 stars."}), 400
+
+        comment = str(data.get("comment") or "").strip()
+        if len(comment) < 3:
+            return jsonify({"error": "Please write a few words about your experience."}), 400
+        if len(comment) > 1000:
+            return jsonify({"error": "Review is too long (1000 characters max)."}), 400
+
+        patient = self._patient()
+        patient_name = patient["full_name"] if patient else session.get("user_name", "Patient")
+
+        review, error = self.doctor_model.add_review(
+            doctor_id, patient_name, rating, comment
+        )
+        if error:
+            return jsonify({"error": error}), 404
+
+        return jsonify({"review": review}), 201
