@@ -1,6 +1,8 @@
 
 """Insert or update the sample doctor and trauma center data."""
 
+import argparse
+
 from app.models.database import Database
 
 
@@ -62,8 +64,8 @@ TRAUMA_CENTERS = (
 def insert_specialties(db):
     for specialty in SPECIALTIES:
         db.execute(
-            "INSERT INTO specialties (name) VALUES (%s) "
-            "ON DUPLICATE KEY UPDATE name = name",
+            "INSERT INTO specialties (name) VALUES (%s) AS new "
+            "ON DUPLICATE KEY UPDATE name = new.name",
             (specialty,)
         )
 
@@ -72,71 +74,60 @@ def insert_doctors(db):
     for (name, specialty, qualification, hospital,
             experience_years, consultation_fee, available) in DOCTORS:
 
-        existing = db.fetch_one(
-            "SELECT id FROM doctors WHERE name = %s AND specialty = %s",
-            (name, specialty)
+        db.execute(
+            """
+            INSERT INTO doctors (
+                name, specialty, qualification, hospital,
+                experience_years, consultation_fee, available
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s) AS new
+            ON DUPLICATE KEY UPDATE
+                qualification = new.qualification,
+                hospital = new.hospital,
+                experience_years = new.experience_years,
+                consultation_fee = new.consultation_fee,
+                available = new.available
+            """,
+            (name, specialty, qualification, hospital,
+             experience_years, consultation_fee, available)
         )
-
-        if existing:
-            db.execute(
-                """
-                UPDATE doctors
-                SET qualification = %s, hospital = %s,
-                    experience_years = %s, consultation_fee = %s, available = %s
-                WHERE id = %s
-                """,
-                (qualification, hospital, experience_years,
-                 consultation_fee, available, existing["id"])
-            )
-        else:
-            db.execute(
-                """
-                INSERT INTO doctors (
-                    name, specialty, qualification, hospital,
-                    experience_years, consultation_fee, available
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                """,
-                (name, specialty, qualification, hospital,
-                 experience_years, consultation_fee, available)
-            )
 
 
 def insert_trauma_centers(db):
     for (name, address, latitude, longitude,
             phone, trauma_level, emergency_24_7) in TRAUMA_CENTERS:
 
-        existing = db.fetch_one(
-            "SELECT id FROM trauma_centers WHERE name = %s",
-            (name,)
+        db.execute(
+            """
+            INSERT INTO trauma_centers (
+                name, address, latitude, longitude,
+                phone, trauma_level, emergency_24_7
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s) AS new
+            ON DUPLICATE KEY UPDATE
+                address = new.address,
+                latitude = new.latitude,
+                longitude = new.longitude,
+                phone = new.phone,
+                trauma_level = new.trauma_level,
+                emergency_24_7 = new.emergency_24_7
+            """,
+            (name, address, latitude, longitude, phone,
+             trauma_level, emergency_24_7)
         )
 
-        if existing:
-            db.execute(
-                """
-                UPDATE trauma_centers
-                SET address = %s, latitude = %s, longitude = %s,
-                    phone = %s, trauma_level = %s, emergency_24_7 = %s
-                WHERE id = %s
-                """,
-                (address, latitude, longitude, phone,
-                 trauma_level, emergency_24_7, existing["id"])
-            )
-        else:
-            db.execute(
-                """
-                INSERT INTO trauma_centers (
-                    name, address, latitude, longitude,
-                    phone, trauma_level, emergency_24_7
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
-                """,
-                (name, address, latitude, longitude, phone,
-                 trauma_level, emergency_24_7)
-            )
+
+def clear_tables(db):
+    """Remove every seeded row. Only called when --reset is passed."""
+    db.execute("DELETE FROM doctors")
+    db.execute("DELETE FROM trauma_centers")
+    db.execute("DELETE FROM specialties")
 
 
-def seed(db):
+def seed(db, reset=False):
+    if reset:
+        clear_tables(db)
+
     insert_specialties(db)
     insert_doctors(db)
     insert_trauma_centers(db)
@@ -148,15 +139,26 @@ def seed(db):
     )
 
 
-def main():
+def seed_database(reset=False):
+    """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
 
     db = Database()
 
     try:
-        seed(db)
+        seed(db, reset=reset)
     finally:
         db.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete the seeded doctors, specialties and trauma centers first.",
+    )
+    seed_database(reset=parser.parse_args().reset)
 
 
 if __name__ == "__main__":

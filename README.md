@@ -30,6 +30,15 @@ finishes. Running it again updates those same rows in place instead of
 duplicating them, and rows that are not part of the sample data are left
 untouched.
 
+Pass `--reset` to empty the three seeded tables first. This also deletes rows
+that are not part of the sample data:
+
+```
+python seed.py --reset
+```
+
+The same command is available as `flask seed` and `flask seed --reset`.
+
 ## Finding nearby trauma centers
 
 Open the Interactive Map and choose the **Trauma Centers** filter. The page asks
