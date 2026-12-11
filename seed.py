@@ -40,6 +40,22 @@ DOCTORS = (
     ("Dr. Ramesh Khadka", "ENT", "MBBS, MS ENT", "B&B Hospital", 14, 800, 1),
 )
 
+TRAUMA_CENTERS = (
+    # name, address, latitude, longitude, phone, trauma level, 24/7 emergency
+    ("National Trauma Center", "Mahankal, Kathmandu 44600", 27.7056, 85.3156, "+977-1-4219608", "Level I", 1),
+    ("Kirtipur Hospital Trauma Unit", "Kirtipur, Kathmandu 44618", 27.6795, 85.279, "+977-1-4331030", "Level II", 1),
+    ("Bir Hospital Trauma Unit", "Tundikhel, Kathmandu 44600", 27.704, 85.313, "+977-1-4221988", "Level I", 1),
+    ("TU Teaching Hospital Emergency", "Maharajgunj, Kathmandu 44600", 27.744, 85.33, "+977-1-4412303", "Level I", 1),
+    ("Patan Hospital Emergency", "Lagankhel, Lalitpur 44700", 27.6681, 85.3206, "+977-1-5522266", "Level II", 1),
+    ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", 27.686, 85.339, "+977-1-4107000", "Level II", 1),
+    ("Bhaktapur Hospital", "Bhaktapur 44800", 27.671, 85.429, None, "Level III", 1),
+    ("Nepal Medical College", "Jorpati, Kathmandu 44600", 27.748, 85.376, "+977-1-4911008", "Level II", 0),
+    ("KIST Medical College", "Gwarko, Lalitpur 44700", 27.667, 85.332, "+977-1-5201680", None, 1),
+    ("Dhulikhel Hospital", "Dhulikhel, Kavre 45200", 27.621, 85.543, "+977-11-490497", "Level II", 1),
+    ("Nepal Army Hospital", "Bhandarkhal, Kathmandu 44600", 27.712, 85.32, None, "Level III", 0),
+    ("Police Hospital", "Maharajgunj, Kathmandu 44600", 27.742, 85.333, "+977-1-4412434", None, 1),
+)
+
 
 def main():
     """Open a connection and run every seeding step."""
@@ -56,7 +72,11 @@ def seed(db):
     clear_tables(db)
     insert_specialties(db)
     insert_doctors(db)
-    print(f"Seeded {len(DOCTORS)} doctors across {len(SPECIALTIES)} specialties.")
+    insert_trauma_centers(db)
+    print(
+        f"Seeded {len(DOCTORS)} doctors across {len(SPECIALTIES)} specialties "
+        f"and {len(TRAUMA_CENTERS)} trauma centers."
+    )
 
 
 def clear_tables(db):
@@ -79,6 +99,17 @@ def insert_doctors(db):
             "experience_years, consultation_fee, available) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s)",
             doctor,
+        )
+
+
+def insert_trauma_centers(db):
+    """Insert the sample trauma centers shown on the interactive map."""
+    for center in TRAUMA_CENTERS:
+        db.execute(
+            "INSERT INTO trauma_centers (name, address, latitude, longitude, "
+            "phone, trauma_level, emergency_24_7) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            center,
         )
 
 
