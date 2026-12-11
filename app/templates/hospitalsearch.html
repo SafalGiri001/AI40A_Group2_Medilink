@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% set active_page = 'hospitals' %}
+
+{% block title %}Find Hospitals — MediLink{% endblock %}
+
+{% block body_class %}ml-body{% endblock %}
+
+{% block content %}
+  <main id="hospitals" class="ml-main">
+    <!-- Search & Filter Card -->
+    <section class="ml-card ml-search-card" aria-label="Search and filter hospitals">
+      <form class="ml-search-form" id="mlSearchForm" role="search">
+        <div class="ml-search-input-wrap">
+          <i data-lucide="search" class="ml-input-icon" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="mlSearchInput"
+            class="ml-search-input"
+            placeholder="Search by hospital name, specialty, city, or service..."
+            aria-label="Search hospitals"
+          />
+          <button
+            type="button"
+            id="mlClearSearchBtn"
+            class="ml-clear-btn is-hidden"
+            aria-label="Clear search"
+          >
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <select id="mlCategorySelect" class="ml-select" aria-label="Filter by facility type">
+          <option value="">All Facility Types</option>
+          <option value="trauma">Trauma Center</option>
+          <option value="specialty">Specialty Hospital</option>
+          <option value="general">General Hospital</option>
+        </select>
+
+        <select id="mlCitySelect" class="ml-select" aria-label="Filter by city">
+          <option value="">All Cities</option>
+          <option value="Kathmandu">Kathmandu</option>
+          <option value="Lalitpur">Lalitpur</option>
+          <option value="Bhaktapur">Bhaktapur</option>
+          <option value="Pokhara">Pokhara</option>
+        </select>
+
+        <label class="ml-checkbox-label" for="mlOpen24Checkbox">
+          <input type="checkbox" id="mlOpen24Checkbox" />
+          <span>Open 24/7</span>
+        </label>
+
+        <button type="submit" class="ml-btn-primary ml-search-submit">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <span>Search</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Split Directory & Detail Layout -->
+    <div class="ml-split-grid">
+      <!-- Directory List -->
+      <section class="ml-card ml-directory-panel" aria-labelledby="mlDirectoryTitle">
+        <div class="ml-panel-head">
+          <div>
+            <span class="ml-eyebrow">HEALTHCARE DIRECTORY</span>
+            <h1 id="mlDirectoryTitle" class="ml-panel-title">Hospitals &amp; Clinics</h1>
+          </div>
+          <div class="ml-panel-meta">
+            <span id="mlResultCount" class="ml-count-text">0 hospitals</span>
+            <button type="button" id="mlResetFiltersBtn" class="ml-reset-link">
+              Reset filters
+            </button>
+          </div>
+        </div>
+
+        <div id="mlDirectoryList" class="ml-directory-list" role="listbox" aria-label="Hospitals list">
+          <!-- Populated dynamically by JavaScript -->
+        </div>
+      </section>
+
+      <!-- Selected Hospital Detail Panel -->
+      <aside class="ml-card ml-detail-panel" aria-labelledby="mlDetailName">
+        <div class="ml-detail-top">
+          <span class="ml-eyebrow">FACILITY OVERVIEW</span>
+          <span id="mlDetailBadge" class="ml-badge">General</span>
+        </div>
+
+        <h2 id="mlDetailName" class="ml-detail-name">Select a hospital</h2>
+        <p id="mlDetailSpec" class="ml-detail-spec">Choose a hospital from the list to view full details.</p>
+
+        <div class="ml-detail-fields">
+          <div>
+            <p class="ml-field-label">ADDRESS</p>
+            <p id="mlDetailAddress" class="ml-field-value">—</p>
+          </div>
+          <div>
+            <p class="ml-field-label">OPERATING HOURS</p>
+            <p id="mlDetailHours" class="ml-field-value">—</p>
+          </div>
+          <div>
+            <p class="ml-field-label">CONTACT NUMBER</p>
+            <p id="mlDetailPhone" class="ml-field-value">—</p>
+          </div>
+        </div>
+
+        <div class="ml-services-box">
+          <p class="ml-field-label">AVAILABLE SERVICES</p>
+          <p id="mlDetailServices" class="ml-services-text">
+            No hospital selected yet.
+          </p>
+        </div>
+
+        <div class="ml-detail-actions">
+          <button type="button" id="mlBookVisitBtn" class="ml-btn-primary">
+            <i data-lucide="calendar-plus" aria-hidden="true"></i>
+            <span>Book Visit</span>
+          </button>
+          <a id="mlDirectionsLink" href="#hospitals" class="ml-btn-secondary">
+            <i data-lucide="navigation" aria-hidden="true"></i>
+            <span>Get Directions</span>
+          </a>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Available Locations Grid -->
+    <section class="ml-card ml-available-panel" aria-labelledby="mlAvailableTitle">
+      <div class="ml-section-head">
+        <div>
+          <span class="ml-eyebrow">QUICK ACCESS</span>
+          <h2 id="mlAvailableTitle" class="ml-panel-title">Available Locations</h2>
+        </div>
+        <span id="mlAvailableCount" class="ml-count-text">0 available</span>
+      </div>
+
+      <div id="mlAvailableGrid" class="ml-available-grid">
+        <!-- Populated dynamically by JavaScript -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="mlToast"
+    class="ml-toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  >
+    <div class="ml-toast-icon" aria-hidden="true">
+      <i data-lucide="info"></i>
+    </div>
+    <div class="ml-toast-body">
+      <p id="mlToastTitle" class="ml-toast-title">MediLink Notice</p>
+      <p id="mlToastDesc" class="ml-toast-desc"></p>
+    </div>
+    <button
+      type="button"
+      id="mlToastClose"
+      class="ml-toast-close"
+      aria-label="Close notification"
+    >
+      <i data-lucide="x" aria-hidden="true"></i>
+    </button>
+  </div>
+{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hospitalsearch.css') }}" />
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/hospitalsearch.js') }}"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}
+

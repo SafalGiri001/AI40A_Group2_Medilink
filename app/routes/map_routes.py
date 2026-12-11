@@ -8,5 +8,14 @@ class MapRoutes:
         self.bp = Blueprint("map", __name__)
         self.controller = MapController()
 
+    
+
     def register(self):
         self.bp.add_url_rule("/map", "facility_map", self.controller.facility_map)
+        self.bp.add_url_rule(
+            "/hospitalsearch",
+            "hospital_search",
+            self.controller.hospital_search,
+        )
+
+    
