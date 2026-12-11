@@ -49,19 +49,8 @@ class AuthController(BaseController):
         session.clear()
         return redirect(url_for("auth.login"))
 
-    def signup(self):
-        return render_template("signup.html")
-
-    def api_register(self):
-        data = request.get_json(silent=True) or {}
-        if not isinstance(data, dict):
-            data = {}
-
-        full_name = str(data.get("fullName", "")).strip()
-        email = str(data.get("email", "")).strip().lower()
-        password = str(data.get("password", ""))
-        confirm_password = str(data.get("confirmPassword", ""))
-
+    def validate_registration(self, full_name, email, password, confirm_password):
+        """Return field -> message for an invalid registration (empty when valid)."""
         errors = {}
 
         if len(full_name) < 2:
@@ -81,6 +70,59 @@ class AuthController(BaseController):
 
         if password != confirm_password:
             errors["confirmPassword"] = "Passwords do not match."
+
+        return errors
+
+    def signup(self):
+        if request.method != "POST":
+            return render_template("signup.html", errors={}, form={})
+
+        full_name, email, password, confirm_password = self.get_form_data(
+            "fullName", "email", "password", "confirmPassword"
+        )
+        email = email.lower()
+        terms_accepted = bool(request.form.get("terms"))
+
+        form_data = {"fullName": full_name, "email": email, "terms": terms_accepted}
+
+        errors = self.validate_registration(
+            full_name, email, password, confirm_password
+        )
+        if not terms_accepted:
+            errors["terms"] = "You must agree to the Terms and Privacy Policy."
+
+        if errors:
+            return render_template("signup.html", errors=errors, form=form_data), 400
+
+        user = UserModel(full_name, email, password, role="user")
+        if user.email_exists():
+            return (
+                render_template(
+                    "signup.html",
+                    errors={},
+                    form=form_data,
+                    duplicate="An account with this email already exists.",
+                ),
+                409,
+            )
+
+        user.save()
+
+        return render_template("signup.html", errors={}, form={}, success=True)
+
+    def api_register(self):
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data, dict):
+            data = {}
+
+        full_name = str(data.get("fullName", "")).strip()
+        email = str(data.get("email", "")).strip().lower()
+        password = str(data.get("password", ""))
+        confirm_password = str(data.get("confirmPassword", ""))
+
+        errors = self.validate_registration(
+            full_name, email, password, confirm_password
+        )
 
         if errors:
             return jsonify({"errors": errors}), 400
