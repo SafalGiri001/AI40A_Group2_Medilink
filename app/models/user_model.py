@@ -57,10 +57,6 @@ class UserModel(BaseModel):
                 (user_id, f"ML-{user_id:05d}", self.name, self.email),
             )
             return user_id
-            db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                (self.name, self.email, self.__password, self.role),
-            )
         finally:
             db.close()
 
