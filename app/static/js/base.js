@@ -97,6 +97,12 @@
       if (sidebar.contains(event.target) || button.contains(event.target)) return;
       setOpen(false);
     });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
