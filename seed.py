@@ -209,9 +209,10 @@ def seed_doctors():
             if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
                 continue
             db.execute(
-                "INSERT INTO hospitals (name, address, city, phone, lat, lng) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (name, address, city, phone, lat, lng),
+                "INSERT INTO hospitals "
+                "(name, facility_type, address, city, phone, latitude, longitude) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (name, "Hospital", address, city, phone, lat, lng),
             )
 
         doctor_columns = (

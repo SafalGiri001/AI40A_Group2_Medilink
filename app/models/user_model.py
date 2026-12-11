@@ -12,11 +12,23 @@ class UserModel(BaseModel):
         """Tell BaseModel which table to use (overrides the abstract one)."""
         return "users"
 
-    def __init__(self, name=None, email=None, password=None, role="user"):
+    def __init__(
+        self,
+        name=None,
+        email=None,
+        password=None,
+        role="user",
+        date_of_birth=None,
+        phone=None,
+        address=None,
+    ):
         self.name = name
         self.email = email
         self.__password = None
         self.role = role
+        self.date_of_birth = date_of_birth
+        self.phone = phone
+        self.address = address
 
         if password:
             self.set_password(password)
@@ -70,18 +82,42 @@ class UserModel(BaseModel):
             db.close()
 
     def update_profile(self, user_id, update_password=False):
-        """Update name, email and optionally password (no role change)."""
+        """Update profile details and optionally the password."""
         db = Database()
         try:
             if update_password:
                 db.execute(
-                    "UPDATE users SET name=%s, email=%s, password=%s WHERE id=%s",
-                    (self.name, self.email, self.__password, user_id),
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, password=%s, date_of_birth=%s,
+                        phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
                 )
             else:
                 db.execute(
-                    "UPDATE users SET name=%s, email=%s WHERE id=%s",
-                    (self.name, self.email, user_id),
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, date_of_birth=%s, phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
                 )
         finally:
             db.close()
@@ -113,6 +149,9 @@ class UserModel(BaseModel):
         user.email = data["email"]
         user.__password = data["password"]
         user.role = data["role"]
+        user.date_of_birth = data.get("date_of_birth")
+        user.phone = data.get("phone")
+        user.address = data.get("address")
         return user
 
     def __str__(self):

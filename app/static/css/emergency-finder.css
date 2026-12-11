@@ -283,10 +283,14 @@ input {
 
 
 .filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 210px;
-  gap: 14px;
   margin-top: 22px;
+}
+
+.filters form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 210px auto;
+  gap: 14px;
+  align-items: center;
 }
 
 .location-box {
@@ -316,6 +320,13 @@ input {
   font-size: 11.5px;
   color: var(--blue);
   cursor: pointer;
+}
+
+.filters .btn-directions {
+  width: auto;
+  height: 38px;
+  padding: 0 16px;
+  white-space: nowrap;
 }
 
 .finder {
@@ -623,7 +634,7 @@ input {
 }
 
 @media (max-width: 600px) {
-  .filters {
+  .filters form {
     grid-template-columns: 1fr;
   }
 

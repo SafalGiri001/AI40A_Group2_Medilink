@@ -76,7 +76,7 @@
       <header class="topbar">
         <p class="tagline">Your health, connected.</p>
         <input type="search" class="search" placeholder="Search hospitals, services, records..." aria-label="Search">
-        <p class="preview-note">Preview · sample facilities and routes</p>
+        <p class="preview-note">Facility directory</p>
       </header>
 
       <main class="page-shell">
@@ -88,21 +88,24 @@
 
         <!-- Filters -->
         <div class="filters">
-          <div class="location-box">
-            <span>Location: Central district · sample location</span>
-            <a href="#" class="link">Change</a>
-          </div>
+          <form method="get" action="{{ url_for('emergency.emergency_finder') }}">
+            <div class="location-box">
+              <span>Location: Kathmandu area</span>
+            </div>
 
-          <select class="filter-select" aria-label="Search radius">
-            <option>Within 5 km</option>
-            <option>Within 10 km</option>
-            <option>Within 20 km</option>
-          </select>
+            <select class="filter-select" name="radius" aria-label="Search radius">
+              <option value="">Any distance</option>
+              <option value="5" {% if radius == 5 %}selected{% endif %}>Within 5 km</option>
+              <option value="10" {% if radius == 10 %}selected{% endif %}>Within 10 km</option>
+              <option value="20" {% if radius == 20 %}selected{% endif %}>Within 20 km</option>
+            </select>
 
-          <select class="filter-select" aria-label="Sort order">
-            <option>Nearest first</option>
-            <option>Name (A–Z)</option>
-          </select>
+            <select class="filter-select" name="sort" aria-label="Sort order">
+              <option value="distance" {% if sort == "distance" %}selected{% endif %}>Nearest first</option>
+              <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
+            </select>
+            <button type="submit" class="btn-directions">Apply filters</button>
+          </form>
         </div>
 
         <!--
@@ -112,153 +115,89 @@
         -->
         <div class="finder">
 
-          <!-- Facility list -->
+          <!-- Facility list (nearest first) -->
           <section class="list" aria-labelledby="list-title">
             <div class="list-head">
-              <h2 id="list-title">3 facilities nearby</h2>
+              <h2 id="list-title">{{ hospitals|length }} {{ "facility" if hospitals|length == 1 else "facilities" }} nearby</h2>
               <span class="sorted">Sorted by distance</span>
             </div>
 
-            <!-- Facility 1 -->
-            <label class="facility">
-              <input type="radio" name="facility" id="f1" class="visually-hidden" checked>
-              <span class="facility-num">01</span>
-              <span class="facility-main">
-                <span class="facility-name">City General Hospital</span>
-                <span class="facility-type">24-hour emergency department</span>
-                <span class="facility-address">18 Central Avenue, Central district</span>
-                <span class="facility-tags">Emergency care · Trauma · Diagnostics</span>
-                <span class="facility-distance">1.2 km &nbsp;·&nbsp; Approx. 5 min drive</span>
-              </span>
-              <span class="badge badge-open">Open 24/7</span>
-              <span class="selected-label">Selected</span>
-            </label>
-
-            <!-- Facility 2 -->
-            <label class="facility">
-              <input type="radio" name="facility" id="f2" class="visually-hidden">
-              <span class="facility-num">02</span>
-              <span class="facility-main">
-                <span class="facility-name">Riverside Medical Center</span>
-                <span class="facility-type">24-hour emergency department</span>
-                <span class="facility-address">42 Riverside Road, Central district</span>
-                <span class="facility-tags">Emergency care · Pediatric emergency</span>
-                <span class="facility-distance">2.6 km &nbsp;·&nbsp; Approx. 9 min drive</span>
-              </span>
-              <span class="badge badge-open">Open 24/7</span>
-              <span class="selected-label">Selected</span>
-            </label>
-
-            <!-- Facility 3 -->
-            <label class="facility">
-              <input type="radio" name="facility" id="f3" class="visually-hidden">
-              <span class="facility-num">03</span>
-              <span class="facility-main">
-                <span class="facility-name">Northside Community Hospital</span>
-                <span class="facility-type">Emergency department</span>
-                <span class="facility-address">75 North Road, Central district</span>
-                <span class="facility-tags">Emergency care · Imaging · Laboratory</span>
-                <span class="facility-distance">4.1 km &nbsp;·&nbsp; Approx. 14 min drive</span>
-              </span>
-              <span class="badge badge-open">Open 24/7</span>
-              <span class="selected-label">Selected</span>
-            </label>
+            {% for h in hospitals %}
+              <label class="facility">
+                <input
+                  type="radio"
+                  name="facility"
+                  id="{{ h.radio_id }}"
+                  class="visually-hidden"
+                  {% if loop.first %}checked{% endif %}
+                >
+                <span class="facility-num">{{ h.num }}</span>
+                <span class="facility-main">
+                  <span class="facility-name">{{ h.name }}</span>
+                  <span class="facility-type">{{ h.facility_type }}</span>
+                  <span class="facility-address">{{ h.address }}</span>
+                  <span class="facility-tags">{{ h.tags }}</span>
+                  <span class="facility-distance">{{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive</span>
+                </span>
+                <span class="badge badge-open">{{ h.hours_badge }}</span>
+                <span class="selected-label">Selected</span>
+                <a
+                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                  class="link"
+                  aria-label="View {{ h.name }} profile"
+                >View profile</a>
+              </label>
+            {% else %}
+              <p>No facilities match the selected filters.</p>
+            {% endfor %}
           </section>
 
-          <!-- Detail panel (one block per facility, only one is visible) -->
+          <!-- Detail panel -->
           <aside class="detail-wrap" aria-live="polite">
+            {% for h in hospitals %}
+              <article class="card detail" id="{{ h.detail_id }}">
+                <span class="pill">{% if loop.first %}NEAREST FACILITY{% else %}FACILITY DETAILS{% endif %}</span>
+                <h2>{{ h.name }}</h2>
+                <p class="detail-type">{{ h.facility_type }}</p>
+                <hr>
 
-            <!-- Details: facility 1 -->
-            <article class="card detail" id="detail-1">
-              <span class="pill">NEAREST FACILITY</span>
-              <h2>City General Hospital</h2>
-              <p class="detail-type">Emergency department</p>
-              <hr>
+                <p class="label">Location</p>
+                <p class="value">{{ h.address }}</p>
+                <p class="muted">{{ h.entrance }}</p>
 
-              <p class="label">Location</p>
-              <p class="value">18 Central Avenue, Central district</p>
-              <p class="muted">Emergency entrance: east side, Gate 2</p>
+                <p class="big-distance">{{ "%.1f"|format(h.distance_km) }} km away</p>
+                <p class="muted">Approx. {{ h.drive_mins }} min drive from your location</p>
 
-              <p class="big-distance">1.2 km away</p>
-              <p class="muted">Approx. 5 min drive from your location</p>
+                <h3>Emergency services</h3>
+                <ul class="services">
+                  {% for service in h.services %}
+                    <li>{{ service }}</li>
+                  {% endfor %}
+                </ul>
 
-              <h3>Emergency services</h3>
-              <ul class="services">
-                <li>24-hour emergency department</li>
-                <li>Trauma assessment and urgent treatment</li>
-                <li>On-site laboratory and diagnostic imaging</li>
-              </ul>
+                <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
 
-              <span class="badge badge-open badge-wide">Open 24 hours</span>
-
-              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
-                Get directions
-                <i data-lucide="arrow-right"></i>
-              </button>
-              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
-            </article>
-
-            <!-- Details: facility 2 -->
-            <article class="card detail" id="detail-2">
-              <span class="pill">FACILITY DETAILS</span>
-              <h2>Riverside Medical Center</h2>
-              <p class="detail-type">Emergency department</p>
-              <hr>
-
-              <p class="label">Location</p>
-              <p class="value">42 Riverside Road, Central district</p>
-              <p class="muted">Emergency entrance: north side, Gate 1</p>
-
-              <p class="big-distance">2.6 km away</p>
-              <p class="muted">Approx. 9 min drive from your location</p>
-
-              <h3>Emergency services</h3>
-              <ul class="services">
-                <li>24-hour emergency department</li>
-                <li>Pediatric emergency care</li>
-                <li>Ambulance bay and rapid triage</li>
-              </ul>
-
-              <span class="badge badge-open badge-wide">Open 24 hours</span>
-
-              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
-                Get directions
-                <i data-lucide="arrow-right"></i>
-              </button>
-              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
-            </article>
-
-            <!-- Details: facility 3 -->
-            <article class="card detail" id="detail-3">
-              <span class="pill">FACILITY DETAILS</span>
-              <h2>Northside Community Hospital</h2>
-              <p class="detail-type">Emergency department</p>
-              <hr>
-
-              <p class="label">Location</p>
-              <p class="value">75 North Road, Central district</p>
-              <p class="muted">Emergency entrance: main entrance, front</p>
-
-              <p class="big-distance">4.1 km away</p>
-              <p class="muted">Approx. 14 min drive from your location</p>
-
-              <h3>Emergency services</h3>
-              <ul class="services">
-                <li>Emergency department</li>
-                <li>Diagnostic imaging</li>
-                <li>On-site laboratory services</li>
-              </ul>
-
-              <span class="badge badge-open badge-wide">Open 24 hours</span>
-
-              <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
-                Get directions
-                <i data-lucide="arrow-right"></i>
-              </button>
-              <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
-            </article>
-
+                <a
+                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                  class="btn-directions"
+                >
+                  View hospital profile
+                  <i data-lucide="arrow-right"></i>
+                </a>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query={{ (h.name ~ ' ' ~ h.address)|urlencode }}"
+                  class="btn-directions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Get directions
+                  <i data-lucide="arrow-right"></i>
+                </a>
+                <p class="disclaimer">Confirm availability with the facility before traveling.</p>
+              </article>
+            {% endfor %}
           </aside>
+
         </div>
 
         <p class="emergency-warning">

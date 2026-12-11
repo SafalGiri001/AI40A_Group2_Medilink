@@ -1,8 +1,10 @@
+import json
+
+import pymysql
 from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 import config
-import pymysql
 
 
 def _ssl_options():
@@ -170,9 +172,22 @@ class Database:
                     email VARCHAR(100) NOT NULL UNIQUE,
                     password VARCHAR(255) NOT NULL,
                     role VARCHAR(20) NOT NULL DEFAULT 'user',
+                    date_of_birth DATE NULL,
+                    phone VARCHAR(20) NULL,
+                    address VARCHAR(255) NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "users",
+                {
+                    "date_of_birth": "DATE NULL",
+                    "phone": "VARCHAR(20) NULL",
+                    "address": "VARCHAR(255) NULL",
+                },
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
@@ -200,6 +215,32 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospitals (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(150) NOT NULL UNIQUE,
+                    facility_type VARCHAR(100) NOT NULL,
+                    address VARCHAR(255) NOT NULL,
+                    phone VARCHAR(30) NULL,
+                    emergency_phone VARCHAR(30) NULL,
+                    overview TEXT NULL,
+                    city VARCHAR(100) NOT NULL DEFAULT 'Kathmandu',
+                    latitude DECIMAL(10, 7) NOT NULL,
+                    longitude DECIMAL(10, 7) NOT NULL,
+                    hours_badge VARCHAR(100) NOT NULL DEFAULT 'Hours not confirmed',
+                    opd_hours VARCHAR(150) NULL,
+                    er_hours VARCHAR(150) NULL,
+                    entrance VARCHAR(255) NULL,
+                    tags VARCHAR(255) NULL,
+                    services JSON NULL,
+                    departments JSON NULL,
+                    facilities JSON NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            cls._seed_hospitals(db)
+
             admin_email = getattr(config, "ADMIN_EMAIL", None)
             admin_password = getattr(config, "ADMIN_PASSWORD", None)
             if admin_email and admin_password:
@@ -216,18 +257,6 @@ class Database:
                             "admin",
                         ),
                     )
-
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS hospitals (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(160) NOT NULL UNIQUE,
-                    address VARCHAR(255) NOT NULL,
-                    city VARCHAR(80) NOT NULL DEFAULT 'Kathmandu',
-                    phone VARCHAR(50) DEFAULT NULL,
-                    lat DECIMAL(9, 6) DEFAULT NULL,
-                    lng DECIMAL(9, 6) DEFAULT NULL
-                )
-            """)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS doctors (
@@ -387,3 +416,144 @@ class Database:
             _ensure_unique_key(db, "trauma_centers", "uq_trauma_centers_name", "name")
         finally:
             db.close()
+
+    @staticmethod
+    def _ensure_columns(db, table, columns):
+        existing = {
+            row["Field"] for row in db.fetch_all(f"SHOW COLUMNS FROM {table}")
+        }
+        for name, definition in columns.items():
+            if name not in existing:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+    @staticmethod
+    def _seed_hospitals(db):
+        hospitals = (
+            {
+                "name": "City General Hospital",
+                "facility_type": "Hospital · Emergency department",
+                "address": "Baneshwor, Kathmandu",
+                "phone": "+977 1-555-0100",
+                "emergency_phone": "+977 1-555-0911",
+                "overview": "A multidisciplinary hospital providing emergency, outpatient, diagnostic, and inpatient care.",
+                "city": "Kathmandu",
+                "latitude": 27.6942,
+                "longitude": 85.3373,
+                "hours_badge": "Open 24 hours",
+                "opd_hours": "Sunday-Friday, 8:00 AM-8:00 PM",
+                "er_hours": "Open 24 hours",
+                "entrance": "Emergency entrance on the east side.",
+                "tags": "Emergency · Trauma · ICU",
+                "services": ["Emergency & trauma", "ICU", "Diagnostic imaging", "Pharmacy"],
+                "departments": [
+                    {
+                        "name": "Emergency & Trauma",
+                        "tags": "24/7 triage · Acute care",
+                        "doctor": "Duty Medical Officer",
+                        "role": "Emergency Department",
+                    },
+                    {
+                        "name": "General Medicine",
+                        "tags": "Outpatient · Consultations",
+                        "doctor": "Attending Physician",
+                        "role": "Internal Medicine",
+                    },
+                ],
+                "facilities": [
+                    {"name": "24/7 Emergency", "desc": "Rapid triage and urgent stabilization"},
+                    {"name": "Diagnostic Lab & Imaging", "desc": "On-site blood work and scans"},
+                    {"name": "Pharmacy", "desc": "Prescription medications available"},
+                ],
+            },
+            {
+                "name": "Kathmandu Trauma Center",
+                "facility_type": "Specialist emergency center",
+                "address": "Kalanki, Kathmandu",
+                "phone": "+977 1-555-0200",
+                "emergency_phone": "+977 1-555-0922",
+                "overview": "A specialist trauma center with rapid surgical and critical-care support.",
+                "city": "Kathmandu",
+                "latitude": 27.6938,
+                "longitude": 85.2807,
+                "hours_badge": "Open 24 hours",
+                "opd_hours": "Sunday-Friday, 9:00 AM-5:00 PM",
+                "er_hours": "Open 24 hours",
+                "entrance": "Ambulance bay at the main entrance.",
+                "tags": "Trauma · Surgery · Ambulance",
+                "services": ["Trauma surgery", "Ambulance", "Critical care", "Radiology"],
+                "departments": [
+                    {
+                        "name": "Trauma Surgery",
+                        "tags": "Emergency surgery · Orthopedics",
+                        "doctor": "Trauma Surgeon",
+                        "role": "Trauma Department",
+                    }
+                ],
+                "facilities": [
+                    {"name": "Ambulance Bay", "desc": "Direct emergency ambulance access"},
+                    {"name": "Operating Theatres", "desc": "Emergency surgical suites"},
+                ],
+            },
+            {
+                "name": "Lalitpur Community Hospital",
+                "facility_type": "Community hospital",
+                "address": "Patan, Lalitpur",
+                "phone": "+977 1-555-0300",
+                "emergency_phone": "+977 1-555-0933",
+                "overview": "Community-focused acute care with outpatient and pediatric services.",
+                "city": "Lalitpur",
+                "latitude": 27.6710,
+                "longitude": 85.3240,
+                "hours_badge": "Emergency open 24 hours",
+                "opd_hours": "Sunday-Friday, 8:00 AM-6:00 PM",
+                "er_hours": "Open 24 hours",
+                "entrance": "Emergency entrance beside the parking area.",
+                "tags": "Emergency · Pediatrics · Pharmacy",
+                "services": ["Emergency care", "Pediatrics", "Laboratory", "Pharmacy"],
+                "departments": [
+                    {
+                        "name": "Pediatrics",
+                        "tags": "Children's care · Acute visits",
+                        "doctor": "Pediatrician",
+                        "role": "Pediatrics Department",
+                    }
+                ],
+                "facilities": [
+                    {"name": "Emergency Care", "desc": "Urgent assessment and stabilization"},
+                    {"name": "Pediatric Clinic", "desc": "Care for infants and children"},
+                ],
+            },
+        )
+
+        columns = (
+            "name",
+            "facility_type",
+            "address",
+            "phone",
+            "emergency_phone",
+            "overview",
+            "city",
+            "latitude",
+            "longitude",
+            "hours_badge",
+            "opd_hours",
+            "er_hours",
+            "entrance",
+            "tags",
+            "services",
+            "departments",
+            "facilities",
+        )
+        for hospital in hospitals:
+            db.execute(
+                f"""
+                INSERT IGNORE INTO hospitals ({", ".join(columns)})
+                VALUES ({", ".join(["%s"] * len(columns))})
+                """,
+                tuple(
+                    json.dumps(hospital[column])
+                    if isinstance(hospital[column], (list, dict))
+                    else hospital[column]
+                    for column in columns
+                ),
+            )
