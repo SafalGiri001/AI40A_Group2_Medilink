@@ -13,3 +13,6 @@ class MapRoutes:
         self.bp.add_url_rule(
             "/api/trauma-centers", "trauma_centers", self.controller.trauma_centers
         )
+        self.bp.add_url_rule(
+            "/api/facilities", "api_facilities", self.controller.api_facilities
+        )
