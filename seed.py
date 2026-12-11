@@ -241,7 +241,8 @@ def link_missing_patients():
         db.close()
 
 
-def seed_emergency_contacts():
+def seed_emergency_contacts(verbose=True):
+    """Insert any missing emergency contacts. Safe to run on every startup."""
     db = Database()
     try:
         added = 0
@@ -261,10 +262,13 @@ def seed_emergency_contacts():
                 )
                 added += 1
 
-        if added:
-            print(f"added {added} emergency contacts")
-        else:
-            print("emergency contacts already seeded")
+        if verbose:
+            if added:
+                print(f"added {added} emergency contacts")
+            else:
+                print("emergency contacts already seeded")
+
+        return added
     finally:
         db.close()
 
