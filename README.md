@@ -10,10 +10,10 @@ python seed.py
 ```
 
 The script creates the `specialties`, `doctors` and `trauma_centers` tables if
-they do not exist, clears any previously seeded rows, and inserts 24 sample
-doctors across 7 specialties plus 12 sample trauma centers. It prints a
-confirmation when it finishes, and running it again replaces the same sample
-data instead of duplicating it.
+they do not exist, then inserts 24 sample doctors across 7 specialties plus 12
+sample trauma centers. It prints a confirmation when it finishes. Running it
+again updates those same rows in place instead of duplicating them, and rows
+that are not part of the sample data are left untouched.
 
 ## Finding nearby trauma centers
 
