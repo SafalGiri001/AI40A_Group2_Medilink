@@ -89,6 +89,13 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS specialties (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(80) NOT NULL UNIQUE
+                )
+            """)
+
             has_available = db.fetch_one(
                 "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
