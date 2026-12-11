@@ -91,6 +91,12 @@
     button.addEventListener("click", () => {
       setOpen(!sidebar.classList.contains("is-open"));
     });
+
+    document.addEventListener("click", (event) => {
+      if (!sidebar.classList.contains("is-open")) return;
+      if (sidebar.contains(event.target) || button.contains(event.target)) return;
+      setOpen(false);
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {
