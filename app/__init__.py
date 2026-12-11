@@ -3,7 +3,7 @@ from flask import Flask, render_template
 
 import config
 from app.extensions import csrf, limiter
-from app.models.database import Database, close_request_connection
+from app.models.database import close_request_connection
 
 
 def create_app():
@@ -29,10 +29,6 @@ def create_app():
             "login-page.html",
             error="Too many login attempts. Please wait a minute and try again.",
         ), 429
-
-     # step 2: Initialize database tables
-    with app.app_context():
-        Database.create_tables()
 
     from app.routes.admin_routes import AdminRoutes
     admin_routes = AdminRoutes()

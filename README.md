@@ -1,5 +1,20 @@
 # MediLink
 
+## Setting up the database
+
+The application does not create tables when it starts. Create them once, from
+the project root:
+
+```
+python setup_db.py
+```
+
+This creates the `users`, `doctors`, `specialties` and `trauma_centers` tables
+if they do not exist, and adds the administrator account from `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` when that account is missing. It has to run with an account
+that may create tables; the application itself only needs to read and write
+rows, which is what `scripts/create_app_user.sql` grants.
+
 ## Seeding the database
 
 The Doctor Search page and the Interactive Map read their data from the
@@ -9,11 +24,11 @@ database. To fill it with sample data, run this from the project root:
 python seed.py
 ```
 
-The script creates the `specialties`, `doctors` and `trauma_centers` tables if
-they do not exist, then inserts 24 sample doctors across 7 specialties plus 12
-sample trauma centers. It prints a confirmation when it finishes. Running it
-again updates those same rows in place instead of duplicating them, and rows
-that are not part of the sample data are left untouched.
+The script creates any missing tables, then inserts 24 sample doctors across 7
+specialties plus 12 sample trauma centers. It prints a confirmation when it
+finishes. Running it again updates those same rows in place instead of
+duplicating them, and rows that are not part of the sample data are left
+untouched.
 
 ## Finding nearby trauma centers
 

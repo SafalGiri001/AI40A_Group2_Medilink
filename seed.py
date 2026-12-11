@@ -59,43 +59,6 @@ TRAUMA_CENTERS = (
 )
 
 
-def create_tables(db):
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS specialties (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(80) NOT NULL UNIQUE
-        )
-    """)
-
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS doctors (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(120) NOT NULL,
-            specialty VARCHAR(80) NOT NULL,
-            qualification VARCHAR(160) NOT NULL,
-            hospital VARCHAR(160) NOT NULL,
-            experience_years INT NOT NULL DEFAULT 0,
-            consultation_fee INT NOT NULL DEFAULT 0,
-            available TINYINT(1) NOT NULL DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS trauma_centers (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(160) NOT NULL,
-            address VARCHAR(255) NOT NULL,
-            latitude DOUBLE NOT NULL,
-            longitude DOUBLE NOT NULL,
-            phone VARCHAR(40),
-            trauma_level VARCHAR(40),
-            emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-
 def insert_specialties(db):
     for specialty in SPECIALTIES:
         db.execute(
@@ -174,7 +137,6 @@ def insert_trauma_centers(db):
 
 
 def seed(db):
-    create_tables(db)
     insert_specialties(db)
     insert_doctors(db)
     insert_trauma_centers(db)
@@ -187,6 +149,8 @@ def seed(db):
 
 
 def main():
+    Database.create_tables()
+
     db = Database()
 
     try:
