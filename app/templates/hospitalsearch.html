@@ -4,166 +4,116 @@
 {% block title %}Find Hospitals — MediLink{% endblock %}
 
 {% block styles %}
-  <!-- hospitalsearch.css first, so map.css wins any conflicts -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/hospitalsearch.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
-  <style>
-    /* Form controls that map.css may not cover */
-    .hs-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1rem; margin-bottom: 1.25rem; }
-    .hs-input-wrap { position: relative; flex: 1 1 260px; display: flex; }
-    .hs-control { font: inherit; padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
-    .hs-input-wrap .hs-control { width: 100%; padding-right: 2.5rem; }
-    .hs-control:focus-visible { outline: 2px solid #2f68b8; outline-offset: 1px; }
-    .hs-clear { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; }
-    .hs-search .is-hidden { display: none; }
-    .hs-check { display: inline-flex; align-items: center; gap: 0.4rem; }
-  </style>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hospitalsearch.css') }}" />
 {% endblock %}
 
 {% block body_class %}page-wrapper{% endblock %}
 
 {% block header %}
-    <header class="top-header">
-      <div class="header-container">
-        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-          <span class="brand-name">MediLink</span>
+  <header class="top-header">
+    <div class="header-container">
+      <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
+        <span class="brand-name">MediLink</span>
+      </a>
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="{{ url_for('pages.home') }}" class="nav-link">Home</a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link">Dashboard</a>
+        <a href="{{ url_for('map.facility_map') }}" class="nav-link">Interactive Map</a>
+        <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
+      </nav>
+      <div class="header-actions">
+        <a href="{{ url_for('dashboard.dashboard') }}" class="btn-outline-sm">
+          <i data-lucide="layout-dashboard" class="icon-xs"></i><span>Dashboard</span>
         </a>
-
-        <nav class="main-nav" aria-label="Primary Navigation">
-          <a href="{{ url_for('pages.home') }}" class="nav-link">Home</a>
-          <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link">Dashboard</a>
-          <a href="{{ url_for('map.facility_map') }}" class="nav-link">Interactive Map</a>
-          <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
-        </nav>
-
-        <div class="header-actions">
-          <a href="{{ url_for('dashboard.dashboard') }}" class="btn-outline-sm">
-            <i data-lucide="layout-dashboard" class="icon-xs" aria-hidden="true"></i>
-            <span>Dashboard</span>
-          </a>
-          <a href="{{ url_for('auth.login') }}" class="btn-primary-sm">
-            <i data-lucide="user" class="icon-xs" aria-hidden="true"></i>
-            <span>Log in</span>
-          </a>
-        </div>
+        <a href="{{ url_for('auth.login') }}" class="btn-primary-sm">
+          <i data-lucide="user" class="icon-xs"></i><span>Log in</span>
+        </a>
       </div>
-    </header>
+    </div>
+  </header>
 {% endblock %}
 
 {% block content %}
-    <main id="hospitals" class="main-content">
-      <section class="page-intro">
-        <div>
-          <div class="pill-badge">
-            <i data-lucide="building-2" class="pill-icon" aria-hidden="true"></i>
-            <span>Healthcare Directory</span>
-          </div>
-          <h1 class="page-title">Find Hospitals &amp; Clinics</h1>
-          <p class="page-subtitle">
-            Search by name, specialty, city, or service, then select a hospital to view its details.
-          </p>
+  <main id="hospitals" class="main-content">
+    <section class="page-intro">
+      <div>
+        <div class="pill-badge">
+          <i data-lucide="building-2" class="pill-icon"></i><span>Healthcare Directory</span>
         </div>
-      </section>
-
-      <section class="card" aria-label="Search and filter hospitals">
-        <form class="hs-search" id="mlSearchForm" role="search">
-          <div class="hs-input-wrap">
-            <input type="search" id="mlSearchInput" class="hs-control"
-              placeholder="Search hospitals..." aria-label="Search hospitals" />
-            <button type="button" id="mlClearSearchBtn" class="hs-clear is-hidden" aria-label="Clear search">
-              <i data-lucide="x" class="icon-xs" aria-hidden="true"></i>
-            </button>
-          </div>
-
-          <select id="mlCategorySelect" class="hs-control" aria-label="Filter by facility type">
-            <option value="">All Facility Types</option>
-            <option value="trauma">Trauma Center</option>
-            <option value="specialty">Specialty Hospital</option>
-            <option value="general">General Hospital</option>
-          </select>
-
-          <select id="mlCitySelect" class="hs-control" aria-label="Filter by city">
-            <option value="">All Cities</option>
-            <option value="Kathmandu">Kathmandu</option>
-            <option value="Lalitpur">Lalitpur</option>
-            <option value="Bhaktapur">Bhaktapur</option>
-            <option value="Pokhara">Pokhara</option>
-          </select>
-
-          <label class="hs-check" for="mlOpen24Checkbox">
-            <input type="checkbox" id="mlOpen24Checkbox" />
-            <span>Open 24/7</span>
-          </label>
-
-          <button type="submit" class="btn-primary-sm">
-            <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
-            <span>Search</span>
-          </button>
-        </form>
-      </section>
-
-      <section class="map-layout" aria-label="Hospital directory and details">
-        <div class="card list-card">
-          <div class="list-header">
-            <h2 class="section-heading">Hospitals &amp; Clinics</h2>
-            <span id="mlResultCount" class="count-label">0 hospitals</span>
-            <button type="button" id="mlResetFiltersBtn" class="btn-secondary-sm">Reset filters</button>
-          </div>
-          <div id="mlDirectoryList" class="ml-directory-list" role="listbox" aria-label="Hospitals list"></div>
-        </div>
-
-        <aside class="card detail-card" aria-labelledby="mlDetailName" aria-live="polite">
-          <div class="detail-content">
-            <span id="mlDetailBadge" class="badge-hospital">General</span>
-            <h2 id="mlDetailName" class="detail-title">Select a hospital</h2>
-            <p id="mlDetailSpec" class="detail-specialty">Choose a hospital from the list to view full details.</p>
-
-            <div class="detail-rows">
-              <div class="detail-row"><strong>Address</strong><span id="mlDetailAddress">—</span></div>
-              <div class="detail-row"><strong>Contact</strong><span id="mlDetailPhone">—</span></div>
-              <div class="detail-row"><strong>Hours</strong><span id="mlDetailHours">—</span></div>
-              <div class="detail-row"><strong>Services</strong><span id="mlDetailServices">No hospital selected yet.</span></div>
-            </div>
-
-            <div class="detail-actions">
-              <button type="button" id="mlBookVisitBtn" class="btn-primary-sm">
-                <i data-lucide="calendar-plus" class="icon-xs" aria-hidden="true"></i>
-                <span>Book Visit</span>
-              </button>
-              <a id="mlDirectionsLink" href="#hospitals" class="btn-secondary-sm">
-                <i data-lucide="navigation" class="icon-xs" aria-hidden="true"></i>
-                <span>Get Directions</span>
-              </a>
-            </div>
-          </div>
-        </aside>
-      </section>
-
-      <section class="card list-card" aria-labelledby="mlAvailableTitle">
-        <div class="list-header">
-          <h2 id="mlAvailableTitle" class="section-heading">Available Locations</h2>
-          <span id="mlAvailableCount" class="count-label">0 available</span>
-        </div>
-        <div id="mlAvailableGrid" class="facility-grid"></div>
-      </section>
-    </main>
-
-    <div id="mlToast" class="ml-toast" role="status" aria-live="polite" aria-atomic="true">
-      <div class="ml-toast-icon" aria-hidden="true"><i data-lucide="info"></i></div>
-      <div class="ml-toast-body">
-        <p id="mlToastTitle" class="ml-toast-title">MediLink Notice</p>
-        <p id="mlToastDesc" class="ml-toast-desc"></p>
+        <h1 class="page-title">Find Hospitals &amp; Clinics</h1>
+        <p class="page-subtitle">Search by name, specialty, city, or service, then select a hospital to view its details.</p>
       </div>
-      <button type="button" id="mlToastClose" class="ml-toast-close" aria-label="Close notification">
-        <i data-lucide="x" aria-hidden="true"></i>
-      </button>
-    </div>
+    </section>
+
+    <form class="card search-bar" id="mlSearchForm" role="search">
+      <div class="search-wrap">
+        <input type="search" id="mlSearchInput" class="field" placeholder="Search hospitals..." aria-label="Search hospitals" />
+        <button type="button" id="mlClearSearchBtn" class="clear-btn is-hidden" aria-label="Clear search">✕</button>
+      </div>
+      <select id="mlCategorySelect" class="field" aria-label="Filter by facility type">
+        <option value="">All Facility Types</option>
+        <option value="trauma">Trauma Center</option>
+        <option value="specialty">Specialty Hospital</option>
+        <option value="general">General Hospital</option>
+      </select>
+      <select id="mlCitySelect" class="field" aria-label="Filter by city">
+        <option value="">All Cities</option>
+        <option>Kathmandu</option>
+        <option>Lalitpur</option>
+        <option>Bhaktapur</option>
+        <option>Pokhara</option>
+      </select>
+      <label class="check"><input type="checkbox" id="mlOpen24Checkbox" /> Open 24/7</label>
+      <button type="submit" class="btn-primary-sm">Search</button>
+    </form>
+
+    <section class="map-layout">
+      <div class="card list-card">
+        <div class="list-header">
+          <h2 class="section-heading">Hospitals &amp; Clinics</h2>
+          <span id="mlResultCount" class="count-label">0 hospitals</span>
+          <button type="button" id="mlResetFiltersBtn" class="btn-secondary-sm is-hidden">Reset filters</button>
+        </div>
+        <div id="mlDirectoryList" class="facility-grid"></div>
+      </div>
+
+      <aside class="card detail-card" aria-live="polite">
+        <div>
+          <span id="mlDetailBadge" class="badge-hospital">General</span>
+          <h2 id="mlDetailName" class="detail-title">Select a hospital</h2>
+          <p id="mlDetailSpec" class="detail-specialty">Choose a hospital from the list.</p>
+          <div class="detail-rows">
+            <div class="detail-row"><strong>Address</strong><span id="mlDetailAddress">—</span></div>
+            <div class="detail-row"><strong>Contact</strong><span id="mlDetailPhone">—</span></div>
+            <div class="detail-row"><strong>Hours</strong><span id="mlDetailHours">—</span></div>
+            <div class="detail-row"><strong>Services</strong><span id="mlDetailServices">—</span></div>
+          </div>
+          <div class="detail-actions">
+            <button type="button" id="mlBookVisitBtn" class="btn-primary-sm">Book Visit</button>
+            <a id="mlDirectionsLink" href="/map" class="btn-secondary-sm">Get Directions</a>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card list-card">
+      <div class="list-header">
+        <h2 class="section-heading">Available Locations</h2>
+        <span id="mlAvailableCount" class="count-label">0 available</span>
+      </div>
+      <div id="mlAvailableGrid" class="facility-grid"></div>
+    </section>
+  </main>
+
+  <div id="mlToast" class="toast" role="status" aria-live="polite">
+    <div><strong id="mlToastTitle"></strong><p id="mlToastDesc"></p></div>
+    <button type="button" id="mlToastClose" class="clear-btn" aria-label="Close">✕</button>
+  </div>
 {% endblock %}
 
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/hospitalsearch.js') }}"></script>
-  <script>
-    lucide.createIcons();
-  </script>
+  <script>lucide.createIcons();</script>
 {% endblock %}
