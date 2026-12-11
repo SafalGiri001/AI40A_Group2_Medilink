@@ -24,6 +24,12 @@ class DoctorRoutes:
             "/api/doctors/<int:doctor_id>", "api_doctor", self.controller.api_doctor
         )
         self.bp.add_url_rule(
+            "/api/doctors/<int:doctor_id>/reviews",
+            "create_review",
+            self.controller.create_review,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/api/appointments",
             "list_appointments",
             self.controller.list_appointments,
