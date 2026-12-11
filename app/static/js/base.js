@@ -71,5 +71,30 @@
 
   global.MediLink = MediLink;
 
-  document.addEventListener("DOMContentLoaded", () => MediLink.initIcons());
+  /* Slide the sidebar in and out from the hamburger button. */
+  function initSidebar() {
+    const button = document.getElementById("hamburgerBtn");
+    const sidebar = document.getElementById("siteSidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+
+    if (!button || !sidebar || !overlay) return;
+
+    function setOpen(isOpen) {
+      button.classList.toggle("is-open", isOpen);
+      sidebar.classList.toggle("is-open", isOpen);
+      overlay.classList.toggle("is-open", isOpen);
+      button.setAttribute("aria-expanded", String(isOpen));
+      button.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+      sidebar.setAttribute("aria-hidden", String(!isOpen));
+    }
+
+    button.addEventListener("click", () => {
+      setOpen(!sidebar.classList.contains("is-open"));
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    MediLink.initIcons();
+    initSidebar();
+  });
 })(window);
