@@ -30,8 +30,8 @@ finishes. Running it again updates those same rows in place instead of
 duplicating them, and rows that are not part of the sample data are left
 untouched.
 
-Pass `--reset` to empty the three seeded tables first. This also deletes rows
-that are not part of the sample data:
+Pass `--reset` to delete the doctors, specialties and trauma centers that are
+not part of the sample data:
 
 ```
 python seed.py --reset
