@@ -1,0 +1,145 @@
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from flask import Blueprint, Flask
+
+from app.extensions import csrf
+from app.routes.emergency_routes import EmergencyRoutes
+from app.routes.hospital_routes import HospitalRoutes
+from app.routes.profile_routes import ProfileRoutes
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def create_test_app():
+    app = Flask(
+        "medilink-tests",
+        template_folder=str(ROOT / "app" / "templates"),
+        static_folder=str(ROOT / "app" / "static"),
+    )
+    app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    csrf.init_app(app)
+
+    auth = Blueprint("auth", __name__)
+
+    @auth.get("/login")
+    def login():
+        return "login"
+
+    @auth.get("/logout")
+    def logout():
+        return "logout"
+
+    app.register_blueprint(auth)
+
+    pages = Blueprint("pages", __name__)
+
+    @pages.get("/")
+    def home():
+        return "home"
+
+    app.register_blueprint(pages)
+
+    for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
+        routes = routes_class()
+        routes.register()
+        app.register_blueprint(routes.bp)
+
+    return app
+
+
+class ScopedFeatureTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_test_app()
+        self.client = self.app.test_client()
+
+    def test_profile_requires_a_server_session(self):
+        response = self.client.get("/profile")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    @patch("app.controllers.profile_controller.UserModel")
+    def test_profile_updates_the_current_user(self, user_model_class):
+        user_model = user_model_class.return_value
+        user_model.email_exists.return_value = False
+        with self.client.session_transaction() as session:
+            session["user_id"] = 7
+
+        response = self.client.post(
+            "/profile",
+            data={
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "dob": "1995-04-12",
+                "phone": "+977 9812345678",
+                "address": "Lalitpur",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        user_model.email_exists.assert_called_once_with(exclude_id=7)
+        user_model.update_profile.assert_called_once_with(7)
+
+    @patch("app.controllers.profile_controller.UserModel")
+    def test_profile_rejects_invalid_values(self, user_model_class):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 7
+
+        response = self.client.post(
+            "/profile",
+            data={
+                "name": "",
+                "email": "not-an-email",
+                "dob": "2099-01-01",
+                "phone": "abc",
+                "address": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        user_model_class.return_value.email_exists.assert_not_called()
+        user_model_class.return_value.update_profile.assert_not_called()
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_passes_filters_to_the_model(self, get_all):
+        get_all.return_value = []
+
+        response = self.client.get("/emergencyfinder?radius=5&sort=name")
+
+        self.assertEqual(response.status_code, 200)
+        get_all.assert_called_once_with(
+            radius_km=5,
+            sort="name",
+            latitude=27.7172,
+            longitude=85.3240,
+        )
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
+        get_by_id.return_value = {
+            "id": 4,
+            "name": "Test Hospital",
+            "city": "Kathmandu",
+            "overview": "Overview",
+            "address": "Test address",
+            "phone": "123",
+            "opd_hours": "8-5",
+            "er_hours": "24 hours",
+            "emergency_phone": "911",
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile/4")
+
+        self.assertEqual(response.status_code, 200)
+        get_by_id.assert_called_once_with(4)
+        self.assertIn(b"Test Hospital", response.data)
+
+
+if __name__ == "__main__":
+    unittest.main()

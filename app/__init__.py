@@ -57,6 +57,11 @@ def create_app():
     emergency_routes.register()
     app.register_blueprint(emergency_routes.bp)
 
+    from app.routes.hospital_routes import HospitalRoutes
+    hospital_routes = HospitalRoutes()
+    hospital_routes.register()
+    app.register_blueprint(hospital_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()
