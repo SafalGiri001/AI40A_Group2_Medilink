@@ -76,7 +76,7 @@
       <header class="topbar">
         <p class="tagline">Your health, connected.</p>
         <input type="search" class="search" placeholder="Search hospitals, services, records..." aria-label="Search">
-        <p class="preview-note">Preview · sample facilities and routes</p>
+        <p class="preview-note">Facility directory</p>
       </header>
 
       <main class="content">
@@ -88,21 +88,24 @@
 
         <!-- Filters -->
         <div class="filters">
-          <div class="location-box">
-            <span>Location: Central district · sample location</span>
-            <a href="#" class="link">Change</a>
-          </div>
+          <form method="get" action="{{ url_for('emergency.emergency_finder') }}">
+            <div class="location-box">
+              <span>Location: Kathmandu area</span>
+            </div>
 
-          <select class="filter-select" aria-label="Search radius">
-            <option>Within 5 km</option>
-            <option>Within 10 km</option>
-            <option>Within 20 km</option>
-          </select>
+            <select class="filter-select" name="radius" aria-label="Search radius">
+              <option value="">Any distance</option>
+              <option value="5" {% if radius == 5 %}selected{% endif %}>Within 5 km</option>
+              <option value="10" {% if radius == 10 %}selected{% endif %}>Within 10 km</option>
+              <option value="20" {% if radius == 20 %}selected{% endif %}>Within 20 km</option>
+            </select>
 
-          <select class="filter-select" aria-label="Sort order">
-            <option>Nearest first</option>
-            <option>Name (A–Z)</option>
-          </select>
+            <select class="filter-select" name="sort" aria-label="Sort order">
+              <option value="distance" {% if sort == "distance" %}selected{% endif %}>Nearest first</option>
+              <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
+            </select>
+            <button type="submit" class="btn-directions">Apply filters</button>
+          </form>
         </div>
 
         <!--
@@ -138,7 +141,14 @@
                 </span>
                 <span class="badge badge-open">{{ h.hours_badge }}</span>
                 <span class="selected-label">Selected</span>
+                <a
+                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                  class="link"
+                  aria-label="View {{ h.name }} profile"
+                >View profile</a>
               </label>
+            {% else %}
+              <p>No facilities match the selected filters.</p>
             {% endfor %}
           </section>
 
@@ -167,11 +177,23 @@
 
                 <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
 
-                <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                <a
+                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                  class="btn-directions"
+                >
+                  View hospital profile
+                  <i data-lucide="arrow-right"></i>
+                </a>
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query={{ (h.name ~ ' ' ~ h.address)|urlencode }}"
+                  class="btn-directions"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   Get directions
                   <i data-lucide="arrow-right"></i>
-                </button>
-                <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
+                </a>
+                <p class="disclaimer">Confirm availability with the facility before traveling.</p>
               </article>
             {% endfor %}
           </aside>

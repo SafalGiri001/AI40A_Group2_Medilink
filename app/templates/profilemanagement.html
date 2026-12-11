@@ -107,46 +107,22 @@
           <span class="pill pill-secure">Private &amp; secure</span>
         </div>
 
-        <div class="notice" id="profile-notice" role="status" hidden>
-          <i data-lucide="info" class="notice-icon"></i>
-          <div id="profile-notice-text"></div>
-        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="notice" role="status">
+              <i data-lucide="info" class="notice-icon"></i>
+              <div>{{ message }}</div>
+            </div>
+          {% endfor %}
+        {% endwith %}
 
         <div class="grid">
 
           <!-- Profile form -->
-          <form class="card form-card" id="profile-form" action="#" method="post" enctype="multipart/form-data">
+          <form class="card form-card" id="profile-form" action="{{ url_for('profile.profile') }}" method="post">
             <h2>Personal information</h2>
             <p class="hint-top">Fields marked * are required.</p>
             <hr>
-
-            <!-- Profile picture picker -->
-            <div class="field full">
-  <label for="avatar-input">Profile picture</label>
-  <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap;">
-    <img
-      id="avatar-preview"
-      src=""
-      alt="Profile picture preview"
-      style="width: 112px; height: 112px; border-radius: 50%; object-fit: cover; display: none;"
-    >
-    <span
-      class="avatar"
-      id="form-avatar-fallback"
-      style="width: 112px; height: 112px; border-radius: 50%; font-size: 28px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"
-    >{{ avatar_text }}</span>
-    <input
-  type="file"
-  id="avatar-input"
-  name="avatar"
-  accept="image/png,image/jpeg,image/webp"
-  style="border: none; background: transparent; padding: 0; box-shadow: none; width: auto;"
->
-    
-    <button type="button" class="btn btn-secondary" id="remove-avatar-btn" hidden>Remove photo</button>
-  </div>
-  <small>PNG, JPG, or WEBP · Preview updates locally until database save is connected.</small>
-</div>
 
             <div class="form-grid">
               <div class="field">
@@ -156,8 +132,8 @@
 
               <div class="field">
                 <label for="dob">Date of birth</label>
-                <input type="text" id="dob" name="dob" value="{{ profile.get('date_of_birth', '') }}" placeholder="DD Month YYYY">
-                <small>Optional · DD Month YYYY</small>
+                <input type="date" id="dob" name="dob" value="{{ profile.get('date_of_birth', '') }}">
+                <small>Optional</small>
               </div>
 
               <div class="field">
@@ -182,7 +158,7 @@
             <hr class="bottom-rule">
 
             <div class="form-actions">
-              <span class="validation-note">Database save will connect once user auth/DB is ready.</span>
+              <span class="validation-note">Your details are stored securely in your account.</span>
               <div class="buttons">
                 <button type="reset" class="btn btn-secondary">Cancel</button>
                 <button type="submit" class="btn btn-primary">Save changes</button>
@@ -221,54 +197,5 @@
 {% block scripts %}
   <script>
     lucide.createIcons();
-
-    const avatarInput = document.getElementById("avatar-input");
-    const avatarPreview = document.getElementById("avatar-preview");
-    const formAvatarFallback = document.getElementById("form-avatar-fallback");
-    const topbarAvatar = document.getElementById("topbar-avatar");
-    const removeAvatarBtn = document.getElementById("remove-avatar-btn");
-    const profileForm = document.getElementById("profile-form");
-    const noticeBox = document.getElementById("profile-notice");
-    const noticeText = document.getElementById("profile-notice-text");
-
-    function setAvatarImage(src) {
-      if (src) {
-        avatarPreview.src = src;
-        avatarPreview.style.display = "inline-block";
-        formAvatarFallback.style.display = "none";
-        topbarAvatar.innerHTML = `<img src="${src}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-        removeAvatarBtn.hidden = false;
-      } else {
-        avatarPreview.src = "";
-        avatarPreview.style.display = "none";
-        formAvatarFallback.style.display = "inline-flex";
-        topbarAvatar.textContent = "ME";
-        removeAvatarBtn.hidden = true;
-      }
-    }
-
-    avatarInput.addEventListener("change", () => {
-      const file = avatarInput.files && avatarInput.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => setAvatarImage(e.target.result);
-      reader.readAsDataURL(file);
-    });
-
-    removeAvatarBtn.addEventListener("click", () => {
-      avatarInput.value = "";
-      setAvatarImage("");
-    });
-
-    profileForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const nameVal = document.getElementById("name").value.trim();
-      const emailVal = document.getElementById("email").value.trim();
-      document.getElementById("card-name").textContent = nameVal || "Not set yet";
-      document.getElementById("topbar-username").textContent = nameVal || "Your Account";
-      document.getElementById("card-email").textContent = emailVal || "No email connected yet";
-      noticeText.textContent = "Preview updated in browser. Database persistence will be enabled once login/user tables are added.";
-      noticeBox.hidden = false;
-    });
   </script>
 {% endblock %}

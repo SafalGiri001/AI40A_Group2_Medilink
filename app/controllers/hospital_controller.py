@@ -1,0 +1,24 @@
+from flask import abort, render_template
+
+from app.models.hospital_model import HospitalModel
+
+
+class HospitalController:
+    def __init__(self):
+        pass
+
+    def hospital_profile(self, hospital_id=None):
+        hospital = (
+            HospitalModel.get_by_id(hospital_id)
+            if hospital_id is not None
+            else HospitalModel.get_default()
+        )
+        if hospital is None:
+            abort(404)
+
+        return render_template(
+            "hospitalprofile.html",
+            hospital=hospital,
+            departments=hospital["departments"],
+            facilities=hospital["facilities"],
+        )
