@@ -1165,3 +1165,70 @@ input {
     grid-template-columns: 1fr;
   }
 }
+/* ===== Write a Review form ===== */
+.review-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e6ebf2;
+}
+
+.review-form h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.star-picker {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.star-choice {
+  position: relative;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.star-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star-choice span {
+  font-size: 26px;
+  color: #d5dbe5;
+  transition: color 0.12s ease;
+}
+
+.star-choice:hover span,
+.star-choice:has(~ .star-choice:hover) span,
+.star-choice.active span {
+  color: #f5b301;
+}
+
+.review-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 74px;
+  padding: 10px 12px;
+  border: 1px solid #d8dee9;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13.5px;
+  color: #1f2937;
+  resize: vertical;
+}
+
+.review-form textarea:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #0d5488;
+}
+
+.review-login-note {
+  margin-top: 14px;
+}
