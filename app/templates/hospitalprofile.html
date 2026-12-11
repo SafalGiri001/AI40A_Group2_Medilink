@@ -3,15 +3,14 @@
 {% block title %}{{ hospital_name | default('Hospital Profile') }} — MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='hp_style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/hp_style.css') }}" />
 {% endblock %}
 
 {% block header %}{% endblock %}
 {% block footer %}{% endblock %}
 
 {% block content %}
-  {% set user_name = current_user_name | default('') %}
-  {% set initials = (user_name[:2] | upper) if user_name else 'ME' %}
+  {% set display_name = 'User' %}
   {% set dept_list = departments if departments is defined and departments else [
     {"name": "Emergency & Trauma", "tags": "24/7 triage · Acute care", "doctor": "Duty Medical Officer", "role": "Emergency Department"},
     {"name": "General Medicine", "tags": "Outpatient · Consultations", "doctor": "Attending Physician", "role": "Internal Medicine"},
@@ -91,13 +90,11 @@
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="icon-btn" aria-label="Notifications">
-            <i data-lucide="bell"></i>
-          </button>
-
           <a href="#" class="user-chip" aria-label="Account menu">
-            <span class="avatar">{{ initials }}</span>
-            <span class="user-name">{{ user_name or 'Account' }}</span>
+            <span class="profile-circle">
+              <i data-lucide="user"></i>
+            </span>
+            <span class="user-name">{{ display_name }}</span>
             <i data-lucide="chevron-down" class="user-chevron"></i>
           </a>
         </div>
