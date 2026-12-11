@@ -53,20 +53,38 @@ if (form) {
     }
   };
 
-  form.onsubmit = e => {
+  form.onsubmit = async e => {
+    e.preventDefault();
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = pw.value;
     msg.className = "";
 
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      e.preventDefault();
-      msg.textContent = "Enter a valid email address.";
+    if (!/^\S+@\S+\.\S+$/.test(email)) return (msg.textContent = "Enter a valid email address.");
+    if (!password) return (msg.textContent = "Enter your password.");
+
+    // Requirement 3: block after too many failures
+    const fails = read("fails", {});
+    const f = fails[email] || { count: 0, until: 0 };
+    if (Date.now() < f.until) {
+      logEvent("Blocked attempt on locked account " + email);
+      return (msg.textContent = "Account locked. Try again in " +
+        Math.ceil((f.until - Date.now()) / 60000) + " minutes.");
+    }
+
+    const users = read("users", {});
+    if (users[email] && users[email] === await hash(password)) {
+      delete fails[email]; write("fails", fails);
+      if (read("mfaUsers", {})[email]) { startMfa(email); return; }   // MFA enabled -> code page
+      startSession(email);
+      location.href = "/profile";               // change to your dashboard page
       return;
     }
-    if (!password) {
-      e.preventDefault();
-      msg.textContent = "Enter your password.";
-    }
+
+    f.count += 1;
+    if (f.count >= MAX_ATTEMPTS) { f.until = Date.now() + LOCK_MINUTES * 60000; f.count = 0; }
+    fails[email] = f; write("fails", fails);
+    logEvent("Failed login for " + email);
+    msg.textContent = "Wrong email or password.";
   };
 }
 
@@ -85,19 +103,30 @@ if (signupForm) {
   const msg = document.getElementById("msg");
 
   signupForm.onsubmit = async e => {
+    e.preventDefault();
     const name = document.getElementById("name").value.trim();
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = document.getElementById("password").value;
     const confirm = document.getElementById("confirm").value;
     msg.className = "";
 
-    if (!name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8 || password !== confirm) {
-      e.preventDefault();
-      if (!name) msg.textContent = "Enter your full name.";
-      else if (!/^\S+@\S+\.\S+$/.test(email)) msg.textContent = "Enter a valid email address.";
-      else if (password.length < 8) msg.textContent = "Password needs 8+ characters.";
-      else msg.textContent = "Passwords do not match.";
+    if (!name) return (msg.textContent = "Enter your full name.");
+    if (!/^\S+@\S+\.\S+$/.test(email)) return (msg.textContent = "Enter a valid email address.");
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password))
+      return (msg.textContent = "Password needs 8+ characters with upper case, lower case and a number.");
+    if (password !== confirm) return (msg.textContent = "Passwords do not match.");
+
+    const users = read("users", {});
+    if (users[email]) return (msg.textContent = "An account with this email already exists.");
+
+    users[email] = await hash(password);          // store only the hash, never the password
+    write("users", users);
+    if (document.getElementById("mfa").checked) {
+      const m = read("mfaUsers", {}); m[email] = true; write("mfaUsers", m);
     }
+    msg.className = "ok";
+    msg.textContent = "Account created! Redirecting to login...";
+    setTimeout(() => (location.href = "/login"), 1200);
   };
 }
 

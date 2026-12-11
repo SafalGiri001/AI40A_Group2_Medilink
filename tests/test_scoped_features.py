@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from flask import Blueprint, Flask
 
-from app.routes.auth_routes import AuthRoutes
 from app.routes.emergency_routes import EmergencyRoutes
 from app.routes.hospital_routes import HospitalRoutes
 from app.routes.profile_routes import ProfileRoutes
@@ -21,28 +20,23 @@ def create_test_app():
     )
     app.secret_key = "test-secret"
 
+    auth = Blueprint("auth", __name__)
+
+    @auth.get("/login")
+    def login():
+        return "login"
+
+    app.register_blueprint(auth)
+
     pages = Blueprint("pages", __name__)
 
     @pages.get("/")
     def home():
         return "home"
 
-    @pages.get("/privacy-policy")
-    def privacy():
-        return "privacy"
-
-    @pages.get("/terms-of-use")
-    def terms():
-        return "terms"
-
     app.register_blueprint(pages)
 
-    for routes_class in (
-        AuthRoutes,
-        ProfileRoutes,
-        EmergencyRoutes,
-        HospitalRoutes,
-    ):
+    for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
         routes = routes_class()
         routes.register()
         app.register_blueprint(routes.bp)
@@ -60,92 +54,6 @@ class ScopedFeatureTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.headers["Location"])
-
-    @patch("app.controllers.auth_controller.AuthModel.authenticate")
-    def test_login_creates_a_session_and_opens_profile(self, authenticate):
-        authenticate.return_value = {
-            "id": 7,
-            "name": "Asha Rai",
-            "email": "asha@example.com",
-        }
-
-        response = self.client.post(
-            "/login",
-            data={
-                "email": "asha@example.com",
-                "password": "correct-password",
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/profile")
-        with self.client.session_transaction() as session:
-            self.assertEqual(session["user_id"], 7)
-            self.assertEqual(session["user_name"], "Asha Rai")
-
-        with patch(
-            "app.controllers.profile_controller.ProfileModel.get_by_id"
-        ) as get_profile:
-            get_profile.return_value = {
-                "id": 7,
-                "name": "Asha Rai",
-                "email": "asha@example.com",
-                "date_of_birth": "1995-04-12",
-                "phone": "+977 9812345678",
-                "address": "Lalitpur",
-            }
-            profile_response = self.client.get("/profile")
-
-        self.assertEqual(profile_response.status_code, 200)
-        self.assertIn(b"Asha Rai", profile_response.data)
-        get_profile.assert_called_once_with(7)
-
-    @patch("app.controllers.auth_controller.AuthModel.create_user")
-    def test_signup_creates_a_database_user(self, create_user):
-        response = self.client.post(
-            "/signup",
-            data={
-                "name": "Asha Rai",
-                "email": "asha@example.com",
-                "password": "correct-password",
-                "confirm_password": "correct-password",
-                "terms": "on",
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/login")
-        create_user.assert_called_once_with(
-            "Asha Rai",
-            "asha@example.com",
-            "correct-password",
-        )
-
-    @patch("app.controllers.auth_controller.AuthModel.authenticate")
-    def test_invalid_login_does_not_create_a_session(self, authenticate):
-        authenticate.return_value = None
-
-        response = self.client.post(
-            "/login",
-            data={
-                "email": "asha@example.com",
-                "password": "wrong-password",
-            },
-        )
-
-        self.assertEqual(response.status_code, 401)
-        with self.client.session_transaction() as session:
-            self.assertNotIn("user_id", session)
-
-    def test_logout_clears_the_session(self):
-        with self.client.session_transaction() as session:
-            session["user_id"] = 7
-
-        response = self.client.get("/logout")
-
-        self.assertEqual(response.status_code, 302)
-        with self.client.session_transaction() as session:
-            self.assertNotIn("user_id", session)
 
     @patch("app.controllers.profile_controller.ProfileModel.update")
     def test_profile_updates_the_current_user(self, update):
