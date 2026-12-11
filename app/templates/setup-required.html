@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Database setup required — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <main class="page-shell">
+      <article class="legal-card">
+        <div class="doc-badge">
+          <i data-lucide="database" class="icon-sm" aria-hidden="true"></i>
+          <span>Setup required</span>
+        </div>
+
+        <h1 class="page-title">Database setup required</h1>
+        <p class="doc-meta">The tables this page reads have not been created yet.</p>
+
+        <div class="notice-box">
+          Run <code>python setup_db.py</code> from the project root to create them, then reload this page.
+        </div>
+      </article>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}

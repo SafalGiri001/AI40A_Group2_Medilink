@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 import click
 from flask import Flask, render_template
+from pymysql.err import ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
@@ -30,6 +31,13 @@ def create_app():
             "login-page.html",
             error="Too many login attempts. Please wait a minute and try again.",
         ), 429
+
+    @app.errorhandler(ProgrammingError)
+    def missing_table(error):
+        if error.args[0] != 1146:
+            raise error
+
+        return render_template("setup-required.html"), 503
 
     from app.routes.admin_routes import AdminRoutes
     admin_routes = AdminRoutes()
