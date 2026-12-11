@@ -227,8 +227,16 @@
 }
 
 .legend-hospital { color: #2f68b8; }
-.legend-trauma { color: #dc2626; }
 .legend-pharmacy { color: #15803d; }
+
+.legend-trauma {
+  color: #dc2626;
+  background: #dc2626;
+}
+
+.legend-trauma svg {
+  color: #ffffff;
+}
 
 .legend-user-dot {
   width: 12px;
@@ -264,8 +272,17 @@
 }
 
 .facility-marker-hospital { color: #2f68b8; }
-.facility-marker-trauma { color: #dc2626; }
 .facility-marker-pharmacy { color: #15803d; }
+
+/* Trauma centers are the only solid markers so they stand out at a glance. */
+.facility-marker-trauma {
+  color: #dc2626;
+  background: #dc2626;
+}
+
+.facility-marker-trauma svg {
+  color: #ffffff;
+}
 
 .facility-marker.is-selected .facility-marker-badge {
   transform: scale(1.18);
