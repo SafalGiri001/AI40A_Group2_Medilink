@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import click
 from flask import Flask, render_template
 
 import config
@@ -69,5 +70,17 @@ def create_app():
     profile_routes = ProfileRoutes()
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
+
+    @app.cli.command("seed")
+    @click.option(
+        "--reset",
+        is_flag=True,
+        help="Delete the seeded doctors, specialties and trauma centers first.",
+    )
+    def seed_command(reset):
+        """Insert or update the sample doctor and trauma center data."""
+        from seed import seed_database
+
+        seed_database(reset=reset)
 
     return app
