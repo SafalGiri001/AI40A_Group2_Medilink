@@ -225,6 +225,7 @@ class Database:
                     emergency_phone VARCHAR(30) NULL,
                     overview TEXT NULL,
                     city VARCHAR(100) NOT NULL DEFAULT 'Kathmandu',
+                    specialty VARCHAR(255) DEFAULT NULL,
                     latitude DECIMAL(10, 7) NOT NULL,
                     longitude DECIMAL(10, 7) NOT NULL,
                     hours_badge VARCHAR(100) NOT NULL DEFAULT 'Hours not confirmed',
@@ -238,6 +239,12 @@ class Database:
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "hospitals",
+                {"specialty": "VARCHAR(255) DEFAULT NULL"},
+            )
 
             cls._seed_hospitals(db)
 
@@ -431,7 +438,7 @@ class Database:
         hospitals = (
             {
                 "name": "City General Hospital",
-                "facility_type": "Hospital · Emergency department",
+                "facility_type": "hospital",
                 "address": "Baneshwor, Kathmandu",
                 "phone": "+977 1-555-0100",
                 "emergency_phone": "+977 1-555-0911",
@@ -467,7 +474,7 @@ class Database:
             },
             {
                 "name": "Kathmandu Trauma Center",
-                "facility_type": "Specialist emergency center",
+                "facility_type": "hospital",
                 "address": "Kalanki, Kathmandu",
                 "phone": "+977 1-555-0200",
                 "emergency_phone": "+977 1-555-0922",
@@ -496,7 +503,7 @@ class Database:
             },
             {
                 "name": "Lalitpur Community Hospital",
-                "facility_type": "Community hospital",
+                "facility_type": "hospital",
                 "address": "Patan, Lalitpur",
                 "phone": "+977 1-555-0300",
                 "emergency_phone": "+977 1-555-0933",
@@ -523,6 +530,39 @@ class Database:
                     {"name": "Pediatric Clinic", "desc": "Care for infants and children"},
                 ],
             },
+            {
+                "name": "CareWell 24/7 Pharmacy",
+                "facility_type": "pharmacy",
+                "address": "Kupondole, Lalitpur",
+                "city": "Lalitpur",
+                "phone": "+977 1-554-1120",
+                "specialty": "Prescription medicines & essentials",
+                "latitude": 27.6845,
+                "longitude": 85.3162,
+                "hours_badge": "Open daily, 6:00 AM - 11:00 PM",
+            },
+            {
+                "name": "HealthPlus Pharmacy",
+                "facility_type": "pharmacy",
+                "address": "New Baneshwor, Kathmandu",
+                "city": "Kathmandu",
+                "phone": "+977 1-478-1290",
+                "specialty": "Prescription medicines & daily essentials",
+                "latitude": 27.6893,
+                "longitude": 85.3398,
+                "hours_badge": "Open daily, 7:00 AM - 10:00 PM",
+            },
+            {
+                "name": "Sagarmatha Pharmacy",
+                "facility_type": "pharmacy",
+                "address": "Jhamsikhel, Lalitpur",
+                "city": "Lalitpur",
+                "phone": "+977 1-555-0231",
+                "specialty": "Prescription medicines & health supplies",
+                "latitude": 27.6764,
+                "longitude": 85.3090,
+                "hours_badge": "Open daily, 8:00 AM - 9:00 PM",
+            },
         )
 
         columns = (
@@ -536,6 +576,7 @@ class Database:
             "latitude",
             "longitude",
             "hours_badge",
+            "specialty",
             "opd_hours",
             "er_hours",
             "entrance",
@@ -551,9 +592,9 @@ class Database:
                 VALUES ({", ".join(["%s"] * len(columns))})
                 """,
                 tuple(
-                    json.dumps(hospital[column])
-                    if isinstance(hospital[column], (list, dict))
-                    else hospital[column]
+                    json.dumps(hospital.get(column))
+                    if isinstance(hospital.get(column), (list, dict))
+                    else hospital.get(column)
                     for column in columns
                 ),
             )
