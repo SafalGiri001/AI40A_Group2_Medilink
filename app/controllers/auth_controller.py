@@ -21,18 +21,18 @@ class AuthController(BaseController):
     @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def login(self):
         if request.method == "POST":
-            email = request.form.get("email", "").strip().lower()
-            password = request.form.get("password", "")
+            email, password = self.get_form_data("email", "password")
+            email = email.lower()
 
             if not email or not password:
-                return render_template(
-                    "login-page.html", error="Enter your email and password."
+                return self.flash_and_redirect(
+                    "Enter your email and password.", "error", "auth.login"
                 )
 
             user = self.user_model.find_by("email", email)
             if not user or not check_password_hash(user["password"], password):
-                return render_template(
-                    "login-page.html", error="Wrong email or password."
+                return self.flash_and_redirect(
+                    "Wrong email or password.", "error", "auth.login"
                 )
 
             session.clear()
