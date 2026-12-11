@@ -85,6 +85,7 @@
   // ---------------------------------------------------------------------------
   const DEFAULT_CITY = { latitude: 27.688, longitude: 85.318 };
   let traumaOrigin = DEFAULT_CITY;
+  let traumaSearched = false;
 
   function toFacility(center) {
     return {
@@ -114,6 +115,52 @@
     facilities = facilities
       .filter((facility) => facility.type !== "trauma")
       .concat(centers.map(toFacility));
+  }
+
+  function setTraumaStatus(message) {
+    traumaStatus.textContent = message;
+    traumaStatus.hidden = !message;
+  }
+
+  // Ask for the user's position; fall back to the default city when the
+  // browser refuses or cannot provide one.
+  function locateForTraumaSearch() {
+    return getUserLocation()
+      .then((coords) => ({ coords, fallbackReason: "" }))
+      .catch((error) => ({
+        coords: DEFAULT_CITY,
+        fallbackReason:
+          error && error.message === "unsupported"
+            ? "Location is not supported by your browser."
+            : "Location access was denied.",
+      }));
+  }
+
+  async function runTraumaSearch() {
+    if (traumaSearched) {
+      renderMapAndList();
+      return;
+    }
+
+    setTraumaStatus("Finding trauma centers near you…");
+    const { coords, fallbackReason } = await locateForTraumaSearch();
+    traumaOrigin = coords;
+
+    try {
+      await loadTraumaCenters(coords);
+      traumaSearched = true;
+      setTraumaStatus(
+        fallbackReason
+          ? `${fallbackReason} Showing trauma centers near Kathmandu.`
+          : ""
+      );
+    } catch (error) {
+      console.error("Could not load trauma centers", error);
+      setTraumaStatus("Could not load trauma centers. Please try again.");
+    }
+
+    map.setView([coords.latitude, coords.longitude], 13, { animate: true });
+    renderMapAndList();
   }
 
   const markerIcons = {
@@ -153,6 +200,7 @@
   const facilityCount = document.getElementById("facilityCount");
   const proximityToggle = document.getElementById("proximityToggle");
   const proximityStatus = document.getElementById("proximityStatus");
+  const traumaStatus = document.getElementById("traumaStatus");
   const routeBadge = document.getElementById("routeBadge");
   const routeBadgeMeta = document.getElementById("routeBadgeMeta");
   const routeBadgeDest = document.getElementById("routeBadgeDest");
@@ -518,7 +566,13 @@
       btn.classList.add("active");
       activeFilter = btn.dataset.type;
       clearRoute();
-      renderMapAndList();
+
+      if (activeFilter === "trauma") {
+        runTraumaSearch();
+      } else {
+        setTraumaStatus("");
+        renderMapAndList();
+      }
     });
   });
 
