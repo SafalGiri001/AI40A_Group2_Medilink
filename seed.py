@@ -53,8 +53,15 @@ def main():
 def seed(db):
     """Create the tables and insert the sample data."""
     create_tables(db)
+    clear_tables(db)
     insert_specialties(db)
     insert_doctors(db)
+
+
+def clear_tables(db):
+    """Remove previously seeded rows so re-running does not duplicate data."""
+    db.execute("DELETE FROM doctors")
+    db.execute("DELETE FROM specialties")
 
 
 def insert_specialties(db):
