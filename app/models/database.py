@@ -96,6 +96,20 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS trauma_centers (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(160) NOT NULL,
+                    address VARCHAR(255) NOT NULL,
+                    latitude DOUBLE NOT NULL,
+                    longitude DOUBLE NOT NULL,
+                    phone VARCHAR(40),
+                    trauma_level VARCHAR(40),
+                    emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
             has_available = db.fetch_one(
                 "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
