@@ -282,6 +282,21 @@ body {
     visibility: visible;
 }
 
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(22, 34, 56, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s;
+}
+
+.sidebar-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
 /* FOOTER */
 
 .page-footer {
