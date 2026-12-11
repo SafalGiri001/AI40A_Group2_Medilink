@@ -3,7 +3,7 @@ from flask import Flask, render_template
 
 import config
 from app.extensions import csrf, limiter
-from app.models.database import Database
+from app.models.database import Database, close_request_connection
 
 
 def create_app():
@@ -13,6 +13,8 @@ def create_app():
         minutes=config.SESSION_TIMEOUT_MINUTES
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+
+    app.teardown_appcontext(close_request_connection)
 
     csrf.init_app(app)
     limiter.init_app(app)

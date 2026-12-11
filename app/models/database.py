@@ -1,23 +1,44 @@
+from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 import config
 import pymysql
+
+
+def _connect():
+    """Open a connection to the configured MySQL server."""
+    return pymysql.connect(                      # NEW
+        host=config.MYSQL_HOST,                  # NEW
+        port=config.MYSQL_PORT,                  # NEW
+        user=config.MYSQL_USER,                  # NEW
+        password=config.MYSQL_PASSWORD,          # NEW
+        database=config.MYSQL_DATABASE,          # NEW
+        connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
+        charset="utf8mb4",
+        cursorclass=pymysql.cursors.DictCursor,  # NEW
+        ssl={"ca": config.MYSQL_SSL_CA} if config.MYSQL_SSL_CA else None,
+    )
+
+
+def close_request_connection(exception=None):
+    """Close the connection that was opened for the current request."""
+    connection = g.pop("database_connection", None)
+    if connection is not None:
+        connection.close()
+
 
 class Database:
     """Handles all MySQL work for the app."""
 
     def __init__(self):
-        """Open a database connection when the object is created."""
-        self.__connection = pymysql.connect(      # NEW
-            host=config.MYSQL_HOST,               # NEW
-            port=config.MYSQL_PORT,               # NEW
-            user=config.MYSQL_USER,               # NEW
-            password=config.MYSQL_PASSWORD,       # NEW
-            database=config.MYSQL_DATABASE,       # NEW
-            connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
-            charset="utf8mb4",
-            cursorclass=pymysql.cursors.DictCursor,  # NEW
-            ssl={"ca": config.MYSQL_SSL_CA} if config.MYSQL_SSL_CA else None,
-        )
+        """Reuse the current request's connection, or open a new one."""
+        if has_app_context():
+            if "database_connection" not in g:
+                g.database_connection = _connect()
+            self.__connection = g.database_connection
+            self.__owns_connection = False
+        else:
+            self.__connection = _connect()
+            self.__owns_connection = True
 
     def fetch_one(self, query, params=None):   # NEW
         """Run a query and return ONE result (or None)."""
@@ -43,8 +64,9 @@ class Database:
         cursor.close()
 
     def close(self):   # NEW
-        """Close the database connection."""
-        self.__connection.close()
+        """Close the connection, unless the current request owns it."""
+        if self.__owns_connection:
+            self.__connection.close()
 
     @staticmethod
     def create_tables():
