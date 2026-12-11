@@ -83,6 +83,7 @@ def clear_tables(db):
     """Remove previously seeded rows so re-running does not duplicate data."""
     db.execute("DELETE FROM doctors")
     db.execute("DELETE FROM specialties")
+    db.execute("DELETE FROM trauma_centers")
 
 
 def insert_specialties(db):
