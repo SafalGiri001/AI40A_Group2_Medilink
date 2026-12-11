@@ -14,9 +14,10 @@
 
   // ---------------------------------------------------------------------------
   // US14 — Facility map: sample data (replace with backend data later).
-  // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
+  // US16 pharmacy entries use type "pharmacy"; US17 trauma centers come from
+  // the database through /api/trauma-centers.
   // ---------------------------------------------------------------------------
-  const facilities = [
+  let facilities = [
     {
       id: 1,
       name: "Norvic International Hospital",
@@ -28,18 +29,6 @@
       specialty: "Multi-specialty, Emergency & Cardiology",
       lat: 27.6904,
       lng: 85.3196,
-    },
-    {
-      id: 2,
-      name: "National Trauma Center",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Mahankal, Kathmandu 44600",
-      phone: "+977-1-4219608",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma & Emergency Care",
-      lat: 27.7056,
-      lng: 85.3156,
     },
     {
       id: 3,
@@ -66,18 +55,6 @@
       lng: 85.3162,
     },
     {
-      id: 5,
-      name: "Kirtipur Hospital Trauma Unit",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Kirtipur, Kathmandu 44600",
-      phone: "+977-1-4331030",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma, Emergency & Critical Care",
-      lat: 27.6795,
-      lng: 85.279,
-    },
-    {
       id: 6,
       name: "HealthPlus Pharmacy",
       type: "pharmacy",
@@ -102,6 +79,89 @@
       lng: 85.309,
     },
   ];
+
+  // ---------------------------------------------------------------------------
+  // US17 — Trauma center finder: database-backed centers with distances.
+  // ---------------------------------------------------------------------------
+  const DEFAULT_CITY = { latitude: 27.688, longitude: 85.318 };
+  let traumaOrigin = DEFAULT_CITY;
+  let traumaSearched = false;
+
+  function toFacility(center) {
+    return {
+      id: `trauma-${center.id}`,
+      name: center.name,
+      type: "trauma",
+      typeLabel: "Trauma Center",
+      address: center.address,
+      phone: center.phone,
+      hours: center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7",
+      specialty: "Trauma & Emergency Care",
+      lat: center.latitude,
+      lng: center.longitude,
+      traumaLevel: center.trauma_level,
+      emergency247: Boolean(center.emergency_24_7),
+      distanceKm: center.distance_km,
+    };
+  }
+
+  async function loadTraumaCenters(coords) {
+    const response = await fetch(
+      `/api/trauma-centers?lat=${coords.latitude}&lng=${coords.longitude}`
+    );
+    if (!response.ok) throw new Error("request failed");
+
+    const centers = await response.json();
+    facilities = facilities
+      .filter((facility) => facility.type !== "trauma")
+      .concat(centers.map(toFacility));
+  }
+
+  function setTraumaStatus(message) {
+    traumaStatus.textContent = message;
+    traumaStatus.hidden = !message;
+  }
+
+  // Ask for the user's position; fall back to the default city when the
+  // browser refuses or cannot provide one.
+  function locateForTraumaSearch() {
+    return getUserLocation()
+      .then((coords) => ({ coords, fallbackReason: "" }))
+      .catch((error) => ({
+        coords: DEFAULT_CITY,
+        fallbackReason:
+          error && error.message === "unsupported"
+            ? "Location is not supported by your browser."
+            : "Location access was denied.",
+      }));
+  }
+
+  async function runTraumaSearch() {
+    if (traumaSearched) {
+      renderMapAndList();
+      return;
+    }
+
+    setTraumaStatus("Finding trauma centers near you…");
+    const { coords, fallbackReason } = await locateForTraumaSearch();
+    traumaOrigin = coords;
+
+    try {
+      await loadTraumaCenters(coords);
+      traumaSearched = true;
+      setTraumaStatus(
+        fallbackReason
+          ? `${fallbackReason} Showing trauma centers near Kathmandu.`
+          : ""
+      );
+    } catch (error) {
+      console.error("Could not load trauma centers", error);
+      setTraumaStatus("Could not load trauma centers. Please try again.");
+    }
+
+    map.setView([coords.latitude, coords.longitude], 13, { animate: true });
+    renderMapAndList();
+  }
 
   const markerIcons = {
     hospital: "hospital",
@@ -140,6 +200,7 @@
   const facilityCount = document.getElementById("facilityCount");
   const proximityToggle = document.getElementById("proximityToggle");
   const proximityStatus = document.getElementById("proximityStatus");
+  const traumaStatus = document.getElementById("traumaStatus");
   const routeBadge = document.getElementById("routeBadge");
   const routeBadgeMeta = document.getElementById("routeBadgeMeta");
   const routeBadgeDest = document.getElementById("routeBadgeDest");
@@ -262,6 +323,8 @@
           haversineKm(userCoordinates.latitude, userCoordinates.longitude, a.lat, a.lng) -
           haversineKm(userCoordinates.latitude, userCoordinates.longitude, b.lat, b.lng)
       );
+    } else if (activeFilter === "trauma") {
+      visible.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
     }
 
     return visible;
@@ -355,6 +418,57 @@
   // ---------------------------------------------------------------------------
   // US14 — Facility map: detail panel, markers and list rendering.
   // ---------------------------------------------------------------------------
+  function detailValue(value) {
+    return value ? escapeHtml(value) : "Not available";
+  }
+
+  function phoneLink(phone) {
+    if (!phone) return "Not available";
+    return `<a href="tel:${phone.replace(/[^+\d]/g, "")}">${escapeHtml(phone)}</a>`;
+  }
+
+  function navigationUrl(facility) {
+    const origin = userCoordinates || traumaOrigin;
+    const params = new URLSearchParams({
+      api: "1",
+      origin: `${origin.latitude},${origin.longitude}`,
+      destination: `${facility.lat},${facility.lng}`,
+    });
+    return `https://www.google.com/maps/dir/?${params}`;
+  }
+
+  function detailRows(facility) {
+    const rows = [
+      ["Address", detailValue(facility.address)],
+      ["Contact", phoneLink(facility.phone)],
+      ["Hours", detailValue(facility.hours)],
+    ];
+
+    if (facility.type === "trauma") {
+      rows.push(
+        ["Trauma level", detailValue(facility.traumaLevel)],
+        ["24/7 emergency", facility.emergency247 ? "Yes" : "No"],
+        [
+          "Distance",
+          typeof facility.distanceKm === "number"
+            ? `${facility.distanceKm.toFixed(1)} km`
+            : "Not available",
+        ]
+      );
+    }
+
+    return rows
+      .map(
+        ([label, value]) => `
+          <div class="detail-row">
+            <strong>${label}</strong>
+            <span>${value}</span>
+          </div>
+        `
+      )
+      .join("");
+  }
+
   function renderDetails(facility) {
     const hasActiveRoute = activeRouteInfo && activeRouteInfo.facilityId === facility.id;
 
@@ -364,20 +478,7 @@
         <h2 class="detail-title">${escapeHtml(facility.name)}</h2>
         <p class="detail-specialty">${escapeHtml(facility.specialty)}</p>
 
-        <div class="detail-rows">
-          <div class="detail-row">
-            <strong>Address</strong>
-            <span>${escapeHtml(facility.address)}</span>
-          </div>
-          <div class="detail-row">
-            <strong>Contact</strong>
-            <span>${escapeHtml(facility.phone)}</span>
-          </div>
-          <div class="detail-row">
-            <strong>Hours</strong>
-            <span>${escapeHtml(facility.hours)}</span>
-          </div>
-        </div>
+        <div class="detail-rows">${detailRows(facility)}</div>
 
         ${
           hasActiveRoute
@@ -391,8 +492,17 @@
         }
 
         <div class="detail-actions">
+          ${
+            facility.type === "trauma"
+              ? `<a href="${navigationUrl(facility)}" target="_blank" rel="noopener noreferrer" class="btn-emergency-sm">Start Navigation</a>`
+              : ""
+          }
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
-          <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>
+          ${
+            facility.phone
+              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>`
+              : ""
+          }
           <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
         </div>
       </div>
@@ -421,7 +531,7 @@
       layer.getElement()?.classList.toggle("is-selected", layer.facilityId === id);
     });
     document.querySelectorAll(".facility-item").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.id) === id);
+      el.classList.toggle("selected", el.dataset.id === String(id));
     });
   }
 
@@ -456,9 +566,13 @@
     }
 
     filtered.forEach((f) => {
-      const distance = userCoordinates
-        ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-        : null;
+      const distanceKm =
+        typeof f.distanceKm === "number"
+          ? f.distanceKm
+          : userCoordinates
+          ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
+          : null;
+      const showDistance = f.type === "trauma" || proximityEnabled;
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),
@@ -484,8 +598,8 @@
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
         ${
-          proximityEnabled && distance !== null
-            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distance.toFixed(1)} km away</div>`
+          showDistance && distanceKm !== null
+            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`
             : ""
         }
       `;
@@ -505,7 +619,13 @@
       btn.classList.add("active");
       activeFilter = btn.dataset.type;
       clearRoute();
-      renderMapAndList();
+
+      if (activeFilter === "trauma") {
+        runTraumaSearch();
+      } else {
+        setTraumaStatus("");
+        renderMapAndList();
+      }
     });
   });
 
@@ -549,4 +669,8 @@
   clearRouteBadgeBtn.addEventListener("click", clearRoute);
 
   renderMapAndList();
+
+  loadTraumaCenters(traumaOrigin)
+    .then(renderMapAndList)
+    .catch((error) => console.error("Could not load trauma centers", error));
 })();

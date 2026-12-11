@@ -44,155 +44,83 @@ EMERGENCY_CONTACTS = [
 ]
 
 HOSPITALS = [
-    ("City General Hospital", "18 Central Avenue, Central District", "Kathmandu", "+1 (555) 019-2831", 27.705600, 85.315600),
     ("Norvic International Hospital", "Thapathali, Kathmandu 44600", "Kathmandu", "+977-1-5970032", 27.690400, 85.319600),
     ("Grande International Hospital", "Dhapasi, Kathmandu 44600", "Kathmandu", "+977-1-5159266", 27.752400, 85.325900),
-    ("Patan Hospital", "Lagankhel, Lalitpur 44700", "Lalitpur", "+977-1-5522266", 27.668100, 85.320600),
+    ("Bir Hospital", "Tundikhel, Kathmandu 44600", "Kathmandu", "+977-1-4221988", 27.704000, 85.313000),
+    ("Teaching Hospital, Maharajgunj", "Maharajgunj, Kathmandu 44600", "Kathmandu", "+977-1-4412303", 27.744000, 85.330000),
+    ("Patan Academy of Health Sciences", "Lagankhel, Lalitpur 44700", "Lalitpur", "+977-1-5522295", 27.668100, 85.320600),
+    ("KIST Medical College", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5201680", 27.667000, 85.332000),
+    ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", "Kathmandu", "+977-1-4107000", 27.686000, 85.339000),
+    ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
 ]
 
 DOCTOR_IMAGE = "/static/images/doctors/default-doctor.svg"
 
-DOCTORS = [
-    {
-        "hospital": "City General Hospital",
-        "full_name": "Dr. Sarah Mitchell, MD",
-        "short_name": "Dr. Sarah Mitchell",
-        "specialty": "General Physician & Family Medicine",
-        "rating": 4.9,
-        "review_count": 184,
-        "experience_years": 12,
-        "experience_label": "12+ years experience",
-        "nmc_reg_no": "124578",
-        "license_no": "LIC-88902-MD",
-        "languages": "English, Nepali, Hindi",
-        "bio": "Dr. Mitchell is a board-certified General Physician dedicated to providing comprehensive and compassionate primary care. She specializes in preventive health, chronic disease management, and wellness counseling.",
-        "image_url": "/static/images/doctors/dr_sarah_mitchell.svg",
-        "opd_fee_usd": 50,
-        "opd_fee_npr": 1500,
-        "followup_fee_usd": 30,
-        "followup_fee_npr": 900,
-        "followup_days": 10,
-        "clinic_department": "Outpatient Department, Floor 2",
-        "clinic_phone_primary": "+1 (555) 019-2831",
-        "clinic_phone_local": "01-4456789",
-        "clinic_hours": "Mon-Fri, 8:00 AM - 5:00 PM",
-        "specialties": ["Preventive Care", "Chronic Disease", "Routine Checkups", "Vaccinations"],
-        "education": [
-            ("graduation-cap", "Harvard Medical School"),
-            ("shield-check", "Board Certified in Family Medicine"),
-        ],
-        "insurances": ["Blue Cross", "Aetna", "UnitedHealthcare", "Cigna"],
-        "reviews": [
-            ("John D.", 5, "Very attentive and caring... The staff is also very helpful."),
-            ("Priya S.", 5, "Great experiences, really takes her time."),
-            ("Marcus T.", 5, "Explained every lab result clearly and made me feel completely at ease."),
-            ("Anjali K.", 5, "Prompt appointment, warm bedside manner, and thorough follow-up plan."),
-        ],
-    },
-    {
-        "hospital": "Norvic International Hospital",
-        "full_name": "Dr. Aarav Shrestha, MD, DM",
-        "short_name": "Dr. Aarav Shrestha",
-        "specialty": "Senior Consultant Cardiologist",
-        "rating": 4.8,
-        "review_count": 142,
-        "experience_years": 15,
-        "experience_label": "15+ years experience",
-        "nmc_reg_no": "108432",
-        "license_no": "LIC-77410-CD",
-        "languages": "English, Nepali, Hindi, Newari",
-        "bio": "Dr. Shrestha is an experienced interventional cardiologist focusing on non-invasive cardiac diagnostics, hypertension care, and preventive heart health programs for adults and senior patients.",
-        "image_url": "/static/images/doctors/dr_aarav_shrestha.svg",
-        "opd_fee_usd": 65,
-        "opd_fee_npr": 2000,
-        "followup_fee_usd": 35,
-        "followup_fee_npr": 1100,
-        "followup_days": 14,
-        "clinic_department": "Heart & Vascular Wing, Floor 3",
-        "clinic_phone_primary": "+977-1-5970032",
-        "clinic_phone_local": "01-5970045",
-        "clinic_hours": "Sun-Fri, 9:00 AM - 4:30 PM",
-        "specialties": ["Interventional Cardiology", "Echocardiography", "Hypertension Care", "Lipid Management"],
-        "education": [
-            ("graduation-cap", "Johns Hopkins University School of Medicine"),
-            ("shield-check", "Fellowship in Interventional Cardiology"),
-        ],
-        "insurances": ["Blue Cross", "Cigna", "MetLife", "Nepal Life Care"],
-        "reviews": [
-            ("Ramesh B.", 5, "Extremely knowledgeable cardiologist. Listened carefully to my ECG history."),
-            ("Sita M.", 5, "Adjusted my blood pressure medication smoothly with great results."),
-            ("David L.", 4, "Very structured consultation and clear diet guidance."),
-        ],
-    },
-    {
-        "hospital": "Grande International Hospital",
-        "full_name": "Dr. Elena Vance, MD",
-        "short_name": "Dr. Elena Vance",
-        "specialty": "Neurologist & Headache Specialist",
-        "rating": 4.9,
-        "review_count": 96,
-        "experience_years": 10,
-        "experience_label": "10+ years experience",
-        "nmc_reg_no": "139204",
-        "license_no": "LIC-92315-NR",
-        "languages": "English, Nepali, Spanish",
-        "bio": "Dr. Vance treats complex neurological disorders including chronic migraines, epilepsy, and post-stroke recovery with evidence-based therapies and patient-centered care plans.",
-        "image_url": "/static/images/doctors/dr_elena_vance.svg",
-        "opd_fee_usd": 60,
-        "opd_fee_npr": 1800,
-        "followup_fee_usd": 35,
-        "followup_fee_npr": 1000,
-        "followup_days": 10,
-        "clinic_department": "Neurosciences Center, Floor 4",
-        "clinic_phone_primary": "+977-1-5159266",
-        "clinic_phone_local": "01-5159200",
-        "clinic_hours": "Mon-Sat, 8:30 AM - 4:00 PM",
-        "specialties": ["Migraine & Headache", "Epilepsy Care", "Stroke Rehabilitation", "Nerve Diagnostics"],
-        "education": [
-            ("graduation-cap", "Stanford University School of Medicine"),
-            ("shield-check", "Board Certified in Clinical Neurology"),
-        ],
-        "insurances": ["Aetna", "UnitedHealthcare", "Blue Cross", "Himalayan Health"],
-        "reviews": [
-            ("Nisha P.", 5, "My chronic migraines improved dramatically after following her plan."),
-            ("Kevin R.", 5, "Patient, thorough, and genuinely reassuring during a stressful time."),
-        ],
-    },
-    {
-        "hospital": "Patan Hospital",
-        "full_name": "Dr. Rajesh Koirala, MS",
-        "short_name": "Dr. Rajesh Koirala",
-        "specialty": "Orthopedic & Joint Replacement Surgeon",
-        "rating": 4.7,
-        "review_count": 210,
-        "experience_years": 14,
-        "experience_label": "14+ years experience",
-        "nmc_reg_no": "112985",
-        "license_no": "LIC-64120-OR",
-        "languages": "English, Nepali, Hindi",
-        "bio": "Dr. Koirala specializes in minimally invasive joint reconstruction, sports ligament injuries, and orthopedic trauma rehabilitation, helping patients restore pain-free mobility.",
-        "image_url": "/static/images/doctors/dr_rajesh_koirala.svg",
-        "opd_fee_usd": 45,
-        "opd_fee_npr": 1400,
-        "followup_fee_usd": 25,
-        "followup_fee_npr": 800,
-        "followup_days": 10,
-        "clinic_department": "Orthopedic Block B, Ground Floor",
-        "clinic_phone_primary": "+977-1-5522266",
-        "clinic_phone_local": "01-5521034",
-        "clinic_hours": "Sun-Fri, 8:00 AM - 3:30 PM",
-        "specialties": ["Joint Replacement", "Sports Injuries", "Fracture & Trauma Care", "Arthroscopy"],
-        "education": [
-            ("graduation-cap", "Tribhuvan University Institute of Medicine"),
-            ("shield-check", "MS in Orthopedics & Trauma Surgery"),
-        ],
-        "insurances": ["Cigna", "Aetna", "Nepal Insurance"],
-        "reviews": [
-            ("Bikash G.", 5, "Guided my knee ACL recovery step by step. Walking comfortably again!"),
-            ("Hannah W.", 5, "Honest advice and did not push unnecessary surgery."),
-        ],
-    },
+# (name, specialty, qualification, hospital, experience_years, fee_npr, available)
+DOCTOR_ROWS = [
+    ("Dr. Aarav Shrestha", "Cardiology", "MBBS, MD Cardiology", "Norvic International Hospital", 14, 1200, 1),
+    ("Dr. Binita Gurung", "Cardiology", "MBBS, MD Cardiology", "Grande International Hospital", 9, 1000, 1),
+    ("Dr. Prakash Adhikari", "Cardiology", "MBBS, MD Cardiology", "Bir Hospital", 18, 1400, 0),
+    ("Dr. Sunita Maharjan", "Cardiology", "MBBS, MD Cardiology", "Teaching Hospital, Maharajgunj", 11, 1100, 1),
+    ("Dr. Eshan Maharjan", "Neurology", "MBBS, DM Neurology", "Teaching Hospital, Maharajgunj", 16, 1500, 1),
+    ("Dr. Rajeshwari Thapa", "Neurology", "MBBS, DM Neurology", "Norvic International Hospital", 12, 1350, 0),
+    ("Dr. Bikram Karki", "Neurology", "MBBS, DM Neurology", "Bir Hospital", 7, 1250, 1),
+    ("Dr. Deepika Rai", "Pediatrics", "MBBS, MD Pediatrics", "Patan Academy of Health Sciences", 7, 700, 1),
+    ("Dr. Suman Bhattarai", "Pediatrics", "MBBS, MD Pediatrics", "KIST Medical College", 10, 750, 1),
+    ("Dr. Anjali Shrestha", "Pediatrics", "MBBS, MD Pediatrics", "Civil Service Hospital", 5, 600, 0),
+    ("Dr. Nirmal Tamang", "Pediatrics", "MBBS, MD Pediatrics", "B&B Hospital", 13, 800, 1),
+    ("Dr. Chirag Thapa", "Orthopedics", "MBBS, MS Orthopedics", "B&B Hospital", 11, 900, 0),
+    ("Dr. Santosh Yadav", "Orthopedics", "MBBS, MS Orthopedics", "Patan Academy of Health Sciences", 15, 1100, 1),
+    ("Dr. Kabita Gurung", "Orthopedics", "MBBS, MS Orthopedics", "Teaching Hospital, Maharajgunj", 8, 850, 1),
+    ("Dr. Roshani Shakya", "Dermatology", "MBBS, MD Dermatology", "Grande International Hospital", 9, 800, 1),
+    ("Dr. Dipak Raj Pandey", "Dermatology", "MBBS, MD Dermatology", "Norvic International Hospital", 6, 700, 0),
+    ("Dr. Shristi Maharjan", "Dermatology", "MBBS, MD Dermatology", "Civil Service Hospital", 12, 900, 1),
+    ("Dr. Fabiola Shrestha", "General Medicine", "MBBS, MD Internal Medicine", "Civil Service Hospital", 5, 600, 1),
+    ("Dr. Gaurav Adhikari", "General Medicine", "MBBS, MD Internal Medicine", "Bir Hospital", 12, 700, 0),
+    ("Dr. Laxmi Tamang", "General Medicine", "MBBS, MD Internal Medicine", "KIST Medical College", 9, 650, 1),
+    ("Dr. Mohan Prasad Sharma", "General Medicine", "MBBS, MD Internal Medicine", "Patan Academy of Health Sciences", 17, 750, 1),
+    ("Dr. Ishwar Prasad Yadav", "ENT", "MBBS, MS ENT", "KIST Medical College", 8, 700, 1),
+    ("Dr. Nisha Gurung", "ENT", "MBBS, MS ENT", "Grande International Hospital", 6, 650, 0),
+    ("Dr. Ramesh Khadka", "ENT", "MBBS, MS ENT", "B&B Hospital", 14, 800, 1),
 ]
+
+
+def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, available):
+    """Fill the full doctor row from the compact search-page data."""
+    fee_usd = max(10, round(fee_npr / 30))
+    return {
+        "full_name": name,
+        "short_name": name,
+        "specialty": specialty,
+        "qualification": qualification,
+        "hospital": hospital,
+        "experience_years": years,
+        "experience_label": f"{years} years experience",
+        "available": available,
+        "rating": 4.8,
+        "review_count": 0,
+        "nmc_reg_no": f"NMC-{years:02d}{fee_npr}",
+        "license_no": f"LIC-{fee_npr}-{years}",
+        "languages": "English, Nepali",
+        "bio": f"{name} is a {specialty.lower()} specialist practising at {hospital}.",
+        "image_url": DOCTOR_IMAGE,
+        "opd_fee_usd": fee_usd,
+        "opd_fee_npr": fee_npr,
+        "followup_fee_usd": max(5, round(fee_usd * 0.6)),
+        "followup_fee_npr": round(fee_npr * 0.6),
+        "followup_days": 10,
+        "clinic_department": "Outpatient Department",
+        "clinic_phone_primary": "",
+        "clinic_phone_local": "",
+        "clinic_hours": "Sun-Fri, 9:00 AM - 4:00 PM",
+        "specialties": [specialty],
+        "education": [("graduation-cap", part.strip()) for part in qualification.split(",")],
+        "insurances": [],
+        "reviews": [],
+    }
+
+
+DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
 
@@ -287,11 +215,11 @@ def seed_doctors():
             )
 
         doctor_columns = (
-            "hospital_id, full_name, short_name, specialty, rating, review_count, "
-            "experience_years, experience_label, nmc_reg_no, license_no, languages, "
-            "bio, image_url, opd_fee_usd, opd_fee_npr, followup_fee_usd, "
+            "hospital_id, full_name, short_name, specialty, qualification, rating, "
+            "review_count, experience_years, experience_label, nmc_reg_no, license_no, "
+            "languages, bio, image_url, opd_fee_usd, opd_fee_npr, followup_fee_usd, "
             "followup_fee_npr, followup_days, clinic_department, "
-            "clinic_phone_primary, clinic_phone_local, clinic_hours"
+            "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
         )
 
         added_doctors = 0
@@ -318,12 +246,13 @@ def seed_doctors():
                 doctor_id = db.execute(
                     f"INSERT INTO doctors ({doctor_columns}) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                     (
                         hospital["id"],
                         doc["full_name"],
                         doc["short_name"],
                         doc["specialty"],
+                        doc["qualification"],
                         doc["rating"],
                         doc["review_count"],
                         doc["experience_years"],
@@ -342,6 +271,7 @@ def seed_doctors():
                         doc["clinic_phone_primary"],
                         doc["clinic_phone_local"],
                         doc["clinic_hours"],
+                        doc["available"],
                     ),
                 )
                 added_doctors += 1

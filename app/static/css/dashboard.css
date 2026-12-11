@@ -292,12 +292,7 @@ body {
 .icon-sm { width: 17px; height: 17px; }
 
 /* 3. Dashboard Main Content */
-.dashboard-main {
-  flex: 1;
-  max-width: 1140px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 28px 28px 44px;
+.page-shell {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -316,19 +311,7 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-}
-
-.greeting-title {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.greeting-date {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin-top: 2px;
+  gap: var(--space-4);
 }
 
 .greeting-actions {
@@ -337,6 +320,23 @@ body {
   gap: 10px;
 }
 
+
+/* Need help button variant */
+.btn-outline-sm.need-help {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+}
+
+.btn-outline-sm.need-help:hover {
+  background-color: #f0f7ff;
+  border-color: var(--brand-blue-hover);
+  color: var(--brand-blue-hover);
+}
+
+.btn-outline-sm.need-help .icon-xs {
+  width: 15px;
+  height: 15px;
+}
 
 /* 4. KPI Summary Strip */
 .kpi-grid {

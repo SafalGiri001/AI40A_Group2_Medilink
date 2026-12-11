@@ -36,14 +36,14 @@ class DoctorModel(BaseModel):
         try:
             rows = db.fetch_all(
                 f"""
-                SELECT d.id, d.full_name, d.short_name, d.specialty, d.rating,
-                       d.review_count, d.experience_years, d.experience_label,
-                       d.opd_fee_usd, d.opd_fee_npr, d.image_url,
+                SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
+                       d.rating, d.review_count, d.experience_years, d.experience_label,
+                       d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
                        h.name AS hospital_name
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 {where}
-                ORDER BY d.full_name
+                ORDER BY d.id
                 """,
                 tuple(params),
             )

@@ -45,53 +45,63 @@ class UserModel(BaseModel):
                 (user_id, f"ML-{user_id:05d}", self.name, self.email),
             )
             return user_id
+            db.execute(
+                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                (self.name, self.email, self.__password, self.role),
+            )
         finally:
             db.close()
 
     def update(self, user_id, update_password=False):
         """Update a user. Only change the password if update_password=True."""
         db = Database()
-        if update_password:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, password=%s, role=%s WHERE id=%s",
-                (self.name, self.email, self.__password, self.role, user_id),
-            )
-        else:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, role=%s WHERE id=%s",
-                (self.name, self.email, self.role, user_id),
-            )
-        db.close()
+        try:
+            if update_password:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, password=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.__password, self.role, user_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.role, user_id),
+                )
+        finally:
+            db.close()
 
     def update_profile(self, user_id, update_password=False):
         """Update name, email and optionally password (no role change)."""
         db = Database()
-        if update_password:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, password=%s WHERE id=%s",
-                (self.name, self.email, self.__password, user_id),
-            )
-        else:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s WHERE id=%s",
-                (self.name, self.email, user_id),
-            )
-        db.close()
+        try:
+            if update_password:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, password=%s WHERE id=%s",
+                    (self.name, self.email, self.__password, user_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s WHERE id=%s",
+                    (self.name, self.email, user_id),
+                )
+        finally:
+            db.close()
 
     def email_exists(self, exclude_id=None):
         """Check if this email is already used. exclude_id skips one user."""
         db = Database()
-        if exclude_id:
-            result = db.fetch_one(
-                "SELECT id FROM users WHERE email = %s AND id != %s",
-                (self.email, exclude_id),
-            )
-        else:
-            result = db.fetch_one(
-                "SELECT id FROM users WHERE email = %s", (self.email,)
-            )
-        db.close()
-        return result is not None
+        try:
+            if exclude_id:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s AND id != %s",
+                    (self.email, exclude_id),
+                )
+            else:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s", (self.email,)
+                )
+            return result is not None
+        finally:
+            db.close()
 
     @classmethod
     def from_db(cls, data):
