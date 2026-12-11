@@ -255,6 +255,25 @@ body {
     height: 15px;
 }
 
+/* SIDEBAR NAVIGATION */
+
+.site-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 260px;
+    height: 100vh;
+    padding: 96px var(--space-5) var(--space-6);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-color);
+    box-shadow: var(--shadow-card-hover);
+    overflow-y: auto;
+}
+
 /* FOOTER */
 
 .page-footer {
