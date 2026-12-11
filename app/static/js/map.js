@@ -418,6 +418,42 @@
   // ---------------------------------------------------------------------------
   // US14 — Facility map: detail panel, markers and list rendering.
   // ---------------------------------------------------------------------------
+  function detailValue(value) {
+    return value ? escapeHtml(value) : "Not available";
+  }
+
+  function detailRows(facility) {
+    const rows = [
+      ["Address", detailValue(facility.address)],
+      ["Contact", detailValue(facility.phone)],
+      ["Hours", detailValue(facility.hours)],
+    ];
+
+    if (facility.type === "trauma") {
+      rows.push(
+        ["Trauma level", detailValue(facility.traumaLevel)],
+        ["24/7 emergency", facility.emergency247 ? "Yes" : "No"],
+        [
+          "Distance",
+          typeof facility.distanceKm === "number"
+            ? `${facility.distanceKm.toFixed(1)} km`
+            : "Not available",
+        ]
+      );
+    }
+
+    return rows
+      .map(
+        ([label, value]) => `
+          <div class="detail-row">
+            <strong>${label}</strong>
+            <span>${value}</span>
+          </div>
+        `
+      )
+      .join("");
+  }
+
   function renderDetails(facility) {
     const hasActiveRoute = activeRouteInfo && activeRouteInfo.facilityId === facility.id;
 
@@ -427,20 +463,7 @@
         <h2 class="detail-title">${escapeHtml(facility.name)}</h2>
         <p class="detail-specialty">${escapeHtml(facility.specialty)}</p>
 
-        <div class="detail-rows">
-          <div class="detail-row">
-            <strong>Address</strong>
-            <span>${escapeHtml(facility.address)}</span>
-          </div>
-          <div class="detail-row">
-            <strong>Contact</strong>
-            <span>${escapeHtml(facility.phone)}</span>
-          </div>
-          <div class="detail-row">
-            <strong>Hours</strong>
-            <span>${escapeHtml(facility.hours)}</span>
-          </div>
-        </div>
+        <div class="detail-rows">${detailRows(facility)}</div>
 
         ${
           hasActiveRoute
@@ -455,7 +478,11 @@
 
         <div class="detail-actions">
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
-          <a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>
+          ${
+            facility.phone
+              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>`
+              : ""
+          }
           <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
         </div>
       </div>
