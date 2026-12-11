@@ -2,6 +2,16 @@
 
 from app.models.database import Database
 
+SPECIALTIES = (
+    "Cardiology",
+    "Neurology",
+    "Pediatrics",
+    "Orthopedics",
+    "Dermatology",
+    "General Medicine",
+    "ENT",
+)
+
 
 def main():
     """Open a connection and run every seeding step."""
@@ -15,6 +25,13 @@ def main():
 def seed(db):
     """Create the tables and insert the sample data."""
     create_tables(db)
+    insert_specialties(db)
+
+
+def insert_specialties(db):
+    """Insert the specialties the sample doctors belong to."""
+    for specialty in SPECIALTIES:
+        db.execute("INSERT INTO specialties (name) VALUES (%s)", (specialty,))
 
 
 def create_tables(db):
