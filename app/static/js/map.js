@@ -427,6 +427,16 @@
     return `<a href="tel:${phone.replace(/[^+\d]/g, "")}">${escapeHtml(phone)}</a>`;
   }
 
+  function navigationUrl(facility) {
+    const origin = userCoordinates || traumaOrigin;
+    const params = new URLSearchParams({
+      api: "1",
+      origin: `${origin.latitude},${origin.longitude}`,
+      destination: `${facility.lat},${facility.lng}`,
+    });
+    return `https://www.google.com/maps/dir/?${params}`;
+  }
+
   function detailRows(facility) {
     const rows = [
       ["Address", detailValue(facility.address)],
@@ -482,6 +492,11 @@
         }
 
         <div class="detail-actions">
+          ${
+            facility.type === "trauma"
+              ? `<a href="${navigationUrl(facility)}" target="_blank" rel="noopener noreferrer" class="btn-emergency-sm">Start Navigation</a>`
+              : ""
+          }
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
           ${
             facility.phone
