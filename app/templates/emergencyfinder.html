@@ -202,7 +202,7 @@
                     <!-- Detail panel (one block per facility, only one is visible) -->
                     <aside class="detail-wrap" aria-live="polite">
 
-                        <!-- Details: facility 1 -->
+                       <!-- Details: facility 1 -->
                         <article class="card detail" id="detail-1">
                             <span class="pill">NEAREST FACILITY</span>
                             <h2>City General Hospital</h2>
@@ -225,10 +225,11 @@
 
                             <span class="badge badge-open badge-wide">Open 24 hours</span>
 
-                            <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                            <a class="btn-directions"
+                               href="{{ url_for('map.facility_map', lat='27.7172', lng='85.3240') }}">
                                 Get directions
                                 <i data-lucide="arrow-right"></i>
-                            </button>
+                            </a>
                             <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
                         </article>
 
@@ -255,10 +256,11 @@
 
                             <span class="badge badge-open badge-wide">Open 24 hours</span>
 
-                            <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                            <a class="btn-directions"
+                               href="{{ url_for('map.facility_map', lat='27.7050', lng='85.3150') }}">
                                 Get directions
                                 <i data-lucide="arrow-right"></i>
-                            </button>
+                            </a>
                             <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
                         </article>
 
@@ -285,10 +287,11 @@
 
                             <span class="badge badge-open badge-wide">Open 24 hours</span>
 
-                            <button type="button" class="btn-directions" aria-disabled="true" onclick="return false;">
+                            <a class="btn-directions"
+                               href="{{ url_for('map.facility_map', lat='27.7350', lng='85.3300') }}">
                                 Get directions
                                 <i data-lucide="arrow-right"></i>
-                            </button>
+                            </a>
                             <p class="disclaimer">Availability is not live. Confirm with the facility.</p>
                         </article>
 
@@ -303,19 +306,10 @@
             </main>
         </div>
     </div>
-<<<<<<< HEAD
-  </div>
+</div>
 {% endblock %}
 
 {% block footer %}{% endblock %}
-
-{% block scripts %}
-  <script>
-    lucide.createIcons();
-  </script>
-{% endblock %}
-=======
-{% endblock %}
 
 {% block scripts %}
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -323,4 +317,3 @@
         lucide.createIcons();
     </script>
 {% endblock %}
->>>>>>> a648ccb (refactor: restructure emergency finder HTML template for improved readability and maintainability)
