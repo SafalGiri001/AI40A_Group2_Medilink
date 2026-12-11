@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from flask import Blueprint, Flask
 
+from app.extensions import csrf
 from app.routes.emergency_routes import EmergencyRoutes
 from app.routes.hospital_routes import HospitalRoutes
 from app.routes.profile_routes import ProfileRoutes
@@ -19,12 +20,18 @@ def create_test_app():
         static_folder=str(ROOT / "app" / "static"),
     )
     app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    csrf.init_app(app)
 
     auth = Blueprint("auth", __name__)
 
     @auth.get("/login")
     def login():
         return "login"
+
+    @auth.get("/logout")
+    def logout():
+        return "logout"
 
     app.register_blueprint(auth)
 
