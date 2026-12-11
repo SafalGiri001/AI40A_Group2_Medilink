@@ -53,38 +53,20 @@ if (form) {
     }
   };
 
-  form.onsubmit = async e => {
-    e.preventDefault();
+  form.onsubmit = e => {
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = pw.value;
     msg.className = "";
 
-    if (!/^\S+@\S+\.\S+$/.test(email)) return (msg.textContent = "Enter a valid email address.");
-    if (!password) return (msg.textContent = "Enter your password.");
-
-    // Requirement 3: block after too many failures
-    const fails = read("fails", {});
-    const f = fails[email] || { count: 0, until: 0 };
-    if (Date.now() < f.until) {
-      logEvent("Blocked attempt on locked account " + email);
-      return (msg.textContent = "Account locked. Try again in " +
-        Math.ceil((f.until - Date.now()) / 60000) + " minutes.");
-    }
-
-    const users = read("users", {});
-    if (users[email] && users[email] === await hash(password)) {
-      delete fails[email]; write("fails", fails);
-      if (read("mfaUsers", {})[email]) { startMfa(email); return; }   // MFA enabled -> code page
-      startSession(email);
-      location.href = "/profile";               // change to your dashboard page
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      e.preventDefault();
+      msg.textContent = "Enter a valid email address.";
       return;
     }
-
-    f.count += 1;
-    if (f.count >= MAX_ATTEMPTS) { f.until = Date.now() + LOCK_MINUTES * 60000; f.count = 0; }
-    fails[email] = f; write("fails", fails);
-    logEvent("Failed login for " + email);
-    msg.textContent = "Wrong email or password.";
+    if (!password) {
+      e.preventDefault();
+      msg.textContent = "Enter your password.";
+    }
   };
 }
 
