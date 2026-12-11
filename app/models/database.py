@@ -9,10 +9,14 @@ class Database:
         """Open a database connection when the object is created."""
         self.__connection = pymysql.connect(      # NEW
             host=config.MYSQL_HOST,               # NEW
+            port=config.MYSQL_PORT,               # NEW
             user=config.MYSQL_USER,               # NEW
             password=config.MYSQL_PASSWORD,       # NEW
             database=config.MYSQL_DATABASE,       # NEW
+            connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
+            charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor,  # NEW
+            ssl={"ca": config.MYSQL_SSL_CA} if config.MYSQL_SSL_CA else None,
         )
 
     def fetch_one(self, query, params=None):   # NEW
