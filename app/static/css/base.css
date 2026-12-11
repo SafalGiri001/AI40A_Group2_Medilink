@@ -381,4 +381,16 @@ body {
     .page-title {
         font-size: var(--text-2xl);
     }
+
+    .header-start {
+        gap: 8px;
+    }
+
+    .header-actions {
+        gap: 6px;
+    }
+
+    .site-sidebar {
+        width: min(260px, 82vw);
+    }
 }
