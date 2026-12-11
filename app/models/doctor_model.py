@@ -42,6 +42,6 @@ class DoctorModel(BaseModel):
     def specialties(self):
         """Every specialty on offer, for the filter dropdown."""
         db = Database()
-        rows = db.fetch_all("SELECT DISTINCT specialty FROM doctors ORDER BY specialty")
+        rows = db.fetch_all("SELECT name FROM specialties ORDER BY name")
         db.close()
-        return [row["specialty"] for row in rows]
+        return [row["name"] for row in rows]
