@@ -32,6 +32,11 @@ def create_app():
     with app.app_context():
         Database.create_tables()
 
+        # The emergency contact page is backed entirely by the seed data,
+        # so insert it on first run to keep fresh clones from showing an empty page.
+    from seed import seed_emergency_contacts
+    seed_emergency_contacts(verbose=False)
+
     from app.routes.admin_routes import AdminRoutes
     admin_routes = AdminRoutes()
     admin_routes.register()  
