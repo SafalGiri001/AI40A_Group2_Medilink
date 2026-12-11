@@ -422,10 +422,15 @@
     return value ? escapeHtml(value) : "Not available";
   }
 
+  function phoneLink(phone) {
+    if (!phone) return "Not available";
+    return `<a href="tel:${phone.replace(/[^+\d]/g, "")}">${escapeHtml(phone)}</a>`;
+  }
+
   function detailRows(facility) {
     const rows = [
       ["Address", detailValue(facility.address)],
-      ["Contact", detailValue(facility.phone)],
+      ["Contact", phoneLink(facility.phone)],
       ["Hours", detailValue(facility.hours)],
     ];
 
