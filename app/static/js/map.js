@@ -13,95 +13,52 @@
   const { haversineKm, formatKm, formatEta, escapeHtml, getUserLocation } = window.MediLink;
 
   // ---------------------------------------------------------------------------
-  // US14 — Facility map: sample data (replace with backend data later).
+  // US14 — Facility map: data comes from /api/facilities (DB-backed).
   // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
   // ---------------------------------------------------------------------------
-  const facilities = [
-    {
-      id: 1,
-      name: "Norvic International Hospital",
-      type: "hospital",
-      typeLabel: "Hospital",
-      address: "Thapathali, Kathmandu 44600",
-      phone: "+977-1-5970032",
-      hours: "Open 24 Hours",
-      specialty: "Multi-specialty, Emergency & Cardiology",
-      lat: 27.6904,
-      lng: 85.3196,
-    },
-    {
-      id: 2,
-      name: "National Trauma Center",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Mahankal, Kathmandu 44600",
-      phone: "+977-1-4219608",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma & Emergency Care",
-      lat: 27.7056,
-      lng: 85.3156,
-    },
-    {
-      id: 3,
-      name: "Patan Hospital",
-      type: "hospital",
-      typeLabel: "Hospital",
-      address: "Lagankhel, Lalitpur 44700",
-      phone: "+977-1-5522266",
-      hours: "Open 24 Hours",
-      specialty: "General Medicine, Surgery & OPD",
-      lat: 27.6681,
-      lng: 85.3206,
-    },
-    {
-      id: 4,
-      name: "CareWell 24/7 Pharmacy",
-      type: "pharmacy",
-      typeLabel: "Pharmacy",
-      address: "Kupondole, Lalitpur 44600",
-      phone: "+977-1-5541120",
-      hours: "Open Daily · 6:00 AM – 11:00 PM",
-      specialty: "Prescription Medicines & Essentials",
-      lat: 27.6845,
-      lng: 85.3162,
-    },
-    {
-      id: 5,
-      name: "Kirtipur Hospital Trauma Unit",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Kirtipur, Kathmandu 44600",
-      phone: "+977-1-4331030",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma, Emergency & Critical Care",
-      lat: 27.6795,
-      lng: 85.279,
-    },
-    {
-      id: 6,
-      name: "HealthPlus Pharmacy",
-      type: "pharmacy",
-      typeLabel: "Pharmacy",
-      address: "New Baneshwor, Kathmandu 44600",
-      phone: "+977-1-4781290",
-      hours: "Open Daily · 7:00 AM – 10:00 PM",
-      specialty: "Prescription Medicines & Daily Essentials",
-      lat: 27.6893,
-      lng: 85.3398,
-    },
-    {
-      id: 7,
-      name: "Sagarmatha Pharmacy",
-      type: "pharmacy",
-      typeLabel: "Pharmacy",
-      address: "Jhamsikhel, Lalitpur 44700",
-      phone: "+977-1-5550231",
-      hours: "Open Daily · 8:00 AM – 9:00 PM",
-      specialty: "Prescription Medicines & Health Supplies",
-      lat: 27.6764,
-      lng: 85.309,
-    },
-  ];
+  const FACILITY_TYPES = ["hospital", "trauma", "pharmacy"];
+
+  let facilities = [];
+  let facilitiesLoadFailed = false;
+
+  function setActiveFilter(type, updateUrl) {
+    activeFilter = type;
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.type === type);
+    });
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (type === "all") {
+        url.searchParams.delete("type");
+      } else {
+        url.searchParams.set("type", type);
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  async function loadFacilities() {
+    const requested = new URLSearchParams(window.location.search).get("type");
+    setActiveFilter(FACILITY_TYPES.includes(requested) ? requested : "all", false);
+
+    try {
+      const response = await fetch("/api/facilities", {
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        throw new Error(`Request failed (${response.status})`);
+      }
+      const payload = await response.json();
+      facilities = Array.isArray(payload.facilities) ? payload.facilities : [];
+    } catch (error) {
+      facilities = [];
+      facilitiesLoadFailed = true;
+      console.error("Could not load facilities:", error);
+    }
+
+    renderMapAndList();
+  }
 
   const markerIcons = {
     hospital: "hospital",
@@ -412,16 +369,16 @@
   }
 
   function focusFacility(id) {
-    const target = facilities.find((f) => f.id === id);
+    const target = facilities.find((f) => String(f.id) === String(id));
     if (!target) return;
     selectedFacilityId = target.id;
     map.setView([target.lat, target.lng], 15, { animate: true });
     renderDetails(target);
     markerLayers.forEach((layer) => {
-      layer.getElement()?.classList.toggle("is-selected", layer.facilityId === id);
+      layer.getElement()?.classList.toggle("is-selected", layer.facilityId === target.id);
     });
     document.querySelectorAll(".facility-item").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.id) === id);
+      el.classList.toggle("selected", el.dataset.id === String(target.id));
     });
   }
 
@@ -447,7 +404,14 @@
     updateProximityStatus(filtered.length);
 
     if (filtered.length === 0) {
-      facilityList.innerHTML = `
+      facilityList.innerHTML = facilitiesLoadFailed
+        ? `
+        <div class="no-facilities-message">
+          <strong>Facilities could not be loaded.</strong>
+          <span>Please refresh the page or try again in a moment.</span>
+        </div>
+      `
+        : `
         <div class="no-facilities-message">
           <strong>No facilities found in this area.</strong>
           <span>Try increasing the radius or choosing another facility type.</span>
@@ -475,7 +439,7 @@
       item.type = "button";
       item.className = "facility-item";
       if (selectedFacilityId === f.id) item.classList.add("selected");
-      item.dataset.id = f.id;
+      item.dataset.id = String(f.id);
       item.innerHTML = `
         <div class="facility-item-top">
           <span class="badge-${escapeHtml(f.type)}">${escapeHtml(f.typeLabel)}</span>
@@ -501,9 +465,7 @@
   // ---------------------------------------------------------------------------
   document.querySelectorAll(".filter-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeFilter = btn.dataset.type;
+      setActiveFilter(btn.dataset.type, true);
       clearRoute();
       renderMapAndList();
     });
@@ -532,10 +494,7 @@
     radiusSlider.value = 5;
     radiusValue.textContent = "5 km";
     radiusText.textContent = "5 km";
-    document
-      .querySelectorAll(".filter-btn")
-      .forEach((button) => button.classList.toggle("active", button.dataset.type === "all"));
-    activeFilter = "all";
+    setActiveFilter("all", true);
     clearRoute();
     renderMapAndList();
   });
@@ -548,5 +507,5 @@
 
   clearRouteBadgeBtn.addEventListener("click", clearRoute);
 
-  renderMapAndList();
+  loadFacilities();
 })();

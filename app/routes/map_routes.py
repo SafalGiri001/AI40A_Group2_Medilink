@@ -10,3 +10,4 @@ class MapRoutes:
 
     def register(self):
         self.bp.add_url_rule("/map", "facility_map", self.controller.facility_map)
+        self.bp.add_url_rule("/api/facilities", "api_facilities", self.controller.api_facilities)
