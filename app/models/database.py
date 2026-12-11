@@ -48,6 +48,36 @@ def close_request_connection(exception=None):
         connection.close()
 
 
+def _check_schema_conflict(db):
+    """Stop before altering a table that a different schema already created."""
+    for table, column in (
+        ("doctors", "name"),
+        ("specialties", "name"),
+        ("trauma_centers", "name"),
+    ):
+        table_exists = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.TABLES "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+            (table,),
+        )["total"]
+
+        if not table_exists:
+            continue
+
+        column_exists = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+            (table, column),
+        )["total"]
+
+        if not column_exists:
+            raise RuntimeError(
+                f"The '{table}' table already exists without a '{column}' column, so it "
+                f"was created by a different schema. Drop it (this deletes its rows) or "
+                f"migrate it to the MediLink schema, then run this again."
+            )
+
+
 def _ensure_unique_key(db, table, key_name, columns):
     """Add a unique key to a table that was created before the key existed."""
     existing = db.fetch_one(
@@ -119,6 +149,8 @@ class Database:
         """Create the database tables if they do not exist yet."""
         db = Database()
         try:
+            _check_schema_conflict(db)
+
             db.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     id INT AUTO_INCREMENT PRIMARY KEY,
