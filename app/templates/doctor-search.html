@@ -11,10 +11,10 @@
 {% block body_class %}doctor-search-page{% endblock %}
 
 {% block content %}
-<main class="doctor-search">
-  <header class="search-header">
-    <h1>Find a doctor</h1>
-    <p>Search by name, keyword or specialty.</p>
+<main class="page-shell">
+  <header class="page-header">
+    <h1 class="page-title">Find a doctor</h1>
+    <p class="page-subtitle">Search by name, keyword or specialty.</p>
   </header>
 
   <form class="search-bar" method="get" action="{{ url_for('doctors.search') }}">

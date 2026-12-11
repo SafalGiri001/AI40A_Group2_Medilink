@@ -292,12 +292,7 @@ body {
 .icon-sm { width: 17px; height: 17px; }
 
 /* 3. Dashboard Main Content */
-.dashboard-main {
-  flex: 1;
-  max-width: 1140px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 28px 28px 44px;
+.page-shell {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -316,19 +311,7 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-}
-
-.greeting-title {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.greeting-date {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin-top: 2px;
+  gap: var(--space-4);
 }
 
 .greeting-actions {

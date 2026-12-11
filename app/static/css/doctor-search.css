@@ -6,13 +6,7 @@
   min-height: 100vh;
 }
 
-.doctor-search-page .top-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.doctor-search-page .doctor-search {
+.doctor-search-page .page-shell {
   flex: 1;
 }
 
@@ -22,21 +16,6 @@
   z-index: 100;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-color);
-}
-
-.doctor-search {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-}
-
-.search-header h1 {
-  font-size: 2rem;
-  margin-bottom: 6px;
-}
-
-.search-header p {
-  color: var(--text-secondary);
 }
 
 /* Search bar */

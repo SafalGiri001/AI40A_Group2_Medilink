@@ -3,31 +3,19 @@
 {% block title %}MediLink - Sign Up{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/signup.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
 {% endblock %}
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block header %}
-  <header class="top-header">
-    <a href="{{ url_for('pages.home') }}" class="logo">
-      <span class="logo-image">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo">
-      </span>
-      <span class="logo-text">MediLink</span>
-    </a>
-    <a href="{{ url_for('pages.about') }}#contact" class="help-link">
-      <i data-lucide="help-circle"></i> Need help?
-    </a>
-  </header>
-{% endblock %}
+{% block header %}{% include "partials/auth_header.html" %}{% endblock %}
 
 {% block content %}
-  <main class="main-content">
+  <main class="page-shell auth-main">
     <section class="login-card">
       <div class="card-badge"><i data-lucide="heart-pulse"></i></div>
-      <h1 class="card-title">Create your MediLink account</h1>
-      <p class="card-subtitle">Register to manage your health, all in one place.</p>
+      <h1 class="page-title">Create your MediLink account</h1>
+      <p class="page-subtitle">Register to manage your health, all in one place.</p>
 
       <div id="duplicateAlert" class="alert error" hidden>
         <i data-lucide="alert-triangle"></i>
@@ -64,7 +52,7 @@
           <div class="input-box">
             <i data-lucide="lock"></i>
             <input type="password" id="password" name="password" autocomplete="new-password" placeholder="Create a password" />
-            <button type="button" id="togglePwd" aria-label="Toggle password visibility">
+            <button type="button" id="togglePwd" class="toggle-pwd" aria-label="Toggle password visibility">
               <i data-lucide="eye-off"></i>
             </button>
           </div>
@@ -76,7 +64,7 @@
           <div class="input-box">
             <i data-lucide="lock"></i>
             <input type="password" id="c-password" name="confirmPassword" autocomplete="new-password" placeholder="Confirm a password" />
-            <button type="button" id="togglePwdConfirm" aria-label="Toggle password visibility">
+            <button type="button" id="togglePwdConfirm" class="toggle-pwd" aria-label="Toggle password visibility">
               <i data-lucide="eye-off"></i>
             </button>
           </div>

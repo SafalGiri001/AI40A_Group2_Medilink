@@ -1,11 +1,5 @@
 /* Map page styles. Global reset, tokens, header, buttons and footer live in base.css. */
 
-.page-wrapper {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
 /* Leaflet controls sit at z-index 800; keep the sticky header above them. */
 .top-header {
   z-index: 1100;
@@ -37,15 +31,10 @@
 .icon-md { width: 22px; height: 22px; }
 
 /* Main Content */
-.main-content {
-  flex: 1;
-  max-width: 1200px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 32px 24px 48px;
+.page-shell {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-5);
 }
 
 .page-intro {
@@ -71,16 +60,7 @@
 
 .pill-icon { width: 15px; height: 15px; }
 
-.page-title {
-  font-size: 1.9rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 6px;
-}
-
 .page-subtitle {
-  font-size: 0.925rem;
-  color: var(--text-secondary);
   max-width: 620px;
 }
 
