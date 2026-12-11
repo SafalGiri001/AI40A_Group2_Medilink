@@ -83,7 +83,7 @@ def insert_doctors(db):
 
 
 def create_tables(db):
-    """Create the tables the Doctor Search page reads from."""
+    """Create the tables the Doctor Search and map pages read from."""
     db.execute("""
         CREATE TABLE IF NOT EXISTS specialties (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -101,6 +101,20 @@ def create_tables(db):
             experience_years INT NOT NULL DEFAULT 0,
             consultation_fee INT NOT NULL DEFAULT 0,
             available TINYINT(1) NOT NULL DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS trauma_centers (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(160) NOT NULL,
+            address VARCHAR(255) NOT NULL,
+            latitude DOUBLE NOT NULL,
+            longitude DOUBLE NOT NULL,
+            phone VARCHAR(40),
+            trauma_level VARCHAR(40),
+            emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
