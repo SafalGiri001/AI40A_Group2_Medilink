@@ -29,12 +29,12 @@
       <h1 class="card-title">Create your MediLink account</h1>
       <p class="card-subtitle">Register to manage your health, all in one place.</p>
 
-      <div id="duplicateAlert" class="alert error" hidden>
+      <div id="duplicateAlert" class="alert error" {% if not duplicate %}hidden{% endif %}>
         <i data-lucide="alert-triangle"></i>
-        <span>An account with this email already exists.</span>
+        <span>{{ duplicate or 'An account with this email already exists.' }}</span>
       </div>
 
-      <div id="successAlert" class="alert success" hidden>
+      <div id="successAlert" class="alert success" {% if not success %}hidden{% endif %}>
         <i data-lucide="check-circle"></i>
         <span>Account created! Please log in.</span>
       </div>
@@ -45,18 +45,18 @@
           <label for="fullName">Full name</label>
           <div class="input-box">
             <i data-lucide="user"></i>
-            <input type="text" id="fullName" name="fullName" autocomplete="name" placeholder="Enter your full name" />
+            <input type="text" id="fullName" name="fullName" autocomplete="name" placeholder="Enter your full name" value="{{ form.fullName or '' }}" />
           </div>
-          <small class="error-msg" id="nameError"></small>
+          <small class="error-msg" id="nameError">{{ errors.fullName or '' }}</small>
         </div>
 
         <div class="field">
           <label for="email">Email address</label>
           <div class="input-box">
             <i data-lucide="mail"></i>
-            <input type="email" id="email" name="email" autocomplete="email" placeholder="Enter your email address" />
+            <input type="email" id="email" name="email" autocomplete="email" placeholder="Enter your email address" value="{{ form.email or '' }}" />
           </div>
-          <small class="error-msg" id="emailError"></small>
+          <small class="error-msg" id="emailError">{{ errors.email or '' }}</small>
         </div>
 
         <div class="field">
@@ -68,7 +68,7 @@
               <i data-lucide="eye-off"></i>
             </button>
           </div>
-          <small class="error-msg" id="passwordError"></small>
+          <small class="error-msg" id="passwordError">{{ errors.password or '' }}</small>
         </div>
 
         <div class="field">
@@ -80,16 +80,16 @@
               <i data-lucide="eye-off"></i>
             </button>
           </div>
-          <small class="error-msg" id="confirmError"></small>
+          <small class="error-msg" id="confirmError">{{ errors.confirmPassword or '' }}</small>
         </div>
 
         <div class="terms">
           <label>
-            <input type="checkbox" id="terms" name="terms" />
+            <input type="checkbox" id="terms" name="terms" {% if form.terms %}checked{% endif %} />
             <span>I agree to the <a href="{{ url_for('pages.terms') }}">Terms of Use</a> and <a href="{{ url_for('pages.privacy') }}">Privacy Policy</a></span>
           </label>
           <p class="note">A confirmation email will be sent to your inbox upon registration. (Demo)</p>
-          <small class="error-msg" id="termsError"></small>
+          <small class="error-msg" id="termsError">{{ errors.terms or '' }}</small>
         </div>
 
         <button type="submit" class="btn-submit" disabled>Sign up →</button>
