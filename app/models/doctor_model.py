@@ -1,47 +1,54 @@
+
 from app.models.base_model import BaseModel
 from app.models.database import Database
 
 
 class DoctorModel(BaseModel):
-    """A doctor listed on the platform. Inherits find_by_id, find_all, etc."""
 
     @property
     def table(self):
-        """Tell BaseModel which table to use (overrides the abstract one)."""
         return "doctors"
 
     def search(self, keyword="", specialty=""):
-        """Find doctors by name/keyword and specialty. Falls back to find_all()."""
         keyword = keyword.strip()
         specialty = specialty.strip()
 
-        if not keyword and not specialty:
-            return self.find_all("name")
-
-        clauses = []
-        params = []
-
-        if keyword:
-            clauses.append(
-                "(name LIKE %s OR specialty LIKE %s OR qualification LIKE %s OR hospital LIKE %s)"
-            )
-            params.extend([f"%{keyword}%"] * 4)
-
-        if specialty:
-            clauses.append("specialty LIKE %s")
-            params.append(f"%{specialty}%")
-
         db = Database()
-        results = db.fetch_all(
-            f"SELECT * FROM doctors WHERE {' AND '.join(clauses)} ORDER BY name",
-            tuple(params),
-        )
-        db.close()
-        return results
+
+        try:
+            query = "SELECT * FROM doctors"
+            conditions = []
+            params = []
+
+            if keyword:
+                conditions.append(
+                    "(name LIKE %s OR specialty LIKE %s "
+                    "OR qualification LIKE %s OR hospital LIKE %s)"
+                )
+                params.extend([f"%{keyword}%"] * 4)
+
+            if specialty:
+                conditions.append("specialty LIKE %s")
+                params.append(f"%{specialty}%")
+
+            if conditions:
+                query += " WHERE " + " AND ".join(conditions)
+
+            query += " ORDER BY id ASC"
+
+            return db.fetch_all(query, tuple(params))
+
+        finally:
+            db.close()
 
     def specialties(self):
-        """Every specialty on offer, for the filter dropdown."""
         db = Database()
-        rows = db.fetch_all("SELECT name FROM specialties ORDER BY name")
-        db.close()
-        return [row["name"] for row in rows]
+
+        try:
+            rows = db.fetch_all(
+                "SELECT name FROM specialties ORDER BY name ASC"
+            )
+            return [row["name"] for row in rows]
+
+        finally:
+            db.close()

@@ -1,6 +1,8 @@
-"""Seed the database with sample data for the Doctor Search page."""
+
+"""Seed the database with sample doctor and trauma center data."""
 
 from app.models.database import Database
+
 
 SPECIALTIES = (
     "Cardiology",
@@ -12,8 +14,8 @@ SPECIALTIES = (
     "ENT",
 )
 
+
 DOCTORS = (
-    # name, specialty, qualification, hospital, experience, fee, available
     ("Dr. Aarav Shrestha", "Cardiology", "MBBS, MD Cardiology", "Norvic International Hospital", 14, 1200, 1),
     ("Dr. Binita Gurung", "Cardiology", "MBBS, MD Cardiology", "Grande International Hospital", 9, 1000, 1),
     ("Dr. Prakash Adhikari", "Cardiology", "MBBS, MD Cardiology", "Bir Hospital", 18, 1400, 0),
@@ -40,8 +42,8 @@ DOCTORS = (
     ("Dr. Ramesh Khadka", "ENT", "MBBS, MS ENT", "B&B Hospital", 14, 800, 1),
 )
 
+
 TRAUMA_CENTERS = (
-    # name, address, latitude, longitude, phone, trauma level, 24/7 emergency
     ("National Trauma Center", "Mahankal, Kathmandu 44600", 27.7056, 85.3156, "+977-1-4219608", "Level I", 1),
     ("Kirtipur Hospital Trauma Unit", "Kirtipur, Kathmandu 44618", 27.6795, 85.279, "+977-1-4331030", "Level II", 1),
     ("Bir Hospital Trauma Unit", "Tundikhel, Kathmandu 44600", 27.704, 85.313, "+977-1-4221988", "Level I", 1),
@@ -57,65 +59,7 @@ TRAUMA_CENTERS = (
 )
 
 
-def main():
-    """Open a connection and run every seeding step."""
-    db = Database()
-    try:
-        seed(db)
-    finally:
-        db.close()
-
-
-def seed(db):
-    """Create the tables and insert the sample data."""
-    create_tables(db)
-    clear_tables(db)
-    insert_specialties(db)
-    insert_doctors(db)
-    insert_trauma_centers(db)
-    print(
-        f"Seeded {len(DOCTORS)} doctors across {len(SPECIALTIES)} specialties "
-        f"and {len(TRAUMA_CENTERS)} trauma centers."
-    )
-
-
-def clear_tables(db):
-    """Remove previously seeded rows so re-running does not duplicate data."""
-    db.execute("DELETE FROM doctors")
-    db.execute("DELETE FROM specialties")
-    db.execute("DELETE FROM trauma_centers")
-
-
-def insert_specialties(db):
-    """Insert the specialties the sample doctors belong to."""
-    for specialty in SPECIALTIES:
-        db.execute("INSERT INTO specialties (name) VALUES (%s)", (specialty,))
-
-
-def insert_doctors(db):
-    """Insert the sample doctors shown on the Doctor Search page."""
-    for doctor in DOCTORS:
-        db.execute(
-            "INSERT INTO doctors (name, specialty, qualification, hospital, "
-            "experience_years, consultation_fee, available) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            doctor,
-        )
-
-
-def insert_trauma_centers(db):
-    """Insert the sample trauma centers shown on the interactive map."""
-    for center in TRAUMA_CENTERS:
-        db.execute(
-            "INSERT INTO trauma_centers (name, address, latitude, longitude, "
-            "phone, trauma_level, emergency_24_7) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            center,
-        )
-
-
 def create_tables(db):
-    """Create the tables the Doctor Search and map pages read from."""
     db.execute("""
         CREATE TABLE IF NOT EXISTS specialties (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -150,6 +94,71 @@ def create_tables(db):
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+
+
+def clear_tables(db):
+    db.execute("DELETE FROM doctors")
+    db.execute("DELETE FROM specialties")
+    db.execute("DELETE FROM trauma_centers")
+
+
+def insert_specialties(db):
+    for specialty in SPECIALTIES:
+        db.execute(
+            "INSERT INTO specialties (name) VALUES (%s)",
+            (specialty,)
+        )
+
+
+def insert_doctors(db):
+    for doctor in DOCTORS:
+        db.execute(
+            """
+            INSERT INTO doctors (
+                name, specialty, qualification, hospital,
+                experience_years, consultation_fee, available
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            doctor
+        )
+
+
+def insert_trauma_centers(db):
+    for center in TRAUMA_CENTERS:
+        db.execute(
+            """
+            INSERT INTO trauma_centers (
+                name, address, latitude, longitude,
+                phone, trauma_level, emergency_24_7
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            center
+        )
+
+
+def seed(db):
+    create_tables(db)
+    clear_tables(db)
+    insert_specialties(db)
+    insert_doctors(db)
+    insert_trauma_centers(db)
+
+    print(
+        f"Seeded {len(DOCTORS)} doctors, "
+        f"{len(SPECIALTIES)} specialties and "
+        f"{len(TRAUMA_CENTERS)} trauma centers."
+    )
+
+
+def main():
+    db = Database()
+
+    try:
+        seed(db)
+    finally:
+        db.close()
 
 
 if __name__ == "__main__":
