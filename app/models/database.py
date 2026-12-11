@@ -4,15 +4,6 @@ from werkzeug.security import generate_password_hash
 import config
 
 
-SAMPLE_DOCTORS = (
-    ("Dr. Aarav Shrestha", "Cardiology", "MBBS, MD Cardiology", "Norvic International Hospital", 14, 1200),
-    ("Dr. Binita Gurung", "Dermatology", "MBBS, MD Dermatology", "Grande International Hospital", 9, 800),
-    ("Dr. Chirag Thapa", "Orthopaedics", "MBBS, MS Orthopaedics", "B&B Hospital", 11, 900),
-    ("Dr. Deepika Rai", "Paediatrics", "MBBS, MD Paediatrics", "Patan Academy of Health Sciences", 7, 700),
-    ("Dr. Eshan Maharjan", "Neurology", "MBBS, DM Neurology", "Teaching Hospital, Maharajgunj", 16, 1500),
-    ("Dr. Fabiola Shrestha", "General Medicine", "MBBS, MD Internal Medicine", "Civil Service Hospital", 5, 600),
-)
-
 class Database:
     """Handles all MySQL work for the app."""
 
@@ -124,24 +115,126 @@ class Database:
                     )
 
             db.execute("""
-                CREATE TABLE IF NOT EXISTS doctors (
+                CREATE TABLE IF NOT EXISTS hospitals (
                     id INT AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(120) NOT NULL,
-                    specialty VARCHAR(80) NOT NULL,
-                    qualification VARCHAR(160) NOT NULL,
-                    hospital VARCHAR(160) NOT NULL,
-                    experience_years INT NOT NULL DEFAULT 0,
-                    consultation_fee INT NOT NULL DEFAULT 0,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    name VARCHAR(160) NOT NULL UNIQUE,
+                    address VARCHAR(255) NOT NULL,
+                    city VARCHAR(80) NOT NULL DEFAULT 'Kathmandu',
+                    phone VARCHAR(50) DEFAULT NULL,
+                    lat DECIMAL(9, 6) DEFAULT NULL,
+                    lng DECIMAL(9, 6) DEFAULT NULL
                 )
             """)
 
-            if not db.fetch_one("SELECT id FROM doctors LIMIT 1"):
-                for doctor in SAMPLE_DOCTORS:
-                    db.execute(
-                        "INSERT INTO doctors (name, specialty, qualification, hospital, experience_years, consultation_fee) VALUES (%s, %s, %s, %s, %s, %s)",
-                        doctor,
-                    )
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctors (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    hospital_id INT NOT NULL,
+                    full_name VARCHAR(140) NOT NULL,
+                    short_name VARCHAR(120) NOT NULL,
+                    specialty VARCHAR(160) NOT NULL,
+                    rating DECIMAL(2, 1) NOT NULL DEFAULT 4.8,
+                    review_count INT NOT NULL DEFAULT 0,
+                    experience_years INT NOT NULL DEFAULT 5,
+                    experience_label VARCHAR(80) NOT NULL,
+                    nmc_reg_no VARCHAR(60) NOT NULL,
+                    license_no VARCHAR(80) NOT NULL,
+                    languages VARCHAR(180) NOT NULL,
+                    bio TEXT NOT NULL,
+                    image_url VARCHAR(255) NOT NULL,
+                    opd_fee_usd INT NOT NULL DEFAULT 50,
+                    opd_fee_npr INT NOT NULL DEFAULT 1500,
+                    followup_fee_usd INT NOT NULL DEFAULT 30,
+                    followup_fee_npr INT NOT NULL DEFAULT 900,
+                    followup_days INT NOT NULL DEFAULT 10,
+                    clinic_department VARCHAR(180) NOT NULL,
+                    clinic_phone_primary VARCHAR(60) NOT NULL,
+                    clinic_phone_local VARCHAR(60) NOT NULL,
+                    clinic_hours VARCHAR(120) NOT NULL,
+                    CONSTRAINT fk_doctors_hospital FOREIGN KEY (hospital_id)
+                        REFERENCES hospitals (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctor_specialties (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    doctor_id INT NOT NULL,
+                    tag_name VARCHAR(100) NOT NULL,
+                    CONSTRAINT fk_specialties_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctor_education (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    doctor_id INT NOT NULL,
+                    icon_name VARCHAR(50) NOT NULL DEFAULT 'graduation-cap',
+                    credential_text VARCHAR(200) NOT NULL,
+                    CONSTRAINT fk_education_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctor_insurances (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    doctor_id INT NOT NULL,
+                    insurance_name VARCHAR(120) NOT NULL,
+                    CONSTRAINT fk_insurances_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctor_reviews (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    doctor_id INT NOT NULL,
+                    patient_name VARCHAR(100) NOT NULL,
+                    rating INT NOT NULL DEFAULT 5,
+                    comment TEXT NOT NULL,
+                    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_reviews_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS doctor_slots (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    doctor_id INT NOT NULL,
+                    slot_month VARCHAR(20) NOT NULL,
+                    slot_day VARCHAR(10) NOT NULL,
+                    slot_month_short VARCHAR(10) NOT NULL,
+                    slot_date VARCHAR(20) NOT NULL,
+                    slot_time VARCHAR(20) NOT NULL,
+                    is_booked TINYINT(1) NOT NULL DEFAULT 0,
+                    CONSTRAINT fk_slots_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS appointments (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    patient_id INT NOT NULL,
+                    doctor_id INT NOT NULL,
+                    slot_id INT NOT NULL,
+                    appointment_date VARCHAR(20) NOT NULL,
+                    appointment_time VARCHAR(20) NOT NULL,
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'OPD Consultation',
+                    fee_label VARCHAR(60) NOT NULL,
+                    status VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_appointments_patient FOREIGN KEY (patient_id)
+                        REFERENCES patients (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_appointments_doctor FOREIGN KEY (doctor_id)
+                        REFERENCES doctors (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id)
+                        REFERENCES doctor_slots (id) ON DELETE CASCADE
+                )
+            """)
         finally:
             db.close()
 
