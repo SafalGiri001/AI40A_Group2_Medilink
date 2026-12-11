@@ -98,12 +98,12 @@
       </header>
 
       <!-- Dashboard Main Content -->
-      <main class="dashboard-main">
+      <main class="page-shell">
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
-            <h1 id="greeting-heading" class="greeting-title">{% if user_name %}Good evening, {{ user_name }}{% else %}Good evening{% endif %}</h1>
-            <p class="greeting-date">{{ today }} · Here is your health overview</p>
+            <h1 id="greeting-heading" class="page-title">{% if user_name %}Good evening, {{ user_name }}{% else %}Good evening{% endif %}</h1>
+            <p class="page-subtitle">{{ today }} · Here is your health overview</p>
           </div>
 
           <div class="greeting-actions">

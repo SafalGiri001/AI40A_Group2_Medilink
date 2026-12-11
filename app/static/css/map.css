@@ -1,11 +1,5 @@
 /* Map page styles. Global reset, tokens, header, buttons and footer live in base.css. */
 
-.page-wrapper {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
 /* Leaflet controls sit at z-index 800; keep the sticky header above them. */
 .top-header {
   z-index: 1100;
@@ -37,15 +31,10 @@
 .icon-md { width: 22px; height: 22px; }
 
 /* Main Content */
-.main-content {
-  flex: 1;
-  max-width: 1200px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 32px 24px 48px;
+.page-shell {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-5);
 }
 
 .page-intro {
@@ -71,16 +60,7 @@
 
 .pill-icon { width: 15px; height: 15px; }
 
-.page-title {
-  font-size: 1.9rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  margin-bottom: 6px;
-}
-
 .page-subtitle {
-  font-size: 0.925rem;
-  color: var(--text-secondary);
   max-width: 620px;
 }
 
@@ -247,8 +227,16 @@
 }
 
 .legend-hospital { color: #2f68b8; }
-.legend-trauma { color: #dc2626; }
 .legend-pharmacy { color: #15803d; }
+
+.legend-trauma {
+  color: #dc2626;
+  background: #dc2626;
+}
+
+.legend-trauma svg {
+  color: #ffffff;
+}
 
 .legend-user-dot {
   width: 12px;
@@ -284,8 +272,17 @@
 }
 
 .facility-marker-hospital { color: #2f68b8; }
-.facility-marker-trauma { color: #dc2626; }
 .facility-marker-pharmacy { color: #15803d; }
+
+/* Trauma centers are the only solid markers so they stand out at a glance. */
+.facility-marker-trauma {
+  color: #dc2626;
+  background: #dc2626;
+}
+
+.facility-marker-trauma svg {
+  color: #ffffff;
+}
 
 .facility-marker.is-selected .facility-marker-badge {
   transform: scale(1.18);
@@ -449,6 +446,15 @@
   font-weight: 500;
 }
 
+.detail-row a {
+  color: var(--brand-blue);
+  text-decoration: none;
+}
+
+.detail-row a:hover {
+  text-decoration: underline;
+}
+
 .detail-route-summary {
   margin-bottom: 14px;
   padding: 10px 12px;
@@ -467,6 +473,30 @@
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Emergency accent: reserved for the trauma center navigation action. */
+.btn-emergency-sm {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #ffffff;
+  background-color: #dc2626;
+  border: 1px solid #dc2626;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-emergency-sm:hover {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
 }
 
 /* Facility List in the map sidebar */
@@ -550,6 +580,15 @@
 
 @media (max-width: 640px) {
   .route-badge-dest { max-width: 110px; }
+
+  /* Stack the detail actions so every tap target is full width on phones. */
+  .detail-actions {
+    flex-direction: column;
+  }
+
+  .detail-actions > * {
+    width: 100%;
+  }
 }
 
 /* Proximity Filter */
@@ -642,11 +681,16 @@
   cursor: not-allowed;
 }
 
-.proximity-status {
+.proximity-status,
+.trauma-status {
   flex-basis: 100%;
   margin: -2px 0 0;
   color: var(--text-muted);
   font-size: 0.76rem;
+}
+
+.trauma-status[hidden] {
+  display: none;
 }
 
 .proximity-status.is-active {

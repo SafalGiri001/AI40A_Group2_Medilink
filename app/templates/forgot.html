@@ -3,44 +3,43 @@
 {% block title %}Forgot password | MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 {% endblock %}
 
-{% block header %}
-  <header class="topbar">
-    <a class="brand" href="{{ url_for('pages.home') }}"><img class="logo" src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo">MediLink</a>
-    <a class="help" href="{{ url_for('pages.about') }}#contact">Need help?</a>
-  </header>
-{% endblock %}
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block header %}{% include "partials/auth_header.html" %}{% endblock %}
 
 {% block content %}
-  <main>
-    <section class="card">
-      <div class="badge lock" aria-hidden="true"></div>
-      <h1>Forgot your password?</h1>
-      <p class="sub">Enter your email address and we'll send you a 6-digit code.</p>
+  <main class="page-shell auth-main">
+    <section class="login-card">
+      <div class="card-badge"><i data-lucide="lock"></i></div>
+      <h1 class="page-title">Forgot your password?</h1>
+      <p class="page-subtitle">Enter your email address and we'll send you a 6-digit code.</p>
 
       <form id="forgotForm" novalidate>
-        <label for="email">Email address</label>
-        <input id="email" class="i-mail" type="email" placeholder="Enter your email address" autocomplete="email">
+        <div class="field">
+          <label for="email">Email address</label>
+          <div class="input-box">
+            <i data-lucide="mail"></i>
+            <input id="email" type="email" autocomplete="email" placeholder="Enter your email address">
+          </div>
+        </div>
 
-        <p id="msg" role="alert"></p>
-        <button class="primary" type="submit">Send reset code</button>
+        <p id="msg" class="error-msg form-error" role="alert"></p>
+
+        <button class="btn-submit" type="submit">Send reset code →</button>
       </form>
 
-      <p class="foot">Remembered it? <a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+      <hr class="divider">
+
+      <p class="switch-auth">Remembered it? <a href="{{ url_for('auth.login') }}">Back to log in</a></p>
     </section>
-    <p class="secure">Your health information stays private and secure.</p>
+
+    <p class="security-note"><i data-lucide="shield-check"></i> Your health information stays private and secure.</p>
   </main>
 {% endblock %}
 
-{% block footer %}
-  <footer>
-    <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
-    <span><a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &nbsp;&middot;&nbsp; <a href="{{ url_for('pages.terms') }}">Terms of use</a></span>
-  </footer>
-{% endblock %}
-
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  <script>lucide.createIcons();</script>
 {% endblock %}

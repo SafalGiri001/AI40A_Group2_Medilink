@@ -71,5 +71,42 @@
 
   global.MediLink = MediLink;
 
-  document.addEventListener("DOMContentLoaded", () => MediLink.initIcons());
+  /* Slide the sidebar in and out from the hamburger button. */
+  function initSidebar() {
+    const button = document.getElementById("hamburgerBtn");
+    const sidebar = document.getElementById("siteSidebar");
+    const overlay = document.getElementById("sidebarOverlay");
+
+    if (!button || !sidebar || !overlay) return;
+
+    function setOpen(isOpen) {
+      button.classList.toggle("is-open", isOpen);
+      sidebar.classList.toggle("is-open", isOpen);
+      overlay.classList.toggle("is-open", isOpen);
+      button.setAttribute("aria-expanded", String(isOpen));
+      button.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
+      sidebar.setAttribute("aria-hidden", String(!isOpen));
+    }
+
+    button.addEventListener("click", () => {
+      setOpen(!sidebar.classList.contains("is-open"));
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!sidebar.classList.contains("is-open")) return;
+      if (sidebar.contains(event.target) || button.contains(event.target)) return;
+      setOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+        setOpen(false);
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    MediLink.initIcons();
+    initSidebar();
+  });
 })(window);

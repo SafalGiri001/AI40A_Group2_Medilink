@@ -1,0 +1,569 @@
+// MediLink – Doctor Search, Dynamic Profile Rendering & Appointment Booking
+
+(function () {
+  let activeProfile = window.INITIAL_DOCTOR_PROFILE || null;
+  let selectedDate = null;
+  let selectedSlotId = null;
+  let showAllReviews = false;
+  let searchDebounce = null;
+
+  const searchInput = document.getElementById("doctorSearchInput");
+  const searchDropdown = document.getElementById("doctorSearchDropdown");
+  const dateCardsContainer = document.getElementById("dateCardsContainer");
+  const timeSlotsContainer = document.getElementById("timeSlotsContainer");
+  const bookBtn = document.getElementById("bookAppointmentBtn");
+  const bookingStatusMsg = document.getElementById("bookingStatusMsg");
+  const toggleAllReviewsBtn = document.getElementById("toggleAllReviewsBtn");
+
+  const openAppointmentsBtn = document.getElementById("openAppointmentsBtn");
+  const appointmentsModal = document.getElementById("appointmentsModal");
+  const closeAppointmentsModal = document.getElementById("closeAppointmentsModal");
+  const appointmentsModalBody = document.getElementById("appointmentsModalBody");
+
+  const reviewForm = document.getElementById("reviewForm");
+  const starPicker = document.getElementById("starPicker");
+  const reviewComment = document.getElementById("reviewComment");
+  const submitReviewBtn = document.getElementById("submitReviewBtn");
+  const reviewStatus = document.getElementById("reviewStatus");
+
+  function fallbackImage() {
+    return window.DOCTOR_FALLBACK_IMAGE || "/static/images/doctors/default-doctor.svg";
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatNumber(num) {
+    return Number(num || 0).toLocaleString("en-US");
+  }
+
+  // ---------- 1. Live Database Doctor Search ----------
+  async function fetchSearchResults(query) {
+    try {
+      const res = await fetch(`/api/doctors/search?q=${encodeURIComponent(query)}`);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      renderSearchDropdown(data.doctors || []);
+    } catch (err) {
+      searchDropdown.innerHTML = '<div class="search-empty">Unable to load doctors right now.</div>';
+      searchDropdown.hidden = false;
+    }
+  }
+
+  function renderSearchDropdown(doctors) {
+    if (!doctors.length) {
+      searchDropdown.innerHTML = '<div class="search-empty">No matching doctors, specialties, or clinics found.</div>';
+      searchDropdown.hidden = false;
+      return;
+    }
+
+    const activeId = activeProfile?.doctor?.id;
+    searchDropdown.innerHTML = doctors
+      .map(
+        (doc) => `
+          <button
+            type="button"
+            class="search-result-item${doc.id === activeId ? " active" : ""}"
+            data-doctor-id="${doc.id}"
+            role="option"
+          >
+            <img
+              src="${escapeHtml(doc.image_url || fallbackImage())}"
+              alt="${escapeHtml(doc.full_name)}"
+              class="search-thumb"
+              onerror="this.onerror=null;this.src='${escapeHtml(fallbackImage())}'"
+            />
+            <div class="search-result-info">
+              <div class="search-result-name">${escapeHtml(doc.full_name)}</div>
+              <div class="search-result-sub">${escapeHtml(doc.specialty)} &middot; ${escapeHtml(doc.hospital_name)}</div>
+            </div>
+            <span class="search-result-rating">&#9733; ${Number(doc.rating).toFixed(1)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    searchDropdown.hidden = false;
+
+    searchDropdown.querySelectorAll(".search-result-item").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const doctorId = Number(btn.dataset.doctorId);
+        searchDropdown.hidden = true;
+        loadDoctorFromDatabase(doctorId);
+      });
+    });
+  }
+
+  // ---------- 2. Load Selected Doctor Data from Database ----------
+  async function loadDoctorFromDatabase(doctorId) {
+    try {
+      const res = await fetch(`/api/doctors/${doctorId}`);
+      if (!res.ok) throw new Error("Failed to load doctor");
+      const profile = await res.json();
+      activeProfile = profile;
+      showAllReviews = false;
+      renderDoctorProfile(profile);
+
+      if (window.history && window.history.pushState) {
+        window.history.pushState({ doctorId }, "", `/doctors/${doctorId}`);
+      }
+    } catch (err) {
+      showBookingMessage("Could not load the selected doctor's details.", "error");
+    }
+  }
+
+  function renderDoctorProfile(profile) {
+    if (!profile || !profile.doctor) return;
+    const doc = profile.doctor;
+
+    document.title = `${doc.short_name} — MediLink`;
+    document.getElementById("breadcrumbDoctor").textContent = doc.short_name;
+
+    const photoEl = document.getElementById("doctorPhoto");
+    photoEl.onerror = () => {
+      photoEl.onerror = null;
+      photoEl.src = fallbackImage();
+    };
+    photoEl.src = doc.image_url || fallbackImage();
+    photoEl.alt = doc.full_name;
+
+    document.getElementById("doctorFullName").textContent = doc.full_name;
+    document.getElementById("doctorSpecialty").textContent = doc.specialty;
+    document.getElementById("doctorHospital").textContent = doc.hospital_name;
+    document.getElementById("doctorRating").textContent = Number(doc.rating).toFixed(1);
+    document.getElementById("doctorReviewCount").textContent = doc.review_count;
+    document.getElementById("doctorExperience").textContent = doc.experience_label;
+    document.getElementById("doctorNmc").textContent = doc.nmc_reg_no;
+    document.getElementById("doctorLicense").textContent = doc.license_no;
+    document.getElementById("doctorLanguages").textContent = doc.languages;
+    document.getElementById("doctorBio").textContent = doc.bio;
+
+    // Specialties & Expertise
+    document.getElementById("specialtiesList").innerHTML = (profile.specialties || [])
+      .map((tag) => `<span class="soft-chip">${escapeHtml(tag)}</span>`)
+      .join("");
+
+    // Education & Licensing
+    document.getElementById("educationList").innerHTML = (profile.education || [])
+      .map(
+        (edu) => `
+          <li class="edu-item">
+            <i data-lucide="${escapeHtml(edu.icon_name)}" class="edu-icon" aria-hidden="true"></i>
+            <span>${escapeHtml(edu.credential_text)}</span>
+          </li>
+        `
+      )
+      .join("");
+
+    // Reviews
+    renderReviews(profile);
+
+    // Consultation Fees
+    document.getElementById("opdFeeText").textContent =
+      `OPD Consultation: $${doc.opd_fee_usd} / Rs. ${formatNumber(doc.opd_fee_npr)}`;
+    document.getElementById("followupFeeText").textContent =
+      `Follow-up (within ${doc.followup_days} days): $${doc.followup_fee_usd} / Rs. ${formatNumber(doc.followup_fee_npr)}`;
+
+    // Clinic Info
+    document.getElementById("clinicDepartment").innerHTML =
+      `${escapeHtml(doc.hospital_name)} -<br>${escapeHtml(doc.clinic_department)}`;
+    document.getElementById("clinicPhonePrimary").textContent = doc.clinic_phone_primary;
+    document.getElementById("clinicPhoneLocal").textContent = doc.clinic_phone_local;
+    document.getElementById("clinicHours").textContent = doc.clinic_hours;
+
+    // Insurances Accepted
+    document.getElementById("insurancesList").innerHTML = (profile.insurances || [])
+      .map((ins) => `<span class="soft-chip">${escapeHtml(ins)}</span>`)
+      .join("");
+
+    // Dates & Time Slots
+    bookingStatusMsg.hidden = true;
+    renderDateCards(profile.dates || []);
+
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+
+  function renderReviews(profile) {
+    const reviews = profile.reviews || [];
+    const visible = showAllReviews ? reviews : reviews.slice(0, 2);
+
+    document.getElementById("reviewsList").innerHTML = visible.length
+      ? visible
+          .map((rev) => {
+            const stars = "&#9733;".repeat(Number(rev.rating) || 5);
+            return `
+              <article class="review-item">
+                <div class="stars-row" aria-label="${rev.rating} out of 5 stars">
+                  <span class="star-icon" aria-hidden="true">${stars}</span>
+                </div>
+                <p class="review-quote">"${escapeHtml(rev.comment)}"</p>
+                <div class="reviewer-row">
+                  <span class="reviewer-avatar" aria-hidden="true">
+                    <i data-lucide="user" class="reviewer-user-icon"></i>
+                  </span>
+                  <span class="reviewer-name">- ${escapeHtml(rev.patient_name)}</span>
+                </div>
+              </article>
+            `;
+          })
+          .join("")
+      : '<p class="muted-note">No patient reviews yet.</p>';
+
+    const total = profile.doctor.review_count;
+    toggleAllReviewsBtn.innerHTML = showAllReviews
+      ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
+      : `View all <span id="reviewsCountLink">${total}</span> reviews <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
+
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+
+  // ---------- 2b. Write a Review ----------
+  function chosenRating() {
+    const checked = starPicker ? starPicker.querySelector("input:checked") : null;
+    return checked ? Number(checked.value) : 0;
+  }
+
+  function syncStarPicker() {
+    if (!starPicker) return;
+    const chosen = chosenRating();
+    starPicker.querySelectorAll(".star-choice").forEach((label) => {
+      label.classList.toggle("active", Number(label.querySelector("input").value) <= chosen);
+    });
+  }
+
+  function showReviewMessage(text, type) {
+    reviewStatus.textContent = text;
+    reviewStatus.className = `booking-status ${type}`;
+    reviewStatus.hidden = false;
+  }
+
+  async function handleSubmitReview(event) {
+    event.preventDefault();
+    if (!activeProfile || !activeProfile.doctor) return;
+
+    const rating = chosenRating();
+    const comment = reviewComment.value.trim();
+
+    if (!rating) {
+      showReviewMessage("Please choose a star rating.", "error");
+      return;
+    }
+    if (comment.length < 3) {
+      showReviewMessage("Please write a few words about your experience.", "error");
+      return;
+    }
+
+    submitReviewBtn.disabled = true;
+    submitReviewBtn.textContent = "Submitting...";
+
+    try {
+      const res = await fetch(`/api/doctors/${activeProfile.doctor.id}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.CSRF_TOKEN || ""
+        },
+        body: JSON.stringify({ rating, comment })
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        showReviewMessage(data.error || "Could not save your review.", "error");
+        return;
+      }
+
+      const review = data.review;
+      activeProfile.reviews = [review, ...(activeProfile.reviews || [])];
+      activeProfile.doctor.review_count = review.review_count;
+      activeProfile.doctor.rating = review.rating_average;
+
+      document.getElementById("doctorReviewCount").textContent = review.review_count;
+      document.getElementById("doctorRating").textContent = Number(review.rating_average).toFixed(1);
+
+      showAllReviews = true;
+      renderReviews(activeProfile);
+
+      reviewForm.reset();
+      syncStarPicker();
+      showReviewMessage("Thanks! Your review has been added.", "success");
+    } catch (err) {
+      showReviewMessage("Network error while saving your review.", "error");
+    } finally {
+      submitReviewBtn.disabled = false;
+      submitReviewBtn.textContent = "Submit review";
+    }
+  }
+
+  // ---------- 3. Date Carousel & Time Slot Selection ----------
+  function renderDateCards(dates) {
+    if (!dates.length) {
+      dateCardsContainer.innerHTML = '<span class="muted-note">No dates available</span>';
+      timeSlotsContainer.innerHTML = "";
+      selectedDate = null;
+      selectedSlotId = null;
+      return;
+    }
+
+    selectedDate = dates[0].slot_date;
+    dateCardsContainer.innerHTML = dates
+      .map(
+        (d, idx) => `
+          <button
+            type="button"
+            class="date-card${idx === 0 ? " active" : ""}"
+            data-date="${escapeHtml(d.slot_date)}"
+          >
+            <span class="date-month">${escapeHtml(d.slot_month)}</span>
+            <span class="date-day">${escapeHtml(d.slot_day)}</span>
+            <span class="date-short">${escapeHtml(d.slot_month_short)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    attachDateHandlers(dates);
+    renderTimeSlots(dates[0].slots || []);
+  }
+
+  function attachDateHandlers(dates) {
+    dateCardsContainer.querySelectorAll(".date-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        dateCardsContainer.querySelectorAll(".date-card").forEach((c) => c.classList.remove("active"));
+        card.classList.add("active");
+        selectedDate = card.dataset.date;
+        const found = dates.find((d) => d.slot_date === selectedDate);
+        renderTimeSlots(found ? found.slots : []);
+      });
+    });
+  }
+
+  function renderTimeSlots(slots) {
+    const firstAvailable = slots.find((s) => !s.is_booked);
+    selectedSlotId = firstAvailable ? firstAvailable.id : null;
+
+    let html = "";
+    slots.forEach((slot, idx) => {
+      if (idx % 2 === 0) {
+        html += '<div class="time-row-label">Time</div>';
+      }
+      const isSelected = selectedSlotId === slot.id;
+      html += `
+        <button
+          type="button"
+          class="time-slot-btn${isSelected ? " active" : ""}${slot.is_booked ? " booked" : ""}"
+          data-slot-id="${slot.id}"
+          ${slot.is_booked ? "disabled" : ""}
+        >
+          ${escapeHtml(slot.slot_time)}${slot.is_booked ? " (Booked)" : ""}
+        </button>
+      `;
+    });
+
+    timeSlotsContainer.innerHTML = html;
+
+    timeSlotsContainer.querySelectorAll(".time-slot-btn:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        timeSlotsContainer.querySelectorAll(".time-slot-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedSlotId = Number(btn.dataset.slotId);
+      });
+    });
+  }
+
+  function showBookingMessage(text, type) {
+    bookingStatusMsg.textContent = text;
+    bookingStatusMsg.className = `booking-status ${type}`;
+    bookingStatusMsg.hidden = false;
+  }
+
+  // ---------- 4. Book Appointment (POST to Database) ----------
+  async function handleBookAppointment() {
+    if (!activeProfile || !activeProfile.doctor) return;
+    if (!selectedSlotId) {
+      showBookingMessage("Please select an available time slot first.", "error");
+      return;
+    }
+
+    bookBtn.disabled = true;
+    bookBtn.textContent = "Booking...";
+
+    try {
+      const res = await fetch("/api/appointments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.CSRF_TOKEN || ""
+        },
+        body: JSON.stringify({
+          doctor_id: activeProfile.doctor.id,
+          slot_id: selectedSlotId,
+          consultation_type: "OPD Consultation"
+        })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showBookingMessage(data.error || "Could not book appointment.", "error");
+        return;
+      }
+
+      // Mark slot as booked locally & re-render slots
+      (activeProfile.dates || []).forEach((d) => {
+        (d.slots || []).forEach((s) => {
+          if (s.id === selectedSlotId) s.is_booked = true;
+        });
+      });
+
+      const currentDayObj = (activeProfile.dates || []).find((d) => d.slot_date === selectedDate);
+      if (currentDayObj) {
+        renderTimeSlots(currentDayObj.slots);
+      }
+
+      const appt = data.appointment;
+      showBookingMessage(
+        `Appointment confirmed with ${appt.doctor_name} on ${appt.date} at ${appt.time} (${appt.fee_label}).`,
+        "success"
+      );
+    } catch (err) {
+      showBookingMessage("Network error while booking appointment.", "error");
+    } finally {
+      bookBtn.disabled = false;
+      bookBtn.textContent = "Book Appointment";
+    }
+  }
+
+  // ---------- 5. Appointments Modal ----------
+  async function openAppointmentsModal() {
+    appointmentsModal.hidden = false;
+    appointmentsModalBody.innerHTML = '<p class="muted-note">Loading appointments...</p>';
+
+    try {
+      const res = await fetch("/api/appointments");
+      const data = await res.json();
+      const appts = data.appointments || [];
+
+      if (!appts.length) {
+        appointmentsModalBody.innerHTML =
+          '<p class="muted-note">You have no booked appointments yet. Select a date and time slot to book one.</p>';
+        return;
+      }
+
+      appointmentsModalBody.innerHTML = appts
+        .map(
+          (a) => `
+            <div class="appt-item">
+              <strong>${escapeHtml(a.doctor_name)}</strong>
+              <p>${escapeHtml(a.specialty)} &middot; ${escapeHtml(a.hospital_name)}</p>
+              <p>${escapeHtml(a.appointment_date)} at ${escapeHtml(a.appointment_time)} &middot; ${escapeHtml(a.fee_label)}</p>
+              <span class="appt-badge">${escapeHtml(a.status)}</span>
+            </div>
+          `
+        )
+        .join("");
+    } catch (err) {
+      appointmentsModalBody.innerHTML = '<p class="muted-note">Unable to load appointments.</p>';
+    }
+  }
+
+  // ---------- Event Listeners ----------
+  if (searchInput) {
+    searchInput.addEventListener("focus", () => {
+      fetchSearchResults(searchInput.value.trim());
+    });
+
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(() => {
+        fetchSearchResults(searchInput.value.trim());
+      }, 180);
+    });
+
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const firstOption = searchDropdown.querySelector(".search-result-item");
+        if (firstOption) {
+          firstOption.click();
+        }
+      } else if (e.key === "Escape") {
+        searchDropdown.hidden = true;
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrapper")) {
+        searchDropdown.hidden = true;
+      }
+    });
+  }
+
+  if (toggleAllReviewsBtn) {
+    toggleAllReviewsBtn.addEventListener("click", () => {
+      if (!activeProfile) return;
+      showAllReviews = !showAllReviews;
+      renderReviews(activeProfile);
+    });
+  }
+
+  if (bookBtn) {
+    bookBtn.addEventListener("click", handleBookAppointment);
+  }
+
+  if (starPicker) {
+    starPicker.addEventListener("change", syncStarPicker);
+    syncStarPicker();
+  }
+
+  if (reviewForm) {
+    reviewForm.addEventListener("submit", handleSubmitReview);
+  }
+
+  document.getElementById("prevDatesBtn")?.addEventListener("click", () => {
+    dateCardsContainer.scrollBy({ left: -140, behavior: "smooth" });
+  });
+
+  document.getElementById("nextDatesBtn")?.addEventListener("click", () => {
+    dateCardsContainer.scrollBy({ left: 140, behavior: "smooth" });
+  });
+
+  openAppointmentsBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    openAppointmentsModal();
+  });
+
+  closeAppointmentsModal?.addEventListener("click", () => {
+    appointmentsModal.hidden = true;
+  });
+
+  appointmentsModal?.addEventListener("click", (e) => {
+    if (e.target === appointmentsModal) {
+      appointmentsModal.hidden = true;
+    }
+  });
+
+  // Initialize date/slot handlers for initial server-rendered doctor
+  if (activeProfile && activeProfile.dates && activeProfile.dates.length) {
+    attachDateHandlers(activeProfile.dates);
+    const activeSlot = activeProfile.dates[0].slots.find((s) => !s.is_booked);
+    selectedDate = activeProfile.dates[0].slot_date;
+    selectedSlotId = activeSlot ? activeSlot.id : null;
+
+    timeSlotsContainer.querySelectorAll(".time-slot-btn:not(:disabled)").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        timeSlotsContainer.querySelectorAll(".time-slot-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedSlotId = Number(btn.dataset.slotId);
+      });
+    });
+  }
+})();
