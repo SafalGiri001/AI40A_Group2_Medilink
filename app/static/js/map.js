@@ -323,6 +323,8 @@
           haversineKm(userCoordinates.latitude, userCoordinates.longitude, a.lat, a.lng) -
           haversineKm(userCoordinates.latitude, userCoordinates.longitude, b.lat, b.lng)
       );
+    } else if (activeFilter === "trauma") {
+      visible.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
     }
 
     return visible;
@@ -517,9 +519,13 @@
     }
 
     filtered.forEach((f) => {
-      const distance = userCoordinates
-        ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-        : null;
+      const distanceKm =
+        typeof f.distanceKm === "number"
+          ? f.distanceKm
+          : userCoordinates
+          ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
+          : null;
+      const showDistance = f.type === "trauma" || proximityEnabled;
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),
@@ -545,8 +551,8 @@
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
         ${
-          proximityEnabled && distance !== null
-            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distance.toFixed(1)} km away</div>`
+          showDistance && distanceKm !== null
+            ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`
             : ""
         }
       `;
