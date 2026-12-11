@@ -8,27 +8,13 @@
 }
 
 :root {
-  --bg-page: #f2f6fb;
-  --bg-surface: #ffffff;
-  --bg-subtle: #e7eef6;
-  --text-primary: #162238;
-  --text-secondary: #64748b;
-  --text-muted: #8292a6;
-  --brand-blue: #2f68b8;
-  --brand-blue-hover: #255599;
   --emergency-red: #dc2626;
   --emergency-bg: #fef2f2;
   --success-green: #15803d;
   --success-bg: #dcfce7;
   --amber-text: #b45309;
   --amber-bg: #fef3c7;
-  --border-color: #e6ecf4;
-  --border-input: #d6dfeb;
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 18px;
   --shadow-card: 0 12px 32px rgba(22, 34, 56, 0.05);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 body {
@@ -306,12 +292,7 @@ body {
 .icon-sm { width: 17px; height: 17px; }
 
 /* 3. Dashboard Main Content */
-.dashboard-main {
-  flex: 1;
-  max-width: 1140px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 28px 28px 44px;
+.page-shell {
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -330,19 +311,7 @@ body {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-}
-
-.greeting-title {
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.greeting-date {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  margin-top: 2px;
+  gap: var(--space-4);
 }
 
 .greeting-actions {
@@ -351,38 +320,22 @@ body {
   gap: 10px;
 }
 
-.btn-outline-sm,
-.btn-primary-sm {
-  height: 38px;
-  padding: 0 15px;
-  border-radius: var(--radius-md);
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 0.15s ease;
+
+/* Need help button variant */
+.btn-outline-sm.need-help {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
 }
 
-.btn-outline-sm {
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  border: 1px solid var(--border-input);
+.btn-outline-sm.need-help:hover {
+  background-color: #f0f7ff;
+  border-color: var(--brand-blue-hover);
+  color: var(--brand-blue-hover);
 }
 
-.btn-outline-sm:hover {
-  background-color: #f4f7fb;
-}
-
-.btn-primary-sm {
-  background-color: var(--brand-blue);
-  color: #ffffff;
-  border: 1px solid var(--brand-blue);
-}
-
-.btn-primary-sm:hover {
-  background-color: var(--brand-blue-hover);
+.btn-outline-sm.need-help .icon-xs {
+  width: 15px;
+  height: 15px;
 }
 
 /* 4. KPI Summary Strip */

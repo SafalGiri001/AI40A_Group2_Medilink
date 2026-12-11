@@ -1,0 +1,446 @@
+/* =========================================
+FIRST AID GUIDELINES - MEDILINK
+========================================= */
+
+.page-wrapper {
+background: #f5f8fc;
+color: #173b63;
+font-family: var(--font-sans);
+}
+
+/* GENERAL CARD */
+
+.card {
+background: #ffffff;
+border: 1px solid #e2eaf3;
+border-radius: 16px;
+box-shadow: 0 4px 15px rgba(23, 59, 99, 0.04);
+}
+
+/* =========================================
+HERO SECTION
+========================================= */
+
+.hero-card {
+padding: 55px 50px;
+background: linear-gradient(120deg, #edf7ff, #dceeff);
+border: 1px solid #dceafa;
+text-align: center;
+}
+
+.pill-badge {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+padding: 9px 18px;
+background: #ffffff;
+color: #0875d1;
+border-radius: 30px;
+font-size: 13px;
+font-weight: 600;
+margin-bottom: 22px;
+}
+
+.pill-icon {
+width: 17px;
+height: 17px;
+}
+
+.page-title {
+color: #123c68;
+margin-bottom: 18px;
+}
+
+.page-subtitle {
+max-width: 700px;
+margin: 0 auto 28px;
+color: #587895;
+line-height: 1.8;
+}
+
+/* SEARCH */
+
+.search-box {
+max-width: 650px;
+margin: 0 auto;
+display: flex;
+align-items: center;
+gap: 12px;
+background: #ffffff;
+padding: 7px 8px 7px 16px;
+border: 1px solid #dce9f7;
+border-radius: 10px;
+}
+
+.search-box > i {
+width: 20px;
+color: #7892aa;
+flex-shrink: 0;
+}
+
+.search-box input {
+flex: 1;
+min-width: 0;
+border: none;
+outline: none;
+padding: 12px 5px;
+font-size: 14px;
+color: #173b63;
+background: transparent;
+}
+
+.search-box input::placeholder {
+color: #94a8bb;
+}
+
+.btn-primary {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+padding: 12px 23px;
+background: #0875d1;
+color: white;
+border: none;
+border-radius: 8px;
+font-size: 14px;
+font-weight: 600;
+text-decoration: none;
+cursor: pointer;
+transition: 0.25s;
+}
+
+.btn-primary:hover {
+background: #0562b1;
+}
+
+/* =========================================
+SECTION HEADINGS
+========================================= */
+
+.section-block {
+margin-top: 45px;
+}
+
+.section-header {
+margin-bottom: 23px;
+}
+
+.section-title {
+font-size: 25px;
+font-weight: 700;
+color: #173b63;
+margin-bottom: 9px;
+}
+
+.section-subtitle {
+font-size: 14px;
+color: #71869b;
+line-height: 1.6;
+}
+
+/* =========================================
+CATEGORY AND GUIDE GRIDS
+========================================= */
+
+.pillars-grid {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 22px;
+}
+
+.pillar-card {
+padding: 25px;
+background: #ffffff;
+border: 1px solid #e0ebf6;
+border-radius: 13px;
+transition: transform 0.25s, box-shadow 0.25s;
+}
+
+.pillar-card:hover {
+transform: translateY(-5px);
+box-shadow: 0 10px 25px rgba(0, 60, 120, 0.09);
+}
+
+/* ICONS */
+
+.icon-badge {
+width: 50px;
+height: 50px;
+display: flex;
+align-items: center;
+justify-content: center;
+background: #eaf4ff;
+color: #0875d1;
+border-radius: 12px;
+margin-bottom: 18px;
+}
+
+.icon-badge i {
+width: 25px;
+height: 25px;
+}
+
+/* CARD TEXT */
+
+.pillar-title {
+font-size: 18px;
+font-weight: 700;
+color: #173b63;
+margin-bottom: 11px;
+}
+
+.pillar-desc {
+color: #71869b;
+font-size: 13px;
+line-height: 1.8;
+margin-bottom: 18px;
+}
+
+/* CARD BUTTONS */
+
+.text-button {
+display: inline-flex;
+align-items: center;
+background: transparent;
+border: none;
+color: #0875d1;
+font-size: 13px;
+font-weight: 700;
+cursor: pointer;
+transition: color 0.2s;
+}
+
+.text-button:hover {
+color: #034f99;
+}
+
+/* =========================================
+FEATURED GUIDE CARDS
+========================================= */
+
+.guide-card {
+min-height: 220px;
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+}
+
+.guide-card .text-button {
+margin-top: auto;
+}
+
+.guide-card .pillar-desc {
+flex-grow: 1;
+}
+
+/* SEARCH RESULTS */
+
+.empty-message {
+text-align: center;
+padding: 30px;
+margin-top: 20px;
+color: #71869b;
+background: white;
+border-radius: 12px;
+}
+
+/* =========================================
+DETAILED INSTRUCTIONS
+========================================= */
+
+.instructions-section {
+padding: 35px;
+margin-top: 35px;
+}
+
+.instructions-section > .text-button {
+margin-bottom: 25px;
+}
+
+.warning-card {
+background: #fff1f2;
+border: 1px solid #ffd5d9;
+border-left: 5px solid #ef4659;
+border-radius: 10px;
+padding: 22px;
+margin: 25px 0;
+}
+
+.warning-card .icon-badge {
+background: #ffe0e3;
+color: #e33e50;
+}
+
+.warning-card h3 {
+color: #d92f43;
+font-size: 17px;
+margin-bottom: 10px;
+}
+
+.warning-card p {
+color: #7d4650;
+font-size: 14px;
+line-height: 1.7;
+}
+
+.card-heading {
+font-size: 19px;
+color: #173b63;
+margin-bottom: 18px;
+}
+
+.instruction-list {
+padding-left: 25px;
+color: #526e88;
+line-height: 2;
+}
+
+.instruction-list li {
+padding-left: 8px;
+margin-bottom: 9px;
+}
+
+/* =========================================
+EMERGENCY SECTION
+========================================= */
+
+.emergency-card {
+margin-top: 45px;
+padding: 30px 35px;
+display: flex;
+align-items: center;
+gap: 25px;
+background: linear-gradient(120deg, #ef4659, #d93249);
+border: none;
+color: #ffffff;
+}
+
+.scope-icon {
+width: 65px;
+height: 65px;
+min-width: 65px;
+display: flex;
+align-items: center;
+justify-content: center;
+background: rgba(255, 255, 255, 0.18);
+border-radius: 15px;
+}
+
+.scope-icon i {
+width: 35px;
+height: 35px;
+}
+
+.scope-content {
+flex: 1;
+}
+
+.scope-title {
+font-size: 22px;
+color: #ffffff;
+margin-bottom: 12px;
+}
+
+.scope-text {
+font-size: 14px;
+color: #ffe9ec;
+line-height: 1.8;
+margin-bottom: 20px;
+}
+
+.emergency-button {
+display: inline-flex;
+background: #ffffff;
+color: #df344a;
+}
+
+.emergency-button:hover {
+background: #fff0f2;
+color: #c52239;
+}
+
+/* =========================================
+MEDICAL DISCLAIMER
+========================================= */
+
+.disclaimer-card {
+margin-top: 25px;
+padding: 25px;
+display: flex;
+align-items: flex-start;
+gap: 20px;
+background: #f0f7ff;
+border: 1px solid #dceafa;
+}
+
+.disclaimer-card .icon-badge {
+flex-shrink: 0;
+margin-bottom: 0;
+}
+
+.disclaimer-card .card-heading {
+margin-bottom: 10px;
+}
+
+.card-body {
+color: #647f98;
+font-size: 13px;
+line-height: 1.8;
+}
+
+/* =========================================
+RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 900px) {
+
+.hero-card {
+    padding: 45px 30px;
+}
+.pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+}
+
+@media (max-width: 600px) {
+
+.hero-card {
+    padding: 35px 20px;
+}
+.page-subtitle {
+    font-size: var(--text-sm);
+}
+.search-box {
+    flex-wrap: wrap;
+}
+.search-box input {
+    font-size: 12px;
+}
+.search-box .btn-primary {
+    width: 100%;
+}
+.pillars-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+}
+.section-title {
+    font-size: 22px;
+}
+.emergency-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 25px;
+}
+.scope-title {
+    font-size: 19px;
+}
+.disclaimer-card {
+    padding: 20px;
+}
+.instructions-section {
+    padding: 22px;
+}
+
+}

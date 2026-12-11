@@ -1,0 +1,124 @@
+from flask import abort, jsonify, render_template, request, session
+
+from app.controllers.base_controller import BaseController
+from app.models.doctor_model import DoctorModel
+
+
+class DoctorController(BaseController):
+    def __init__(self):
+        self.doctor_model = DoctorModel()
+
+    def _patient(self):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return None
+        return self.doctor_model.get_patient(user_id)
+
+    def search(self):
+        keyword = request.args.get("q", "").strip()
+        specialty = request.args.get("specialty", "").strip()
+
+        return render_template(
+            "doctor-search.html",
+            doctors=self.doctor_model.search(keyword, specialty),
+            specialties=self.doctor_model.specialties(),
+            keyword=keyword,
+            selected_specialty=specialty,
+        )
+
+    def find_hospital(self):
+        return self.search()
+
+    def doctor_detail(self, doctor_id):
+        profile = self.doctor_model.get_profile(doctor_id)
+        if not profile:
+            abort(404)
+
+        patient = self._patient() or {"full_name": "Guest Patient", "patient_code": ""}
+
+        return render_template(
+            "doctor-profile.html",
+            profile=profile,
+            patient=patient,
+            all_doctors=self.doctor_model.list_summaries(),
+        )
+
+    def api_search(self):
+        keyword = request.args.get("q", "").strip()
+        return jsonify({"doctors": self.doctor_model.search(keyword)})
+
+    def api_doctor(self, doctor_id):
+        profile = self.doctor_model.get_profile(doctor_id)
+        if not profile:
+            return jsonify({"error": "Doctor not found."}), 404
+        return jsonify(profile)
+
+    def list_appointments(self):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"appointments": []})
+        return jsonify({"appointments": self.doctor_model.appointments_for(user_id)})
+
+    def create_appointment(self):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to book an appointment."}), 401
+
+        patient = self._patient()
+        if not patient:
+            return (
+                jsonify({"error": "No patient profile is linked to your account."}),
+                400,
+            )
+
+        data = request.get_json(silent=True) or {}
+        try:
+            doctor_id = int(data.get("doctor_id"))
+            slot_id = int(data.get("slot_id"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "A valid doctor and time slot are required."}), 400
+
+        consultation_type = (
+            str(data.get("consultation_type") or "OPD Consultation").strip()[:60]
+            or "OPD Consultation"
+        )
+
+        appointment, error = self.doctor_model.book_appointment(
+            patient["id"], doctor_id, slot_id, consultation_type
+        )
+        if error:
+            return jsonify({"error": error}), 409
+
+        return jsonify({"appointment": appointment}), 201
+
+    def create_review(self, doctor_id):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to write a review."}), 401
+
+        data = request.get_json(silent=True) or {}
+
+        try:
+            rating = int(data.get("rating"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Please choose a rating from 1 to 5 stars."}), 400
+
+        if not 1 <= rating <= 5:
+            return jsonify({"error": "Please choose a rating from 1 to 5 stars."}), 400
+
+        comment = str(data.get("comment") or "").strip()
+        if len(comment) < 3:
+            return jsonify({"error": "Please write a few words about your experience."}), 400
+        if len(comment) > 1000:
+            return jsonify({"error": "Review is too long (1000 characters max)."}), 400
+
+        patient = self._patient()
+        patient_name = patient["full_name"] if patient else session.get("user_name", "Patient")
+
+        review, error = self.doctor_model.add_review(
+            doctor_id, patient_name, rating, comment
+        )
+        if error:
+            return jsonify({"error": error}), 404
+
+        return jsonify({"review": review}), 201

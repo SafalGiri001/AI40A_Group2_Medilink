@@ -9,30 +9,15 @@
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block header %}
-    <header class="top-header">
-      <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-        <span class="brand-name">MediLink</span>
-      </a>
-
-      <nav class="header-nav" aria-label="Secondary Navigation">
-        <a href="{{ url_for('pages.home') }}" class="header-link">Home</a>
-        <a href="{{ url_for('pages.about') }}" class="header-link">About</a>
-        <a href="{{ url_for('auth.login') }}" class="header-link">Log in</a>
-      </nav>
-    </header>
-{% endblock %}
-
 {% block content %}
-    <main class="main-content">
+    <main class="page-shell">
       <article class="legal-card">
         <div class="doc-badge">
           <i data-lucide="file-text" class="icon-sm" aria-hidden="true"></i>
           <span>Platform Guidelines</span>
         </div>
 
-        <h1 class="doc-title">Terms of Use</h1>
+        <h1 class="page-title">Terms of Use</h1>
         <p class="doc-meta">Last updated: November 2026 · MediLink Healthcare Accessibility Platform</p>
 
         <div class="notice-box">

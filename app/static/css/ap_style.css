@@ -14,14 +14,14 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
+    font-family: var(--font-sans);
     background-color: #f0f5fc;
     color: #263b55;
 }
 
 .dashboard {
     padding: 30px;
-    max-width: 1500px;
+    max-width: var(--container-max);
     margin: auto;
 }
 
@@ -32,15 +32,13 @@ body {
     margin-bottom: 25px;
 }
 
-.header h1 {
-    font-size: 28px;
+.header .page-title {
     color: #123f70;
-    margin-bottom: 7px;
+    margin-bottom: var(--space-1);
 }
 
-.header p {
+.header .page-subtitle {
     color: #7589a3;
-    font-size: 14px;
 }
 
 .admin {

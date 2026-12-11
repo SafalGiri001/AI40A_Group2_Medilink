@@ -9,5 +9,10 @@ class ProfileRoutes:
         self.controller = ProfileController()
 
     def register(self):
-        self.bp.add_url_rule("/profile", "profile", self.controller.profile)
+        self.bp.add_url_rule(
+            "/profile",
+            "profile",
+            self.controller.profile,
+            methods=["GET", "POST"],
+        )
 

@@ -1,0 +1,159 @@
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from app.models.base_model import BaseModel
+from app.models.database import Database
+
+
+class UserModel(BaseModel):
+    """A single user of the app. Inherits find_by_id, find_all, etc."""
+
+    @property
+    def table(self):
+        """Tell BaseModel which table to use (overrides the abstract one)."""
+        return "users"
+
+    def __init__(
+        self,
+        name=None,
+        email=None,
+        password=None,
+        role="user",
+        date_of_birth=None,
+        phone=None,
+        address=None,
+    ):
+        self.name = name
+        self.email = email
+        self.__password = None
+        self.role = role
+        self.date_of_birth = date_of_birth
+        self.phone = phone
+        self.address = address
+
+        if password:
+            self.set_password(password)
+
+    def set_password(self, plain_password):
+        """Hash and store the password. The only way to set it."""
+        self.__password = generate_password_hash(plain_password)
+
+    def check_password(self, plain_password):
+        """Check if the given password matches the stored hash."""
+        if self.__password is None:
+            return False
+        return check_password_hash(self.__password, plain_password)
+
+    def save(self):
+        """Insert this user and the patient record linked to it."""
+        db = Database()
+        try:
+            user_id = db.execute(
+                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                (self.name, self.email, self.__password, self.role),
+            )
+            db.execute(
+                "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                "VALUES (%s, %s, %s, %s)",
+                (user_id, f"ML-{user_id:05d}", self.name, self.email),
+            )
+            return user_id
+        finally:
+            db.close()
+
+    def update(self, user_id, update_password=False):
+        """Update a user. Only change the password if update_password=True."""
+        db = Database()
+        try:
+            if update_password:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, password=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.__password, self.role, user_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.role, user_id),
+                )
+        finally:
+            db.close()
+
+    def update_profile(self, user_id, update_password=False):
+        """Update profile details and optionally the password."""
+        db = Database()
+        try:
+            if update_password:
+                db.execute(
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, password=%s, date_of_birth=%s,
+                        phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
+                )
+            else:
+                db.execute(
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, date_of_birth=%s, phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
+                )
+        finally:
+            db.close()
+
+    def email_exists(self, exclude_id=None):
+        """Check if this email is already used. exclude_id skips one user."""
+        db = Database()
+        try:
+            if exclude_id:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s AND id != %s",
+                    (self.email, exclude_id),
+                )
+            else:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s", (self.email,)
+                )
+            return result is not None
+        finally:
+            db.close()
+
+    @classmethod
+    def from_db(cls, data):
+        """Build a user object from a database row (dictionary)."""
+        if data is None:
+            return None
+        user = cls()
+        user.name = data["name"]
+        user.email = data["email"]
+        user.__password = data["password"]
+        user.role = data["role"]
+        user.date_of_birth = data.get("date_of_birth")
+        user.phone = data.get("phone")
+        user.address = data.get("address")
+        return user
+
+    def __str__(self):
+        """What print(user) shows."""
+        return f"UserModel(name={self.name}, email={self.email}, role={self.role})"
+
+    def __repr__(self):
+        """Developer-friendly text for debugging."""
+        return f"<UserModel email={self.email}>"

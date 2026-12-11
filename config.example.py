@@ -12,9 +12,23 @@ load_dotenv()
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
+MYSQL_PORT = int(os.getenv("MYSQL_PORT", "3306"))
 MYSQL_USER = os.getenv("MYSQL_USER")
 MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD")
 MYSQL_DATABASE = os.getenv("MYSQL_DATABASE")
+MYSQL_CHARSET = os.getenv("MYSQL_CHARSET", "utf8mb4")
+MYSQL_CONNECT_TIMEOUT = int(os.getenv("MYSQL_CONNECT_TIMEOUT", "10"))
+
+MYSQL_SSL_CA = os.getenv("MYSQL_SSL_CA")
+MYSQL_SSL_CERT = os.getenv("MYSQL_SSL_CERT")
+MYSQL_SSL_KEY = os.getenv("MYSQL_SSL_KEY")
+MYSQL_SSL_VERIFY = os.getenv("MYSQL_SSL_VERIFY", "1").lower() not in ("0", "false", "no")
 
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+
+SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
+LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
+RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
+FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"

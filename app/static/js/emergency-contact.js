@@ -1,32 +1,6 @@
-const emergencyData = [
-  {
-    category: "Ambulance Services",
-    items: [
-      { title: "National Ambulance Service", desc: "24/7 emergency medical transport", phone: "102" },
-      { title: "Red Cross Ambulance", desc: "Emergency and medical transport", phone: "4228094" },
-      { title: "Air Rescue Ambulance", desc: "Critical air rescue and transport", phone: "1142" }
-    ]
-  },
-  {
-    category: "Emergency & Trauma Care",
-    items: [
-      { title: "Emergency Trauma Center", desc: "Acute trauma and surgical care", phone: "4221119" },
-      { title: "24/7 Cardiac Emergency", desc: "Immediate cardiac care and support", phone: "4412505" },
-      { title: "Pediatric Emergency Ward", desc: "Specialized pediatric urgent care", phone: "4411550" }
-    ]
-  },
-  {
-    category: "Blood & Poison Control",
-    items: [
-      { title: "Central Blood Bank", desc: "24/7 blood and plasma services", phone: "4288485" },
-      { title: "Poison Control Helpline", desc: "Emergency poison and toxicity support", phone: "1166" },
-      { title: "24/7 Medical Helpline", desc: "Instant medical advice and support", phone: "1115" }
-    ]
-  }
-];
-
 const container = document.getElementById("sectionsContainer");
 const searchInput = document.getElementById("searchInput");
+let emergencyData = [];
 
 function renderContacts(filter = "") {
   const query = filter.toLowerCase();
@@ -69,20 +43,25 @@ function renderContacts(filter = "") {
   lucide.createIcons();
 }
 
-// Initial render
-renderContacts();
+function showLoadError() {
+  container.innerHTML =
+    '<p class="contacts-error">Could not load emergency contacts. Please try again.</p>';
+}
+
+async function loadContacts() {
+  container.innerHTML = '<p class="contacts-loading">Loading emergency contacts…</p>';
+
+  try {
+    const res = await fetch("/api/emergency-contacts");
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    emergencyData = await res.json();
+    renderContacts();
+  } catch (err) {
+    showLoadError();
+  }
+}
 
 // Live search filtering
 searchInput.addEventListener("input", e => renderContacts(e.target.value));
 
-// Load user profile dynamically
-function loadUserProfile() {
-  const user = JSON.parse(localStorage.getItem("medilink_user")) || { name: "Guest User" };
-  const parts = user.name.trim().split(" ");
-  const initials = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : user.name.slice(0, 2);
-
-  document.getElementById("userName").textContent = user.name;
-  document.getElementById("userAvatar").textContent = initials.toUpperCase();
-}
-
-loadUserProfile();
+loadContacts();

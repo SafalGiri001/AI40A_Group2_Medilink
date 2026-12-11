@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% set active_page = 'first_aid' %}
+
+{% block title %}{{ guide.title }} — MediLink{% endblock %}
+
+{% block styles %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/guide_detail.css') }}">
+
+{% endblock %}
+
+
+{% block body_class %}page-wrapper{% endblock %}
+
+
+{% block content %}
+
+<main class="page-shell">
+
+    <!-- Breadcrumb -->
+
+    <div class="guide-breadcrumb">
+        <a href="{{ url_for('pages.first_aid') }}">
+            First Aid Guidelines
+        </a>
+
+        <span> / </span>
+
+        <span>{{ guide.title }}</span>
+    </div>
+
+
+    <!-- Guide Header -->
+
+    <section class="guide-hero">
+
+        <div class="guide-icon">
+            <i data-lucide="{{ guide.icon }}"></i>
+        </div>
+
+        <span class="guide-category">
+            {{ guide.category }}
+        </span>
+
+        <h1 class="page-title">{{ guide.title }}</h1>
+
+        <p class="page-subtitle">{{ guide.description }}</p>
+
+    </section>
+
+
+    <!-- Introduction -->
+
+    <section class="guide-section">
+
+        <h2>Overview</h2>
+
+        <p>{{ guide.introduction }}</p>
+
+    </section>
+
+
+    <!-- Step by Step -->
+
+    <section class="guide-section">
+
+        <h2>Step-by-Step First Aid Instructions</h2>
+
+        <ol class="guide-steps">
+
+            {% for step in guide.steps %}
+
+            <li>
+                {{ step }}
+            </li>
+
+            {% endfor %}
+
+        </ol>
+
+    </section>
+
+
+    <!-- Things to Avoid -->
+
+    <section class="guide-section avoid-section">
+
+        <h2>
+            <i data-lucide="alert-triangle"></i>
+            Things You Should Avoid
+        </h2>
+
+        <ul>
+
+            {% for item in guide.avoid %}
+
+            <li>{{ item }}</li>
+
+            {% endfor %}
+
+        </ul>
+
+    </section>
+
+
+    <!-- Emergency Warning -->
+
+    <section class="guide-warning">
+
+        <div class="warning-icon">
+            <i data-lucide="alert-circle"></i>
+        </div>
+
+        <div>
+
+            <h2>When to Seek Emergency Help</h2>
+
+            <p>{{ guide.warning }}</p>
+
+        </div>
+
+    </section>
+
+
+    <!-- Disclaimer -->
+
+    <section class="guide-disclaimer">
+
+        <i data-lucide="shield-check"></i>
+
+        <div>
+
+            <h3>Medical Disclaimer</h3>
+
+            <p>
+                This information is intended for educational purposes only.
+                It does not replace professional medical advice,
+                diagnosis, treatment or certified first aid training.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- Back Button -->
+
+    <div class="guide-back">
+
+        <a href="{{ url_for('pages.first_aid') }}"
+           class="back-button">
+
+            <i data-lucide="arrow-left"></i>
+
+            Back to First Aid Guidelines
+
+        </a>
+
+    </div>
+
+</main>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+</script>
+
+{% endblock %}

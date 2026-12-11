@@ -1,22 +1,43 @@
-from datetime import datetime
-
-from flask import Flask
+from datetime import datetime, timedelta
+import click
+from flask import Flask, render_template
+from pymysql.err import ProgrammingError
 
 import config
-from app.models.database import Database
+from app.extensions import csrf, limiter
+from app.models.database import close_request_connection
 
 
 def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
+        minutes=config.SESSION_TIMEOUT_MINUTES
+    )
+    app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+
+    app.teardown_appcontext(close_request_connection)
+
+    csrf.init_app(app)
+    limiter.init_app(app)
 
     @app.context_processor
     def inject_current_year():
         return {"current_year": datetime.now().year}
 
-     # step 2: Initialize database tables
-    with app.app_context():
-        Database.create_tables()
+    @app.errorhandler(429)
+    def too_many_requests(error):
+        return render_template(
+            "login-page.html",
+            error="Too many login attempts. Please wait a minute and try again.",
+        ), 429
+
+    @app.errorhandler(ProgrammingError)
+    def missing_table(error):
+        if error.args[0] != 1146:
+            raise error
+
+        return render_template("setup-required.html"), 503
 
     from app.routes.admin_routes import AdminRoutes
     admin_routes = AdminRoutes()
@@ -33,10 +54,20 @@ def create_app():
     dashboard_routes.register()
     app.register_blueprint(dashboard_routes.bp)
 
+    from app.routes.doctor_routes import DoctorRoutes
+    doctor_routes = DoctorRoutes()
+    doctor_routes.register()
+    app.register_blueprint(doctor_routes.bp)
+
     from app.routes.emergency_routes import EmergencyRoutes
     emergency_routes = EmergencyRoutes()
     emergency_routes.register()
     app.register_blueprint(emergency_routes.bp)
+
+    from app.routes.hospital_routes import HospitalRoutes
+    hospital_routes = HospitalRoutes()
+    hospital_routes.register()
+    app.register_blueprint(hospital_routes.bp)
 
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
@@ -52,5 +83,17 @@ def create_app():
     profile_routes = ProfileRoutes()
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
+
+    @app.cli.command("seed")
+    @click.option(
+        "--reset",
+        is_flag=True,
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
+    )
+    def seed_command(reset):
+        """Insert or update the sample doctor and trauma center data."""
+        from seed import seed_database
+
+        seed_database(reset=reset)
 
     return app
