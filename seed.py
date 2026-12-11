@@ -13,6 +13,27 @@ DEMO_USERS = [
     ("Test Patient", "test@medilink.com", "Test1234", "user"),
 ]
 
+TRAUMA_CENTERS = [
+    (
+        "National Trauma Center",
+        "Mahankal, Kathmandu 44600",
+        27.7056,
+        85.3156,
+        "+977-1-4219608",
+        "Level I",
+        1,
+    ),
+    (
+        "Kirtipur Hospital Trauma Unit",
+        "Kirtipur, Kathmandu 44618",
+        27.6795,
+        85.279,
+        "+977-1-4331030",
+        "Level II",
+        1,
+    ),
+]
+
 EMERGENCY_CONTACTS = [
     (
         "Ambulance Services",
@@ -212,7 +233,7 @@ def seed_doctors():
                 "INSERT INTO hospitals "
                 "(name, facility_type, address, city, phone, latitude, longitude) "
                 "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (name, "Hospital", address, city, phone, lat, lng),
+                (name, "hospital", address, city, phone, lat, lng),
             )
 
         doctor_columns = (
@@ -351,11 +372,38 @@ def seed_doctors():
         db.close()
 
 
+def seed_trauma_centers():
+    """Seed the sample trauma centers shown on the facility map."""
+    db = Database()
+    try:
+        added = 0
+        for name, address, lat, lng, phone, level, is_24_7 in TRAUMA_CENTERS:
+            if db.fetch_one(
+                "SELECT id FROM trauma_centers WHERE name = %s", (name,)
+            ):
+                continue
+            db.execute(
+                "INSERT INTO trauma_centers "
+                "(name, address, latitude, longitude, phone, trauma_level, emergency_24_7) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (name, address, lat, lng, phone, level, is_24_7),
+            )
+            added += 1
+
+        if added:
+            print(f"added {added} trauma centers")
+        else:
+            print("trauma centers already seeded")
+    finally:
+        db.close()
+
+
 def main():
     Database.create_tables()
     seed_users()
     link_missing_patients()
     seed_doctors()
+    seed_trauma_centers()
     seed_emergency_contacts()
 
     print("\nDemo logins:")
