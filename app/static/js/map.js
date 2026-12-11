@@ -14,9 +14,10 @@
 
   // ---------------------------------------------------------------------------
   // US14 — Facility map: sample data (replace with backend data later).
-  // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
+  // US16 pharmacy entries use type "pharmacy"; US17 trauma centers come from
+  // the database through /api/trauma-centers.
   // ---------------------------------------------------------------------------
-  const facilities = [
+  let facilities = [
     {
       id: 1,
       name: "Norvic International Hospital",
@@ -28,18 +29,6 @@
       specialty: "Multi-specialty, Emergency & Cardiology",
       lat: 27.6904,
       lng: 85.3196,
-    },
-    {
-      id: 2,
-      name: "National Trauma Center",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Mahankal, Kathmandu 44600",
-      phone: "+977-1-4219608",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma & Emergency Care",
-      lat: 27.7056,
-      lng: 85.3156,
     },
     {
       id: 3,
@@ -66,18 +55,6 @@
       lng: 85.3162,
     },
     {
-      id: 5,
-      name: "Kirtipur Hospital Trauma Unit",
-      type: "trauma",
-      typeLabel: "Trauma Center",
-      address: "Kirtipur, Kathmandu 44600",
-      phone: "+977-1-4331030",
-      hours: "Open 24 Hours (Emergency)",
-      specialty: "Trauma, Emergency & Critical Care",
-      lat: 27.6795,
-      lng: 85.279,
-    },
-    {
       id: 6,
       name: "HealthPlus Pharmacy",
       type: "pharmacy",
@@ -102,6 +79,42 @@
       lng: 85.309,
     },
   ];
+
+  // ---------------------------------------------------------------------------
+  // US17 — Trauma center finder: database-backed centers with distances.
+  // ---------------------------------------------------------------------------
+  const DEFAULT_CITY = { latitude: 27.688, longitude: 85.318 };
+  let traumaOrigin = DEFAULT_CITY;
+
+  function toFacility(center) {
+    return {
+      id: `trauma-${center.id}`,
+      name: center.name,
+      type: "trauma",
+      typeLabel: "Trauma Center",
+      address: center.address,
+      phone: center.phone,
+      hours: center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7",
+      specialty: "Trauma & Emergency Care",
+      lat: center.latitude,
+      lng: center.longitude,
+      traumaLevel: center.trauma_level,
+      emergency247: Boolean(center.emergency_24_7),
+      distanceKm: center.distance_km,
+    };
+  }
+
+  async function loadTraumaCenters(coords) {
+    const response = await fetch(
+      `/api/trauma-centers?lat=${coords.latitude}&lng=${coords.longitude}`
+    );
+    if (!response.ok) throw new Error("request failed");
+
+    const centers = await response.json();
+    facilities = facilities
+      .filter((facility) => facility.type !== "trauma")
+      .concat(centers.map(toFacility));
+  }
 
   const markerIcons = {
     hospital: "hospital",
@@ -421,7 +434,7 @@
       layer.getElement()?.classList.toggle("is-selected", layer.facilityId === id);
     });
     document.querySelectorAll(".facility-item").forEach((el) => {
-      el.classList.toggle("selected", Number(el.dataset.id) === id);
+      el.classList.toggle("selected", el.dataset.id === String(id));
     });
   }
 
@@ -549,4 +562,8 @@
   clearRouteBadgeBtn.addEventListener("click", clearRoute);
 
   renderMapAndList();
+
+  loadTraumaCenters(traumaOrigin)
+    .then(renderMapAndList)
+    .catch((error) => console.error("Could not load trauma centers", error));
 })();
