@@ -48,6 +48,18 @@ def close_request_connection(exception=None):
         connection.close()
 
 
+def _ensure_unique_key(db, table, key_name, columns):
+    """Add a unique key to a table that was created before the key existed."""
+    existing = db.fetch_one(
+        "SELECT COUNT(*) AS total FROM information_schema.STATISTICS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND INDEX_NAME = %s",
+        (table, key_name),
+    )["total"]
+
+    if not existing:
+        db.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {key_name} ({columns})")
+
+
 class Database:
     """Handles all MySQL work for the app."""
 
@@ -133,7 +145,8 @@ class Database:
                     experience_years INT NOT NULL DEFAULT 0,
                     consultation_fee INT NOT NULL DEFAULT 0,
                     available TINYINT(1) NOT NULL DEFAULT 1,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_doctors_identity (name, specialty)
                 )
             """)
 
@@ -154,7 +167,8 @@ class Database:
                     phone VARCHAR(40),
                     trauma_level VARCHAR(40),
                     emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_trauma_centers_name (name)
                 )
             """)
 
@@ -168,5 +182,8 @@ class Database:
                 db.execute(
                     "ALTER TABLE doctors ADD COLUMN available TINYINT(1) NOT NULL DEFAULT 1"
                 )
+
+            _ensure_unique_key(db, "doctors", "uq_doctors_identity", "name, specialty")
+            _ensure_unique_key(db, "trauma_centers", "uq_trauma_centers_name", "name")
         finally:
             db.close()
