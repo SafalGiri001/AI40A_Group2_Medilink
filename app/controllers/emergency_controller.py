@@ -2,7 +2,6 @@ from flask import jsonify, render_template, request
 
 from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
-
 from app.models.facility_model import FacilityModel
 
 

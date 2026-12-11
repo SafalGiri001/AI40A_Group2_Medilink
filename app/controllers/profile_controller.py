@@ -2,8 +2,6 @@ from datetime import date
 from re import fullmatch
 
 from flask import flash, redirect, render_template, request, url_for
-from pymysql.err import IntegrityError
-
 from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 
@@ -32,32 +30,24 @@ class ProfileController(BaseController):
                     profile=profile,
                 ), 400
 
-            try:
-                user = UserModel(
-                    profile["name"],
-                    profile["email"],
-                    role="user",
-                    date_of_birth=profile["date_of_birth"],
-                    phone=profile["phone"],
-                    address=profile["address"],
+            user = UserModel(
+                profile["name"],
+                profile["email"],
+                role="user",
+                date_of_birth=profile["date_of_birth"],
+                phone=profile["phone"],
+                address=profile["address"],
+            )
+            if user.email_exists(exclude_id=user_id):
+                flash(
+                    "That email address is already associated with an account.",
+                    "error",
                 )
-                if user.email_exists(exclude_id=user_id):
-                    flash(
-                        "That email address is already associated with an account.",
-                        "error",
-                    )
-                    return render_template(
-                        "profilemanagement.html",
-                        profile=profile,
-                    ), 400
-                user.update_profile(user_id)
-            except IntegrityError:
-                flash("That email address is already associated with an account.", "error")
                 return render_template(
                     "profilemanagement.html",
                     profile=profile,
                 ), 400
-
+            user.update_profile(user_id)
             flash("Your profile has been updated.", "success")
             return redirect(url_for("profile.profile"))
 
@@ -73,7 +63,6 @@ class ProfileController(BaseController):
         date_of_birth = user.date_of_birth
         if hasattr(date_of_birth, "isoformat"):
             date_of_birth = date_of_birth.isoformat()
-
         return render_template(
             "profilemanagement.html",
             profile={
