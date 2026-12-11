@@ -13,6 +13,72 @@ SAMPLE_DOCTORS = (
     ("Dr. Fabiola Shrestha", "General Medicine", "MBBS, MD Internal Medicine", "Civil Service Hospital", 5, 600),
 )
 
+# US14 / US16 — facilities shown on the interactive map. Hospitals and
+# pharmacies live in one table (type column); trauma centers keep their own
+# table so the trauma-center API and the map share one source.
+SAMPLE_HOSPITALS = (
+    (
+        "Norvic International Hospital",
+        "hospital",
+        "Thapathali, Kathmandu 44600",
+        "Kathmandu",
+        "+977-1-5970032",
+        "Multi-specialty, Emergency & Cardiology",
+        "Open 24 Hours",
+        27.690400,
+        85.319600,
+    ),
+    (
+        "Patan Hospital",
+        "hospital",
+        "Lagankhel, Lalitpur 44700",
+        "Lalitpur",
+        "+977-1-5522266",
+        "General Medicine, Surgery & OPD",
+        "Open 24 Hours",
+        27.668100,
+        85.320600,
+    ),
+    (
+        "CareWell 24/7 Pharmacy",
+        "pharmacy",
+        "Kupondole, Lalitpur 44600",
+        "Lalitpur",
+        "+977-1-5541120",
+        "Prescription Medicines & Essentials",
+        "Open Daily · 6:00 AM – 11:00 PM",
+        27.684500,
+        85.316200,
+    ),
+    (
+        "HealthPlus Pharmacy",
+        "pharmacy",
+        "New Baneshwor, Kathmandu 44600",
+        "Kathmandu",
+        "+977-1-4781290",
+        "Prescription Medicines & Daily Essentials",
+        "Open Daily · 7:00 AM – 10:00 PM",
+        27.689300,
+        85.339800,
+    ),
+    (
+        "Sagarmatha Pharmacy",
+        "pharmacy",
+        "Jhamsikhel, Lalitpur 44700",
+        "Lalitpur",
+        "+977-1-5550231",
+        "Prescription Medicines & Health Supplies",
+        "Open Daily · 8:00 AM – 9:00 PM",
+        27.676400,
+        85.309000,
+    ),
+)
+
+SAMPLE_TRAUMA_CENTERS = (
+    ("National Trauma Center", "Mahankal, Kathmandu 44600", 27.705600, 85.315600, "+977-1-4219608", "Level I", 1),
+    ("Kirtipur Hospital Trauma Unit", "Kirtipur, Kathmandu 44600", 27.679500, 85.279000, "+977-1-4331030", "Level II", 1),
+)
+
 class Database:
     """Handles all MySQL work for the app."""
 
@@ -141,6 +207,65 @@ class Database:
                     db.execute(
                         "INSERT INTO doctors (name, specialty, qualification, hospital, experience_years, consultation_fee) VALUES (%s, %s, %s, %s, %s, %s)",
                         doctor,
+                    )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospitals (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(150) NOT NULL,
+                    facility_type VARCHAR(50) NOT NULL,
+                    address VARCHAR(255) NOT NULL,
+                    phone VARCHAR(40),
+                    emergency_phone VARCHAR(40),
+                    overview TEXT,
+                    city VARCHAR(80),
+                    latitude DECIMAL(10, 7) NOT NULL,
+                    longitude DECIMAL(10, 7) NOT NULL,
+                    distance_km DECIMAL(6, 2) DEFAULT 0,
+                    drive_mins INT DEFAULT 0,
+                    specialty VARCHAR(255) DEFAULT NULL,
+                    hours_badge VARCHAR(120),
+                    opd_hours VARCHAR(120),
+                    er_hours VARCHAR(120),
+                    entrance VARCHAR(160),
+                    tags VARCHAR(255),
+                    services JSON,
+                    departments JSON,
+                    facilities JSON,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            if not db.fetch_one("SELECT id FROM hospitals LIMIT 1"):
+                for hospital in SAMPLE_HOSPITALS:
+                    db.execute(
+                        "INSERT INTO hospitals "
+                        "(name, facility_type, address, city, phone, specialty, hours_badge, latitude, longitude) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        hospital,
+                    )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS trauma_centers (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(160) NOT NULL,
+                    address VARCHAR(255) NOT NULL,
+                    latitude DOUBLE NOT NULL,
+                    longitude DOUBLE NOT NULL,
+                    phone VARCHAR(40),
+                    trauma_level VARCHAR(40),
+                    emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+
+            if not db.fetch_one("SELECT id FROM trauma_centers LIMIT 1"):
+                for center in SAMPLE_TRAUMA_CENTERS:
+                    db.execute(
+                        "INSERT INTO trauma_centers "
+                        "(name, address, latitude, longitude, phone, trauma_level, emergency_24_7) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        center,
                     )
         finally:
             db.close()
