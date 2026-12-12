@@ -1,5 +1,14 @@
+import re
 from abc import ABC, abstractmethod
 from app.models.database import Database
+
+VALID_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def check_name(name):
+    """Allow only simple column names in SQL."""
+    if not VALID_NAME.fullmatch(name):
+        raise ValueError(f"Invalid column name: {name!r}")
 
 
 class BaseModel(ABC):
@@ -23,6 +32,7 @@ class BaseModel(ABC):
 
     def find_by(self, column, value):
         """Find a single record by any column. Example: find_by('email', '[email protected]')"""
+        check_name(column)
         db = Database()
         try:
             return db.fetch_one(
@@ -33,6 +43,7 @@ class BaseModel(ABC):
 
     def find_all(self, order_by="id"):
         """Get all records from the table, ordered by a column."""
+        check_name(order_by)
         db = Database()
         try:
             return db.fetch_all(
