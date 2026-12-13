@@ -32,7 +32,10 @@
   padding-right: 36px;
 }
 
-
+.field:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 1px;
+}
 
 .clear-btn {
   border: 0;
