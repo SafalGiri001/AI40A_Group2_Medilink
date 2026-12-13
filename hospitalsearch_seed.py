@@ -1,6 +1,6 @@
 """Seed the MediLink database with verified hospital search directory data.
 
-Run standalone with: python seed_hospitals.py
+Run standalone with: python hospitalsearch_seed.py
 """
 
 from app.models.database import Database
@@ -146,7 +146,8 @@ def ensure_hospital_search_table(db):
             hours_text VARCHAR(80) NOT NULL DEFAULT 'Open 24 Hours',
             open_24_7 TINYINT(1) NOT NULL DEFAULT 1,
             lat DECIMAL(9, 6) NULL,
-            lng DECIMAL(9, 6) NULL
+            lng DECIMAL(9, 6) NULL,
+            KEY idx_hospital_filters (city, category, open_24_7)
         )
         """
     )
@@ -156,14 +157,7 @@ def seed_hospitals(verbose=True):
     db = Database()
     try:
         ensure_hospital_search_table(db)
-        added = 0
         for row in HOSPITAL_DIRECTORY_ROWS:
-            slug, name = row[0], row[1]
-            if db.fetch_one(
-                "SELECT id FROM hospital_directory WHERE slug = %s OR name = %s",
-                (slug, name),
-            ):
-                continue
             db.execute(
                 """
                 INSERT INTO hospital_directory (
@@ -171,17 +165,26 @@ def seed_hospitals(verbose=True):
                     specialty, services_summary, hours_text, open_24_7, lat, lng
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                AS new
+                ON DUPLICATE KEY UPDATE
+                    name = new.name,
+                    category = new.category,
+                    category_label = new.category_label,
+                    city = new.city,
+                    address = new.address,
+                    phone = new.phone,
+                    specialty = new.specialty,
+                    services_summary = new.services_summary,
+                    hours_text = new.hours_text,
+                    open_24_7 = new.open_24_7,
+                    lat = new.lat,
+                    lng = new.lng
                 """,
                 row,
             )
-            added += 1
         if verbose:
-            print(
-                f"added {added} hospital search records"
-                if added
-                else "hospital search records already seeded"
-            )
-        return added
+            print(f"upserted {len(HOSPITAL_DIRECTORY_ROWS)} hospital search records")
+        return len(HOSPITAL_DIRECTORY_ROWS)
     finally:
         db.close()
 
