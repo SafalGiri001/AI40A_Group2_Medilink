@@ -105,6 +105,24 @@ class Database:
                     UNIQUE KEY uniq_category_title (category, title)
                 )
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_directory (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    slug VARCHAR(80) NOT NULL UNIQUE,
+                    name VARCHAR(150) NOT NULL,
+                    category VARCHAR(40) NOT NULL DEFAULT 'general',
+                    category_label VARCHAR(60) NOT NULL DEFAULT 'General Hospital',
+                    city VARCHAR(80) NOT NULL,
+                    address VARCHAR(255) NOT NULL,
+                    phone VARCHAR(40) NOT NULL,
+                    specialty VARCHAR(160) NOT NULL,
+                    services_summary TEXT NOT NULL,
+                    hours_text VARCHAR(80) NOT NULL DEFAULT 'Open 24 Hours',
+                    open_24_7 TINYINT(1) NOT NULL DEFAULT 1,
+                    lat DECIMAL(9, 6) NULL,
+                    lng DECIMAL(9, 6) NULL
+                )
+            """)
 
             admin_email = getattr(config, "ADMIN_EMAIL", None)
             admin_password = getattr(config, "ADMIN_PASSWORD", None)
@@ -156,3 +174,4 @@ class Database:
             connection.commit()
         finally:
             connection.close()
+

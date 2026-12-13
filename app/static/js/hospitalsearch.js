@@ -1,136 +1,75 @@
 (function () {
-  const HOSPITALS = [
-    {
-      id: "norvic",
-      name: "Norvic International Hospital",
-      category: "specialty",
-      categoryLabel: "Specialty Hospital",
-      city: "Kathmandu",
-      address: "Maternity Hospital Road, Thapathali, Kathmandu",
-      phone: "+977-1-5970032",
-      specialty: "Cardiology, Emergency & Multi-Specialty",
-      services: "24/7 Emergency Care, Cardiology, ICU, Diagnostic Imaging, Laboratory & Outpatient Clinics.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.6904,
-      lng: 85.3196
-    },
-    {
-      id: "national-trauma",
-      name: "National Trauma Center",
-      category: "trauma",
-      categoryLabel: "Trauma Center",
-      city: "Kathmandu",
-      address: "Mahankal, Kathmandu",
-      phone: "+977-1-4239161",
-      specialty: "Acute Trauma & Emergency Surgery",
-      services: "24/7 Trauma Care, Emergency Surgery, Orthopedics, ICU & Acute Resuscitation.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.7056,
-      lng: 85.3156
-    },
-    {
-      id: "tuth",
-      name: "Tribhuvan University Teaching Hospital (TUTH)",
-      category: "general",
-      categoryLabel: "General Hospital",
-      city: "Kathmandu",
-      address: "Maharajgunj, Kathmandu",
-      phone: "+977-1-4412505",
-      specialty: "General Medicine, Surgery & Emergency",
-      services: "24/7 Emergency, General Medicine, Surgery, Extended Hospital Service & Specialist OPD.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.7440,
-      lng: 85.3300
-    },
-    {
-      id: "grande",
-      name: "Grande International Hospital",
-      category: "specialty",
-      categoryLabel: "Specialty Hospital",
-      city: "Kathmandu",
-      address: "Dhapasi, Kathmandu",
-      phone: "+977-1-5159266",
-      specialty: "Orthopedics, Cardiology & Critical Care",
-      services: "24/7 Emergency & Trauma Team, Cardiology, Orthopedics, ICU & Ambulance Services.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.7524,
-      lng: 85.3259
-    },
-    {
-      id: "patan-hospital",
-      name: "Patan Hospital (PAHS)",
-      category: "general",
-      categoryLabel: "General Hospital",
-      city: "Lalitpur",
-      address: "Lagankhel, Lalitpur",
-      phone: "+977-1-5445112",
-      specialty: "General Medicine, Emergency & Teaching Care",
-      services: "24/7 Emergency Care, ICU, Ambulance Service, General Medicine & Outpatient Clinics.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.6681,
-      lng: 85.3206
-    },
-    {
-      id: "bnb-hospital",
-      name: "B&B Hospital",
-      category: "trauma",
-      categoryLabel: "Trauma Center",
-      city: "Lalitpur",
-      address: "Gwarko, Lalitpur",
-      phone: "+977-1-5970999",
-      specialty: "Orthopedic Trauma & Multi-Specialty Care",
-      services: "24/7 Emergency & Trauma Care, Orthopedics, Surgery, ICU & Diagnostic Services.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.6650,
-      lng: 85.3340
-    },
-    {
-      id: "mediciti",
-      name: "Nepal Mediciti Hospital",
-      category: "specialty",
-      categoryLabel: "Specialty Hospital",
-      city: "Lalitpur",
-      address: "Bhaisepati, Lalitpur",
-      phone: "+977-1-4217766",
-      specialty: "Neurology, Oncology & Critical Care",
-      services: "24/7 Emergency & ICU, Specialist OPD, Diagnostics & Ambulance Support.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 27.6606,
-      lng: 85.3025
-    },
-    {
-      id: "manipal-pokhara",
-      name: "Manipal Teaching Hospital",
-      category: "general",
-      categoryLabel: "General Hospital",
-      city: "Pokhara",
-      address: "Phulbari / Pokhara-16, Kaski, Pokhara",
-      phone: "+977-61-443387",
-      specialty: "Tertiary Care, Emergency & Teaching Hospital",
-      services: "24/7 Emergency Care, ICU, Ambulance, Outpatient Clinics & Diagnostic Labs.",
-      hours: "Open 24 Hours",
-      open24: true,
-      lat: 28.2380,
-      lng: 83.9956
-    }
-  ];
-
   const $ = (id) => document.getElementById(id);
 
-  let selectedId = HOSPITALS[0].id;
+  function toFiniteNumber(value) {
+    if (value === null || value === undefined || value === "") return null;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function loadHospitals() {
+    const dataEl = $("mlHospitals");
+    if (!dataEl) return [];
+
+    let rawRows = [];
+    try {
+      const parsed = JSON.parse(dataEl.textContent || "[]");
+      rawRows = Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      console.error("Failed to parse #mlHospitals JSON:", err);
+      return [];
+    }
+
+    return rawRows.map((row, idx) => {
+      const id = row.id ?? row.slug ?? `hospital-${idx}`;
+      return {
+        id: String(id),
+        name: row.name ?? "",
+        category: row.category ?? "",
+        categoryLabel: row.category_label ?? row.categoryLabel ?? "General Hospital",
+        city: row.city ?? "",
+        address: row.address ?? "",
+        phone: row.phone ?? "",
+        specialty: row.specialty ?? "",
+        services: row.services_summary ?? row.services ?? "",
+        hours: row.hours_text ?? row.hours ?? "",
+        open24: Boolean(row.open_24_7 ?? row.open24),
+        lat: toFiniteNumber(row.lat),
+        lng: toFiniteNumber(row.lng),
+      };
+    });
+  }
+
+  const HOSPITALS = loadHospitals();
+
+  let selectedId = HOSPITALS[0]?.id ?? null;
   let toastTimer = null;
 
   const search = $("mlSearchInput");
   const category = $("mlCategorySelect");
   const city = $("mlCitySelect");
   const open24 = $("mlOpen24Checkbox");
+
+  function applyQueryParams() {
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get("q");
+    const catParam = params.get("category");
+    const cityParam = params.get("city");
+    const open24Param = params.get("open_24_7");
+
+    if (qParam && search && !search.value) {
+      search.value = qParam;
+    }
+    if (catParam && category) {
+      category.value = catParam;
+    }
+    if (cityParam && city) {
+      city.value = cityParam;
+    }
+    if (open24 && (open24Param === "1" || open24Param === "true")) {
+      open24.checked = true;
+    }
+  }
 
   const escapeHtml = (value) =>
     String(value ?? "").replace(
@@ -282,5 +221,6 @@
 
   $("mlToastClose").addEventListener("click", hideToast);
 
+  applyQueryParams();
   render();
 })();

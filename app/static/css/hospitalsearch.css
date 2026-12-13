@@ -7,12 +7,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 14px 16px;
 }
 
 .search-wrap {
   display: flex;
   flex: 1 1 260px;
+  min-width: 0;
   position: relative;
 }
 
@@ -25,6 +27,15 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
+}
+.search-bar .field {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+#mlCategorySelect,
+#mlCitySelect {
+  flex: 0 1 160px;
 }
 
 .search-wrap .field {
@@ -105,4 +116,62 @@
 
 .toast.is-visible {
   display: flex;
+}
+
+.badge-trauma,
+.badge-hospital {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.badge-trauma {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge-hospital {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+
+.facility-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detail-rows {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 960px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .search-bar .btn-primary-sm {
+    width: 100%;
+  }
 }
