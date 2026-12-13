@@ -72,4 +72,12 @@ def create_app():
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
 
+    from app.routes.hospitalsearch_routes import HospitalRoutes
+    hospitalsearch_routes = HospitalRoutes()
+    hospitalsearch_routes.register()
+    app.register_blueprint(hospitalsearch_routes.bp)
+
+
+    
+
     return app
