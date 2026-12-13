@@ -4,37 +4,10 @@
 {% block title %}Find Hospitals — MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/hospitalsearch.css') }}" />
 {% endblock %}
 
 {% block body_class %}page-wrapper{% endblock %}
-
-{% block header %}
-  <header class="top-header">
-    <div class="header-container">
-      <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-        <span class="brand-name">MediLink</span>
-      </a>
-      <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="{{ url_for('pages.home') }}" class="nav-link">Home</a>
-        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link">Dashboard</a>
-        <a href="{{ url_for('map.facility_map') }}" class="nav-link">Interactive Map</a>
-        <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="nav-link {% if active_page == 'hospitals' %}active{% endif %}">Find Hospitals</a>
-        <a href="{{ url_for('pages.about') }}" class="nav-link">About</a>
-      </nav>
-      <div class="header-actions">
-        <a href="{{ url_for('dashboard.dashboard') }}" class="btn-outline-sm">
-          <i data-lucide="layout-dashboard" class="icon-xs"></i><span>Dashboard</span>
-        </a>
-        <a href="{{ url_for('auth.login') }}" class="btn-primary-sm">
-          <i data-lucide="user" class="icon-xs"></i><span>Log in</span>
-        </a>
-      </div>
-    </div>
-  </header>
-{% endblock %}
 
 {% block content %}
   <main id="hospitals" class="main-content">
@@ -50,23 +23,23 @@
 
     <form class="card search-bar" id="mlSearchForm" role="search">
       <div class="search-wrap">
-        <input type="search" id="mlSearchInput" class="field" value="{{ q or '' }}" placeholder="Search hospitals, specialties, or locations..." aria-label="Search hospitals" />
+        <input type="search" id="mlSearchInput" class="field" value="{{ keyword or '' }}" placeholder="Search hospitals, specialties, or locations..." aria-label="Search hospitals" />
         <button type="button" id="mlClearSearchBtn" class="clear-btn is-hidden" aria-label="Clear search">✕</button>
       </div>
       <select id="mlCategorySelect" class="field" aria-label="Filter by facility type">
-        <option value="">All Facility Types</option>
-        <option value="trauma">Trauma Center</option>
-        <option value="specialty">Specialty Hospital</option>
-        <option value="general">General Hospital</option>
+        <option value=""{% if not selected_category %} selected{% endif %}>All Facility Types</option>
+        <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
+        <option value="specialty"{% if selected_category == 'specialty' %} selected{% endif %}>Specialty Hospital</option>
+        <option value="general"{% if selected_category == 'general' %} selected{% endif %}>General Hospital</option>
       </select>
       <select id="mlCitySelect" class="field" aria-label="Filter by city">
-        <option value="">All Cities</option>
+        <option value=""{% if not selected_city %} selected{% endif %}>All Cities</option>
         {% for city in cities %}
-          <option value="{{ city }}">{{ city }}</option>
+          <option value="{{ city }}"{% if city == selected_city %} selected{% endif %}>{{ city }}</option>
         {% endfor %}
       </select>
       <label class="check">
-        <input type="checkbox" id="mlOpen24Checkbox" />
+        <input type="checkbox" id="mlOpen24Checkbox"{% if open_24_7 %} checked{% endif %} />
         <span>Open 24/7</span>
       </label>
       <button type="submit" class="btn-primary-sm">Search</button>

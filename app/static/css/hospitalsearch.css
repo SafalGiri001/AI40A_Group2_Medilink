@@ -175,3 +175,150 @@
     width: 100%;
   }
 }
+
+.page-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background-color: var(--bg-subtle);
+  color: var(--brand-blue);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.pill-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.page-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.page-subtitle {
+  font-size: 0.925rem;
+  color: var(--text-secondary);
+  max-width: 620px;
+}
+
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid #e8eef5;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 0.9fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.list-card,
+.detail-card {
+  padding: 20px 22px;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-heading {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.count-label {
+  font-size: 0.825rem;
+  color: var(--text-secondary);
+}
+
+.facility-item {
+  text-align: left;
+  background-color: var(--bg-page);
+  border: 1px solid #e3ebf5;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.facility-item:hover,
+.facility-item.selected {
+  border-color: var(--brand-blue);
+  background-color: #f8fbff;
+}
+
+.facility-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.facility-hours {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.facility-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.facility-address {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.badge-specialty {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background-color: #eef2ff;
+  color: #3730a3;
+} 

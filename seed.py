@@ -5,6 +5,7 @@ Run with: python seed.py
 
 from app.models.database import Database
 from app.models.user_model import UserModel
+from hospitalsearch_seed import seed_hospitals
 
 DEMO_USERS = [
     ("Demo Patient", "demo@medilink.com", "Demo1234", "user"),
@@ -113,70 +114,6 @@ def seed_emergency_contacts():
     finally:
         db.close()
 
-HOSPITAL_DIRECTORY_ROWS = [
-    (
-        "norvic-international-hospital",
-        "Norvic International Hospital",
-        "specialty",
-        "Specialty Hospital",
-        "Kathmandu",
-        "Maternity Hospital Road, Thapathali, Kathmandu",
-        "+977-1-5970032",
-        "Cardiology, Emergency & Multi-Specialty",
-        "24/7 Emergency, ICU, Diagnostics, Surgery",
-        "Open 24 Hours",
-        True,
-        27.6897,
-        85.3186,
-    ),
-    (
-        "national-trauma-center",
-        "National Trauma Center",
-        "trauma",
-        "Trauma Center",
-        "Kathmandu",
-        "Mahankal, Kathmandu",
-        "+977-1-4239161",
-        "Trauma & Orthopedic Emergency",
-        "24/7 Trauma Care, Emergency Surgery, X-Ray & CT",
-        "Open 24 Hours",
-        True,
-        27.7056,
-        85.3144,
-    ),
-]
-
-
-def seed_hospitals():
-    db = Database()
-    try:
-        added = 0
-        for row in HOSPITAL_DIRECTORY_ROWS:
-            slug, name = row[0], row[1]
-            if db.fetch_one(
-                "SELECT id FROM hospital_directory WHERE slug = %s OR name = %s",
-                (slug, name),
-            ):
-                print(f"skip  {name} (already exists)")
-                continue
-
-            db.execute(
-                """
-                INSERT INTO hospital_directory (
-                    slug, name, category, category_label, city, address, phone,
-                    specialty, services_summary, hours_text, open_24_7, lat, lng
-                )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """,
-                row,
-            )
-            print(f"added {name}")
-            added += 1
-
-        if not added:
-            print("hospital search records already seeded")
-    finally:
-        db.close()
 
 
 def main():

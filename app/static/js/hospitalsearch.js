@@ -52,19 +52,19 @@
 
   function applyQueryParams() {
     const params = new URLSearchParams(window.location.search);
-    const qParam = params.get("q");
+    const keywordParam = params.get("keyword") || params.get("q");
     const catParam = params.get("category");
     const cityParam = params.get("city");
     const open24Param = params.get("open_24_7");
 
-    if (qParam && search && !search.value) {
-      search.value = qParam;
+    if (keywordParam && search && !search.value) {
+      search.value = keywordParam;
     }
     if (catParam && category) {
-      category.value = catParam;
+      category.value = catParam.trim().toLowerCase();
     }
     if (cityParam && city) {
-      city.value = cityParam;
+      city.value = cityParam.trim();
     }
     if (open24 && (open24Param === "1" || open24Param === "true")) {
       open24.checked = true;
@@ -88,7 +88,11 @@
     cat === "trauma" ? "badge-trauma" : "badge-hospital";
 
   function getFiltered() {
-    const q = search.value.trim().toLowerCase();
+    const q = (search?.value || "").trim().toLowerCase();
+    const selectedCategory = (category?.value || "").trim().toLowerCase();
+    const selectedCity = (city?.value || "").trim().toLowerCase();
+    const requires24 = Boolean(open24?.checked);
+
     return HOSPITALS.filter((h) => {
       const matchesQuery =
         !q ||
@@ -96,9 +100,11 @@
           .join(" ")
           .toLowerCase()
           .includes(q);
-      const matchesCategory = !category.value || h.category === category.value;
-      const matchesCity = !city.value || h.city === city.value;
-      const matches24 = !open24.checked || h.open24;
+      const matchesCategory =
+        !selectedCategory || String(h.category ?? "").toLowerCase() === selectedCategory;
+      const matchesCity =
+        !selectedCity || String(h.city ?? "").trim().toLowerCase() === selectedCity;
+      const matches24 = !requires24 || h.open24;
       return matchesQuery && matchesCategory && matchesCity && matches24;
     });
   }
@@ -179,47 +185,51 @@
       selectedId = list[0]?.id ?? null;
     }
 
-    $("mlClearSearchBtn").classList.toggle("is-hidden", !search.value);
-    $("mlResetFiltersBtn").classList.toggle(
-      "is-hidden",
-      !(search.value || category.value || city.value || open24.checked)
+    const searchVal = search?.value || "";
+    const hasFilter = Boolean(
+      searchVal || category?.value || city?.value || open24?.checked
     );
+
+    $("mlClearSearchBtn").classList.toggle("is-hidden", !searchVal);
+    $("mlResetFiltersBtn").classList.toggle("is-hidden", !hasFilter);
     $("mlResultCount").textContent = `${list.length} ${list.length === 1 ? "hospital" : "hospitals"}`;
 
     renderCards(list);
     renderDetails(list.find((h) => h.id === selectedId));
   }
 
-  search.addEventListener("input", render);
-  [category, city, open24].forEach((el) => el.addEventListener("change", render));
+  search?.addEventListener("input", render);
+  [category, city, open24].forEach((el) => el?.addEventListener("change", render));
 
-  $("mlClearSearchBtn").addEventListener("click", () => {
-    search.value = "";
-    search.focus();
+  $("mlClearSearchBtn")?.addEventListener("click", () => {
+    if (search) {
+      search.value = "";
+      search.focus();
+    }
     render();
   });
 
-  $("mlResetFiltersBtn").addEventListener("click", () => {
-    search.value = "";
-    category.value = "";
-    city.value = "";
-    open24.checked = false;
+  $("mlResetFiltersBtn")?.addEventListener("click", () => {
+    if (search) search.value = "";
+    if (category) category.value = "";
+    if (city) city.value = "";
+    if (open24) open24.checked = false;
     render();
   });
 
-  $("mlSearchForm").addEventListener("submit", (e) => {
+  $("mlSearchForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     render();
   });
 
-  $("mlCallBtn").addEventListener("click", () => {
+  $("mlCallBtn")?.addEventListener("click", () => {
     const h = getFiltered().find((x) => x.id === selectedId);
     if (h) {
       showToast("Calling Hospital", `${h.name}: ${h.phone}`);
     }
   });
 
-  $("mlToastClose").addEventListener("click", hideToast);
+  $("mlToastClose")?.addEventListener("click", hideToast);
 
   applyQueryParams();
   render();
