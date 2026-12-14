@@ -119,7 +119,7 @@
           <section class="list" aria-labelledby="list-title">
             <div class="list-head">
               <h2 id="list-title">{{ hospitals|length }} {{ "facility" if hospitals|length == 1 else "facilities" }} nearby</h2>
-              <span class="sorted">Sorted by distance</span>
+              <span class="sorted">{% if sort == "name" %}Sorted by name (A–Z){% else %}Sorted by distance{% endif %}</span>
             </div>
 
             {% for h in hospitals %}
