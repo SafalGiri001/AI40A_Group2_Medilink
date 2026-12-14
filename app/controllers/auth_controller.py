@@ -119,10 +119,13 @@ class AuthController(BaseController):
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
         confirm_password = str(data.get("confirmPassword", ""))
+        terms_accepted = bool(data.get("terms"))
 
         errors = self.validate_registration(
             full_name, email, password, confirm_password
         )
+        if not terms_accepted:
+            errors["terms"] = "You must agree to the Terms and Privacy Policy."
 
         if errors:
             return jsonify({"errors": errors}), 400
