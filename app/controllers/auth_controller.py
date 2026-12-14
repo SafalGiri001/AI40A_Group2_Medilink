@@ -36,7 +36,7 @@ class AuthController(BaseController):
                 )
 
             session.clear()
-            session.permanent = True
+            session.permanent = bool(request.form.get("remember"))
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
