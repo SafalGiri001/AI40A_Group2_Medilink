@@ -14,7 +14,8 @@ const fieldErrorIds = {
   fullName: 'nameError',
   email: 'emailError',
   password: 'passwordError',
-  confirmPassword: 'confirmError'
+  confirmPassword: 'confirmError',
+  terms: 'termsError'
 };
 
 function syncSubmitState() {
@@ -97,7 +98,7 @@ form.addEventListener('submit', async (e) => {
         'Content-Type': 'application/json',
         'X-CSRFToken': document.getElementById('csrfToken').value
       },
-      body: JSON.stringify({ fullName, email, password, confirmPassword })
+      body: JSON.stringify({ fullName, email, password, confirmPassword, terms: termsAccepted })
     });
 
     let data = {};

@@ -1,0 +1,273 @@
+import unittest
+from datetime import datetime as real_datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from flask import Blueprint, Flask
+
+from app.extensions import csrf, limiter
+from app.routes.admin_routes import AdminRoutes
+from app.routes.auth_routes import AuthRoutes
+from app.routes.dashboard_routes import DashboardRoutes
+from app.routes.emergency_routes import EmergencyRoutes
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _stub_blueprint(name, routes):
+    bp = Blueprint(name, __name__)
+
+    for rule, endpoint, path in routes:
+        bp.add_url_rule(rule, endpoint, lambda path=path: path)
+
+    return bp
+
+
+def create_owned_routes_app():
+    app = Flask(
+        "medilink-owned-tests",
+        template_folder=str(ROOT / "app" / "templates"),
+        static_folder=str(ROOT / "app" / "static"),
+    )
+    app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    app.config["RATELIMIT_ENABLED"] = False
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    @app.context_processor
+    def inject_current_year():
+        return {"current_year": 2026}
+
+    app.register_blueprint(
+        _stub_blueprint(
+            "pages",
+            [
+                ("/", "home", "home"),
+                ("/about", "about", "about"),
+                ("/privacy-policy", "privacy", "privacy"),
+                ("/terms-of-use", "terms", "terms"),
+                ("/first-aid", "first_aid", "first_aid"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+    )
+    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(
+        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+
+    auth_routes = AuthRoutes()
+    auth_routes.register()
+    app.register_blueprint(auth_routes.bp)
+
+    dashboard_routes = DashboardRoutes()
+    dashboard_routes.register()
+    app.register_blueprint(dashboard_routes.bp)
+
+    admin_routes = AdminRoutes()
+    admin_routes.register()
+    app.register_blueprint(admin_routes.bp)
+
+    emergency_routes = EmergencyRoutes()
+    emergency_routes.register()
+    app.register_blueprint(emergency_routes.bp)
+
+    return app, auth_routes.controller
+
+
+class OwnedRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.auth_controller = create_owned_routes_app()
+        self.client = self.app.test_client()
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_dashboard_uses_time_of_day_greeting_and_real_links(self):
+        cases = [
+            (real_datetime(2026, 12, 14, 9, 0), "Good morning"),
+            (real_datetime(2026, 12, 14, 14, 0), "Good afternoon"),
+            (real_datetime(2026, 12, 14, 20, 0), "Good evening"),
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        for now, expected_greeting in cases:
+            with self.subTest(greeting=expected_greeting):
+                with patch("app.controllers.dashboard_controller.datetime") as dt:
+                    dt.now.return_value = now
+                    response = self.client.get("/dashboard")
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f"{expected_greeting}, Asha Rai".encode(), response.data)
+                self.assertNotIn(b'href="#"', response.data)
+
+    def test_login_respects_remember_me_checkbox(self):
+        user = {
+            "id": 3,
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "hashed",
+            "role": "user",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: user
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "remember": "on",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            self.assertTrue(session.permanent)
+            self.assertEqual(session["user_id"], 3)
+
+        self.client.get("/logout")
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={"email": "asha@example.com", "password": "Secret123"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            self.assertFalse(session.permanent)
+
+    def test_api_register_requires_terms(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("terms", response.get_json()["errors"])
+        user_model_class.assert_not_called()
+
+    def test_api_register_creates_user_when_terms_accepted(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            user_model_class.return_value.email_exists.return_value = False
+
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        user_model_class.return_value.save.assert_called_once_with()
+
+    def test_demo_auth_pages_are_marked_demo_only(self):
+        for path in (
+            "/forgot-password",
+            "/mfa",
+            "/reset-code",
+            "/reset-password",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(b"Demo only", response.data)
+
+    def test_admin_requires_admin_role(self):
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 2
+            session["role"] = "user"
+
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/dashboard", response.headers["Location"])
+
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_portal_renders_real_stats_and_registrations(
+        self,
+        user_model_class,
+        doctor_model_class,
+        contact_model_class,
+        facility_model_class,
+    ):
+        user_model_class.return_value.count_all.return_value = 3
+        user_model_class.return_value.find_all.return_value = [
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": None,
+            }
+        ]
+        doctor_model_class.return_value.count_all.return_value = 7
+        contact_model_class.return_value.count_all.return_value = 4
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {"type": "hospital"},
+            {"type": "hospital"},
+            {"type": "trauma"},
+            {"type": "pharmacy"},
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["role"] = "admin"
+
+        response = self.client.get("/admin")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Total Users</p>\s*<h2>3</h2>")
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
+        self.assertIn("Asha Rai", html)
+        self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertNotIn("2,480", html)
+        self.assertNotIn("Aarav Sharma", html)
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_reflects_active_sort_label(self, get_all):
+        get_all.return_value = []
+
+        response = self.client.get("/emergencyfinder?sort=name")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Sorted by name (A\u2013Z)", response.get_data(as_text=True))
+
+        response = self.client.get("/emergencyfinder")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Sorted by distance", response.get_data(as_text=True))
+
+
+if __name__ == "__main__":
+    unittest.main()

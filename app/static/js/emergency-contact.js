@@ -1,5 +1,6 @@
 const container = document.getElementById("sectionsContainer");
 const searchInput = document.getElementById("searchInput");
+const escapeHtml = window.MediLink.escapeHtml;
 let emergencyData = [];
 
 function renderContacts(filter = "") {
@@ -18,16 +19,16 @@ function renderContacts(filter = "") {
       const section = document.createElement("section");
       section.className = "section";
       section.innerHTML = `
-        <h2>${group.category}</h2>
+        <h2>${escapeHtml(group.category)}</h2>
         <div class="grid">
           ${filtered
             .map(
               item => `
             <div class="card">
-              <h3>${item.title}</h3>
-              <p>${item.desc}</p>
-              <a href="tel:${item.phone}" class="call-btn">
-                <i data-lucide="phone"></i> Call ${item.phone}
+              <h3>${escapeHtml(item.title)}</h3>
+              <p>${escapeHtml(item.desc)}</p>
+              <a href="tel:${escapeHtml(item.phone)}" class="call-btn">
+                <i data-lucide="phone"></i> Call ${escapeHtml(item.phone)}
               </a>
             </div>
           `
@@ -39,8 +40,8 @@ function renderContacts(filter = "") {
     }
   });
 
-  // Render Lucide icons for newly created elements
-  lucide.createIcons();
+  // Render Lucide icons for newly created elements without failing offline
+  if (window.MediLink) window.MediLink.initIcons();
 }
 
 function showLoadError() {

@@ -11,7 +11,7 @@
 
 {% block content %}
   <div class="portal-shell">
-    <!-- Left Sidebar Navigation (Jinja-ready base shell for future portal pages) -->
+    <!-- Left Sidebar Navigation -->
     <aside class="sidebar" aria-label="Portal Navigation">
       <div class="sidebar-top">
         <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
@@ -26,21 +26,13 @@
           <i data-lucide="layout-dashboard" class="nav-icon" aria-hidden="true"></i>
           <span>Dashboard</span>
         </a>
-        <a href="#calendar" class="sidebar-link">
-          <i data-lucide="calendar-days" class="nav-icon" aria-hidden="true"></i>
-          <span>Calendar & Reminders</span>
+        <a href="{{ url_for('doctors.search') }}" class="sidebar-link">
+          <i data-lucide="stethoscope" class="nav-icon" aria-hidden="true"></i>
+          <span>Find a Doctor</span>
         </a>
-        <a href="#records" class="sidebar-link">
-          <i data-lucide="folder-heart" class="nav-icon" aria-hidden="true"></i>
-          <span>Health Records</span>
-        </a>
-        <a href="#prescriptions" class="sidebar-link">
-          <i data-lucide="pill" class="nav-icon" aria-hidden="true"></i>
-          <span>Prescriptions</span>
-        </a>
-        <a href="#find-care" class="sidebar-link">
+        <a href="{{ url_for('map.facility_map') }}" class="sidebar-link">
           <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
-          <span>Find Hospitals & Doctors</span>
+          <span>Interactive Map</span>
         </a>
         <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
           <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
@@ -70,25 +62,21 @@
     <div class="portal-body">
       <!-- Top Bar -->
       <header class="topbar">
-        <div class="topbar-search">
+        <form class="topbar-search" method="get" action="{{ url_for('doctors.search') }}">
           <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
           <input
             type="search"
-            placeholder="Search hospitals, doctors, or records..."
-            aria-label="Search MediLink"
+            name="q"
+            placeholder="Search doctors..."
+            aria-label="Search doctors"
           />
-        </div>
+        </form>
 
         <div class="topbar-actions">
-          <a href="#emergency" class="btn-emergency-pill">
+          <a href="{{ url_for('emergency.emergency_support') }}" class="btn-emergency-pill">
             <i data-lucide="phone-call" class="icon-xs" aria-hidden="true"></i>
             <span>Emergency</span>
           </a>
-
-          <button type="button" class="icon-btn" aria-label="Notifications (2 unread)">
-            <i data-lucide="bell" class="icon-sm" aria-hidden="true"></i>
-            <span class="badge-dot">2</span>
-          </button>
 
           <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
             <span class="user-avatar">{{ initials }}</span>
@@ -102,23 +90,23 @@
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
-            <h1 id="greeting-heading" class="page-title">{% if user_name %}Good evening, {{ user_name }}{% else %}Good evening{% endif %}</h1>
-            <p class="page-subtitle">{{ today }} · Here is your health overview</p>
+            <h1 id="greeting-heading" class="page-title">{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
+            <p class="page-subtitle">{{ today }} · Here is your MediLink overview</p>
           </div>
 
           <div class="greeting-actions">
-            <a href="#emergency-qr" class="btn-outline-sm">
-              <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
-              <span>Emergency QR</span>
+            <a href="{{ url_for('map.facility_map') }}" class="btn-outline-sm">
+              <i data-lucide="map-pin" class="icon-xs" aria-hidden="true"></i>
+              <span>Find Facilities</span>
             </a>
-            <a href="#upload-record" class="btn-primary-sm">
-              <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
-              <span>Add Record</span>
+            <a href="{{ url_for('doctors.search') }}" class="btn-primary-sm">
+              <i data-lucide="stethoscope" class="icon-xs" aria-hidden="true"></i>
+              <span>Find a Doctor</span>
             </a>
           </div>
         </section>
 
-        <!-- 4-Column Health Summary Strip -->
+        <!-- Health Summary Strip (personal tracking features are not available yet) -->
         <section class="kpi-grid" aria-label="Health Summary">
           <article class="card kpi-card">
             <div class="kpi-top">
@@ -128,8 +116,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">2</span>
-              <span class="kpi-meta">Next: Dec 04, 2026</span>
+              <span class="kpi-value">—</span>
+              <span class="kpi-meta">Not tracked yet</span>
             </div>
           </article>
 
@@ -141,8 +129,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">3</span>
-              <span class="kpi-meta">2 doses left today</span>
+              <span class="kpi-value">—</span>
+              <span class="kpi-meta">Not tracked yet</span>
             </div>
           </article>
 
@@ -154,8 +142,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">92%</span>
-              <span class="kpi-meta">11 of 12 doses taken</span>
+              <span class="kpi-value">—</span>
+              <span class="kpi-meta">Not tracked yet</span>
             </div>
           </article>
 
@@ -167,37 +155,33 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">8</span>
-              <span class="kpi-meta">Last updated 3 days ago</span>
+              <span class="kpi-value">—</span>
+              <span class="kpi-meta">Not stored yet</span>
             </div>
           </article>
         </section>
 
         <!-- Quick Links Chip Bar -->
         <section class="quick-links-strip" aria-label="Quick Feature Links">
-          <a href="#find-care" class="quick-chip">
-            <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
+          <a href="{{ url_for('map.facility_map') }}" class="quick-chip">
+            <i data-lucide="hospital" class="icon-xs" aria-hidden="true"></i>
             <span>Find Hospitals</span>
           </a>
-          <a href="#find-care" class="quick-chip">
+          <a href="{{ url_for('doctors.search') }}" class="quick-chip">
             <i data-lucide="stethoscope" class="icon-xs" aria-hidden="true"></i>
             <span>Search Doctors</span>
           </a>
-          <a href="#emergency" class="quick-chip">
+          <a href="{{ url_for('map.facility_map', type='trauma') }}" class="quick-chip">
             <i data-lucide="map-pin" class="icon-xs" aria-hidden="true"></i>
             <span>Nearby Trauma Centers</span>
           </a>
-          <a href="#emergency" class="quick-chip">
+          <a href="{{ url_for('pages.first_aid') }}" class="quick-chip">
             <i data-lucide="heart-handshake" class="icon-xs" aria-hidden="true"></i>
             <span>First-Aid Guidelines</span>
           </a>
-          <a href="#medibot" class="quick-chip">
-            <i data-lucide="bot" class="icon-xs" aria-hidden="true"></i>
-            <span>Ask MediBot</span>
-          </a>
         </section>
 
-        <!-- Active Reminders & Upcoming Appointments Feed -->
+        <!-- Reminders Feed -->
         <section class="card section-card" aria-labelledby="reminders-heading">
           <div class="card-header">
             <div class="card-title-group">
@@ -206,50 +190,12 @@
               </span>
               <div>
                 <h2 id="reminders-heading" class="card-title">Today's Reminders & Upcoming Check-ups</h2>
-                <p class="card-subtitle">Track daily medicine schedules and doctor follow-ups</p>
-              </div>
-            </div>
-            <a href="#calendar" class="text-link">All reminders ›</a>
-          </div>
-
-          <div class="reminder-list">
-            <div class="reminder-item">
-              <div class="reminder-info">
-                <span class="status-pill pill-blue">Medicine · 8:00 PM</span>
-                <h3 class="reminder-title">Vitamin D3 (1000 IU) — 1 Tablet after dinner</h3>
-                <p class="reminder-meta">Daily schedule · Prescribed by Dr. S. Sharma</p>
-              </div>
-              <div class="reminder-actions">
-                <button type="button" class="btn-chip-primary">Mark Taken</button>
-                <button type="button" class="btn-chip-ghost">Snooze</button>
-              </div>
-            </div>
-
-            <div class="reminder-item">
-              <div class="reminder-info">
-                <span class="status-pill pill-amber">Follow-up · Dec 04, 10:30 AM</span>
-                <h3 class="reminder-title">General Health Check-up — Norvic International Hospital</h3>
-                <p class="reminder-meta">Thapathali, Kathmandu · Bring latest blood panel report</p>
-              </div>
-              <div class="reminder-actions">
-                <a href="#find-care" class="btn-chip-outline">Directions</a>
-              </div>
-            </div>
-
-            <div class="reminder-item">
-              <div class="reminder-info">
-                <span class="status-pill pill-green">Completed · 9:00 AM</span>
-                <h3 class="reminder-title">Cetirizine (10 mg) — 1 Tablet</h3>
-                <p class="reminder-meta">Marked as Taken today at 9:04 AM</p>
-              </div>
-              <div class="reminder-actions">
-                <span class="done-label">
-                  <i data-lucide="check-circle-2" class="icon-xs" aria-hidden="true"></i>
-                  Taken
-                </span>
+                <p class="card-subtitle">Medicine schedules and doctor follow-ups will appear here</p>
               </div>
             </div>
           </div>
+
+          <p class="empty-state">Medicine and appointment reminders are not available yet.</p>
         </section>
 
         <!-- 2-Column Overview Cards: Recent Records & Active Prescriptions -->
@@ -262,32 +208,9 @@
                 </span>
                 <h2 class="card-title">Recent Medical Reports</h2>
               </div>
-              <a href="#records" class="text-link">Open vault ›</a>
             </div>
 
-            <div class="compact-list">
-              <div class="compact-row">
-                <div>
-                  <p class="compact-title">Complete Blood Count (CBC).pdf</p>
-                  <p class="compact-sub">Lab Report · Nov 26, 2026</p>
-                </div>
-                <span class="tag-pill">PDF</span>
-              </div>
-              <div class="compact-row">
-                <div>
-                  <p class="compact-title">Chest X-Ray Scan.png</p>
-                  <p class="compact-sub">Imaging · Nov 14, 2026</p>
-                </div>
-                <span class="tag-pill">PNG</span>
-              </div>
-              <div class="compact-row">
-                <div>
-                  <p class="compact-title">Annual Dental Summary.pdf</p>
-                  <p class="compact-sub">Consultation · Oct 29, 2026</p>
-                </div>
-                <span class="tag-pill">PDF</span>
-              </div>
-            </div>
+            <p class="empty-state">No medical reports have been stored yet.</p>
           </article>
 
           <article class="card section-card">
@@ -298,34 +221,13 @@
                 </span>
                 <h2 class="card-title">Active Prescriptions</h2>
               </div>
-              <a href="#prescriptions" class="text-link">View all ›</a>
             </div>
 
-            <div class="conflict-banner">
-              <i data-lucide="check-circle" class="icon-xs" aria-hidden="true"></i>
-              <span>No medicine conflicts detected across your 3 active prescriptions.</span>
-            </div>
-
-            <div class="compact-list">
-              <div class="compact-row">
-                <div>
-                  <p class="compact-title">Vitamin D3 (1000 IU)</p>
-                  <p class="compact-sub">1 tablet daily · 20 days remaining</p>
-                </div>
-                <span class="status-pill pill-blue">Active</span>
-              </div>
-              <div class="compact-row">
-                <div>
-                  <p class="compact-title">Cetirizine (10 mg)</p>
-                  <p class="compact-sub">1 tablet morning · 9 days remaining</p>
-                </div>
-                <span class="status-pill pill-blue">Active</span>
-              </div>
-            </div>
+            <p class="empty-state">No prescriptions have been recorded yet.</p>
           </article>
         </section>
 
-        <!-- Searchable Recent Health History Table -->
+        <!-- Recent Health History Table -->
         <section class="card section-card" aria-labelledby="history-heading">
           <div class="card-header">
             <div class="card-title-group">
@@ -334,22 +236,9 @@
               </span>
               <div>
                 <h2 id="history-heading" class="card-title">Recent Health Activity</h2>
-                <p class="card-subtitle">Summary of recent check-ups, uploaded reports, and prescriptions</p>
+                <p class="card-subtitle">Summary of check-ups, uploaded reports, and prescriptions</p>
               </div>
             </div>
-          </div>
-
-          <div class="table-controls">
-            <div class="table-search">
-              <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
-              <input type="search" placeholder="Filter activity by title or hospital..." aria-label="Filter health activity" />
-            </div>
-            <select class="table-select" aria-label="Filter by category">
-              <option value="all">All categories</option>
-              <option value="report">Lab Reports</option>
-              <option value="prescription">Prescriptions</option>
-              <option value="visit">Check-ups</option>
-            </select>
           </div>
 
           <div class="table-wrapper">
@@ -365,32 +254,7 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>1</td>
-                  <td class="td-strong">Complete Blood Count (CBC)</td>
-                  <td>Grande City Hospital</td>
-                  <td>Nov 26, 2026</td>
-                  <td><span class="status-pill pill-blue">Lab Report</span></td>
-                </tr>
-                <tr>
-                  <td>2</td>
-                  <td class="td-strong">Vitamin D3 & Cetirizine Prescription</td>
-                  <td>Dr. S. Sharma</td>
-                  <td>Nov 20, 2026</td>
-                  <td><span class="status-pill pill-green">Prescription</span></td>
-                </tr>
-                <tr>
-                  <td>3</td>
-                  <td class="td-strong">Chest X-Ray Imaging</td>
-                  <td>Norvic International Hospital</td>
-                  <td>Nov 14, 2026</td>
-                  <td><span class="status-pill pill-blue">Imaging</span></td>
-                </tr>
-                <tr>
-                  <td>4</td>
-                  <td class="td-strong">Routine General Consultation</td>
-                  <td>Patan Hospital</td>
-                  <td>Nov 02, 2026</td>
-                  <td><span class="status-pill pill-amber">Check-up</span></td>
+                  <td colspan="5" class="empty-cell">No health activity recorded yet.</td>
                 </tr>
               </tbody>
             </table>
@@ -413,6 +277,6 @@
 
 {% block scripts %}
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}
