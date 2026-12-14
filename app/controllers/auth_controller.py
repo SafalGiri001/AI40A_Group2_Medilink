@@ -73,6 +73,7 @@ class AuthController(BaseController):
 
         return errors
 
+    @limiter.limit(config.SIGNUP_RATE_LIMIT, methods=["POST"])
     def signup(self):
         if request.method != "POST":
             return render_template("signup.html", errors={}, form={})
@@ -110,6 +111,7 @@ class AuthController(BaseController):
 
         return render_template("signup.html", errors={}, form={}, success=True)
 
+    @limiter.limit(config.SIGNUP_RATE_LIMIT, methods=["POST"])
     def api_register(self):
         data = request.get_json(silent=True) or {}
         if not isinstance(data, dict):
