@@ -102,7 +102,7 @@
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
-            <h1 id="greeting-heading" class="page-title">{% if user_name %}Good evening, {{ user_name }}{% else %}Good evening{% endif %}</h1>
+            <h1 id="greeting-heading" class="page-title">{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
             <p class="page-subtitle">{{ today }} · Here is your health overview</p>
           </div>
 
