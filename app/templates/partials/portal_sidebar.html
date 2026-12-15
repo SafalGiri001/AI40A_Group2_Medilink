@@ -1,6 +1,6 @@
 {# Sidebar shared by the signed-in portal pages. Set active_page in the page
    that includes it so the current entry is highlighted. #}
-<aside class="sidebar" aria-label="Portal Navigation">
+<aside class="sidebar" id="portalSidebar" aria-label="Portal Navigation">
   <div class="sidebar-top">
     <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
       <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
@@ -10,46 +10,49 @@
 
   <nav class="sidebar-nav">
     <span class="nav-group-label">MENU</span>
-    <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link{% if active_page == 'dashboard' %} active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link{% if active_page == 'dashboard' %} active{% endif %}" style="--i: 0"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}>
       <i data-lucide="layout-dashboard" class="nav-icon" aria-hidden="true"></i>
-      <span>Dashboard</span>
+      <span class="sidebar-label">Dashboard</span>
     </a>
-    <a href="{{ url_for('doctors.search') }}" class="sidebar-link{% if active_page == 'doctors' %} active{% endif %}"{% if active_page == 'doctors' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('doctors.search') }}" class="sidebar-link{% if active_page == 'doctors' %} active{% endif %}" style="--i: 1"{% if active_page == 'doctors' %} aria-current="page"{% endif %}>
       <i data-lucide="stethoscope" class="nav-icon" aria-hidden="true"></i>
-      <span>Find a Doctor</span>
+      <span class="sidebar-label">Find a Doctor</span>
     </a>
-    <a href="{{ url_for('map.facility_map') }}" class="sidebar-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('map.facility_map') }}" class="sidebar-link{% if active_page == 'map' %} active{% endif %}" style="--i: 2"{% if active_page == 'map' %} aria-current="page"{% endif %}>
       <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
-      <span>Interactive Map</span>
+      <span class="sidebar-label">Interactive Map</span>
     </a>
-    <a href="{{ url_for('prescription_records.dashboard') }}" class="sidebar-link{% if active_page == 'prescriptions' %} active{% endif %}"{% if active_page == 'prescriptions' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('prescription_records.dashboard') }}" class="sidebar-link{% if active_page == 'prescriptions' %} active{% endif %}" style="--i: 3"{% if active_page == 'prescriptions' %} aria-current="page"{% endif %}>
       <i data-lucide="clipboard-list" class="nav-icon" aria-hidden="true"></i>
-      <span>Prescription Records</span>
+      <span class="sidebar-label">Prescription Records</span>
     </a>
-    <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link{% if active_page == 'checker' %} active{% endif %}"{% if active_page == 'checker' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link{% if active_page == 'checker' %} active{% endif %}" style="--i: 4"{% if active_page == 'checker' %} aria-current="page"{% endif %}>
       <i data-lucide="shield-check" class="nav-icon" aria-hidden="true"></i>
-      <span>Prescription Checker</span>
+      <span class="sidebar-label">Prescription Checker</span>
     </a>
-    <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency{% if active_page == 'emergency' %} active{% endif %}">
+    <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency{% if active_page == 'emergency' %} active{% endif %}" style="--i: 5">
       <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
-      <span>Emergency Support</span>
+      <span class="sidebar-label">Emergency Support</span>
     </a>
 
+    <span class="nav-divider" aria-hidden="true"></span>
     <span class="nav-group-label">ACCOUNT</span>
-    <a href="{{ url_for('profile.profile') }}" class="sidebar-link{% if active_page == 'profile' %} active{% endif %}"{% if active_page == 'profile' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('profile.profile') }}" class="sidebar-link{% if active_page == 'profile' %} active{% endif %}" style="--i: 6"{% if active_page == 'profile' %} aria-current="page"{% endif %}>
       <i data-lucide="user-cog" class="nav-icon" aria-hidden="true"></i>
-      <span>Profile Settings</span>
+      <span class="sidebar-label">Profile Settings</span>
     </a>
-    <a href="{{ url_for('pages.about') }}" class="sidebar-link">
+    <a href="{{ url_for('pages.about') }}" class="sidebar-link" style="--i: 7">
       <i data-lucide="info" class="nav-icon" aria-hidden="true"></i>
-      <span>About MediLink</span>
+      <span class="sidebar-label">About MediLink</span>
     </a>
   </nav>
 
   <div class="sidebar-footer">
-    <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
+    <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link" style="--i: 8">
       <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
-      <span>Log out</span>
+      <span class="sidebar-label">Log out</span>
     </a>
   </div>
 </aside>
+
+<div class="portal-overlay" id="portalOverlay" aria-hidden="true"></div>

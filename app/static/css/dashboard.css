@@ -769,7 +769,115 @@ body {
   text-decoration: underline;
 }
 
-/* 10. Responsive Breakpoints */
+/* 10. Portal Navigation Toggle */
+
+/* The shared .hamburger component in base.css supplies the box, the three
+   lines and the 45deg / -45deg rotation. These rules tune it for the portal
+   top bar and add the horizontal scale on the middle line. */
+.portal-hamburger {
+  flex-shrink: 0;
+}
+
+.portal-hamburger:hover {
+  background-color: #f4f7fb;
+  border-color: #c4d1e2;
+}
+
+.portal-hamburger:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.portal-hamburger.is-open span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.brand-name,
+.nav-group-label,
+.sidebar-label {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sidebar-label {
+  max-width: 200px;
+}
+
+.nav-divider {
+  height: 1px;
+  margin: 10px 12px 2px;
+  background-color: var(--border-color);
+}
+
+.portal-overlay {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 150;
+  background-color: rgba(15, 28, 46, 0.45);
+  visibility: hidden;
+  opacity: 0;
+}
+
+.portal-overlay.is-open {
+  visibility: visible;
+  opacity: 1;
+}
+
+body.nav-locked {
+  overflow: hidden;
+}
+
+/* Desktop: the sidebar collapses into an icon rail so the content area
+   reclaims the freed width. */
+@media (min-width: 821px) {
+  .sidebar.is-collapsed {
+    width: 72px;
+  }
+
+  .sidebar.is-collapsed .sidebar-top {
+    display: flex;
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar.is-collapsed .brand {
+    gap: 0;
+  }
+
+  .sidebar.is-collapsed .brand-name,
+  .sidebar.is-collapsed .nav-group-label,
+  .sidebar.is-collapsed .sidebar-label {
+    max-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    opacity: 0;
+  }
+
+  .sidebar.is-collapsed .sidebar-nav,
+  .sidebar.is-collapsed .sidebar-footer {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .sidebar.is-collapsed .sidebar-link {
+    justify-content: center;
+    gap: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sidebar.is-collapsed .nav-divider {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* 11. Responsive Breakpoints */
 @media (max-width: 1024px) {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -780,9 +888,41 @@ body {
 }
 
 @media (max-width: 820px) {
-  .sidebar {
-    display: none;
+  .portal-shell {
+    --portal-topbar-h: 64px;
   }
+
+  /* The top bar stays above the drawer so the hamburger stays reachable
+     while the menu is open. */
+  .topbar {
+    height: var(--portal-topbar-h);
+    padding-top: 0;
+    padding-bottom: 0;
+    z-index: 250;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: var(--portal-topbar-h);
+    left: 0;
+    z-index: 200;
+    width: 260px;
+    max-width: 82vw;
+    height: calc(100vh - var(--portal-topbar-h));
+    visibility: hidden;
+    transform: translateX(-100%);
+    box-shadow: 0 18px 40px rgba(15, 28, 46, 0.16);
+  }
+
+  .sidebar.is-open {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .portal-overlay {
+    top: var(--portal-topbar-h);
+  }
+
   .dashboard-main,
   .topbar,
   .page-footer {
@@ -807,5 +947,14 @@ body {
     flex-direction: column;
     gap: 8px;
     text-align: center;
+  }
+  .topbar-search {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .user-name {
+    display: none;
   }
 }

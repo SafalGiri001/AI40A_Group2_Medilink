@@ -1,5 +1,18 @@
 {# Top bar shared by the signed-in portal pages. Needs user_name and initials. #}
 <header class="topbar">
+  <button
+    type="button"
+    class="hamburger portal-hamburger"
+    id="portalMenuButton"
+    aria-label="Open navigation menu"
+    aria-expanded="false"
+    aria-controls="portalSidebar"
+  >
+    <span></span>
+    <span></span>
+    <span></span>
+  </button>
+
   <form class="topbar-search" method="get" action="{{ url_for('doctors.search') }}">
     <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
     <input
