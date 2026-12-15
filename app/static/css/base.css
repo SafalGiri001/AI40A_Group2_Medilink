@@ -191,6 +191,46 @@ body {
     flex-shrink: 0;
 }
 
+.user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 240px;
+    padding: 4px 10px 4px 4px;
+    border: 1px solid var(--border-input);
+    border-radius: 999px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.user-chip:hover {
+    background: #f4f7fb;
+    border-color: #c4d1e2;
+}
+
+.user-avatar {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bg-subtle);
+    color: var(--brand-blue);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.user-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .btn-outline-sm,
 .btn-primary-sm {
     height: 38px;
