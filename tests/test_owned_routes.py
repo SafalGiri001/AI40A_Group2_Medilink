@@ -1,10 +1,13 @@
 import unittest
 from datetime import datetime as real_datetime
+from datetime import timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from unittest.mock import patch
 
 from flask import Blueprint, Flask
 
+import config
 from app.extensions import csrf, limiter
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
@@ -33,6 +36,10 @@ def create_owned_routes_app():
     app.secret_key = "test-secret"
     app.config["WTF_CSRF_ENABLED"] = False
     app.config["RATELIMIT_ENABLED"] = False
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
+        days=config.REMEMBER_SESSION_DAYS
+    )
+    app.config["SESSION_REFRESH_EACH_REQUEST"] = True
     csrf.init_app(app)
     limiter.init_app(app)
 
@@ -140,6 +147,11 @@ class OwnedRouteTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 302)
+        cookie = self._session_cookie(response)
+        expires = self._cookie_expiry(cookie)
+        self.assertIsNotNone(expires)
+        remaining = expires - real_datetime.now(expires.tzinfo)
+        self.assertGreater(remaining, timedelta(days=config.REMEMBER_SESSION_DAYS - 1))
         with self.client.session_transaction() as session:
             self.assertTrue(session.permanent)
             self.assertEqual(session["user_id"], 3)
@@ -154,8 +166,26 @@ class OwnedRouteTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 302)
+        cookie = self._session_cookie(response)
+        self.assertIsNotNone(cookie)
+        self.assertNotIn("Expires=", cookie)
         with self.client.session_transaction() as session:
             self.assertFalse(session.permanent)
+
+    @staticmethod
+    def _session_cookie(response):
+        for header in response.headers.getlist("Set-Cookie"):
+            if header.startswith("session="):
+                return header
+        return None
+
+    @staticmethod
+    def _cookie_expiry(cookie):
+        for part in cookie.split(";"):
+            part = part.strip()
+            if part.startswith("Expires="):
+                return parsedate_to_datetime(part[len("Expires="):])
+        return None
 
     def test_api_register_requires_terms(self):
         with patch("app.controllers.auth_controller.UserModel") as user_model_class:
