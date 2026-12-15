@@ -1030,6 +1030,141 @@ body.nav-locked {
   }
 }
 
+/* 12. Dashboard Highlights Slider */
+
+.slider {
+  position: relative;
+}
+
+.slider-viewport {
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.slider-track {
+  display: flex;
+  transform: translateX(calc(var(--slider-index, 0) * -100%));
+  transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.slider-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 26px 28px;
+}
+
+.slider-icon-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  color: var(--brand-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.slider-icon-badge .icon-sm {
+  width: 20px;
+  height: 20px;
+}
+
+.slider-copy {
+  min-width: 0;
+}
+
+.slider-title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.slider-text {
+  margin: 0 0 16px;
+  max-width: 62ch;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.slider-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.slider-arrow {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: 50%;
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.slider-arrow:hover {
+  background-color: #f4f7fb;
+  border-color: #c4d1e2;
+  color: var(--text-primary);
+}
+
+.slider-arrow:focus-visible,
+.slider-dot:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.slider-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slider-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: #cbd5e1;
+  cursor: pointer;
+  transition: width 220ms ease, background-color 220ms ease;
+}
+
+.slider-dot[aria-current="true"] {
+  width: 22px;
+  background-color: var(--brand-blue);
+}
+
+@media (max-width: 560px) {
+  .slider-slide {
+    gap: 14px;
+    padding: 20px 18px;
+  }
+
+  .slider-icon-badge {
+    width: 40px;
+    height: 40px;
+  }
+}
+
 /* Honour the OS "reduce motion" setting: state changes stay instant and the
    staggered entry delay is dropped so nothing eases in. */
 @media (prefers-reduced-motion: reduce) {
@@ -1048,7 +1183,10 @@ body.nav-locked {
   .nav-group-label,
   .sidebar-label,
   .portal-overlay,
-  .portal-overlay.is-open {
+  .portal-overlay.is-open,
+  .slider-track,
+  .slider-arrow,
+  .slider-dot {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
