@@ -72,6 +72,7 @@ def create_owned_routes_app():
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
+    app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
 
     auth_routes = AuthRoutes()
     auth_routes.register()
