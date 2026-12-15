@@ -57,7 +57,6 @@ def _check_schema_conflict(db):
         ("doctors", "full_name"),
         ("specialties", "name"),
         ("trauma_centers", "name"),
-        ("prescriptions", "medicine_name"),
         ("drug_interactions", "drug_a"),
     ):
         table_exists = db.fetch_one(
@@ -93,6 +92,40 @@ def _ensure_unique_key(db, table, key_name, columns):
 
     if not existing:
         db.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {key_name} ({columns})")
+
+
+PRESCRIPTION_TABLES_SQL = (
+    """
+    CREATE TABLE IF NOT EXISTS prescriptions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        doctor_name VARCHAR(150) NOT NULL DEFAULT '',
+        hospital_name VARCHAR(150) NOT NULL DEFAULT '',
+        prescription_date DATE NOT NULL,
+        file_path VARCHAR(255) DEFAULT NULL,
+        notes TEXT,
+        status VARCHAR(20) NOT NULL DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT fk_prescriptions_user FOREIGN KEY (user_id)
+            REFERENCES users (id) ON DELETE CASCADE,
+        KEY idx_prescriptions_user_date (user_id, prescription_date)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS prescription_medicines (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        prescription_id INT NOT NULL,
+        medicine_name VARCHAR(150) NOT NULL,
+        dosage VARCHAR(120) NOT NULL DEFAULT '',
+        frequency VARCHAR(120) NOT NULL DEFAULT '',
+        duration VARCHAR(120) NOT NULL DEFAULT '',
+        instructions VARCHAR(255) NOT NULL DEFAULT '',
+        CONSTRAINT fk_prescription_medicines_prescription FOREIGN KEY (prescription_id)
+            REFERENCES prescriptions (id) ON DELETE CASCADE,
+        KEY idx_prescription_medicines_prescription (prescription_id)
+    )
+    """,
+)
 
 
 class Database:
@@ -400,23 +433,7 @@ class Database:
                 )
             """)
 
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS prescriptions (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    user_id INT NOT NULL,
-                    medicine_name VARCHAR(150) NOT NULL,
-                    dosage VARCHAR(120) NOT NULL,
-                    frequency VARCHAR(120) NOT NULL DEFAULT '',
-                    instructions VARCHAR(255) NOT NULL DEFAULT '',
-                    prescribed_by VARCHAR(150) DEFAULT NULL,
-                    prescribed_date DATE NOT NULL,
-                    status VARCHAR(20) NOT NULL DEFAULT 'active',
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    CONSTRAINT fk_prescriptions_user FOREIGN KEY (user_id)
-                        REFERENCES users (id) ON DELETE CASCADE,
-                    KEY idx_prescriptions_user_date (user_id, prescribed_date)
-                )
-            """)
+            cls._prepare_prescription_tables(db)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS drug_interactions (
@@ -464,6 +481,118 @@ class Database:
         for name, definition in columns.items():
             if name not in existing:
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+    @staticmethod
+    def _table_exists(db, table):
+        return db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.TABLES "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+            (table,),
+        )["total"]
+
+    @staticmethod
+    def _column_exists(db, table, column):
+        return db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+            (table, column),
+        )["total"]
+
+    @classmethod
+    def _prepare_prescription_tables(cls, db):
+        """Create the prescription tables, migrating the flat one-row-per-medicine table."""
+        legacy_rows = None
+
+        if cls._table_exists(db, "prescriptions_flat_legacy"):
+            raise RuntimeError(
+                "The table 'prescriptions_flat_legacy' still exists, so an earlier "
+                "migration stopped half way. Check that table, drop it, then run this again."
+            )
+
+        if cls._table_exists(db, "prescriptions"):
+            if cls._column_exists(db, "prescriptions", "medicine_name"):
+                legacy_rows = db.fetch_all(
+                    "SELECT user_id, medicine_name, dosage, frequency, instructions, "
+                    "prescribed_by, prescribed_date, status, created_at "
+                    "FROM prescriptions ORDER BY id"
+                )
+                db.execute("RENAME TABLE prescriptions TO prescriptions_flat_legacy")
+                for constraint in db.fetch_all(
+                    "SELECT CONSTRAINT_NAME AS name FROM information_schema.TABLE_CONSTRAINTS "
+                    "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s "
+                    "AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+                    ("prescriptions_flat_legacy",),
+                ):
+                    name = constraint["name"].replace("`", "``")
+                    db.execute(
+                        f"ALTER TABLE prescriptions_flat_legacy DROP FOREIGN KEY `{name}`"
+                    )
+            elif not cls._column_exists(db, "prescriptions", "doctor_name"):
+                raise RuntimeError(
+                    "The 'prescriptions' table already exists in an unrecognised shape. "
+                    "Drop it (this deletes its rows) or migrate it to the MediLink schema, "
+                    "then run this again."
+                )
+
+        for statement in PRESCRIPTION_TABLES_SQL:
+            db.execute(statement)
+
+        if legacy_rows is not None:
+            cls._copy_flat_prescriptions(db, legacy_rows)
+
+    @classmethod
+    def _copy_flat_prescriptions(cls, db, legacy_rows):
+        """Move one-row-per-medicine records into a prescription with its medicines."""
+        before = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM prescription_medicines"
+        )["total"]
+
+        groups = {}
+        for row in legacy_rows:
+            key = (row["user_id"], row["prescribed_by"] or "", row["prescribed_date"])
+            groups.setdefault(key, []).append(row)
+
+        for (user_id, doctor_name, prescription_date), rows in groups.items():
+            status = "active" if any(r["status"] == "active" for r in rows) else "inactive"
+            prescription_id = db.execute(
+                "INSERT INTO prescriptions "
+                "(user_id, doctor_name, hospital_name, prescription_date, status, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (
+                    user_id,
+                    doctor_name,
+                    "",
+                    prescription_date,
+                    status,
+                    rows[0]["created_at"],
+                ),
+            )
+            for row in rows:
+                db.execute(
+                    "INSERT INTO prescription_medicines "
+                    "(prescription_id, medicine_name, dosage, frequency, duration, instructions) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (
+                        prescription_id,
+                        row["medicine_name"],
+                        row["dosage"],
+                        row["frequency"],
+                        "",
+                        row["instructions"],
+                    ),
+                )
+
+        after = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM prescription_medicines"
+        )["total"]
+
+        if after - before != len(legacy_rows):
+            raise RuntimeError(
+                f"Copied {after - before} of {len(legacy_rows)} medicines, so the old rows "
+                "were kept in 'prescriptions_flat_legacy'. Check that table, then run this again."
+            )
+
+        db.execute("DROP TABLE prescriptions_flat_legacy")
 
     @staticmethod
     def _seed_hospitals(db):
