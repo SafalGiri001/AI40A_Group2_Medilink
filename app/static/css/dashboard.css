@@ -776,6 +776,7 @@ body {
    top bar and add the horizontal scale on the middle line. */
 .portal-hamburger {
   flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .portal-hamburger:hover {
@@ -788,6 +789,10 @@ body {
   outline-offset: 2px;
 }
 
+.portal-hamburger span {
+  transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease;
+}
+
 .portal-hamburger.is-open span:nth-child(2) {
   opacity: 0;
   transform: scaleX(0);
@@ -796,12 +801,9 @@ body {
 .brand-name,
 .nav-group-label,
 .sidebar-label {
+  max-width: 200px;
   overflow: hidden;
   white-space: nowrap;
-}
-
-.sidebar-label {
-  max-width: 200px;
 }
 
 .nav-divider {
@@ -820,11 +822,13 @@ body {
   background-color: rgba(15, 28, 46, 0.45);
   visibility: hidden;
   opacity: 0;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
 }
 
 .portal-overlay.is-open {
   visibility: visible;
   opacity: 1;
+  transition: opacity 400ms ease, visibility 0s;
 }
 
 body.nav-locked {
@@ -832,17 +836,43 @@ body.nav-locked {
 }
 
 /* Desktop: the sidebar collapses into an icon rail so the content area
-   reclaims the freed width. */
+   reclaims the freed width. Only transform-free layout properties animate,
+   and every collapsing property shares one curve so nothing overshoots. */
 @media (min-width: 821px) {
+  .sidebar {
+    transition: width 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebar-top,
+  .sidebar-nav,
+  .sidebar-footer,
+  .nav-divider,
+  .brand {
+    transition: padding 400ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin 400ms cubic-bezier(0.4, 0, 0.2, 1),
+      gap 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebar-link {
+    transition: background-color 0.15s ease, color 0.15s ease,
+      padding 400ms cubic-bezier(0.4, 0, 0.2, 1),
+      gap 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .brand-name,
+  .nav-group-label,
+  .sidebar-label {
+    transition: max-width 400ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms ease;
+    transition-delay: 0s, calc(var(--i, 0) * 40ms);
+  }
+
   .sidebar.is-collapsed {
     width: 72px;
   }
 
   .sidebar.is-collapsed .sidebar-top {
-    display: flex;
-    justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
+    padding-left: 19px;
+    padding-right: 19px;
   }
 
   .sidebar.is-collapsed .brand {
@@ -865,15 +895,35 @@ body.nav-locked {
   }
 
   .sidebar.is-collapsed .sidebar-link {
-    justify-content: center;
     gap: 0;
-    padding-left: 0;
-    padding-right: 0;
+    padding-left: 17px;
+    padding-right: 17px;
   }
 
   .sidebar.is-collapsed .nav-divider {
     margin-left: 0;
     margin-right: 0;
+  }
+
+  /* Closing is slightly quicker than opening. */
+  .sidebar.is-collapsed,
+  .sidebar.is-collapsed .sidebar-top,
+  .sidebar.is-collapsed .sidebar-nav,
+  .sidebar.is-collapsed .sidebar-footer,
+  .sidebar.is-collapsed .nav-divider,
+  .sidebar.is-collapsed .brand {
+    transition-duration: 300ms;
+  }
+
+  .sidebar.is-collapsed .sidebar-link {
+    transition-duration: 0.15s, 0.15s, 300ms, 300ms;
+  }
+
+  .sidebar.is-collapsed .brand-name,
+  .sidebar.is-collapsed .nav-group-label,
+  .sidebar.is-collapsed .sidebar-label {
+    transition-duration: 300ms, 180ms;
+    transition-delay: 0s;
   }
 }
 
@@ -912,11 +962,31 @@ body.nav-locked {
     visibility: hidden;
     transform: translateX(-100%);
     box-shadow: 0 18px 40px rgba(15, 28, 46, 0.16);
+    transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s linear 300ms;
   }
 
   .sidebar.is-open {
     visibility: visible;
     transform: translateX(0);
+    transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  }
+
+  /* Nav entries settle in one after another once the drawer starts moving. */
+  .sidebar .sidebar-link {
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity 200ms ease, transform 200ms ease,
+      background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .sidebar.is-open .sidebar-link {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 250ms ease,
+      transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.15s ease, color 0.15s ease;
+    transition-delay: calc(var(--i, 0) * 40ms), calc(var(--i, 0) * 40ms), 0s, 0s;
   }
 
   .portal-overlay {
@@ -956,5 +1026,29 @@ body.nav-locked {
 @media (max-width: 420px) {
   .user-name {
     display: none;
+  }
+}
+
+/* Honour the OS "reduce motion" setting: state changes stay instant and the
+   staggered entry delay is dropped so nothing eases in. */
+@media (prefers-reduced-motion: reduce) {
+  .portal-hamburger,
+  .portal-hamburger span,
+  .sidebar,
+  .sidebar-top,
+  .sidebar-nav,
+  .sidebar-footer,
+  .sidebar-link,
+  .sidebar .sidebar-link,
+  .sidebar.is-open .sidebar-link,
+  .nav-divider,
+  .brand,
+  .brand-name,
+  .nav-group-label,
+  .sidebar-label,
+  .portal-overlay,
+  .portal-overlay.is-open {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }
