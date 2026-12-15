@@ -43,6 +43,14 @@ def create_test_app():
 
     app.register_blueprint(pages)
 
+    vault_bp = Blueprint("vault", __name__)
+
+    @vault_bp.get("/vault")
+    def vault():
+        return "vault"
+
+    app.register_blueprint(vault_bp)
+
     for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
         routes = routes_class()
         routes.register()
