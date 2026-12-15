@@ -165,6 +165,39 @@ DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
 
+VAULT_RECORDS = [
+    ("Blood test report", "Laboratory report", "City Care Hospital", "2025-08-12", "indexed"),
+    ("Annual health checkup", "Medical report", "Manipal Hospital", "2025-08-02", "indexed"),
+    ("Dental X-ray", "Diagnostic imaging", "Smile Dental Clinic", "2025-05-14", "indexed"),
+    ("Chest X-ray report", "Diagnostic imaging", "City Care Hospital", "2025-03-20", "indexed"),
+    ("Prescription summary", "Prescription record", "Manipal Hospital", "2025-02-11", "indexed"),
+    ("ECG report", "Medical report", "Norvic International Hospital", "2025-01-28", "indexed"),
+]
+
+VAULT_SHARE_LINKS = [
+    ("Dr. Aarav Shrestha", "Blood test report & 2 more"),
+    ("City Care Hospital", "Medical reports"),
+]
+
+PATIENT_PRESCRIPTIONS = [
+    (
+        "Atorvastatin",
+        "10 mg",
+        "Once daily at night",
+        "Take after dinner",
+        "Dr. Aarav Shrestha",
+        "2025-08-12",
+    ),
+    (
+        "Metformin",
+        "500 mg",
+        "Twice daily",
+        "Take with meals",
+        "Dr. Fabiola Shrestha",
+        "2025-08-02",
+    ),
+]
+
 
 def seed_users():
     db = Database()
@@ -444,7 +477,145 @@ def seed_drug_interactions():
         db.close()
 
 
-def main():
+def seed_prescriptions(verbose=True):
+    """Seed sample active prescriptions for each non-admin user."""
+    db = Database()
+    try:
+        users = db.fetch_all(
+            "SELECT id FROM users WHERE role != 'admin' ORDER BY id"
+        )
+        added = 0
+        for user in users:
+            existing = db.fetch_one(
+                "SELECT COUNT(*) AS total FROM prescriptions WHERE user_id = %s",
+                (user["id"],),
+            )["total"]
+            if existing:
+                continue
+
+            for (
+                medicine_name,
+                dosage,
+                frequency,
+                instructions,
+                prescribed_by,
+                prescribed_date,
+            ) in PATIENT_PRESCRIPTIONS:
+                db.execute(
+                    "INSERT INTO prescriptions "
+                    "(user_id, medicine_name, dosage, frequency, instructions, "
+                    "prescribed_by, prescribed_date, status) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, 'active')",
+                    (
+                        user["id"],
+                        medicine_name,
+                        dosage,
+                        frequency,
+                        instructions,
+                        prescribed_by,
+                        prescribed_date,
+                    ),
+                )
+                added += 1
+
+        if verbose:
+            if added:
+                print(f"added {added} prescriptions")
+            else:
+                print("prescriptions already seeded")
+        return added
+    finally:
+        db.close()
+
+
+def seed_vault(verbose=True):
+    """Seed vault records, share links and emergency tags for each user."""
+    db = Database()
+    try:
+        users = db.fetch_all(
+            "SELECT id FROM users WHERE role != 'admin' ORDER BY id"
+        )
+        records_added = 0
+        links_added = 0
+        profiles_added = 0
+
+        for user in users:
+            user_id = user["id"]
+
+            if not db.fetch_one(
+                "SELECT id FROM patient_health_profiles WHERE user_id = %s",
+                (user_id,),
+            ):
+                db.execute(
+                    "INSERT INTO patient_health_profiles "
+                    "(user_id, blood_group, allergies) VALUES (%s, %s, %s)",
+                    (user_id, "O+", "Penicillin"),
+                )
+                profiles_added += 1
+
+            for (
+                title,
+                record_type,
+                facility,
+                record_date,
+                ocr_status,
+            ) in VAULT_RECORDS:
+                if db.fetch_one(
+                    "SELECT id FROM vault_records "
+                    "WHERE user_id = %s AND title = %s AND record_date = %s",
+                    (user_id, title, record_date),
+                ):
+                    continue
+                db.execute(
+                    "INSERT INTO vault_records "
+                    "(user_id, title, record_type, facility, record_date, "
+                    "ocr_status) VALUES (%s, %s, %s, %s, %s, %s)",
+                    (
+                        user_id,
+                        title,
+                        record_type,
+                        facility,
+                        record_date,
+                        ocr_status,
+                    ),
+                )
+                records_added += 1
+
+            for index, (recipient, scope) in enumerate(VAULT_SHARE_LINKS, start=1):
+                if db.fetch_one(
+                    "SELECT id FROM vault_share_links "
+                    "WHERE user_id = %s AND recipient = %s",
+                    (user_id, recipient),
+                ):
+                    continue
+                slug = "".join(recipient.split()[0].lower().split("."))
+                token = f"seed-{user_id}-{index}-{slug}"
+                db.execute(
+                    "INSERT INTO vault_share_links "
+                    "(user_id, recipient, scope, access_token, expires_at, "
+                    "is_active) VALUES (%s, %s, %s, %s, %s, 1)",
+                    (
+                        user_id,
+                        recipient,
+                        scope,
+                        token,
+                        date.today() + timedelta(days=90),
+                    ),
+                )
+                links_added += 1
+
+        if verbose:
+            print(
+                f"vault: added {records_added} records, {links_added} share links, "
+                f"{profiles_added} emergency tags"
+            )
+        return records_added
+    finally:
+        db.close()
+
+
+def seed_database(reset=False):
+    """Create missing tables and sync the sample data."""
     Database.create_tables()
     seed_users()
     link_missing_patients()
@@ -452,6 +623,12 @@ def main():
     seed_trauma_centers()
     seed_emergency_contacts()
     seed_drug_interactions()
+    seed_prescriptions()
+    seed_vault()
+
+
+def main():
+    seed_database()
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:
