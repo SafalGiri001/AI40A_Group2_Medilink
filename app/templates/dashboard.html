@@ -34,6 +34,10 @@
           <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
           <span>Interactive Map</span>
         </a>
+        <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link">
+          <i data-lucide="shield-check" class="nav-icon" aria-hidden="true"></i>
+          <span>Prescription Checker</span>
+        </a>
         <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
           <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
           <span>Emergency Support</span>
@@ -224,6 +228,12 @@
             </div>
 
             <p class="empty-state">No prescriptions have been recorded yet.</p>
+            <div class="greeting-actions">
+              <a href="{{ url_for('prescriptions.checker') }}" class="btn-outline-sm">
+                <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
+                <span>Open Conflict Checker</span>
+              </a>
+            </div>
           </article>
         </section>
 

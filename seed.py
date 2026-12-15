@@ -64,6 +64,26 @@ EMERGENCY_CONTACTS = [
     ),
 ]
 
+DRUG_INTERACTIONS = [
+    ("Warfarin", "Aspirin", "high", "Taking warfarin with aspirin increases the risk of serious bleeding."),
+    ("Warfarin", "Ibuprofen", "high", "NSAIDs like ibuprofen can raise the risk of bleeding when taken with warfarin."),
+    ("Warfarin", "Ciprofloxacin", "high", "Ciprofloxacin can increase warfarin levels and the risk of bleeding."),
+    ("Warfarin", "Metronidazole", "high", "Metronidazole can increase warfarin levels and the risk of bleeding."),
+    ("Warfarin", "Paracetamol", "moderate", "Regular high-dose paracetamol may increase the effect of warfarin."),
+    ("Aspirin", "Ibuprofen", "moderate", "Using both raises the risk of stomach bleeding and ibuprofen may reduce aspirin's effect."),
+    ("Ibuprofen", "Naproxen", "moderate", "Using two NSAIDs together increases the risk of stomach and kidney problems."),
+    ("Simvastatin", "Clarithromycin", "high", "Clarithromycin can raise simvastatin levels and the risk of severe muscle injury."),
+    ("Atorvastatin", "Clarithromycin", "high", "Clarithromycin can raise atorvastatin levels and the risk of muscle injury."),
+    ("Lisinopril", "Spironolactone", "high", "Combining these can cause dangerously high potassium levels."),
+    ("Lisinopril", "Potassium Chloride", "high", "ACE inhibitors with potassium supplements can cause dangerously high potassium levels."),
+    ("Losartan", "Spironolactone", "high", "Combining these can cause dangerously high potassium levels."),
+    ("Sertraline", "Tramadol", "high", "Combining an SSRI with tramadol can cause serotonin syndrome."),
+    ("Fluoxetine", "Tramadol", "high", "Combining an SSRI with tramadol can cause serotonin syndrome."),
+    ("Clopidogrel", "Omeprazole", "moderate", "Omeprazole may reduce clopidogrel's ability to prevent blood clots."),
+    ("Digoxin", "Amiodarone", "high", "Amiodarone can raise digoxin levels and cause heart rhythm problems."),
+    ("Levothyroxine", "Calcium Carbonate", "moderate", "Calcium can reduce how well levothyroxine is absorbed."),
+]
+
 HOSPITALS = [
     ("Norvic International Hospital", "Thapathali, Kathmandu 44600", "Kathmandu", "+977-1-5970032", 27.690400, 85.319600),
     ("Grande International Hospital", "Dhapasi, Kathmandu 44600", "Kathmandu", "+977-1-5159266", 27.752400, 85.325900),
@@ -398,6 +418,32 @@ def seed_trauma_centers():
         db.close()
 
 
+def seed_drug_interactions():
+    """Seed the reference interaction rules used by the conflict checker."""
+    db = Database()
+    try:
+        added = 0
+        for drug_a, drug_b, severity, description in DRUG_INTERACTIONS:
+            if db.fetch_one(
+                "SELECT id FROM drug_interactions WHERE drug_a = %s AND drug_b = %s",
+                (drug_a, drug_b),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO drug_interactions (drug_a, drug_b, severity, description) "
+                "VALUES (%s, %s, %s, %s)",
+                (drug_a, drug_b, severity, description),
+            )
+            added += 1
+
+        if added:
+            print(f"added {added} drug interaction rules")
+        else:
+            print("drug interaction rules already seeded")
+    finally:
+        db.close()
+
+
 def main():
     Database.create_tables()
     seed_users()
@@ -405,6 +451,7 @@ def main():
     seed_doctors()
     seed_trauma_centers()
     seed_emergency_contacts()
+    seed_drug_interactions()
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:

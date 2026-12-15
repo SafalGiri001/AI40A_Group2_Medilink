@@ -57,6 +57,8 @@ def _check_schema_conflict(db):
         ("doctors", "full_name"),
         ("specialties", "name"),
         ("trauma_centers", "name"),
+        ("prescriptions", "medicine_name"),
+        ("drug_interactions", "drug_a"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -395,6 +397,36 @@ class Database:
                     emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE KEY uq_trauma_centers_name (name)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS prescriptions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(120) NOT NULL,
+                    frequency VARCHAR(120) NOT NULL DEFAULT '',
+                    instructions VARCHAR(255) NOT NULL DEFAULT '',
+                    prescribed_by VARCHAR(150) DEFAULT NULL,
+                    prescribed_date DATE NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'active',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_prescriptions_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_prescriptions_user_date (user_id, prescribed_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS drug_interactions (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    drug_a VARCHAR(150) NOT NULL,
+                    drug_b VARCHAR(150) NOT NULL,
+                    severity VARCHAR(20) NOT NULL DEFAULT 'moderate',
+                    description VARCHAR(300) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY uq_drug_interactions_pair (drug_a, drug_b)
                 )
             """)
 
