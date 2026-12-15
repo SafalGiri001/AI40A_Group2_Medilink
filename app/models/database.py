@@ -1,4 +1,5 @@
 import json
+from contextlib import contextmanager
 
 import pymysql
 from flask import g, has_app_context
@@ -142,6 +143,8 @@ class Database:
             self.__connection = _connect()
             self.__owns_connection = True
 
+        self.__in_transaction = False
+
     def fetch_one(self, query, params=None):   # NEW
         """Run a query and return ONE result (or None)."""
         with self.__connection.cursor() as cursor:
@@ -160,11 +163,25 @@ class Database:
             with self.__connection.cursor() as cursor:
                 cursor.execute(query, params)
                 last_id = cursor.lastrowid
-            self.__connection.commit()
+            if not self.__in_transaction:
+                self.__connection.commit()
             return last_id
         except Exception:
             self.__connection.rollback()
             raise
+
+    @contextmanager
+    def transaction(self):
+        """Group several writes so they all succeed or all roll back together."""
+        self.__in_transaction = True
+        try:
+            yield self
+            self.__connection.commit()
+        except Exception:
+            self.__connection.rollback()
+            raise
+        finally:
+            self.__in_transaction = False
 
     def close(self):   # NEW
         """Close the connection, unless the current request owns it."""
