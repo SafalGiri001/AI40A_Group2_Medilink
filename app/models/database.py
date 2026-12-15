@@ -430,6 +430,64 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_records (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    title VARCHAR(160) NOT NULL,
+                    record_type VARCHAR(80) NOT NULL DEFAULT 'Medical report',
+                    facility VARCHAR(160) DEFAULT NULL,
+                    record_date DATE NOT NULL,
+                    file_name VARCHAR(255) DEFAULT NULL,
+                    file_mime VARCHAR(100) DEFAULT NULL,
+                    file_data LONGBLOB DEFAULT NULL,
+                    file_path VARCHAR(255) DEFAULT NULL,
+                    ocr_status VARCHAR(20) NOT NULL DEFAULT 'indexed',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_records_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_vault_record (user_id, title, record_date),
+                    KEY idx_vault_records_user_date (user_id, record_date)
+                )
+            """)
+
+            cls._ensure_columns(
+                db,
+                "vault_records",
+                {
+                    "file_mime": "VARCHAR(100) DEFAULT NULL",
+                    "file_data": "LONGBLOB DEFAULT NULL",
+                },
+            )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_share_links (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    recipient VARCHAR(160) NOT NULL,
+                    scope VARCHAR(160) NOT NULL DEFAULT 'All vault records',
+                    access_token VARCHAR(64) NOT NULL UNIQUE,
+                    expires_at DATE NULL,
+                    is_active TINYINT(1) NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_share_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_vault_share_user (user_id, is_active)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS patient_health_profiles (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    blood_group VARCHAR(20) NOT NULL DEFAULT 'Not recorded',
+                    allergies VARCHAR(255) NOT NULL DEFAULT 'None recorded',
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE
+                )
+            """)
+
             has_available = db.fetch_one(
                 "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
