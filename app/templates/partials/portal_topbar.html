@@ -1,0 +1,24 @@
+{# Top bar shared by the signed-in portal pages. Needs user_name and initials. #}
+<header class="topbar">
+  <form class="topbar-search" method="get" action="{{ url_for('doctors.search') }}">
+    <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+    <input
+      type="search"
+      name="q"
+      placeholder="Search doctors..."
+      aria-label="Search doctors"
+    />
+  </form>
+
+  <div class="topbar-actions">
+    <a href="{{ url_for('emergency.emergency_support') }}" class="btn-emergency-pill">
+      <i data-lucide="phone-call" class="icon-xs" aria-hidden="true"></i>
+      <span>Emergency</span>
+    </a>
+
+    <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
+      <span class="user-avatar">{{ initials }}</span>
+      <span class="user-name">{{ user_name or "Guest" }}</span>
+    </a>
+  </div>
+</header>
