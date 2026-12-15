@@ -430,6 +430,32 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS first_aid_guides (
+                    guide_id INT AUTO_INCREMENT PRIMARY KEY,
+                    slug VARCHAR(100) NOT NULL UNIQUE,
+                    title VARCHAR(150) NOT NULL,
+                    category VARCHAR(100) NOT NULL,
+                    icon VARCHAR(50),
+                    description TEXT,
+                    introduction TEXT,
+                    warning TEXT
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS first_aid_guide_items (
+                    item_id INT AUTO_INCREMENT PRIMARY KEY,
+                    guide_id INT NOT NULL,
+                    item_type ENUM('step', 'avoid') NOT NULL,
+                    item_order INT NOT NULL,
+                    content TEXT NOT NULL,
+                    CONSTRAINT fk_first_aid_items_guide FOREIGN KEY (guide_id)
+                        REFERENCES first_aid_guides (guide_id)
+                        ON DELETE CASCADE
+                )
+            """)
+
             has_available = db.fetch_one(
                 "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
