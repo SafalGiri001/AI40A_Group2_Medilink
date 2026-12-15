@@ -317,6 +317,9 @@ body {
 
 .footer-links {
     display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
     align-items: center;
     gap: 10px;
 }
