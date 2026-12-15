@@ -12,7 +12,7 @@ def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
-        minutes=config.SESSION_TIMEOUT_MINUTES
+        days=config.REMEMBER_SESSION_DAYS
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
 

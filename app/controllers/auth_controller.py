@@ -36,6 +36,7 @@ class AuthController(BaseController):
                 )
 
             session.clear()
+            # Remembered logins get a persistent cookie; others last for the browser session.
             session.permanent = bool(request.form.get("remember"))
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
