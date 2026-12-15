@@ -232,48 +232,6 @@ body {
     height: 15px;
 }
 
-/* SIDEBAR NAVIGATION */
-
-.site-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 95;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    width: 260px;
-    height: 100vh;
-    padding: 96px var(--space-5) var(--space-6);
-    background: var(--bg-surface);
-    border-right: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card-hover);
-    overflow-y: auto;
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition: transform 0.3s ease, visibility 0.3s;
-}
-
-.site-sidebar.is-open {
-    transform: translateX(0);
-    visibility: visible;
-}
-
-.sidebar-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    background: rgba(22, 34, 56, 0.45);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0.3s;
-}
-
-.sidebar-overlay.is-open {
-    opacity: 1;
-    visibility: visible;
-}
-
 /* FLASH MESSAGES */
 
 .flash-stack {
@@ -384,9 +342,5 @@ body {
 
     .header-actions {
         gap: 6px;
-    }
-
-    .site-sidebar {
-        width: min(260px, 82vw);
     }
 }
