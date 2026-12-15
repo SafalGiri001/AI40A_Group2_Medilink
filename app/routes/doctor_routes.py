@@ -1,4 +1,4 @@
-from flask import Blueprint
+from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
 
 from app.controllers.doctor_controller import DoctorController
 
@@ -9,7 +9,18 @@ class DoctorRoutes:
         self.bp = Blueprint("doctors", __name__)
         self.controller = DoctorController()
 
+    def _require_login(self):
+        if session.get("user_id"):
+            return None
+
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Please log in to access doctor services."}), 401
+
+        flash("Please log in to find a doctor.", "error")
+        return redirect(url_for("auth.login"))
+
     def register(self):
+        self.bp.before_request(self._require_login)
         self.bp.add_url_rule("/doctors", "search", self.controller.search)
         self.bp.add_url_rule(
             "/find-hospital", "find_hospital", self.controller.find_hospital
