@@ -1,0 +1,541 @@
+{% extends "base.html" %}
+
+{% block title %}Vault Records — MediLink{% endblock %}
+
+{% block meta_description %}Your personal health vault for medical documents, lab reports, and diagnostic imaging.{% endblock %}
+
+{% block body_class %}vault-page{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/vault.css') }}" />
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+  <div class="vault-shell">
+    <aside class="vault-sidebar" aria-label="Portal Navigation">
+      <a href="{{ url_for('pages.home') }}" class="brand vault-brand" aria-label="MediLink Home">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="vault-nav" aria-label="Main navigation">
+        <span class="vault-nav-label">PATIENT PORTAL</span>
+        <a href="{{ url_for('pages.home') }}" class="vault-nav-link">
+          <i data-lucide="house" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Home</span>
+        </a>
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="vault-nav-link">
+          <i data-lucide="hospital" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="{{ url_for('map.facility_map') }}" class="vault-nav-link">
+          <i data-lucide="map-pin" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="{{ url_for('vault.vault') }}" class="vault-nav-link active" aria-current="page">
+          <i data-lucide="file-heart" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>My Health</span>
+        </a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="vault-nav-link">
+          <i data-lucide="calendar-check" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Appointments</span>
+        </a>
+      </nav>
+
+      <div class="vault-sidebar-bottom">
+        <a href="{{ url_for('pages.about') }}#contact" class="vault-help-link">
+          <i data-lucide="help-circle" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Help center</span>
+        </a>
+
+        <a href="{{ url_for('profile.profile') }}" class="vault-user-card" aria-label="Open profile settings">
+          <span class="vault-user-avatar">{{ initials }}</span>
+          <span class="vault-user-meta">
+            <strong>{{ user_name }}</strong>
+            <small>Patient account</small>
+          </span>
+          <i data-lucide="chevron-down" class="vault-user-chevron" aria-hidden="true"></i>
+        </a>
+
+        <a href="{{ url_for('auth.logout') }}" class="vault-nav-link vault-logout-link">
+          <i data-lucide="log-out" class="vault-nav-icon" aria-hidden="true"></i>
+          <span>Log out</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="vault-body">
+      <header class="vault-topbar">
+        <nav class="vault-breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('vault.vault') }}">My Health</a>
+          <i data-lucide="chevron-right" class="vault-breadcrumb-sep" aria-hidden="true"></i>
+          <span aria-current="page">Vault Records</span>
+        </nav>
+
+        <span class="vault-private-pill">
+          <i data-lucide="lock" aria-hidden="true"></i>
+          <span>Private vault</span>
+        </span>
+      </header>
+
+      <main class="vault-content">
+        <section class="vault-hero" aria-labelledby="vault-title">
+          <div class="vault-hero-copy">
+            <span class="vault-hero-eyebrow">
+              <i data-lucide="shield-check" aria-hidden="true"></i>
+              <span>Personal health vault</span>
+            </span>
+            <h1 id="vault-title">Vault Records</h1>
+            <p>Medical documents, lab reports, and diagnostic imaging in one place.</p>
+          </div>
+
+          <button type="button" class="vault-upload-btn" data-open-modal="uploadRecordModal">
+            <i data-lucide="upload" aria-hidden="true"></i>
+            <span>Upload Record</span>
+          </button>
+        </section>
+
+        <section class="vault-kpi-grid" aria-label="Vault summary">
+          <article class="vault-kpi-card">
+            <div class="vault-kpi-top">
+              <span class="vault-kpi-label">Total vault records</span>
+              <span class="vault-kpi-icon vault-kpi-icon-blue">
+                <i data-lucide="file-text" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="vault-kpi-bottom">
+              <span class="vault-kpi-value">{{ total_records }}</span>
+              <span class="vault-kpi-meta">{{ ocr_meta }}</span>
+            </div>
+          </article>
+
+          <article class="vault-kpi-card">
+            <div class="vault-kpi-top">
+              <span class="vault-kpi-label">Active medications</span>
+              <span class="vault-kpi-icon vault-kpi-icon-green">
+                <i data-lucide="pill" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="vault-kpi-bottom">
+              <span class="vault-kpi-value">{{ active_medications|length }}</span>
+              <span class="vault-kpi-meta">{{ medication_meta }}</span>
+            </div>
+          </article>
+
+          <article class="vault-kpi-card">
+            <div class="vault-kpi-top">
+              <span class="vault-kpi-label">Active share links</span>
+              <span class="vault-kpi-icon vault-kpi-icon-purple">
+                <i data-lucide="link" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="vault-kpi-bottom">
+              <span class="vault-kpi-value">{{ share_links|length }}</span>
+              <button type="button" class="vault-kpi-link" data-open-modal="shareLinksModal">
+                <span>Manage access tokens</span>
+                <i data-lucide="chevron-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <div class="vault-grid">
+          <section class="vault-card vault-records-card" aria-labelledby="recent-records-title">
+            <div class="vault-records-head">
+              <div>
+                <h2 id="recent-records-title">Recent records</h2>
+                <p>Browse your uploaded medical documents.</p>
+              </div>
+              <span class="vault-count-pill">{{ records_label }}</span>
+            </div>
+
+            <form class="vault-search-form" method="get" action="{{ url_for('vault.vault') }}">
+              <div class="vault-search-box">
+                <i data-lucide="search" aria-hidden="true"></i>
+                <input
+                  type="search"
+                  name="q"
+                  value="{{ q }}"
+                  placeholder="Search records"
+                  aria-label="Search records"
+                />
+              </div>
+              {% if show_all %}
+                <input type="hidden" name="show" value="all" />
+              {% endif %}
+              <div class="vault-filter">
+                <button
+                  type="button"
+                  class="vault-filter-btn{% if selected_type %} is-active{% endif %}"
+                  id="vaultFilterToggle"
+                  aria-expanded="false"
+                  aria-controls="vaultFilterPanel"
+                >
+                  <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+                  <span>Filter</span>
+                </button>
+                <div class="vault-filter-panel" id="vaultFilterPanel" hidden>
+                  <label for="vaultTypeFilter">Record type</label>
+                  <select id="vaultTypeFilter" name="type">
+                    <option value="">All types</option>
+                    {% for type in record_types %}
+                      <option value="{{ type }}" {% if type == selected_type %}selected{% endif %}>{{ type }}</option>
+                    {% endfor %}
+                  </select>
+                  <div class="vault-filter-actions">
+                    <a href="{{ clear_url }}" class="vault-filter-clear">Clear</a>
+                    <button type="submit" class="vault-apply-btn">Apply</button>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            <div class="vault-table-wrap">
+              <table class="vault-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Record</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">OCR status</th>
+                    <th scope="col"><span class="vault-sr-only">Open</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for record in records %}
+                    <tr
+                      class="vault-record-row"
+                      tabindex="0"
+                      data-record-title="{{ record.title }}"
+                      data-record-type="{{ record.record_type }}"
+                      data-record-facility="{{ record.facility or '' }}"
+                      data-record-date="{{ record.display_date }}"
+                      data-record-status="{{ record.ocr_label }}"
+                      data-record-status-class="{{ record.ocr_class }}"
+                      data-record-file="{{ record.file_url }}"
+                    >
+                      <td>
+                        <div class="vault-record-main">
+                          <span class="vault-record-icon vault-tone-{{ record.tone }}">
+                            <i data-lucide="{{ record.icon }}" aria-hidden="true"></i>
+                          </span>
+                          <div>
+                            <div class="vault-record-title">{{ record.title }}</div>
+                            <div class="vault-record-sub">
+                              {{ record.record_type }}{% if record.facility %} &middot; {{ record.facility }}{% endif %}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="vault-record-date">{{ record.display_date }}</td>
+                      <td>
+                        <span class="vault-status-badge vault-status-{{ record.ocr_class }}">
+                          {% if record.ocr_class == 'indexed' %}
+                            <i data-lucide="check" aria-hidden="true"></i>
+                          {% endif %}
+                          {{ record.ocr_label }}
+                        </span>
+                      </td>
+                      <td class="vault-record-open">
+                        <i data-lucide="chevron-right" aria-hidden="true"></i>
+                      </td>
+                    </tr>
+                  {% else %}
+                    <tr>
+                      <td colspan="4" class="vault-empty-cell">
+                        {% if q or selected_type %}
+                          No records match your search.
+                        {% else %}
+                          No vault records yet. Upload your first medical document to get started.
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+            <div class="vault-records-foot">
+              <span>
+                Showing {{ records|length }} of {{ matching_count }} record{% if matching_count != 1 %}s{% endif %}
+              </span>
+              {% if matching_count > 3 %}
+                {% if show_all %}
+                  <a class="vault-foot-link" href="{{ recent_url }}">
+                    <span>Show recent only</span>
+                    <i data-lucide="arrow-right" aria-hidden="true"></i>
+                  </a>
+                {% else %}
+                  <a class="vault-foot-link" href="{{ view_all_url }}">
+                    <span>View all records</span>
+                    <i data-lucide="arrow-right" aria-hidden="true"></i>
+                  </a>
+                {% endif %}
+              {% endif %}
+            </div>
+          </section>
+
+          <aside class="vault-side">
+            <section class="vault-card vault-side-card" aria-labelledby="emergency-title">
+              <div class="vault-side-head">
+                <span class="vault-side-icon vault-side-icon-red">
+                  <i data-lucide="droplet" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <h2 id="emergency-title">Emergency information</h2>
+                  <p>Verified emergency tag</p>
+                </div>
+              </div>
+
+              <div class="vault-emergency-box">
+                <div>
+                  <span class="vault-emergency-label">Blood group</span>
+                  <strong class="vault-blood-value">{{ blood_group }}</strong>
+                </div>
+                <div>
+                  <span class="vault-emergency-label">Allergies</span>
+                  {% if allergies and allergies|lower != 'none recorded' %}
+                    <span class="vault-allergy-pill">{{ allergies }}</span>
+                  {% else %}
+                    <strong class="vault-allergy-none">None recorded</strong>
+                  {% endif %}
+                </div>
+              </div>
+
+              <button type="button" class="vault-inline-link" data-open-modal="emergencyTagModal">
+                <span>View emergency tag</span>
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </button>
+            </section>
+
+            <section class="vault-card vault-side-card" aria-labelledby="shared-title">
+              <div class="vault-side-head">
+                <span class="vault-side-icon vault-side-icon-purple">
+                  <i data-lucide="link" aria-hidden="true"></i>
+                </span>
+                <h2 id="shared-title">Shared access</h2>
+              </div>
+              <p class="vault-side-copy">
+                Review who can open the records you've shared, and revoke access when you need to.
+              </p>
+              <button type="button" class="vault-inline-link" data-open-modal="shareLinksModal">
+                <span>Manage share links</span>
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </button>
+            </section>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="page-footer vault-footer">
+        <p class="copyright">&copy; {{ current_year }} MediLink. All rights reserved.</p>
+        <nav class="footer-links" aria-label="Legal">
+          <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
+          <span class="dot" aria-hidden="true">&middot;</span>
+          <a href="{{ url_for('pages.terms') }}">Terms of use</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Upload Record Modal -->
+  <div class="vault-modal-backdrop" id="uploadRecordModal" hidden>
+    <div class="vault-modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+      <div class="vault-modal-head">
+        <h2 id="uploadModalTitle">Upload record</h2>
+        <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <form method="post" action="{{ url_for('vault.upload_record') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="vault-form-grid">
+          <div class="vault-field vault-field-full">
+            <label for="recordTitle">Record title *</label>
+            <input type="text" id="recordTitle" name="title" maxlength="160" placeholder="e.g. Blood test report" required />
+          </div>
+          <div class="vault-field">
+            <label for="recordType">Record type *</label>
+            <select id="recordType" name="record_type" required>
+              {% for type in record_type_options %}
+                <option value="{{ type }}">{{ type }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="vault-field">
+            <label for="recordDate">Record date</label>
+            <input type="date" id="recordDate" name="record_date" value="{{ today }}" max="{{ today }}" />
+          </div>
+          <div class="vault-field vault-field-full">
+            <label for="recordFacility">Hospital or clinic</label>
+            <input type="text" id="recordFacility" name="facility" maxlength="160" placeholder="e.g. City Care Hospital" />
+          </div>
+          <div class="vault-field vault-field-full">
+            <label for="recordDocument">Attach file (optional)</label>
+            <input type="file" id="recordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" />
+            <small>PDF, PNG, JPG or WEBP up to 10 MB.</small>
+          </div>
+        </div>
+        <div class="vault-form-actions">
+          <button type="button" class="vault-btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="vault-btn-primary">
+            <i data-lucide="upload" aria-hidden="true"></i>
+            <span>Upload record</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share Links Modal -->
+  <div class="vault-modal-backdrop" id="shareLinksModal" hidden>
+    <div class="vault-modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="vault-modal-head">
+        <h2 id="shareModalTitle">Shared access</h2>
+        <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p class="vault-modal-hint">
+        Create time-limited links so a doctor or hospital can open your records. Revoke access at any time.
+      </p>
+
+      {% if share_links %}
+        <ul class="vault-share-list">
+          {% for link in share_links %}
+            <li class="vault-share-item">
+              <div>
+                <strong>{{ link.recipient }}</strong>
+                <span>{{ link.scope }}</span>
+                <small>Expires {{ link.expires_label }}</small>
+              </div>
+              <form method="post" action="{{ url_for('vault.revoke_share_link', link_id=link.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="vault-btn-danger">Revoke</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vault-modal-empty">You haven't shared any records yet.</p>
+      {% endif %}
+
+      <form class="vault-share-form" method="post" action="{{ url_for('vault.create_share_link') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <h3>New share link</h3>
+        <div class="vault-form-grid">
+          <div class="vault-field vault-field-full">
+            <label for="shareRecipient">Share with *</label>
+            <input type="text" id="shareRecipient" name="recipient" maxlength="160" placeholder="Doctor or hospital name" required />
+          </div>
+          <div class="vault-field">
+            <label for="shareScope">Records</label>
+            <input type="text" id="shareScope" name="scope" maxlength="160" placeholder="All vault records" />
+          </div>
+          <div class="vault-field">
+            <label for="shareExpiry">Expires on</label>
+            <input type="date" id="shareExpiry" name="expires_at" min="{{ today }}" />
+          </div>
+        </div>
+        <div class="vault-form-actions">
+          <button type="submit" class="vault-btn-primary">
+            <i data-lucide="link" aria-hidden="true"></i>
+            <span>Create share link</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Emergency Tag Modal -->
+  <div class="vault-modal-backdrop" id="emergencyTagModal" hidden>
+    <div class="vault-modal vault-modal-sm" role="dialog" aria-modal="true" aria-labelledby="emergencyModalTitle">
+      <div class="vault-modal-head">
+        <h2 id="emergencyModalTitle">Emergency tag</h2>
+        <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="vault-tag-card">
+        <div class="vault-tag-head">
+          <span class="vault-side-icon vault-side-icon-red">
+            <i data-lucide="droplet" aria-hidden="true"></i>
+          </span>
+          <div>
+            <strong>{{ user_name }}</strong>
+            <span>Patient ID {{ patient_code }}</span>
+          </div>
+        </div>
+        <dl class="vault-tag-rows">
+          <div>
+            <dt>Blood group</dt>
+            <dd class="vault-blood-value">{{ blood_group }}</dd>
+          </div>
+          <div>
+            <dt>Allergies</dt>
+            <dd>
+              {% if allergies and allergies|lower != 'none recorded' %}
+                <span class="vault-allergy-pill">{{ allergies }}</span>
+              {% else %}
+                None recorded
+              {% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <span class="vault-verified-pill">
+                <i data-lucide="shield-check" aria-hidden="true"></i>
+                Verified emergency tag
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <p class="vault-modal-hint">
+        In an emergency, show this tag to first responders or update your details from your profile.
+      </p>
+    </div>
+  </div>
+
+  <!-- Record Detail Modal -->
+  <div class="vault-modal-backdrop" id="recordDetailModal" hidden>
+    <div class="vault-modal vault-modal-sm" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+      <div class="vault-modal-head">
+        <h2 id="recordModalTitle">Record details</h2>
+        <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <dl class="vault-detail-list">
+        <div><dt>Record</dt><dd id="detailTitle"></dd></div>
+        <div><dt>Type</dt><dd id="detailType"></dd></div>
+        <div><dt>Facility</dt><dd id="detailFacility"></dd></div>
+        <div><dt>Uploaded</dt><dd id="detailDate"></dd></div>
+        <div><dt>OCR status</dt><dd><span class="vault-status-badge" id="detailStatus"></span></dd></div>
+      </dl>
+
+      <div class="vault-form-actions">
+        <a id="detailFileLink" class="vault-btn-primary" href="" hidden>
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Download file</span>
+        </a>
+        <button type="button" class="vault-btn-secondary" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/vault.js') }}"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}
