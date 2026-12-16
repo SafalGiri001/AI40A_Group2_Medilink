@@ -34,6 +34,17 @@
                 <span>Download document</span>
               </a>
             {% endif %}
+            <a href="{{ url_for('prescription_records.edit', prescription_id=prescription.id) }}" class="btn-outline-sm">
+              <i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i>
+              <span>Edit</span>
+            </a>
+            <form class="rx-inline-form" method="post" action="{{ url_for('prescription_records.delete', prescription_id=prescription.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn-outline-sm rx-btn-danger">
+                <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
+                <span>Delete</span>
+              </button>
+            </form>
           </div>
         </section>
 

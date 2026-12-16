@@ -32,6 +32,7 @@ PORTAL_TEMPLATES = (
     "profilemanagement.html",
     "prescription-records.html",
     "prescription-upload.html",
+    "prescription-edit.html",
     "prescription-details.html",
 )
 

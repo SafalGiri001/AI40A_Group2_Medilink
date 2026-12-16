@@ -213,6 +213,22 @@
   border-top: 1px solid var(--border-color);
 }
 
+.rx-inline-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.rx-btn-danger {
+  border-color: #fecaca;
+  color: var(--emergency-red);
+}
+
+.rx-btn-danger:hover {
+  background-color: var(--emergency-bg);
+  border-color: var(--emergency-red);
+  color: var(--emergency-red);
+}
+
 /* Details page */
 
 .rx-detail-grid {

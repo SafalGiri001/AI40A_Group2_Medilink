@@ -154,7 +154,10 @@ class FakePrescriptionModel:
     def get_for_user(self, user_id, prescription_id):
         for row in self.rows:
             if row["id"] == prescription_id and row["user_id"] == user_id:
-                return row
+                return {
+                    **row,
+                    "medicines": [dict(medicine) for medicine in row["medicines"]],
+                }
         return None
 
     def summary_for_user(self, user_id):
@@ -179,6 +182,29 @@ class FakePrescriptionModel:
             notes=notes,
         )
         return row["id"]
+
+    def update(self, user_id, prescription_id, doctor_name, hospital_name,
+               prescription_date, file_path, notes, medicines):
+        for row in self.rows:
+            if row["id"] == prescription_id and row["user_id"] == user_id:
+                row.update(
+                    doctor_name=doctor_name,
+                    hospital_name=hospital_name,
+                    prescription_date=prescription_date,
+                    file_path=file_path,
+                    notes=notes,
+                    medicines=medicines,
+                    medicine_count=len(medicines),
+                )
+                return True
+        return False
+
+    def delete(self, user_id, prescription_id):
+        for index, row in enumerate(self.rows):
+            if row["id"] == prescription_id and row["user_id"] == user_id:
+                self.rows.pop(index)
+                return row["file_path"] or ""
+        return False
 
 
 def medicine(name, dosage="", frequency="", duration="", instructions=""):
@@ -228,6 +254,27 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
             "/prescriptions/upload", data=data, content_type="multipart/form-data"
         )
 
+    def edit(self, prescription_id=1, document=None, **overrides):
+        data = {
+            "doctor_name": "Dr. Anjali Rao",
+            "hospital_name": "City Hospital",
+            "prescription_date": "2026-12-01",
+            "notes": "Take after food",
+            "medicine_name": ["Aspirin", "Warfarin"],
+            "dosage": ["75 mg", "5 mg"],
+            "frequency": ["Once daily", "Once daily"],
+            "duration": ["30 days", "30 days"],
+            "instructions": ["After food", ""],
+        }
+        if document is not None:
+            data["document"] = document
+        data.update(overrides)
+        return self.client.post(
+            f"/prescriptions/{prescription_id}/edit",
+            data=data,
+            content_type="multipart/form-data",
+        )
+
     # Access control
 
     def test_every_prescription_page_needs_a_signed_in_user(self):
@@ -235,6 +282,7 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
             "/prescriptions",
             "/prescriptions/upload",
             "/prescriptions/1",
+            "/prescriptions/1/edit",
             "/prescriptions/1/document",
         ):
             with self.subTest(path=path):
@@ -242,6 +290,12 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
 
                 self.assertEqual(response.status_code, 302)
                 self.assertIn("/login", response.headers["Location"])
+
+    def test_delete_requires_a_signed_in_user(self):
+        response = self.client.post("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
 
     def test_signed_in_user_sees_the_prescriptions_page(self):
         self.sign_in()
@@ -533,6 +587,236 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
         html = self.client.get("/prescriptions/1").get_data(as_text=True)
 
         self.assertIn("No document is stored for this prescription.", html)
+
+    def test_details_offers_edit_and_delete_actions(self):
+        self.sign_in()
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+
+        html = self.client.get("/prescriptions/1").get_data(as_text=True)
+
+        self.assertIn('href="/prescriptions/1/edit"', html)
+        self.assertIn('action="/prescriptions/1/delete"', html)
+        self.assertIn('name="csrf_token"', html)
+
+    # Edit
+
+    def test_edit_page_shows_the_stored_values(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin", "75 mg", "Once daily", "30 days", "After food")],
+            notes="Take after food",
+        )
+
+        response = self.client.get("/prescriptions/1/edit")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('action="/prescriptions/1/edit"', html)
+        self.assertIn('value="Dr. Anjali Rao"', html)
+        self.assertIn('value="City Hospital"', html)
+        self.assertIn('value="2026-12-01"', html)
+        self.assertIn("Take after food", html)
+        self.assertIn('value="Aspirin"', html)
+
+    def test_edit_saves_changes_and_keeps_the_existing_document(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin")],
+            file_path="stored.pdf",
+        )
+        with open(os.path.join(self.upload_dir, "stored.pdf"), "wb") as handle:
+            handle.write(PDF_BYTES)
+
+        response = self.edit(
+            doctor_name="Dr. Bikram Shah",
+            hospital_name="Metro Clinic",
+            prescription_date="2026-11-20",
+            medicine_name=["Ibuprofen"],
+            dosage=["200 mg"],
+            frequency=["Twice daily"],
+            duration=["5 days"],
+            instructions=[""],
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/prescriptions/1", response.headers["Location"])
+        saved = self.model.rows[0]
+        self.assertEqual(saved["doctor_name"], "Dr. Bikram Shah")
+        self.assertEqual(saved["hospital_name"], "Metro Clinic")
+        self.assertEqual(saved["prescription_date"], date(2026, 11, 20))
+        self.assertEqual(saved["file_path"], "stored.pdf")
+        self.assertEqual(
+            [row["medicine_name"] for row in saved["medicines"]], ["Ibuprofen"]
+        )
+        self.assertEqual(saved["medicine_count"], 1)
+        self.assertTrue(os.path.exists(os.path.join(self.upload_dir, "stored.pdf")))
+
+    def test_edit_replaces_the_document_and_removes_the_old_one(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin")],
+            file_path="stored.pdf",
+        )
+        with open(os.path.join(self.upload_dir, "stored.pdf"), "wb") as handle:
+            handle.write(PDF_BYTES)
+
+        response = self.edit(document=(io.BytesIO(PNG_BYTES), "photo.png"))
+
+        self.assertEqual(response.status_code, 302)
+        stored = self.model.rows[0]["file_path"]
+        self.assertTrue(stored.endswith(".png"))
+        self.assertNotEqual(stored, "stored.pdf")
+        self.assertEqual(os.listdir(self.upload_dir), [stored])
+
+    def test_edit_rejects_invalid_values_and_keeps_the_entered_values(self):
+        self.sign_in()
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+
+        response = self.edit(
+            doctor_name="",
+            hospital_name="Metro Clinic",
+            medicine_name=["Ibuprofen"],
+            dosage=["200 mg"],
+            frequency=[""],
+            duration=[""],
+            instructions=[""],
+        )
+
+        self.assertEqual(response.status_code, 400)
+        html = response.get_data(as_text=True)
+        self.assertIn('value="Metro Clinic"', html)
+        self.assertIn('value="Ibuprofen"', html)
+        self.assertEqual(self.model.rows[0]["doctor_name"], "Dr. Anjali Rao")
+
+    def test_edit_rejects_a_document_of_the_wrong_type(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin")],
+            file_path="stored.pdf",
+        )
+
+        response = self.edit(document=(io.BytesIO(JPEG_BYTES), "fake.pdf"))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.model.rows[0]["file_path"], "stored.pdf")
+        self.assertEqual(os.listdir(self.upload_dir), [])
+
+    def test_edit_of_another_users_prescription_is_not_found(self):
+        self.sign_in(user_id=2)
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+
+        get_response = self.client.get("/prescriptions/1/edit")
+        post_response = self.edit()
+
+        self.assertEqual(get_response.status_code, 404)
+        self.assertEqual(post_response.status_code, 404)
+        self.assertEqual(self.model.rows[0]["doctor_name"], "Dr. Anjali Rao")
+
+    def test_edit_without_a_csrf_token_is_rejected(self):
+        self.sign_in()
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+        self.app.config["WTF_CSRF_ENABLED"] = True
+
+        response = self.edit(doctor_name="Dr. Bikram Shah")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.model.rows[0]["doctor_name"], "Dr. Anjali Rao")
+
+    # Delete
+
+    def test_delete_removes_the_prescription_its_medicines_and_the_document(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin")],
+            file_path="stored.pdf",
+        )
+        with open(os.path.join(self.upload_dir, "stored.pdf"), "wb") as handle:
+            handle.write(PDF_BYTES)
+
+        response = self.client.post("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/prescriptions", response.headers["Location"])
+        self.assertEqual(self.model.rows, [])
+        self.assertEqual(os.listdir(self.upload_dir), [])
+
+    def test_delete_without_a_document_still_works(self):
+        self.sign_in()
+        self.model.add(
+            1,
+            "Dr. Anjali Rao",
+            "City Hospital",
+            date(2026, 12, 1),
+            [medicine("Aspirin")],
+            file_path=None,
+        )
+
+        response = self.client.post("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.model.rows, [])
+
+    def test_delete_of_another_users_prescription_is_not_found(self):
+        self.sign_in(user_id=2)
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+
+        response = self.client.post("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(len(self.model.rows), 1)
+
+    def test_delete_without_a_csrf_token_is_rejected(self):
+        self.sign_in()
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+        self.app.config["WTF_CSRF_ENABLED"] = True
+
+        response = self.client.post("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(len(self.model.rows), 1)
+
+    def test_delete_needs_a_post_request(self):
+        self.sign_in()
+        self.model.add(
+            1, "Dr. Anjali Rao", "City Hospital", date(2026, 12, 1), [medicine("Aspirin")]
+        )
+
+        response = self.client.get("/prescriptions/1/delete")
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(len(self.model.rows), 1)
 
 
 class PrescriptionFileTests(unittest.TestCase):

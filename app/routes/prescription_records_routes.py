@@ -28,6 +28,18 @@ class PrescriptionRecordsRoutes:
             self.controller.details,
         )
         self.bp.add_url_rule(
+            "/prescriptions/<int:prescription_id>/edit",
+            "edit",
+            self.controller.edit,
+            methods=["GET", "POST"],
+        )
+        self.bp.add_url_rule(
+            "/prescriptions/<int:prescription_id>/delete",
+            "delete",
+            self.controller.delete,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/prescriptions/<int:prescription_id>/document",
             "document",
             self.controller.document,

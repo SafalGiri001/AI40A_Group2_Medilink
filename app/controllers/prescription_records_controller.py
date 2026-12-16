@@ -32,7 +32,7 @@ MIME_TYPES = {"pdf": "application/pdf", "jpg": "image/jpeg", "png": "image/png"}
 
 
 class PrescriptionRecordsController(BaseController):
-    """Upload, list, view and download the visitor's own prescriptions."""
+    """Upload, list, view, edit, delete and download the visitor's own prescriptions."""
 
     def __init__(self):
         self.prescription_model = PrescriptionModel()
@@ -137,6 +137,94 @@ class PrescriptionRecordsController(BaseController):
             **self._portal_context(),
         )
 
+    def edit(self, prescription_id):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to edit your prescriptions.", "error", "auth.login"
+            )
+
+        user_id = self.get_current_user_id()
+        prescription = self.prescription_model.get_for_user(user_id, prescription_id)
+        if not prescription:
+            abort(404)
+
+        if request.method == "GET":
+            return self._render_edit(
+                prescription,
+                self._form_from_prescription(prescription),
+                prescription["medicines"] or [self._empty_medicine()],
+            )
+
+        form = {
+            "doctor_name": request.form.get("doctor_name", "").strip(),
+            "hospital_name": request.form.get("hospital_name", "").strip(),
+            "prescription_date": request.form.get("prescription_date", "").strip(),
+            "notes": request.form.get("notes", "").strip(),
+        }
+        medicines = self._medicines_from_form()
+        prescription_date = self._parse_date(form["prescription_date"])
+
+        errors = self._validate(form, medicines, prescription_date)
+        document = request.files.get("document")
+        has_new_document = bool(document and (document.filename or "").strip())
+        data = extension = None
+        if has_new_document:
+            try:
+                data, extension = prescription_files.read_document(document)
+            except UploadError as error:
+                errors.append(str(error))
+
+        if errors:
+            return self._reject_edit(prescription, form, medicines, errors)
+
+        stored_name = prescription["file_path"]
+        if has_new_document:
+            stored_name = prescription_files.save_document(data, extension)
+        try:
+            updated = self.prescription_model.update(
+                user_id,
+                prescription_id,
+                form["doctor_name"],
+                form["hospital_name"],
+                prescription_date,
+                stored_name,
+                form["notes"],
+                medicines,
+            )
+        except Exception:
+            if has_new_document:
+                prescription_files.delete_document(stored_name)
+            raise
+
+        if not updated:
+            if has_new_document:
+                prescription_files.delete_document(stored_name)
+            abort(404)
+
+        if has_new_document:
+            prescription_files.delete_document(prescription["file_path"])
+
+        flash("Your prescription has been updated.", "success")
+        return redirect(
+            url_for("prescription_records.details", prescription_id=prescription_id)
+        )
+
+    def delete(self, prescription_id):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to delete your prescriptions.", "error", "auth.login"
+            )
+
+        stored_name = self.prescription_model.delete(
+            self.get_current_user_id(), prescription_id
+        )
+        if stored_name is False:
+            abort(404)
+
+        prescription_files.delete_document(stored_name)
+        flash("The prescription has been deleted.", "success")
+        return redirect(url_for("prescription_records.dashboard"))
+
     def document(self, prescription_id):
         if not self.is_logged_in():
             return self.flash_and_redirect(
@@ -174,6 +262,40 @@ class PrescriptionRecordsController(BaseController):
             today=date.today().isoformat(),
             **self._portal_context(),
         ), 400
+
+    def _render_edit(self, prescription, form, medicines):
+        return render_template(
+            "prescription-edit.html",
+            prescription=prescription,
+            form=form,
+            medicines=medicines,
+            today=date.today().isoformat(),
+            has_document=bool(
+                prescription_files.document_path(prescription["file_path"])
+            ),
+            **self._portal_context(),
+        )
+
+    def _reject_edit(self, prescription, form, medicines, errors):
+        for error in errors:
+            flash(error, "error")
+        return self._render_edit(
+            prescription, form, medicines or [self._empty_medicine()]
+        ), 400
+
+    @staticmethod
+    def _form_from_prescription(prescription):
+        prescription_date = prescription["prescription_date"]
+        return {
+            "doctor_name": prescription["doctor_name"],
+            "hospital_name": prescription["hospital_name"],
+            "prescription_date": (
+                prescription_date.isoformat()
+                if hasattr(prescription_date, "isoformat")
+                else str(prescription_date or "")
+            ),
+            "notes": prescription["notes"] or "",
+        }
 
     def _validate(self, form, medicines, prescription_date):
         errors = []

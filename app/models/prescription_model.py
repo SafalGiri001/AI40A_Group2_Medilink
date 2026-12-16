@@ -157,3 +157,81 @@ class PrescriptionModel(BaseModel):
             return prescription_id
         finally:
             db.close()
+
+    def update(self, user_id, prescription_id, doctor_name, hospital_name,
+               prescription_date, file_path, notes, medicines):
+        """Replace a prescription's details and medicines. False when it is not this user's."""
+        db = Database()
+        try:
+            with db.transaction():
+                owned = db.fetch_one(
+                    "SELECT id FROM prescriptions WHERE id = %s AND user_id = %s",
+                    (prescription_id, user_id),
+                )
+                if not owned:
+                    return False
+
+                db.execute(
+                    "UPDATE prescriptions SET doctor_name = %s, hospital_name = %s, "
+                    "prescription_date = %s, file_path = %s, notes = %s "
+                    "WHERE id = %s AND user_id = %s",
+                    (
+                        doctor_name,
+                        hospital_name,
+                        prescription_date,
+                        file_path,
+                        notes,
+                        prescription_id,
+                        user_id,
+                    ),
+                )
+                db.execute(
+                    "DELETE FROM prescription_medicines WHERE prescription_id = %s",
+                    (prescription_id,),
+                )
+                for medicine in medicines:
+                    db.execute(
+                        "INSERT INTO prescription_medicines "
+                        "(prescription_id, medicine_name, dosage, frequency, "
+                        " duration, instructions) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)",
+                        (
+                            prescription_id,
+                            medicine["medicine_name"],
+                            medicine["dosage"],
+                            medicine["frequency"],
+                            medicine["duration"],
+                            medicine["instructions"],
+                        ),
+                    )
+            return True
+        finally:
+            db.close()
+
+    def delete(self, user_id, prescription_id):
+        """Delete one of this user's prescriptions and its medicines.
+
+        Returns the stored file name so the caller can remove it, an empty
+        string when there was no file, or False when it is not this user's.
+        """
+        db = Database()
+        try:
+            with db.transaction():
+                owned = db.fetch_one(
+                    "SELECT file_path FROM prescriptions WHERE id = %s AND user_id = %s",
+                    (prescription_id, user_id),
+                )
+                if not owned:
+                    return False
+
+                db.execute(
+                    "DELETE FROM prescription_medicines WHERE prescription_id = %s",
+                    (prescription_id,),
+                )
+                db.execute(
+                    "DELETE FROM prescriptions WHERE id = %s AND user_id = %s",
+                    (prescription_id, user_id),
+                )
+            return owned["file_path"] or ""
+        finally:
+            db.close()
