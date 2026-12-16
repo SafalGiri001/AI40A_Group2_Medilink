@@ -59,6 +59,9 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("prescriptions", "medicine_name"),
         ("drug_interactions", "drug_a"),
+        ("prescriptions", "medicine_name"),
+        ("drug_interactions", "drug_a"),
+        ("health_history", "record_type"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -453,6 +456,22 @@ class Database:
                     CONSTRAINT fk_first_aid_items_guide FOREIGN KEY (guide_id)
                         REFERENCES first_aid_guides (guide_id)
                         ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS health_history (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    record_type VARCHAR(20) NOT NULL,
+                    title VARCHAR(150) NOT NULL,
+                    description TEXT NOT NULL,
+                    provider VARCHAR(150) NOT NULL DEFAULT '',
+                    record_date DATE NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_health_history_user_date (user_id, record_date)
                 )
             """)
 
