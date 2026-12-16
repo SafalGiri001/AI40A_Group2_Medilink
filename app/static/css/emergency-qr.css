@@ -1,0 +1,556 @@
+/* Emergency QR Card page */
+
+.qr-page a:focus-visible,
+.qr-page button:focus-visible,
+.qr-page input:focus-visible,
+.qr-page select:focus-visible,
+.qr-page textarea:focus-visible {
+  outline: 2px solid #2f68b8;
+  outline-offset: 2px;
+}
+
+/* Notices and validation */
+
+.qr-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  background: #fff8e6;
+  border: 1px solid #f3d28c;
+  border-radius: 14px;
+  color: #7c4a03;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.qr-notice-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #b45309;
+}
+
+.qr-notice strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.qr-notice code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(124, 74, 3, 0.1);
+  font-size: 0.8rem;
+}
+
+.qr-errors {
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 14px;
+  color: #b91c1c;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.qr-errors strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.qr-errors ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Two-column layout */
+
+.qr-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+
+/* Printable card panel */
+
+.qr-card-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 26px 24px;
+  background: #ffffff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.qr-print-wrap {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.qr-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 24px 22px 22px;
+  background: #ffffff;
+  border: 3px solid #162238;
+  border-radius: 24px;
+  box-shadow: 0 14px 30px rgba(22, 34, 56, 0.1);
+  text-align: center;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.qr-card-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.qr-card-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #e6ecf4;
+}
+
+.qr-card-brand-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #162238;
+}
+
+.qr-card-eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #162238;
+  text-transform: uppercase;
+}
+
+.qr-heartbeat {
+  display: block;
+  width: 150px;
+  height: auto;
+  margin: 0 auto 14px;
+}
+
+.qr-code-frame {
+  width: 100%;
+  max-width: 284px;
+  margin: 0 auto 16px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid #d9e6f2;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.qr-scan-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.qr-cross {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #d32f2f;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Buttons */
+
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.qr-btn-primary {
+  background: #2f68b8;
+  color: #ffffff;
+}
+
+.qr-btn-primary:hover {
+  background: #255599;
+}
+
+.qr-btn-outline {
+  background: #ffffff;
+  color: #162238;
+  border-color: #d6dfeb;
+}
+
+.qr-btn-outline:hover {
+  background: #f4f7fb;
+  border-color: #c4d1e2;
+}
+
+.qr-btn-ghost {
+  background: transparent;
+  color: #2f68b8;
+}
+
+.qr-btn-ghost:hover {
+  background: #e7eef6;
+}
+
+.qr-hint {
+  max-width: 330px;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+/* Editor form */
+
+.qr-editor {
+  padding: 26px 28px;
+  background: #ffffff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.qr-editor-head {
+  margin-bottom: 18px;
+}
+
+.qr-editor-head h2 {
+  margin: 0 0 5px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #162238;
+}
+
+.qr-editor-head p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+.qr-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  background: #f4f7fb;
+  border: 1px solid #e6ecf4;
+  border-radius: 14px;
+}
+
+.qr-identity-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.qr-identity-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #162238;
+}
+
+.qr-identity-note {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #8292a6;
+}
+
+.qr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.qr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qr-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #162238;
+}
+
+.qr-field input,
+.qr-field select,
+.qr-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #162238;
+  background: #ffffff;
+  border: 1px solid #d6dfeb;
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.qr-field textarea {
+  min-height: 74px;
+  resize: vertical;
+}
+
+.qr-field input::placeholder,
+.qr-field textarea::placeholder {
+  color: #94a3b8;
+}
+
+.qr-field input:focus,
+.qr-field select:focus,
+.qr-field textarea:focus {
+  border-color: #2f68b8;
+  box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+}
+
+.qr-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.qr-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.qr-link-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e6ecf4;
+}
+
+.qr-link-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.qr-link {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #2f68b8;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.qr-link:hover {
+  text-decoration: underline;
+}
+
+/* Responsive */
+
+@media (max-width: 1040px) {
+  .qr-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .qr-card-panel {
+    max-width: 460px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .qr-card-panel,
+  .qr-editor {
+    padding: 20px;
+  }
+
+  .qr-field-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .qr-actions {
+    flex-direction: column;
+  }
+
+  .qr-actions .qr-btn {
+    width: 100%;
+  }
+
+  .qr-form-actions .qr-btn {
+    width: 100%;
+  }
+}
+
+/* Print: only the card is printed */
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  .qr-page {
+    background: #ffffff !important;
+  }
+
+  .support-sidebar,
+  .support-topbar,
+  .page-heading,
+  .qr-notice,
+  .qr-errors,
+  .qr-editor,
+  .qr-actions,
+  .qr-hint,
+  .page-footer,
+  .flash-stack {
+    display: none !important;
+  }
+
+  .support-shell,
+  .support-body,
+  .support-content,
+  .qr-layout,
+  .qr-card-panel {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .qr-print-wrap {
+    display: flex !important;
+    justify-content: center;
+    width: auto;
+  }
+
+  .qr-card {
+    width: 115mm;
+    max-width: 115mm;
+    margin: 0 auto;
+    padding: 7mm 6mm 6mm;
+    border: 0.8mm solid #162238;
+    border-radius: 7mm;
+    box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .qr-card-brand {
+    margin-bottom: 4mm;
+  }
+
+  .qr-card-logo {
+    width: 8mm;
+    height: 8mm;
+  }
+
+  .qr-card-brand-name {
+    font-size: 11pt;
+  }
+
+  .qr-card-eyebrow {
+    margin-bottom: 3mm;
+    font-size: 10.5pt;
+  }
+
+  .qr-heartbeat {
+    width: 46mm;
+    margin-bottom: 4mm;
+  }
+
+  .qr-code-frame {
+    max-width: 86mm;
+    margin-bottom: 4mm;
+    padding: 3mm;
+    border: 0.3mm solid #d9e6f2;
+    border-radius: 5mm;
+  }
+
+  .qr-scan-pill {
+    padding: 2.2mm 5mm;
+    border: 0.3mm solid #fecaca;
+    font-size: 9.5pt;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

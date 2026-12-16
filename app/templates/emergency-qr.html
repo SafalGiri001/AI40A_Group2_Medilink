@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% set display_name = session.get('user_name') or 'Guest User' %}
+{% set name_parts = display_name.split() %}
+{% set initials = (name_parts[0][0] ~ name_parts[-1][0]) if name_parts|length > 1 else display_name[:2] %}
+
+{% block title %}Emergency QR Card — MediLink{% endblock %}
+
+{% block body_class %}emergency-support-page qr-page{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-support.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-qr.css') }}" />
+{% endblock %}
+
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+  <div class="support-shell">
+    <aside class="support-sidebar" aria-label="Portal Navigation">
+      <div class="sidebar-brand">
+        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
+          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
+          <span class="brand-name">MediLink</span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <a href="{{ url_for('pages.home') }}" class="sidebar-link">
+          <i data-lucide="house" class="nav-icon" aria-hidden="true"></i>
+          <span>Home</span>
+        </a>
+        <a href="{{ url_for('map.facility_map') }}" class="sidebar-link">
+          <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="{{ url_for('map.facility_map') }}" class="sidebar-link">
+          <i data-lucide="map-pin" class="nav-icon" aria-hidden="true"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link">
+          <i data-lucide="file-heart" class="nav-icon" aria-hidden="true"></i>
+          <span>My Health Records</span>
+        </a>
+        <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link">
+          <i data-lucide="calendar-check" class="nav-icon" aria-hidden="true"></i>
+          <span>Appointments</span>
+        </a>
+        <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
+          <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
+          <span>Emergency Service</span>
+        </a>
+        <a href="{{ url_for('emergency.emergency_qr') }}" class="sidebar-link active" aria-current="page">
+          <i data-lucide="qr-code" class="nav-icon" aria-hidden="true"></i>
+          <span>Emergency QR Card</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="life-buoy" class="help-icon" aria-hidden="true"></i>
+          <h4>Here to help</h4>
+          <p>Support for your care journey.</p>
+          <a href="{{ url_for('pages.about') }}#contact" class="help-link">
+            Contact support
+            <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
+          </a>
+        </div>
+
+        <a href="{{ url_for('profile.profile') }}" class="sidebar-link">
+          <i data-lucide="user" class="nav-icon" aria-hidden="true"></i>
+          <span>Profile</span>
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
+          <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="support-body">
+      <header class="support-topbar">
+        <div class="location">
+          <i data-lucide="map-pin" class="icon-sm" aria-hidden="true"></i>
+          <span>Kathmandu</span>
+          <i data-lucide="chevron-down" class="icon-xs" aria-hidden="true"></i>
+        </div>
+
+        <div class="support-actions">
+          <button type="button" class="icon-btn" aria-label="Notifications">
+            <i data-lucide="bell" class="icon-sm" aria-hidden="true"></i>
+          </button>
+          <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
+            <span class="user-avatar">{{ initials|upper }}</span>
+            <span class="user-name">{{ display_name }}</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="support-content">
+        <div class="page-heading">
+          <h1>MediLink | Emergency QR Card</h1>
+          <a href="{{ url_for('emergency.emergency_support') }}" class="btn-outline-sm need-help">
+            <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
+            <span>Emergency Service</span>
+          </a>
+        </div>
+
+        {% if is_local_url %}
+          <div class="qr-notice" role="status">
+            <i data-lucide="triangle-alert" class="qr-notice-icon" aria-hidden="true"></i>
+            <div>
+              <strong>Local address only</strong>
+              <p>This QR currently points to a local address, so it will not open on another phone. Before printing for real use, update <code>PUBLIC_BASE_URL</code> in <code>.env</code> to a public HTTPS address.</p>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if errors %}
+          <div class="qr-errors" role="alert">
+            <strong>Please fix these before saving:</strong>
+            <ul>
+              {% for error in errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="qr-layout">
+          <section class="qr-card-panel" aria-label="Your emergency QR card">
+            <div class="qr-print-wrap">
+              <article class="qr-card">
+                <div class="qr-card-brand">
+                  <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="qr-card-logo" />
+                  <span class="qr-card-brand-name">MediLink</span>
+                </div>
+
+                <p class="qr-card-eyebrow">EMERGENCY MEDICAL INFO</p>
+
+                <svg class="qr-heartbeat" viewBox="0 0 220 24" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 12H58L68 12L74 4L82 20L90 8L96 12H110" stroke="#2F68B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M110 12H130L136 5L144 19L151 9L156 12H218" stroke="#D32F2F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+
+                <div class="qr-code-frame">
+                  <img
+                    src="{{ qr_image_url }}"
+                    alt="Emergency medical QR code for {{ profile.name }}"
+                    class="qr-image"
+                  />
+                </div>
+
+                <div class="qr-scan-pill">
+                  <span class="qr-cross" aria-hidden="true">+</span>
+                  <span>SCAN FOR HELP</span>
+                </div>
+              </article>
+            </div>
+
+            <div class="qr-actions">
+              <button type="button" class="qr-btn qr-btn-primary" onclick="window.print()">
+                <i data-lucide="printer" class="icon-sm" aria-hidden="true"></i>
+                <span>Print card</span>
+              </button>
+              <a href="{{ qr_download_url }}" class="qr-btn qr-btn-outline" download>
+                <i data-lucide="download" class="icon-sm" aria-hidden="true"></i>
+                <span>Download SVG</span>
+              </a>
+              <a href="{{ card_url }}" target="_blank" rel="noopener" class="qr-btn qr-btn-ghost">
+                <i data-lucide="external-link" class="icon-sm" aria-hidden="true"></i>
+                <span>Preview card</span>
+              </a>
+            </div>
+
+            <p class="qr-hint">
+              Tip: In the print dialog, choose <strong>100% scale</strong> and enable <strong>Background graphics</strong> for the best result.
+            </p>
+          </section>
+
+          <section class="qr-editor" aria-labelledby="qr-editor-heading">
+            <div class="qr-editor-head">
+              <h2 id="qr-editor-heading">Emergency details</h2>
+              <p>These details appear on your public emergency card. Only add what you are comfortable sharing.</p>
+            </div>
+
+            <div class="qr-identity">
+              <span class="qr-identity-label">Name on card</span>
+              <strong class="qr-identity-name">{{ profile.name }}</strong>
+              <span class="qr-identity-note">Email, date of birth and address are never shown on the card.</span>
+            </div>
+
+            <form method="POST" action="{{ url_for('emergency.emergency_qr') }}" class="qr-form" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <div class="qr-field">
+                <label for="blood_group">Blood group</label>
+                <select id="blood_group" name="blood_group">
+                  <option value="">Select blood group</option>
+                  {% for group in blood_groups %}
+                    <option value="{{ group }}"{% if form.get('blood_group', '') == group %} selected{% endif %}>{{ group }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="qr-field">
+                <label for="allergies">Allergies</label>
+                <textarea id="allergies" name="allergies" rows="2" maxlength="500" placeholder="e.g. Penicillin, peanuts">{{ form.get('allergies', '') }}</textarea>
+              </div>
+
+              <div class="qr-field">
+                <label for="medical_conditions">Medical conditions</label>
+                <textarea id="medical_conditions" name="medical_conditions" rows="3" maxlength="500" placeholder="e.g. Asthma, type 1 diabetes">{{ form.get('medical_conditions', '') }}</textarea>
+              </div>
+
+              <div class="qr-field">
+                <label for="medications">Medications</label>
+                <textarea id="medications" name="medications" rows="2" maxlength="500" placeholder="e.g. Insulin 10 units, salbutamol inhaler">{{ form.get('medications', '') }}</textarea>
+              </div>
+
+              <div class="qr-field-grid">
+                <div class="qr-field">
+                  <label for="emergency_contact_name">Emergency contact name</label>
+                  <input
+                    type="text"
+                    id="emergency_contact_name"
+                    name="emergency_contact_name"
+                    maxlength="120"
+                    placeholder="e.g. Sita Sharma"
+                    value="{{ form.get('emergency_contact_name', '') }}"
+                  />
+                </div>
+
+                <div class="qr-field">
+                  <label for="emergency_contact_phone">Emergency contact phone</label>
+                  <input
+                    type="tel"
+                    id="emergency_contact_phone"
+                    name="emergency_contact_phone"
+                    maxlength="30"
+                    placeholder="e.g. +977 9812345678"
+                    value="{{ form.get('emergency_contact_phone', '') }}"
+                  />
+                </div>
+              </div>
+
+              <div class="qr-form-actions">
+                <button type="submit" class="qr-btn qr-btn-primary">
+                  <i data-lucide="save" class="icon-sm" aria-hidden="true"></i>
+                  <span>Save details</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="qr-link-box">
+              <span class="qr-link-label">Public card link</span>
+              <a href="{{ card_url }}" target="_blank" rel="noopener" class="qr-link">{{ card_url }}</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <p class="copyright">&copy; {{ current_year }} MediLink. All rights reserved.</p>
+        <nav class="footer-links" aria-label="Legal">
+          <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
+          <span class="dot" aria-hidden="true">&middot;</span>
+          <a href="{{ url_for('pages.terms') }}">Terms of use</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}

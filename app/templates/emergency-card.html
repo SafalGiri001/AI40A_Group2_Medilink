@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Emergency Medical Card — {{ card.name or 'MediLink' }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-card.css') }}">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+</head>
+<body class="ec-page">
+  {% set contact_tel = card.emergency_contact_phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') %}
+
+  <main class="ec-shell">
+    <header class="ec-header">
+      <a href="{{ url_for('pages.home') }}" class="ec-brand" aria-label="MediLink Home">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="ec-logo" />
+        <span>MediLink</span>
+      </a>
+      <span class="ec-badge">
+        <span class="ec-badge-cross" aria-hidden="true">+</span>
+        Emergency Medical Card
+      </span>
+    </header>
+
+    <article class="ec-card">
+      <section class="ec-hero">
+        <p class="ec-eyebrow">Emergency Medical Info</p>
+        <h1 class="ec-name">{{ card.name or 'MediLink Patient' }}</h1>
+      </section>
+
+      <div class="ec-grid">
+        <section class="ec-section">
+          <p class="ec-label">Blood group</p>
+          {% if card.blood_group %}
+            <p class="ec-blood-value">{{ card.blood_group }}</p>
+          {% else %}
+            <p class="ec-empty">Not recorded</p>
+          {% endif %}
+        </section>
+
+        <section class="ec-section">
+          <p class="ec-label">Allergies</p>
+          {% if card.allergies %}
+            <p class="ec-value">{{ card.allergies }}</p>
+          {% else %}
+            <p class="ec-empty">Not recorded</p>
+          {% endif %}
+        </section>
+
+        <section class="ec-section">
+          <p class="ec-label">Medical conditions</p>
+          {% if card.medical_conditions %}
+            <p class="ec-value">{{ card.medical_conditions }}</p>
+          {% else %}
+            <p class="ec-empty">Not recorded</p>
+          {% endif %}
+        </section>
+
+        <section class="ec-section">
+          <p class="ec-label">Medications</p>
+          {% if card.medications %}
+            <p class="ec-value">{{ card.medications }}</p>
+          {% else %}
+            <p class="ec-empty">Not recorded</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="ec-contact">
+        <div class="ec-contact-info">
+          <p class="ec-label">Emergency contact</p>
+          {% if card.emergency_contact_name or card.emergency_contact_phone %}
+            <h2 class="ec-contact-name">{{ card.emergency_contact_name or 'Emergency contact' }}</h2>
+            {% if card.emergency_contact_phone %}
+              <p class="ec-contact-phone">{{ card.emergency_contact_phone }}</p>
+            {% endif %}
+          {% else %}
+            <p class="ec-empty">Not recorded</p>
+          {% endif %}
+        </div>
+
+        {% if card.emergency_contact_phone %}
+          <a href="tel:{{ contact_tel }}" class="ec-call-btn">
+            <i data-lucide="phone" class="ec-icon" aria-hidden="true"></i>
+            <span>Call now</span>
+          </a>
+        {% endif %}
+      </section>
+
+      <div class="ec-actions">
+        {% if card.emergency_contact_phone %}
+          <a href="tel:{{ contact_tel }}" class="ec-btn ec-btn-danger">
+            <i data-lucide="phone-call" class="ec-icon" aria-hidden="true"></i>
+            <span>Call emergency contact</span>
+          </a>
+        {% endif %}
+        <a href="{{ url_for('emergency.emergency_contact') }}" class="ec-btn ec-btn-primary">
+          <i data-lucide="siren" class="ec-icon" aria-hidden="true"></i>
+          <span>Emergency hotlines</span>
+        </a>
+      </div>
+
+      <section class="ec-disclaimer">
+        <strong>Important</strong>
+        This card shows information entered voluntarily by the patient in MediLink. It is not a complete medical record and may be incomplete. In a serious emergency, contact local emergency services immediately.
+      </section>
+    </article>
+
+    <footer class="ec-footer">
+      <span>Protected by MediLink emergency QR card</span>
+      <span><a href="{{ url_for('pages.privacy') }}">Privacy policy</a> &middot; <a href="{{ url_for('pages.terms') }}">Terms of use</a></span>
+    </footer>
+  </main>
+
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+</html>
