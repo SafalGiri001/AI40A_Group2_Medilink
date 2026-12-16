@@ -51,36 +51,61 @@ def close_request_connection(exception=None):
         connection.close()
 
 
-def _check_schema_conflict(db):
-    """Stop before altering a table that a different schema already created."""
-    for table, column in (
-        ("doctors", "full_name"),
-        ("specialties", "name"),
-        ("trauma_centers", "name"),
-        ("prescriptions", "medicine_name"),
-        ("drug_interactions", "drug_a"),
-    ):
-        table_exists = db.fetch_one(
+def _table_exists(db, table):
+    return (
+        db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
             (table,),
         )["total"]
+        > 0
+    )
 
-        if not table_exists:
-            continue
 
-        column_exists = db.fetch_one(
+def _column_exists(db, table, column):
+    return (
+        db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
             (table, column),
         )["total"]
+        > 0
+    )
 
-        if not column_exists:
-            raise RuntimeError(
-                f"The '{table}' table already exists without a '{column}' column, so it "
-                f"was created by a different schema. Drop it (this deletes its rows) or "
-                f"migrate it to the MediLink schema, then run this again."
-            )
+
+def _replace_legacy_tables(db):
+    """Recreate tables left over from an older, incompatible MediLink schema."""
+    legacy_groups = (
+        (
+            ("doctors", "full_name"),
+            (
+                "appointments",
+                "doctor_slots",
+                "doctor_reviews",
+                "doctor_insurances",
+                "doctor_education",
+                "doctor_specialties",
+                "doctors",
+            ),
+        ),
+        (("specialties", "name"), ("specialties",)),
+        (("trauma_centers", "name"), ("trauma_centers",)),
+        (("prescriptions", "medicine_name"), ("prescriptions",)),
+        (("drug_interactions", "drug_a"), ("drug_interactions",)),
+    )
+
+    replaced = []
+    for (table, anchor_column), drop_order in legacy_groups:
+        if not _table_exists(db, table) or _column_exists(db, table, anchor_column):
+            continue
+        replaced.append(table)
+        db.execute("SET FOREIGN_KEY_CHECKS = 0")
+        try:
+            for legacy_table in drop_order:
+                db.execute(f"DROP TABLE IF EXISTS {legacy_table}")
+        finally:
+            db.execute("SET FOREIGN_KEY_CHECKS = 1")
+    return replaced
 
 
 def _ensure_unique_key(db, table, key_name, columns):
@@ -165,7 +190,12 @@ class Database:
 
         db = cls()
         try:
-            _check_schema_conflict(db)
+            replaced = _replace_legacy_tables(db)
+            if replaced:
+                print(
+                    "Replaced incompatible legacy tables: "
+                    + ", ".join(replaced)
+                )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS users (
