@@ -1,16 +1,180 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import render_template, session
 
 from app.controllers.base_controller import BaseController
+from app.models.doctor_model import DoctorModel
+from app.models.prescription_model import PrescriptionModel
+from app.models.vault_model import VaultModel
+
+
+def _parse_date(value):
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def _format_date(value):
+    parsed = _parse_date(value)
+    return parsed.strftime("%d %b %Y") if parsed else (str(value) if value else "")
+
+
+def _join(parts):
+    return " · ".join(
+        str(part).strip() for part in parts if part and str(part).strip()
+    )
 
 
 class DashboardController(BaseController):
+    def __init__(self):
+        self.vault_model = VaultModel()
+        self.prescription_model = PrescriptionModel()
+        self.doctor_model = DoctorModel()
+
     def dashboard(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(
                 "Please log in to view your dashboard.", "error", "auth.login"
             )
+
+        user_id = self.get_current_user_id()
+        records = self.vault_model.records_for_user(user_id) or []
+        prescriptions = self.prescription_model.active_for_user(user_id) or []
+        appointments = self.doctor_model.appointments_for(user_id) or []
+
+        today_date = date.today()
+        upcoming = []
+        for appointment in appointments:
+            appointment_day = _parse_date(appointment.get("appointment_date"))
+            status = str(appointment.get("status") or "").strip().lower()
+            if (
+                appointment_day
+                and appointment_day >= today_date
+                and status not in ("cancelled", "canceled")
+            ):
+                upcoming.append(appointment)
+        upcoming.sort(
+            key=lambda item: (
+                str(item.get("appointment_date") or ""),
+                str(item.get("appointment_time") or ""),
+            )
+        )
+
+        reminders = []
+        for appointment in upcoming[:3]:
+            when = _format_date(appointment.get("appointment_date"))
+            appointment_time = (appointment.get("appointment_time") or "").strip()
+            if appointment_time:
+                when = f"{when} at {appointment_time}"
+            reminders.append(
+                {
+                    "pill_class": "pill-blue",
+                    "badge": appointment.get("status") or "Confirmed",
+                    "title": (
+                        f"{appointment.get('consultation_type') or 'Appointment'} "
+                        f"with {appointment.get('doctor_name') or 'your doctor'}"
+                    ),
+                    "meta": _join([when, appointment.get("hospital_name")]),
+                }
+            )
+        for prescription in prescriptions[:2]:
+            medicine = " ".join(
+                part
+                for part in (
+                    prescription.get("medicine_name"),
+                    prescription.get("dosage"),
+                )
+                if part
+            )
+            reminders.append(
+                {
+                    "pill_class": "pill-green",
+                    "badge": "Medicine",
+                    "title": medicine or "Prescription",
+                    "meta": _join(
+                        [
+                            prescription.get("frequency"),
+                            prescription.get("instructions"),
+                            prescription.get("prescribed_by"),
+                        ]
+                    ),
+                }
+            )
+
+        activity = []
+        for record in records:
+            activity.append(
+                {
+                    "title": record.get("title") or "Medical report",
+                    "provider": record.get("facility") or "—",
+                    "date": _format_date(record.get("record_date")),
+                    "sort": str(record.get("record_date") or "")[:10],
+                    "category": record.get("record_type") or "Report",
+                }
+            )
+        for prescription in prescriptions:
+            medicine = " ".join(
+                part
+                for part in (
+                    prescription.get("medicine_name"),
+                    prescription.get("dosage"),
+                )
+                if part
+            )
+            activity.append(
+                {
+                    "title": medicine or "Prescription",
+                    "provider": prescription.get("prescribed_by") or "—",
+                    "date": _format_date(prescription.get("prescribed_date")),
+                    "sort": str(prescription.get("prescribed_date") or "")[:10],
+                    "category": "Prescription",
+                }
+            )
+        for appointment in appointments:
+            activity.append(
+                {
+                    "title": (
+                        f"{appointment.get('consultation_type') or 'Appointment'} "
+                        f"with {appointment.get('doctor_name') or 'Doctor'}"
+                    ),
+                    "provider": appointment.get("hospital_name") or "—",
+                    "date": _format_date(appointment.get("appointment_date")),
+                    "sort": str(appointment.get("appointment_date") or "")[:10],
+                    "category": "Appointment",
+                }
+            )
+        activity.sort(key=lambda item: item["sort"], reverse=True)
+
+        if upcoming:
+            upcoming_meta = f"Next: {_format_date(upcoming[0].get('appointment_date'))}"
+        else:
+            upcoming_meta = "No appointments booked"
+
+        if prescriptions:
+            active_medicine_meta = (
+                f"{len(prescriptions)} active prescription"
+                f"{'s' if len(prescriptions) != 1 else ''}"
+            )
+        else:
+            active_medicine_meta = "No active medicines"
+
+        if records:
+            indexed_count = sum(
+                1
+                for record in records
+                if str(record.get("ocr_status") or "").lower() == "indexed"
+            )
+            if indexed_count == len(records):
+                saved_reports_meta = "All reports OCR indexed"
+            else:
+                saved_reports_meta = (
+                    f"{indexed_count} of {len(records)} OCR indexed"
+                )
+        else:
+            saved_reports_meta = "Upload your first report"
 
         user_name = session.get("user_name", "")
         initials = "".join(part[0] for part in user_name.split()[:2]).upper()
@@ -27,4 +191,20 @@ class DashboardController(BaseController):
             initials=initials or "ML",
             greeting=greeting,
             today=now.strftime("%A, %B %d, %Y"),
+            recent_reports=[
+                {
+                    **record,
+                    "display_date": _format_date(record.get("record_date")),
+                }
+                for record in records[:3]
+            ],
+            active_prescriptions=prescriptions[:3],
+            active_medicine_count=len(prescriptions),
+            active_medicine_meta=active_medicine_meta,
+            upcoming_count=len(upcoming),
+            upcoming_meta=upcoming_meta,
+            saved_reports_count=len(records),
+            saved_reports_meta=saved_reports_meta,
+            reminders=reminders,
+            activity=activity[:6],
         )
