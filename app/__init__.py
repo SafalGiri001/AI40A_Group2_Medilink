@@ -106,4 +106,12 @@ def create_app():
 
         seed_database(reset=reset)
 
+    if config.SYNC_SEED_ON_START:
+        from seed import sync_seed_data
+
+        try:
+            sync_seed_data()
+        except Exception:
+            app.logger.exception("Seed sync failed; starting without it.")
+
     return app

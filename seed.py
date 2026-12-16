@@ -1,8 +1,9 @@
 """Seed the MediLink database with demo accounts, doctors, and emergency contacts.
 
-Run with: python seed.py
+Run with: python seed.py [--reset]
 """
 
+import argparse
 from datetime import date, timedelta
 
 from app.models.database import Database
@@ -14,24 +15,18 @@ DEMO_USERS = [
 ]
 
 TRAUMA_CENTERS = [
-    (
-        "National Trauma Center",
-        "Mahankal, Kathmandu 44600",
-        27.7056,
-        85.3156,
-        "+977-1-4219608",
-        "Level I",
-        1,
-    ),
-    (
-        "Kirtipur Hospital Trauma Unit",
-        "Kirtipur, Kathmandu 44618",
-        27.6795,
-        85.279,
-        "+977-1-4331030",
-        "Level II",
-        1,
-    ),
+    ("National Trauma Center", "Mahankal, Kathmandu 44600", 27.7056, 85.3156, "+977-1-4219608", "Level I", 1),
+    ("Kirtipur Hospital Trauma Unit", "Kirtipur, Kathmandu 44618", 27.6795, 85.279, "+977-1-4331030", "Level II", 1),
+    ("Bir Hospital Trauma Unit", "Tundikhel, Kathmandu 44600", 27.704, 85.313, "+977-1-4221988", "Level I", 1),
+    ("TU Teaching Hospital Emergency", "Maharajgunj, Kathmandu 44600", 27.744, 85.33, "+977-1-4412303", "Level I", 1),
+    ("Patan Hospital Emergency", "Lagankhel, Lalitpur 44700", 27.6681, 85.3206, "+977-1-5522266", "Level II", 1),
+    ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", 27.686, 85.339, "+977-1-4107000", "Level II", 1),
+    ("Bhaktapur Hospital", "Bhaktapur 44800", 27.671, 85.429, None, "Level III", 1),
+    ("Nepal Medical College", "Jorpati, Kathmandu 44600", 27.748, 85.376, "+977-1-4911008", "Level II", 0),
+    ("KIST Medical College", "Gwarko, Lalitpur 44700", 27.667, 85.332, "+977-1-5201680", None, 1),
+    ("Dhulikhel Hospital", "Dhulikhel, Kavre 45200", 27.621, 85.543, "+977-11-490497", "Level II", 1),
+    ("Nepal Army Hospital", "Bhandarkhal, Kathmandu 44600", 27.712, 85.32, None, "Level III", 0),
+    ("Police Hospital", "Maharajgunj, Kathmandu 44600", 27.742, 85.333, "+977-1-4412434", None, 1),
 ]
 
 EMERGENCY_CONTACTS = [
@@ -312,6 +307,16 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
 
 DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
+SPECIALTIES = (
+    "Cardiology",
+    "Neurology",
+    "Pediatrics",
+    "Orthopedics",
+    "Dermatology",
+    "General Medicine",
+    "ENT",
+)
+
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
 
 
@@ -391,9 +396,11 @@ def seed_emergency_contacts(verbose=True):
         db.close()
 
 
-def seed_doctors():
-    """Seed hospitals, doctors, profile content, and upcoming appointment slots."""
-    db = Database()
+def seed_doctors(db=None, verbose=True):
+    """Insert or update hospitals, doctors, profile content and upcoming slots."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
         for name, address, city, phone, lat, lng in HOSPITALS:
             if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
@@ -412,6 +419,9 @@ def seed_doctors():
             "followup_fee_npr, followup_days, clinic_department, "
             "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
         )
+        update_columns = ", ".join(
+            f"{column.strip()} = %s" for column in doctor_columns.split(",")[1:]
+        )
 
         added_doctors = 0
         added_slots = 0
@@ -425,46 +435,48 @@ def seed_doctors():
             if not hospital:
                 continue
 
+            values = (
+                hospital["id"],
+                doc["full_name"],
+                doc["short_name"],
+                doc["specialty"],
+                doc["qualification"],
+                doc["rating"],
+                doc["review_count"],
+                doc["experience_years"],
+                doc["experience_label"],
+                doc["nmc_reg_no"],
+                doc["license_no"],
+                doc["languages"],
+                doc["bio"],
+                doc.get("image_url", DOCTOR_IMAGE),
+                doc["opd_fee_usd"],
+                doc["opd_fee_npr"],
+                doc["followup_fee_usd"],
+                doc["followup_fee_npr"],
+                doc["followup_days"],
+                doc["clinic_department"],
+                doc["clinic_phone_primary"],
+                doc["clinic_phone_local"],
+                doc["clinic_hours"],
+                doc["available"],
+            )
+
             existing = db.fetch_one(
                 "SELECT id FROM doctors WHERE full_name = %s", (doc["full_name"],)
             )
             if existing:
                 doctor_id = existing["id"]
                 db.execute(
-                    "UPDATE doctors SET image_url = %s WHERE id = %s",
-                    (doc.get("image_url", DOCTOR_IMAGE), doctor_id),
+                    f"UPDATE doctors SET {update_columns} WHERE id = %s",
+                    values[1:] + (doctor_id,),
                 )
             else:
                 doctor_id = db.execute(
                     f"INSERT INTO doctors ({doctor_columns}) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
                     "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        hospital["id"],
-                        doc["full_name"],
-                        doc["short_name"],
-                        doc["specialty"],
-                        doc["qualification"],
-                        doc["rating"],
-                        doc["review_count"],
-                        doc["experience_years"],
-                        doc["experience_label"],
-                        doc["nmc_reg_no"],
-                        doc["license_no"],
-                        doc["languages"],
-                        doc["bio"],
-                        doc.get("image_url", DOCTOR_IMAGE),
-                        doc["opd_fee_usd"],
-                        doc["opd_fee_npr"],
-                        doc["followup_fee_usd"],
-                        doc["followup_fee_npr"],
-                        doc["followup_days"],
-                        doc["clinic_department"],
-                        doc["clinic_phone_primary"],
-                        doc["clinic_phone_local"],
-                        doc["clinic_hours"],
-                        doc["available"],
-                    ),
+                    values,
                 )
                 added_doctors += 1
 
@@ -534,36 +546,90 @@ def seed_doctors():
                         )
                         added_slots += 1
 
-        print(
-            f"doctors: {len(DOCTORS)} available "
-            f"({added_doctors} added, {added_slots} slots added)"
-        )
+        if verbose:
+            print(
+                f"doctors: {len(DOCTORS)} available "
+                f"({added_doctors} added, {added_slots} slots added)"
+            )
     finally:
-        db.close()
+        if owns_connection:
+            db.close()
 
 
-def seed_trauma_centers():
-    """Seed the sample trauma centers shown on the facility map."""
-    db = Database()
+def seed_trauma_centers(db=None, verbose=True):
+    """Insert or update the sample trauma centers shown on the facility map."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
-        added = 0
         for name, address, lat, lng, phone, level, is_24_7 in TRAUMA_CENTERS:
-            if db.fetch_one(
-                "SELECT id FROM trauma_centers WHERE name = %s", (name,)
-            ):
-                continue
             db.execute(
                 "INSERT INTO trauma_centers "
                 "(name, address, latitude, longitude, phone, trauma_level, emergency_24_7) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                "VALUES (%s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "address = new.address, latitude = new.latitude, "
+                "longitude = new.longitude, phone = new.phone, "
+                "trauma_level = new.trauma_level, emergency_24_7 = new.emergency_24_7",
                 (name, address, lat, lng, phone, level, is_24_7),
             )
-            added += 1
 
-        if added:
-            print(f"added {added} trauma centers")
-        else:
-            print("trauma centers already seeded")
+        if verbose:
+            print(f"synced {len(TRAUMA_CENTERS)} trauma centers")
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def seed_specialties(db=None):
+    """Insert or update the sample specialty names."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        for name in SPECIALTIES:
+            db.execute(
+                "INSERT INTO specialties (name) VALUES (%s) AS new "
+                "ON DUPLICATE KEY UPDATE name = new.name",
+                (name,),
+            )
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def _delete_missing_rows(db, table, column, names):
+    placeholders = ", ".join(["%s"] * len(names))
+    db.execute(
+        f"DELETE FROM {table} WHERE {column} NOT IN ({placeholders})",
+        tuple(names),
+    )
+
+
+def _remove_non_sample_rows(db):
+    """Delete seeded rows that are not part of the sample data."""
+    _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
+    _delete_missing_rows(
+        db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
+    )
+    _delete_missing_rows(
+        db, "trauma_centers", "name", [row[0] for row in TRAUMA_CENTERS]
+    )
+
+
+def sync_seed_data(reset=False):
+    """Insert or update the sample specialties, doctors and trauma centers.
+
+    Rows that are not part of the sample data are removed only when reset is True.
+    """
+    db = Database()
+    try:
+        with db.transaction():
+            if reset:
+                _remove_non_sample_rows(db)
+            seed_specialties(db)
+            seed_doctors(db, verbose=False)
+            seed_trauma_centers(db, verbose=False)
     finally:
         db.close()
 def seed_first_aid_guides():
@@ -642,15 +708,30 @@ def seed_drug_interactions():
         db.close()
 
 
-def main():
+def seed_database(reset=False):
+    """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
+    sync_seed_data(reset=reset)
     seed_users()
     link_missing_patients()
-    seed_doctors()
-    seed_trauma_centers()
     seed_emergency_contacts()
     seed_drug_interactions()
     seed_first_aid_guides()
+
+    print(
+        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties "
+        f"and {len(TRAUMA_CENTERS)} trauma centers."
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
+    )
+    seed_database(reset=parser.parse_args().reset)
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:
