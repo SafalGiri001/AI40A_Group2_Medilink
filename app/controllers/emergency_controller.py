@@ -1,13 +1,70 @@
-from flask import jsonify, render_template, request
+import re
+from urllib.parse import urlparse
 
+import qrcode
+import qrcode.image.svg
+from flask import (
+    Response,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from itsdangerous import BadSignature, URLSafeSerializer
+
+import config
 from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
+from app.models.user_model import UserModel
+
+BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+EMERGENCY_FIELDS = (
+    "blood_group",
+    "allergies",
+    "medical_conditions",
+    "medications",
+    "emergency_contact_name",
+    "emergency_contact_phone",
+)
+TEXT_LIMITS = {
+    "allergies": 500,
+    "medical_conditions": 500,
+    "medications": 500,
+    "emergency_contact_name": 120,
+    "emergency_contact_phone": 30,
+}
+PHONE_PATTERN = re.compile(r"\+?[0-9][0-9\s()-]{6,24}")
+
+
+def _serializer():
+    return URLSafeSerializer(current_app.secret_key, salt="medilink-emergency-card")
+
+
+def make_emergency_token(user_id):
+    return _serializer().dumps({"uid": int(user_id)})
+
+
+def read_emergency_token(token):
+    try:
+        data = _serializer().loads(token)
+    except BadSignature:
+        return None
+    if not isinstance(data, dict):
+        return None
+    uid = data.get("uid")
+    if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
+        return None
+    return uid
 
 
 class EmergencyController(BaseController):
     def __init__(self):
-        pass
+        self.user_model = UserModel()
 
     def emergency_contact(self):
         return render_template("emergency-contact.html")
@@ -40,3 +97,152 @@ class EmergencyController(BaseController):
             radius=radius,
             sort=sort,
         )
+
+    def emergency_qr(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to set up your emergency QR card.",
+                "error",
+                "auth.login",
+            )
+        user_id = self.get_current_user_id()
+        if self.user_model.find_by_id(user_id) is None:
+            return self.flash_and_redirect(
+                "Your account could not be found. Please log in again.",
+                "error",
+                "auth.login",
+            )
+
+        if request.method == "POST":
+            form = self._form_from_request()
+            errors = self._validate_emergency_form(form)
+            if not errors:
+                self.user_model.update_emergency_info(user_id, form)
+                flash(
+                    "Emergency details saved. Your QR card is ready to print.",
+                    "success",
+                )
+                return redirect(url_for("emergency.emergency_qr"))
+            return self._render_qr_page(user_id, form=form, errors=errors), 400
+
+        return self._render_qr_page(user_id)
+
+    def emergency_qr_image(self, token):
+        if read_emergency_token(token) is None:
+            abort(404)
+
+        qr = qrcode.QRCode(
+            error_correction=qrcode.constants.ERROR_CORRECT_Q,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(self._card_url_for_token(token))
+        qr.make(fit=True)
+        image = qr.make_image(image_factory=qrcode.image.svg.SvgPathFillImage)
+        svg = image.to_string()
+        if isinstance(svg, bytes):
+            svg = svg.decode("utf-8")
+
+        response = Response(svg, mimetype="image/svg+xml")
+        response.headers["Cache-Control"] = "no-store"
+        if request.args.get("download") == "1":
+            response.headers["Content-Disposition"] = (
+                'attachment; filename="medilink-emergency-qr.svg"'
+            )
+        return response
+
+    def emergency_card(self, token):
+        user_id = read_emergency_token(token)
+        if user_id is None:
+            abort(404)
+        row = self.user_model.find_by_id(user_id)
+        if row is None:
+            abort(404)
+
+        response = Response(
+            render_template("emergency-card.html", card=self._profile_from_row(row))
+        )
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    def _render_qr_page(self, user_id, form=None, errors=None):
+        row = self.user_model.find_by_id(user_id)
+        profile = self._profile_from_row(row)
+        token = make_emergency_token(user_id)
+        card_url = self._card_url_for_token(token)
+        return render_template(
+            "emergency-qr.html",
+            profile=profile,
+            form=form if form is not None else profile,
+            errors=errors or [],
+            blood_groups=BLOOD_GROUPS,
+            token=token,
+            card_url=card_url,
+            qr_image_url=url_for("emergency.emergency_qr_image", token=token),
+            qr_download_url=url_for(
+                "emergency.emergency_qr_image", token=token, download=1
+            ),
+            is_local_url=self._is_local_url(card_url),
+        )
+
+    @staticmethod
+    def _form_from_request():
+        return {
+            field: request.form.get(field, "").strip() for field in EMERGENCY_FIELDS
+        }
+
+    @staticmethod
+    def _validate_emergency_form(form):
+        errors = []
+        if form["blood_group"] and form["blood_group"] not in BLOOD_GROUPS:
+            errors.append("Choose a valid blood group.")
+        for field, label in (
+            ("allergies", "Allergies"),
+            ("medical_conditions", "Medical conditions"),
+            ("medications", "Medications"),
+            ("emergency_contact_name", "Emergency contact name"),
+        ):
+            if len(form[field]) > TEXT_LIMITS[field]:
+                errors.append(
+                    f"{label} must be {TEXT_LIMITS[field]} characters or fewer."
+                )
+
+        name = form["emergency_contact_name"]
+        phone = form["emergency_contact_phone"]
+        if len(phone) > TEXT_LIMITS["emergency_contact_phone"]:
+            errors.append("Emergency contact phone must be 30 characters or fewer.")
+        elif bool(name) != bool(phone):
+            errors.append(
+                "Enter both the emergency contact name and phone number, or leave both blank."
+            )
+        elif phone and not PHONE_PATTERN.fullmatch(phone):
+            errors.append("Enter a valid emergency contact phone number.")
+        return errors
+
+    @staticmethod
+    def _profile_from_row(row):
+        return {
+            "name": row.get("name") or "",
+            "phone": row.get("phone") or "",
+            "blood_group": row.get("blood_group") or "",
+            "allergies": row.get("allergies") or "",
+            "medical_conditions": row.get("medical_conditions") or "",
+            "medications": row.get("medications") or "",
+            "emergency_contact_name": row.get("emergency_contact_name") or "",
+            "emergency_contact_phone": row.get("emergency_contact_phone") or "",
+        }
+
+    @staticmethod
+    def _card_url_for_token(token):
+        path = url_for("emergency.emergency_card", token=token)
+        base = (getattr(config, "PUBLIC_BASE_URL", "") or "").rstrip("/")
+        if base:
+            return f"{base}{path}"
+        return url_for("emergency.emergency_card", token=token, _external=True)
+
+    @staticmethod
+    def _is_local_url(url):
+        host = (urlparse(url).hostname or "").lower()
+        return host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
