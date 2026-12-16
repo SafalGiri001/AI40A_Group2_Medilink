@@ -56,9 +56,9 @@ class DoctorController(BaseController):
     def list_appointments(self):
         user_id = self.get_current_user_id()
         if not user_id:
-            return jsonify({"appointments": []})
+            return jsonify({"error": "Please log in to view appointments."}), 401
         return jsonify({"appointments": self.doctor_model.appointments_for(user_id)})
-
+    
     def create_appointment(self):
         user_id = self.get_current_user_id()
         if not user_id:
