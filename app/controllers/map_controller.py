@@ -26,7 +26,8 @@ class MapController(BaseController):
     def api_facilities(self):
         """US14 — map facilities served from the database, not hardcoded JS."""
         facilities = self.facility_model.find_all_facilities(
-            request.args.get("type", "")
+            request.args.get("type", ""),
+            request.args.get("city", ""),
         )
         return jsonify({"facilities": facilities, "count": len(facilities)})
 
