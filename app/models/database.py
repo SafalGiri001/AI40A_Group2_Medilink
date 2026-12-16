@@ -52,6 +52,19 @@ def close_request_connection(exception=None):
         connection.close()
 
 
+TRAUMA_CENTER_EXTRA_COLUMNS = {
+    "facility_type": "VARCHAR(40) NOT NULL DEFAULT 'hospital'",
+    "city": "VARCHAR(80) NOT NULL DEFAULT ''",
+    "specialty": "VARCHAR(255) NULL",
+    "trauma_capability": "VARCHAR(40) NOT NULL DEFAULT 'unverified'",
+    "hours_badge": "VARCHAR(80) NOT NULL DEFAULT 'Open 24 hours'",
+    "emergency_available": "TINYINT(1) NOT NULL DEFAULT 0",
+    "verification_status": "VARCHAR(30) NOT NULL DEFAULT 'unverified'",
+    "source_url": "VARCHAR(500) NULL",
+    "last_verified": "VARCHAR(20) NULL",
+}
+
+
 def _check_schema_conflict(db):
     """Stop before altering a table that a different schema already created."""
     for table, column in (
@@ -439,12 +452,21 @@ class Database:
                 CREATE TABLE IF NOT EXISTS trauma_centers (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     name VARCHAR(160) NOT NULL,
+                    facility_type VARCHAR(40) NOT NULL DEFAULT 'hospital',
                     address VARCHAR(255) NOT NULL,
+                    city VARCHAR(80) NOT NULL DEFAULT '',
                     latitude DOUBLE NOT NULL,
                     longitude DOUBLE NOT NULL,
                     phone VARCHAR(40),
+                    specialty VARCHAR(255),
                     trauma_level VARCHAR(40),
+                    trauma_capability VARCHAR(40) NOT NULL DEFAULT 'unverified',
+                    hours_badge VARCHAR(80) NOT NULL DEFAULT 'Open 24 hours',
+                    emergency_available TINYINT(1) NOT NULL DEFAULT 0,
                     emergency_24_7 TINYINT(1) NOT NULL DEFAULT 1,
+                    verification_status VARCHAR(30) NOT NULL DEFAULT 'unverified',
+                    source_url VARCHAR(500),
+                    last_verified VARCHAR(20),
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UNIQUE KEY uq_trauma_centers_name (name)
                 )
@@ -513,8 +535,29 @@ class Database:
                 )
 
             _ensure_unique_key(db, "trauma_centers", "uq_trauma_centers_name", "name")
+            cls._ensure_columns(db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS)
         finally:
             db.close()
+
+    @staticmethod
+    def ensure_trauma_centers_schema(db=None):
+        """Add verified-facility columns to an existing trauma_centers table."""
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            exists = db.fetch_one(
+                "SELECT COUNT(*) AS total FROM information_schema.TABLES "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'trauma_centers'"
+            )["total"]
+            if not exists:
+                return
+            Database._ensure_columns(
+                db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS
+            )
+        finally:
+            if owns_connection:
+                db.close()
 
     @staticmethod
     def _ensure_columns(db, table, columns):

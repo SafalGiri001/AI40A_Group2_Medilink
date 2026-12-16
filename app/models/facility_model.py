@@ -3,6 +3,10 @@ import re
 
 from app.models.base_model import BaseModel
 from app.models.database import Database
+from app.models.trauma_center_model import (
+    TRAUMA_CAPABILITY_LABELS,
+    VERIFICATION_LABELS,
+)
 
 
 TYPE_LABELS = {
@@ -112,13 +116,15 @@ class FacilityModel(BaseModel):
 
             if facility_type in ("", "all", "trauma"):
                 trauma_query = (
-                    "SELECT id, name, address, phone, trauma_level, emergency_24_7, "
+                    "SELECT id, name, facility_type, address, city, phone, specialty, "
+                    "trauma_level, trauma_capability, hours_badge, emergency_available, "
+                    "emergency_24_7, verification_status, source_url, last_verified, "
                     "latitude, longitude FROM trauma_centers"
                 )
                 trauma_params = ()
                 if city:
-                    trauma_query += " WHERE address LIKE %s"
-                    trauma_params = (f"%{city}%",)
+                    trauma_query += " WHERE (city = %s OR address LIKE %s)"
+                    trauma_params = (city, f"%{city}%")
                 trauma_query += " ORDER BY name"
                 facilities.extend(
                     self.__trauma_row(row)
@@ -175,19 +181,22 @@ class FacilityModel(BaseModel):
                 if q:
                     like = f"%{q}%"
                     conditions.append(
-                        "(name LIKE %s OR address LIKE %s OR trauma_level LIKE %s)"
+                        "(name LIKE %s OR address LIKE %s OR city LIKE %s "
+                        "OR specialty LIKE %s OR trauma_level LIKE %s)"
                     )
-                    params.extend([like] * 3)
+                    params.extend([like] * 5)
                 if city and city.lower() != "all":
-                    conditions.append("address LIKE %s")
-                    params.append(f"%{city}%")
+                    conditions.append("(city LIKE %s OR address LIKE %s)")
+                    params.extend([f"%{city}%", f"%{city}%"])
                 if open24:
                     conditions.append("emergency_24_7 = 1")
 
                 results.extend(
                     self.__trauma_search_row(row)
                     for row in db.fetch_all(
-                        "SELECT id, name, address, phone, trauma_level, emergency_24_7, "
+                        "SELECT id, name, facility_type, address, city, phone, specialty, "
+                        "trauma_level, trauma_capability, hours_badge, emergency_available, "
+                        "emergency_24_7, verification_status, source_url, last_verified, "
                         "latitude, longitude FROM trauma_centers WHERE "
                         + " AND ".join(conditions)
                         + " ORDER BY name",
@@ -221,17 +230,40 @@ class FacilityModel(BaseModel):
     @staticmethod
     def __trauma_row(row):
         """Convert a trauma_centers row into the shape map.js expects."""
-        hours = "Open 24 Hours (Emergency)" if row["emergency_24_7"] else "Emergency hours"
+        capability = row.get("trauma_capability") or "unverified"
+        capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
+        verification = row.get("verification_status") or "unverified"
+        hours = row.get("hours_badge") or (
+            "Open 24 Hours (Emergency)" if row.get("emergency_24_7") else "Emergency hours"
+        )
+        city = (row.get("city") or "").strip() or FacilityModel.__city_from_address(
+            row.get("address")
+        )
         return {
             "id": f"trauma-{row['id']}",
             "name": row["name"],
+            "facilityType": row.get("facility_type") or "hospital",
             "type": "trauma",
             "typeLabel": TYPE_LABELS["trauma"],
-            "address": row["address"],
-            "city": FacilityModel.__city_from_address(row["address"]),
-            "phone": row["phone"] or "",
+            "address": row.get("address"),
+            "city": city,
+            "phone": row.get("phone") or "",
             "hours": hours,
-            "specialty": row["trauma_level"] or "Trauma & Emergency Care",
+            "hoursBadge": row.get("hours_badge") or hours,
+            "specialty": row.get("specialty")
+            or row.get("trauma_level")
+            or "Trauma & Emergency Care",
+            "traumaLevel": row.get("trauma_level") or capability_label,
+            "traumaCapability": capability,
+            "traumaCapabilityLabel": capability_label,
+            "emergency247": bool(row.get("emergency_24_7")),
+            "emergencyAvailable": bool(row.get("emergency_available")),
+            "verificationStatus": verification,
+            "verificationLabel": VERIFICATION_LABELS.get(
+                verification, VERIFICATION_LABELS["unverified"]
+            ),
+            "sourceUrl": row.get("source_url") or "",
+            "lastVerified": row.get("last_verified") or "",
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }
@@ -270,23 +302,43 @@ class FacilityModel(BaseModel):
     @staticmethod
     def __trauma_search_row(row):
         """Shape a trauma_centers row for the hospital directory search payload."""
-        hours_text = (
-            "Open 24 Hours (Emergency)"
-            if row["emergency_24_7"]
-            else "Emergency hours"
+        capability = row.get("trauma_capability") or "unverified"
+        capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
+        verification = row.get("verification_status") or "unverified"
+        is_24_7 = bool(row.get("emergency_24_7"))
+        hours_text = row.get("hours_badge") or (
+            "Open 24 Hours (Emergency)" if is_24_7 else "Emergency hours"
+        )
+        city = (row.get("city") or "").strip() or FacilityModel.__city_from_address(
+            row.get("address")
         )
         return {
             "id": f"trauma-{row['id']}",
             "name": row["name"],
+            "facility_type": row.get("facility_type") or "hospital",
             "category": "trauma",
             "categoryLabel": TYPE_LABELS["trauma"],
-            "specialty": row["trauma_level"] or "Trauma & Emergency Care",
+            "specialty": row.get("specialty")
+            or row.get("trauma_level")
+            or "Trauma & Emergency Care",
             "services_summary": hours_text,
-            "city": FacilityModel.__city_from_address(row["address"]),
-            "address": row["address"] or "",
-            "phone": row["phone"] or "",
+            "city": city,
+            "address": row.get("address") or "",
+            "phone": row.get("phone") or "",
             "hours_text": hours_text,
-            "emergency_available": 1 if row["emergency_24_7"] else 0,
+            "hours_badge": row.get("hours_badge") or hours_text,
+            "emergency_available": 1 if is_24_7 else 0,
+            "emergency_24_7": 1 if is_24_7 else 0,
+            "emergency_available_flag": bool(row.get("emergency_available")),
+            "trauma_level": row.get("trauma_level") or capability_label,
+            "trauma_capability": capability,
+            "trauma_capability_label": capability_label,
+            "verification_status": verification,
+            "verification_label": VERIFICATION_LABELS.get(
+                verification, VERIFICATION_LABELS["unverified"]
+            ),
+            "source_url": row.get("source_url") or "",
+            "last_verified": row.get("last_verified") or "",
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }

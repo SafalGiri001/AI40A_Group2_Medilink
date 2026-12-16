@@ -5,6 +5,21 @@ from app.models.database import Database
 
 EARTH_RADIUS_KM = 6371
 
+TRAUMA_CAPABILITY_LABELS = {
+    "dedicated_trauma_center": "Dedicated Trauma Center",
+    "specialized_trauma_services": "Specialized Trauma Services",
+    "general_emergency_trauma": "General Emergency Trauma",
+    "orthopedic_trauma": "Orthopedic Trauma",
+    "burn_trauma": "Burn Trauma",
+    "unverified": "Unverified",
+}
+
+VERIFICATION_LABELS = {
+    "verified": "Verified",
+    "partially_verified": "Partially Verified",
+    "unverified": "Unverified",
+}
+
 
 def haversine_km(lat1, lng1, lat2, lng2):
     """Straight-line distance between two coordinates, in kilometres."""
@@ -28,13 +43,30 @@ class TraumaCenterModel(BaseModel):
     def nearby(self, latitude, longitude):
         """Every trauma center with its distance from a point, nearest first."""
         db = Database()
-        centers = db.fetch_all(
-            "SELECT id, name, address, latitude, longitude, phone, trauma_level, "
-            "emergency_24_7 FROM trauma_centers"
-        )
-        db.close()
+        try:
+            centers = db.fetch_all(
+                "SELECT id, name, facility_type, address, city, latitude, longitude, "
+                "phone, specialty, trauma_level, trauma_capability, hours_badge, "
+                "emergency_available, emergency_24_7, verification_status, "
+                "source_url, last_verified FROM trauma_centers"
+            )
+        finally:
+            db.close()
 
         for center in centers:
+            capability = center.get("trauma_capability") or "unverified"
+            verification = center.get("verification_status") or "unverified"
+            capability_label = TRAUMA_CAPABILITY_LABELS.get(
+                capability, TRAUMA_CAPABILITY_LABELS["unverified"]
+            )
+            center["trauma_capability"] = capability
+            center["trauma_capability_label"] = capability_label
+            center["trauma_level"] = center.get("trauma_level") or capability_label
+            center["verification_status"] = verification
+            center["verification_label"] = VERIFICATION_LABELS.get(
+                verification, VERIFICATION_LABELS["unverified"]
+            )
+            center["emergency_available"] = bool(center.get("emergency_available"))
             center["distance_km"] = haversine_km(
                 latitude, longitude, center["latitude"], center["longitude"]
             )

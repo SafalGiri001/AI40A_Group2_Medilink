@@ -18,6 +18,27 @@
   // ---------------------------------------------------------------------------
   const FACILITY_TYPES = ["hospital", "trauma", "pharmacy"];
   const CITIES = ["Kathmandu", "Bhaktapur", "Lalitpur"];
+  const TRAUMA_CAPABILITY_LABELS = {
+    dedicated_trauma_center: "Dedicated Trauma Center",
+    specialized_trauma_services: "Specialized Trauma Services",
+    general_emergency_trauma: "General Emergency Trauma",
+    orthopedic_trauma: "Orthopedic Trauma",
+    burn_trauma: "Burn Trauma",
+    unverified: "Unverified",
+  };
+  const VERIFICATION_LABELS = {
+    verified: "Verified",
+    partially_verified: "Partially Verified",
+    unverified: "Unverified",
+  };
+
+  function capabilityLabel(value) {
+    return TRAUMA_CAPABILITY_LABELS[value] || "Unverified";
+  }
+
+  function verificationLabel(value) {
+    return VERIFICATION_LABELS[value] || "Unverified";
+  }
 
   let facilities = [];
   let facilitiesLoadFailed = false;
@@ -94,19 +115,38 @@
   let traumaSearched = false;
 
   function toFacility(center) {
+    const capability = center.trauma_capability || "unverified";
+    const verification = center.verification_status || "unverified";
+    const hours =
+      center.hours_badge ||
+      (center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7");
     return {
       id: `trauma-${center.id}`,
       name: center.name,
+      facilityType: center.facility_type || "hospital",
       type: "trauma",
       typeLabel: "Trauma Center",
       address: center.address,
+      city: center.city || "",
       phone: center.phone,
-      hours: center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7",
-      specialty: "Trauma & Emergency Care",
+      hours: hours,
+      specialty:
+        center.specialty ||
+        center.trauma_level ||
+        "Trauma & Emergency Care",
       lat: center.latitude,
       lng: center.longitude,
-      traumaLevel: center.trauma_level,
+      traumaLevel: center.trauma_level || capabilityLabel(capability),
+      traumaCapability: capability,
+      traumaCapabilityLabel:
+        center.trauma_capability_label || capabilityLabel(capability),
       emergency247: Boolean(center.emergency_24_7),
+      emergencyAvailable: Boolean(center.emergency_available),
+      verificationStatus: verification,
+      verificationLabel:
+        center.verification_label || verificationLabel(verification),
+      sourceUrl: center.source_url || "",
+      lastVerified: center.last_verified || "",
       distanceKm: center.distance_km,
     };
   }
@@ -458,9 +498,21 @@
     ];
 
     if (facility.type === "trauma") {
+      const verification =
+        facility.verificationLabel ||
+        verificationLabel(facility.verificationStatus);
+      const capability =
+        facility.traumaCapabilityLabel ||
+        facility.traumaLevel ||
+        capabilityLabel(facility.traumaCapability);
       rows.push(
-        ["Trauma level", detailValue(facility.traumaLevel)],
+        ["Trauma capability", detailValue(capability)],
         ["24/7 emergency", facility.emergency247 ? "Yes" : "No"],
+        ["Verification", detailValue(verification)],
+        [
+          "Last verified",
+          detailValue(facility.lastVerified || "Not available"),
+        ],
         [
           "Distance",
           typeof facility.distanceKm === "number"
