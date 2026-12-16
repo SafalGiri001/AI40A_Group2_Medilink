@@ -1,63 +1,16 @@
 {% extends "base.html" %}
+{% set active_page = "dashboard" %}
 
 {% block title %}Dashboard — MediLink{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
 {% endblock %}
 
 {% block content %}
   <div class="portal-shell">
-    <!-- Left Sidebar Navigation -->
-    <aside class="sidebar" aria-label="Portal Navigation">
-      <div class="sidebar-top">
-        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-          <span class="brand-name">MediLink</span>
-        </a>
-      </div>
-
-      <nav class="sidebar-nav">
-        <span class="nav-group-label">MENU</span>
-        <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link active" aria-current="page">
-          <i data-lucide="layout-dashboard" class="nav-icon" aria-hidden="true"></i>
-          <span>Dashboard</span>
-        </a>
-        <a href="{{ url_for('doctors.search') }}" class="sidebar-link">
-          <i data-lucide="stethoscope" class="nav-icon" aria-hidden="true"></i>
-          <span>Find a Doctor</span>
-        </a>
-        <a href="{{ url_for('map.facility_map') }}" class="sidebar-link">
-          <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
-          <span>Interactive Map</span>
-        </a>
-        <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link">
-          <i data-lucide="shield-check" class="nav-icon" aria-hidden="true"></i>
-          <span>Prescription Checker</span>
-        </a>
-        <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
-          <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
-          <span>Emergency Support</span>
-        </a>
-
-        <span class="nav-group-label">ACCOUNT</span>
-        <a href="{{ url_for('profile.profile') }}" class="sidebar-link">
-          <i data-lucide="user-cog" class="nav-icon" aria-hidden="true"></i>
-          <span>Profile Settings</span>
-        </a>
-        <a href="{{ url_for('pages.about') }}" class="sidebar-link">
-          <i data-lucide="info" class="nav-icon" aria-hidden="true"></i>
-          <span>About MediLink</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-footer">
-        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
-          <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
-          <span>Log out</span>
-        </a>
-      </div>
-    </aside>
+    {% include "partials/portal_menu.html" %}
 
     <!-- Right Main Area -->
     <div class="portal-body">
@@ -248,7 +201,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script>
-    if (window.lucide) lucide.createIcons();
-  </script>
+  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}
