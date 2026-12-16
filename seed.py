@@ -686,6 +686,86 @@ def seed_drug_interactions():
     finally:
         db.close()
 
+def seed_drug_interactions():
+    """Seed the reference interaction rules used by the conflict checker."""
+    db = Database()
+    try:
+        added = 0
+        for drug_a, drug_b, severity, description in DRUG_INTERACTIONS:
+            if db.fetch_one(
+                "SELECT id FROM drug_interactions WHERE drug_a = %s AND drug_b = %s",
+                (drug_a, drug_b),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO drug_interactions (drug_a, drug_b, severity, description) "
+                "VALUES (%s, %s, %s, %s)",
+                (drug_a, drug_b, severity, description),
+            )
+            added += 1
+
+        if added:
+            print(f"added {added} drug interaction rules")
+        else:
+            print("drug interaction rules already seeded")
+    finally:
+        db.close()
+
+
+def seed_health_history():
+    """Insert sample health history records for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping health history")
+            return
+
+        added = 0
+        for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
+            if db.fetch_one(
+                "SELECT id FROM health_history "
+                "WHERE user_id = %s AND title = %s AND record_date = %s",
+                (user["id"], title, record_date),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO health_history "
+                "(user_id, record_type, title, description, provider, record_date) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (user["id"], record_type, title, description, provider, record_date),
+            )
+            added += 1
+
+        print(
+            f"added {added} health history records"
+            if added
+            else "health history already seeded"
+        )
+    finally:
+        db.close()
+
+
+def main():
+    Database.create_tables()
+    seed_users()
+    link_missing_patients()
+    seed_doctors()
+    seed_trauma_centers()
+    seed_emergency_contacts()
+    seed_drug_interactions()
+    seed_first_aid_guides()
+    seed_health_history()
+
+    print("\nDemo logins:")
+    for name, email, password, role in DEMO_USERS:
+        print(f"  {email} / {password}")
+
+
+if __name__ == "__main__":
+    main()
 
 def main():
     Database.create_tables()
