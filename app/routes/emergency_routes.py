@@ -23,3 +23,19 @@ class EmergencyRoutes:
             "api_contacts",
             self.controller.api_contacts,
         )
+        self.bp.add_url_rule(
+            "/emergency-qr",
+            "emergency_qr",
+            self.controller.emergency_qr,
+            methods=["GET", "POST"],
+        )
+        self.bp.add_url_rule(
+            "/emergency-qr/<token>/image.svg",
+            "emergency_qr_image",
+            self.controller.emergency_qr_image,
+        )
+        self.bp.add_url_rule(
+            "/emergency-card/<token>",
+            "emergency_card",
+            self.controller.emergency_card,
+        )
