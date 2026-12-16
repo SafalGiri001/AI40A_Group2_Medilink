@@ -1,3 +1,4 @@
+import re
 import unittest
 from datetime import date
 from pathlib import Path
@@ -21,14 +22,14 @@ def _stub_blueprint(name, routes):
     return bp
 
 
-def create_prescription_app():
+def create_prescription_app(csrf_enabled=False):
     app = Flask(
         "medilink-prescription-tests",
         template_folder=str(ROOT / "app" / "templates"),
         static_folder=str(ROOT / "app" / "static"),
     )
     app.secret_key = "test-secret"
-    app.config["WTF_CSRF_ENABLED"] = False
+    app.config["WTF_CSRF_ENABLED"] = csrf_enabled
     app.config["RATELIMIT_ENABLED"] = False
     csrf.init_app(app)
     limiter.init_app(app)
@@ -229,6 +230,41 @@ class PrescriptionCheckerTests(unittest.TestCase):
         data = response.get_json()
         self.assertFalse(data["has_conflicts"])
         self.assertIn("No active prescriptions", data["message"])
+
+    def test_api_check_without_csrf_token_is_rejected(self):
+        app, controller = create_prescription_app(csrf_enabled=True)
+        controller.prescription_model.active_for_user = lambda user_id: []
+        client = app.test_client()
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+
+        response = client.post(
+            "/api/prescriptions/check", json={"medicine": "Warfarin"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("CSRF", response.get_data(as_text=True))
+
+    def test_api_check_with_csrf_token_is_accepted(self):
+        app, controller = create_prescription_app(csrf_enabled=True)
+        controller.prescription_model.active_for_user = lambda user_id: []
+        controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+        client = app.test_client()
+        with client.session_transaction() as session:
+            session["user_id"] = 1
+
+        page = client.get("/prescription-checker")
+        token = re.search(
+            r'window\.CSRF_TOKEN = "([^"]+)"', page.get_data(as_text=True)
+        ).group(1)
+        response = client.post(
+            "/api/prescriptions/check",
+            json={"medicine": "Warfarin"},
+            headers={"X-CSRFToken": token},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.get_json()["has_conflicts"])
 
     def test_find_conflicts_normalizes_names_and_dedupes_pairs(self):
         rules = [

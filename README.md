@@ -9,8 +9,10 @@ the project root:
 python setup_db.py
 ```
 
-This creates the `users`, `doctors`, `specialties` and `trauma_centers` tables
-if they do not exist, and adds the administrator account from `ADMIN_EMAIL` and
+This creates all MediLink tables if they do not exist (users, patients,
+emergency contacts, hospitals, doctors and their profile tables, appointments,
+specialties, trauma centers, prescriptions, drug interactions and first aid
+guides), and adds the administrator account from `ADMIN_EMAIL` and
 `ADMIN_PASSWORD` when that account is missing. It has to run with an account
 that may create tables; the application itself only needs to read and write
 rows, which is what `scripts/create_app_user.sql` grants.
@@ -24,11 +26,12 @@ database. To fill it with sample data, run this from the project root:
 python seed.py
 ```
 
-The script creates any missing tables, then inserts 24 sample doctors across 7
-specialties plus 12 sample trauma centers. It prints a confirmation when it
-finishes. Running it again updates those same rows in place instead of
-duplicating them, and rows that are not part of the sample data are left
-untouched.
+The script creates any missing tables, then inserts or updates in place 24
+sample doctors across 7 specialties, 12 sample trauma centers, the demo patient
+accounts, emergency contacts, drug interaction rules and first aid guides. It
+prints a confirmation when it finishes. Running it again updates those same
+rows in place instead of duplicating them, and rows that are not part of the
+sample data are left untouched.
 
 Pass `--reset` to delete the doctors, specialties and trauma centers that are
 not part of the sample data:
@@ -39,11 +42,12 @@ python seed.py --reset
 
 The same command is available as `flask seed` and `flask seed --reset`.
 
-The app runs the same sync every time it starts, so every machine that runs the
-app shows the same doctors. It only inserts and updates; rows that are not part
-of the sample data are removed only by `--reset`. Set `SYNC_SEED_ON_START=0` to
-turn the startup sync off, for example when the app points at a shared
-database.
+The app runs the doctor, specialty and trauma center sync every time it starts,
+so every machine that runs the app shows the same doctors. It only inserts and
+updates; rows that are not part of the sample data are removed only by
+`--reset`. Set `SYNC_SEED_ON_START=0` to turn the startup sync off, for example
+when the app points at a shared database. If the tables are missing or the sync
+fails, the app logs the error and keeps starting.
 
 ## Finding nearby trauma centers
 
