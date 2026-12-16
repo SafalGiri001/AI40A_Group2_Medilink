@@ -74,11 +74,18 @@ class FacilityModel(BaseModel):
             return json.loads(value)
         return value or []
 
-    def find_all_facilities(self, facility_type=""):
-        """Return map-ready facilities, optionally filtered by type."""
+    def find_all_facilities(self, facility_type="", city=""):
+        """Return map-ready facilities, optionally filtered by type and city."""
         facility_type = (facility_type or "").strip().lower()
         if facility_type not in ("", "all", "hospital", "pharmacy", "trauma"):
             facility_type = ""
+
+        allowed_cities = {
+            "kathmandu": "Kathmandu",
+            "bhaktapur": "Bhaktapur",
+            "lalitpur": "Lalitpur",
+        }
+        city = allowed_cities.get((city or "").strip().lower(), "")
 
         facilities = []
         db = Database()
@@ -88,22 +95,34 @@ class FacilityModel(BaseModel):
                     "SELECT id, name, facility_type, address, city, phone, specialty, "
                     "hours_badge, latitude, longitude FROM hospitals"
                 )
-                params = ()
+                conditions = []
+                params = []
                 if facility_type in ("hospital", "pharmacy"):
-                    query += " WHERE facility_type = %s"
-                    params = (facility_type,)
+                    conditions.append("facility_type = %s")
+                    params.append(facility_type)
+                if city:
+                    conditions.append("city = %s")
+                    params.append(city)
+                if conditions:
+                    query += " WHERE " + " AND ".join(conditions)
                 query += " ORDER BY name"
                 facilities.extend(
-                    self.__hospital_row(row) for row in db.fetch_all(query, params)
+                    self.__hospital_row(row) for row in db.fetch_all(query, tuple(params))
                 )
 
             if facility_type in ("", "all", "trauma"):
+                trauma_query = (
+                    "SELECT id, name, address, phone, trauma_level, emergency_24_7, "
+                    "latitude, longitude FROM trauma_centers"
+                )
+                trauma_params = ()
+                if city:
+                    trauma_query += " WHERE address LIKE %s"
+                    trauma_params = (f"%{city}%",)
+                trauma_query += " ORDER BY name"
                 facilities.extend(
                     self.__trauma_row(row)
-                    for row in db.fetch_all(
-                        "SELECT id, name, address, phone, trauma_level, emergency_24_7, "
-                        "latitude, longitude FROM trauma_centers ORDER BY name"
-                    )
+                    for row in db.fetch_all(trauma_query, trauma_params)
                 )
         finally:
             db.close()
@@ -209,7 +228,7 @@ class FacilityModel(BaseModel):
             "type": "trauma",
             "typeLabel": TYPE_LABELS["trauma"],
             "address": row["address"],
-            "city": "",
+            "city": FacilityModel.__city_from_address(row["address"]),
             "phone": row["phone"] or "",
             "hours": hours,
             "specialty": row["trauma_level"] or "Trauma & Emergency Care",

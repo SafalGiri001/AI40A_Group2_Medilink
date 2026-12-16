@@ -17,9 +17,11 @@
   // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
   // ---------------------------------------------------------------------------
   const FACILITY_TYPES = ["hospital", "trauma", "pharmacy"];
+  const CITIES = ["Kathmandu", "Bhaktapur", "Lalitpur"];
 
   let facilities = [];
   let facilitiesLoadFailed = false;
+  let activeCity = "";
 
   function setActiveFilter(type, updateUrl) {
     activeFilter = type;
@@ -38,9 +40,33 @@
     }
   }
 
+  function normalizeCity(value) {
+    const clean = String(value || "").trim().toLowerCase();
+    return CITIES.find((city) => city.toLowerCase() === clean) || "";
+  }
+
+  function setActiveCity(city, updateUrl) {
+    activeCity = normalizeCity(city);
+    const cityFilter = document.getElementById("cityFilter");
+    if (cityFilter) cityFilter.value = activeCity;
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (activeCity) {
+        url.searchParams.set("city", activeCity);
+      } else {
+        url.searchParams.delete("city");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   async function loadFacilities() {
-    const requested = new URLSearchParams(window.location.search).get("type");
-    setActiveFilter(FACILITY_TYPES.includes(requested) ? requested : "all", false);
+    const params = new URLSearchParams(window.location.search);
+    const requestedType = params.get("type");
+    const requestedCity = params.get("city");
+    setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
+    setActiveCity(requestedCity, false);
 
     try {
       const response = await fetch("/api/facilities", {
@@ -286,6 +312,13 @@
       activeFilter === "all"
         ? [...facilities]
         : facilities.filter((facility) => facility.type === activeFilter);
+
+    if (activeCity) {
+      visible = visible.filter(
+        (facility) =>
+          (facility.city || "").trim().toLowerCase() === activeCity.toLowerCase()
+      );
+    }
 
     if (proximityEnabled && userCoordinates) {
       const radius = Number(radiusSlider.value);
@@ -547,7 +580,7 @@
         : `
         <div class="no-facilities-message">
           <strong>No facilities found in this area.</strong>
-          <span>Try increasing the radius or choosing another facility type.</span>
+          <span>Try increasing the radius or choosing another facility type or city.</span>
         </div>
       `;
     }
@@ -614,6 +647,12 @@
     });
   });
 
+  document.getElementById("cityFilter").addEventListener("change", (event) => {
+    setActiveCity(event.target.value, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
   // US13 — Proximity filter controls.
   proximityToggle.addEventListener("change", () => {
     proximityEnabled = proximityToggle.checked;
@@ -637,6 +676,7 @@
     radiusSlider.value = 5;
     radiusValue.textContent = "5 km";
     radiusText.textContent = "5 km";
+    setActiveCity("", true);
     setActiveFilter("all", true);
     clearRoute();
     renderMapAndList();
