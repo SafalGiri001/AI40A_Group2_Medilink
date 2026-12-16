@@ -73,6 +73,13 @@ def create_owned_routes_app():
         )
     )
 
+    app.register_blueprint(
+        _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
+    )
+
     auth_routes = AuthRoutes()
     auth_routes.register()
     app.register_blueprint(auth_routes.bp)
