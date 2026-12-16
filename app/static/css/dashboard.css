@@ -1,18 +1,11 @@
-/* Dashboard content styles. The shared page shell, design tokens, sliding menu
-   and footer live in base.css and portal.css. */
+/* Dashboard content styles. The shared page shell, design tokens, sliding menu,
+   cards and footer live in base.css and portal.css. */
 
 :root {
   --success-green: #15803d;
   --success-bg: #dcfce7;
   --amber-text: #b45309;
   --amber-bg: #fef3c7;
-}
-
-/* 3. Dashboard Main Content */
-.page-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
 }
 
 /* The menu can squeeze the content column, so nothing may hold it open at its
@@ -23,13 +16,6 @@
 .card-title-group,
 .card-title-group > * {
   min-width: 0;
-}
-
-.card {
-  background-color: var(--bg-surface);
-  border: 1px solid #e8eef5;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
 }
 
 /* Greeting Row */
@@ -147,61 +133,7 @@
   background-color: #f8fbff;
 }
 
-/* 6. Section Cards & Reminders */
-.section-card {
-  padding: 24px 26px;
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 18px;
-}
-
-.card-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.section-icon-badge {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-subtle);
-  color: var(--brand-blue);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.card-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  overflow-wrap: break-word;
-}
-
-.card-subtitle {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-}
-
-.text-link {
-  font-size: 0.83rem;
-  font-weight: 600;
-  color: var(--brand-blue);
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.text-link:hover {
-  text-decoration: underline;
-}
-
+/* 6. Reminders */
 .reminder-list {
   display: flex;
   flex-direction: column;
@@ -487,8 +419,7 @@
   .kpi-grid {
     grid-template-columns: 1fr;
   }
-  .kpi-card,
-  .section-card {
+  .kpi-card {
     padding: 18px 16px;
   }
   .reminder-item {

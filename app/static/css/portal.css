@@ -21,6 +21,77 @@
   flex-direction: column;
 }
 
+/* Content shell: one column and one spacing rhythm for every portal page. */
+
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Cards */
+
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid #e8eef5;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.section-card {
+  padding: 24px 26px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  color: var(--brand-blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.card-subtitle {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.text-link {
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--brand-blue);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.text-link:hover {
+  text-decoration: underline;
+}
+
 /* Menu */
 
 .portal-menu {
@@ -204,6 +275,10 @@
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .section-card {
+    padding: 18px 16px;
   }
 
   .menu-nav {
