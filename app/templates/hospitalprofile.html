@@ -10,7 +10,7 @@
 {% block footer %}{% endblock %}
 
 {% block content %}
-  {% set display_name = session.get('user_name', 'User') %}
+  {% set display_name = session.get('user_name') or 'Log in' %}
 
   <div class="app">
 
@@ -26,11 +26,11 @@
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="#" class="nav-item active" aria-current="page">
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-item active" aria-current="page">
           <i data-lucide="hospital"></i>
           <span>Find Hospital</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
           <i data-lucide="map-pin"></i>
           <span>Nearby Services</span>
         </a>
@@ -38,7 +38,7 @@
           <i data-lucide="file-heart"></i>
           <span>My Health</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item">
           <i data-lucide="calendar-check"></i>
           <span>Appointments</span>
         </a>
@@ -49,16 +49,16 @@
           <i data-lucide="life-buoy" class="help-icon"></i>
           <h4>Here to help</h4>
           <p>Support for your care journey.</p>
-          <a href="#" class="link">
+          <a href="{{ url_for('pages.about') }}#contact" class="link">
             Contact support <i data-lucide="arrow-right" class="link-icon"></i>
           </a>
         </div>
 
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('profile.profile') }}" class="nav-item">
           <i data-lucide="user"></i>
           <span>Profile</span>
         </a>
-        <a href="{{ url_for('auth.login') }}" class="nav-item muted">
+        <a href="{{ url_for('auth.logout') }}" class="nav-item muted">
           <i data-lucide="log-out"></i>
           <span>Logout</span>
         </a>
@@ -71,15 +71,18 @@
       <!-- Top bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="location-picker" aria-label="Select city">
+          <span class="location-picker" aria-label="Hospital city">
             <i data-lucide="map-pin" class="loc-pin"></i>
-            <span>{{ hospital.city }}</span>
-            <i data-lucide="chevron-down" class="loc-chevron"></i>
-          </button>
+            <span>{{ hospital.city or city }}</span>
+          </span>
         </div>
 
         <div class="topbar-right">
-          <a href="#" class="user-chip" aria-label="Account menu">
+          <a
+            href="{{ url_for('profile.profile') if session.get('user_id') else url_for('auth.login') }}"
+            class="user-chip"
+            aria-label="Account menu"
+          >
             <span class="profile-circle">
               <i data-lucide="user"></i>
             </span>
@@ -96,23 +99,44 @@
           <a href="{{ url_for('emergency.emergency_finder') }}">Find Hospital</a> / <span>Hospital profile</span>
         </nav>
 
-        <!-- Hospital header: cover photo, logo, name, overview -->
+        <!-- Hospital header: cover band, logo, name, overview, quick facts -->
         <section class="card hospital-head">
-          <img
-            src="{{ url_for('static', filename='images/hospital-cover.jpg') }}"
-            alt="{{ hospital.name }} building"
-            class="cover"
-            onerror="this.style.display='none';"
-          >
+          <div class="cover" aria-hidden="true"></div>
 
           <div class="head-body">
             <div class="hospital-logo" aria-hidden="true">
               <i data-lucide="hospital"></i>
             </div>
-            <div>
-              <p class="eyebrow">Hospital profile</p>
+            <div class="head-copy">
+              <p class="eyebrow">{{ type_label }} profile</p>
               <h1>{{ hospital.name }}</h1>
-              <p class="overview">{{ hospital.overview }}</p>
+              <p class="overview">{{ overview }}</p>
+
+              <div class="head-chips">
+                <span class="head-chip">
+                  <i data-lucide="building-2" aria-hidden="true"></i>
+                  {{ type_label }}
+                </span>
+                <span class="head-chip">
+                  <i data-lucide="map-pin" aria-hidden="true"></i>
+                  {{ city }}
+                </span>
+                {% if doctors %}
+                  <span class="head-chip">
+                    <i data-lucide="stethoscope" aria-hidden="true"></i>
+                    {{ doctors|length }} doctor{% if doctors|length != 1 %}s{% endif %} listed
+                  </span>
+                {% endif %}
+                {% if hours_badge %}
+                  <span class="head-chip head-chip-open">
+                    <i data-lucide="clock" aria-hidden="true"></i>
+                    {{ hours_badge }}
+                  </span>
+                {% endif %}
+                {% for tag in tags %}
+                  <span class="head-chip">{{ tag }}</span>
+                {% endfor %}
+              </div>
             </div>
           </div>
         </section>
@@ -126,39 +150,69 @@
               <h2>Departments &amp; specialties</h2>
               <p class="section-sub">Find the right department and see its associated doctors.</p>
 
-              <div class="dept-table" role="table" aria-label="Departments and associated doctors">
-                <div class="dept-row dept-header" role="row">
-                  <span role="columnheader">Department &amp; specialties</span>
-                  <span role="columnheader">Associated doctor</span>
-                </div>
+              {% if departments %}
+                <div class="dept-table" role="table" aria-label="Departments and associated doctors">
+                  <div class="dept-row dept-header" role="row">
+                    <span role="columnheader">Department &amp; specialties</span>
+                    <span role="columnheader">Associated doctor{{ 's' if departments|length > 1 else '' }}</span>
+                  </div>
 
-                {% for d in departments %}
-                <div class="dept-row" role="row">
-                  <div role="cell">
-                    <p class="dept-name">{{ d.name }}</p>
-                    <p class="dept-meta">{{ d.tags }}</p>
-                  </div>
-                  <div role="cell">
-                    <p class="dept-name">{{ d.doctor }}</p>
-                    <p class="dept-meta">{{ d.role }}</p>
-                  </div>
+                  {% for d in departments %}
+                    <div class="dept-row" role="row">
+                      <div role="cell">
+                        <p class="dept-name">{{ d.name }}</p>
+                        {% if d.tags %}<p class="dept-meta">{{ d.tags }}</p>{% endif %}
+                      </div>
+                      <div role="cell" class="dept-doctors">
+                        {% if d.doctors %}
+                          {% for doc in d.doctors %}
+                            <div class="doctor-line">
+                              {% if doc.id %}
+                                <a href="{{ url_for('doctors.doctor_detail', doctor_id=doc.id) }}" class="doctor-link">{{ doc.name }}</a>
+                              {% else %}
+                                <p class="dept-name">{{ doc.name }}</p>
+                              {% endif %}
+                              {% if doc.role %}<p class="dept-meta">{{ doc.role }}</p>{% endif %}
+                              {% if doc.available is not none and not doc.available %}
+                                <span class="avail-badge">Currently unavailable</span>
+                              {% endif %}
+                            </div>
+                          {% endfor %}
+                        {% else %}
+                          <p class="dept-name">{{ d.doctor or "Not listed" }}</p>
+                          {% if d.role %}<p class="dept-meta">{{ d.role }}</p>{% endif %}
+                        {% endif %}
+                      </div>
+                    </div>
+                  {% endfor %}
                 </div>
-                {% endfor %}
-              </div>
+              {% else %}
+                <p class="empty-note">
+                  Department and doctor details are not listed for this hospital yet.
+                  Call reception to confirm available specialties.
+                </p>
+              {% endif %}
             </section>
 
             <section class="card section-card">
               <h2>Hospital facilities</h2>
               <p class="section-sub">On-site services and amenities for patients and visitors.</p>
 
-              <ul class="facility-grid">
-                {% for f in facilities %}
-                <li class="facility-tile">
-                  <strong>{{ f.name }}</strong>
-                  <span>{{ f.desc }}</span>
-                </li>
-                {% endfor %}
-              </ul>
+              {% if facilities %}
+                <ul class="facility-grid">
+                  {% for f in facilities %}
+                    <li class="facility-tile">
+                      <strong>{{ f.name }}</strong>
+                      {% if f.desc %}<span>{{ f.desc }}</span>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="empty-note">
+                  Facility details are not listed for this hospital yet.
+                  Call reception to confirm on-site services and amenities.
+                </p>
+              {% endif %}
             </section>
 
           </div>
@@ -170,19 +224,27 @@
               <h2>Location &amp; contact</h2>
 
               <p class="label">Address</p>
-              <p class="value">{{ hospital.address }}</p>
+              <p class="value">{{ hospital.address or "Not listed" }}</p>
 
               <p class="label">Main reception</p>
-              <p class="value">{{ hospital.phone }}</p>
+              {% if phone %}
+                <p class="value"><a href="tel:{{ phone }}" class="phone-link">{{ phone }}</a></p>
+              {% else %}
+                <p class="value">Not listed</p>
+              {% endif %}
 
               <a
-                href="https://www.google.com/maps/search/?api=1&query={{ (hospital.name ~ ' ' ~ hospital.address)|urlencode }}"
+                href="{{ url_for('map.facility_map', type=facility_type, facility=map_facility_id, navigate=1) }}"
                 class="btn-directions"
-                target="_blank"
-                rel="noopener noreferrer"
               >
                 Open in Navigation <i data-lucide="navigation"></i>
               </a>
+              {% if phone %}
+                <a href="tel:{{ phone }}" class="btn-call">
+                  <i data-lucide="phone"></i>
+                  Call reception
+                </a>
+              {% endif %}
               <p class="disclaimer">Confirm availability and directions before traveling.</p>
             </section>
 
@@ -190,15 +252,24 @@
               <h2>Operating hours</h2>
 
               <p class="label">Outpatient clinics</p>
-              <p class="value">{{ hospital.opd_hours }}</p>
+              <p class="value">{{ opd_hours }}</p>
 
               <p class="label">Emergency department</p>
-              <p class="value">{{ hospital.er_hours }}</p>
+              <p class="value">{{ er_hours }}</p>
             </section>
 
             <section class="card emergency-card" aria-label="Emergency contact">
               <h2>Emergency contact</h2>
-              <p class="emergency-phone">{{ hospital.emergency_phone }}</p>
+              {% if emergency_number %}
+                <p class="emergency-phone">
+                  <a href="tel:{{ emergency_number }}" class="phone-link">{{ emergency_number }}</a>
+                </p>
+                {% if emergency_is_reception %}
+                  <p class="emergency-note">No dedicated emergency line is listed — call the main reception.</p>
+                {% endif %}
+              {% else %}
+                <p class="value">Not listed</p>
+              {% endif %}
               <p class="emergency-warning">In a life-threatening emergency, contact local emergency services immediately.</p>
             </section>
 
