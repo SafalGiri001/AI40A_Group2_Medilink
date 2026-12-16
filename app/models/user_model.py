@@ -135,6 +135,34 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def update_emergency_info(self, user_id, info):
+        """Save the emergency details shown on the public QR card."""
+        db = Database()
+        try:
+            db.execute(
+                """
+                UPDATE users
+                SET blood_group=%s,
+                    allergies=%s,
+                    medical_conditions=%s,
+                    medications=%s,
+                    emergency_contact_name=%s,
+                    emergency_contact_phone=%s
+                WHERE id=%s
+                """,
+                (
+                    info.get("blood_group") or None,
+                    info.get("allergies") or None,
+                    info.get("medical_conditions") or None,
+                    info.get("medications") or None,
+                    info.get("emergency_contact_name") or None,
+                    info.get("emergency_contact_phone") or None,
+                    user_id,
+                ),
+            )
+        finally:
+            db.close()
+
     @classmethod
     def from_db(cls, data):
         """Build a user object from a database row (dictionary)."""

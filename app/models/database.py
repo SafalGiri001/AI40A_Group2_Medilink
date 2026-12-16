@@ -177,6 +177,12 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
+                    blood_group VARCHAR(8) NULL,
+                    allergies TEXT NULL,
+                    medical_conditions TEXT NULL,
+                    medications TEXT NULL,
+                    emergency_contact_name VARCHAR(120) NULL,
+                    emergency_contact_phone VARCHAR(30) NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -188,6 +194,12 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
+                    "blood_group": "VARCHAR(8) NULL",
+                    "allergies": "TEXT NULL",
+                    "medical_conditions": "TEXT NULL",
+                    "medications": "TEXT NULL",
+                    "emergency_contact_name": "VARCHAR(120) NULL",
+                    "emergency_contact_phone": "VARCHAR(30) NULL",
                 },
             )
 
