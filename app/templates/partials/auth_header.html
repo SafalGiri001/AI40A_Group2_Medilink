@@ -1,0 +1,17 @@
+{# Header for the sign-in, sign-up and password flows: same chrome as the site
+   header, without the primary nav. #}
+<header class="top-header">
+  <div class="header-container">
+    <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
+      <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo">
+      <span class="brand-name">MediLink</span>
+    </a>
+
+    <div class="header-actions">
+      <a href="{{ url_for('pages.about') }}#contact" class="btn-outline-sm">
+        <i data-lucide="help-circle" class="icon-xs" aria-hidden="true"></i>
+        <span>Need help?</span>
+      </a>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,60 @@
+# MediLink
+
+## Setting up the database
+
+The application does not create tables when it starts. Create them once, from
+the project root:
+
+```
+python setup_db.py
+```
+
+This creates the `users`, `doctors`, `specialties` and `trauma_centers` tables
+if they do not exist, and adds the administrator account from `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` when that account is missing. It has to run with an account
+that may create tables; the application itself only needs to read and write
+rows, which is what `scripts/create_app_user.sql` grants.
+
+## Seeding the database
+
+The Doctor Search page and the Interactive Map read their data from the
+database. To fill it with sample data, run this from the project root:
+
+```
+python seed.py
+```
+
+The script creates any missing tables, then inserts 24 sample doctors across 7
+specialties plus 12 sample trauma centers. It prints a confirmation when it
+finishes. Running it again updates those same rows in place instead of
+duplicating them, and rows that are not part of the sample data are left
+untouched.
+
+Pass `--reset` to delete the doctors, specialties and trauma centers that are
+not part of the sample data:
+
+```
+python seed.py --reset
+```
+
+The same command is available as `flask seed` and `flask seed --reset`.
+
+The app runs the same sync every time it starts, so every machine that runs the
+app shows the same doctors. It only inserts and updates; rows that are not part
+of the sample data are removed only by `--reset`. Set `SYNC_SEED_ON_START=0` to
+turn the startup sync off, for example when the app points at a shared
+database.
+
+## Finding nearby trauma centers
+
+Open the Interactive Map and choose the **Trauma Centers** filter. The page asks
+for your location, then lists the trauma centers nearest to you with the
+distance in kilometres and marks each one on the map in red.
+
+Selecting a center shows its address, phone number, trauma level and 24/7
+emergency status; missing fields read "Not available". **Start Navigation**
+opens Google Maps directions from your location to that center in a new tab.
+
+If location access is denied, the map falls back to the Kathmandu city view and
+says so. The same data is available as JSON from
+`/api/trauma-centers?lat=<latitude>&lng=<longitude>`, sorted nearest first.

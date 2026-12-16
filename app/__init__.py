@@ -1,9 +1,11 @@
 from datetime import datetime, timedelta
+import click
 from flask import Flask, render_template
+from pymysql.err import ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
-from app.models.database import Database
+from app.models.database import close_request_connection
 
 
 def create_app():
@@ -13,6 +15,8 @@ def create_app():
         minutes=config.SESSION_TIMEOUT_MINUTES
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+
+    app.teardown_appcontext(close_request_connection)
 
     csrf.init_app(app)
     limiter.init_app(app)
@@ -28,9 +32,12 @@ def create_app():
             error="Too many login attempts. Please wait a minute and try again.",
         ), 429
 
-     # step 2: Initialize database tables
-    with app.app_context():
-        Database.create_tables()
+    @app.errorhandler(ProgrammingError)
+    def missing_table(error):
+        if error.args[0] != 1146:
+            raise error
+
+        return render_template("setup-required.html"), 503
 
     from app.routes.admin_routes import AdminRoutes
     admin_routes = AdminRoutes()
@@ -57,6 +64,11 @@ def create_app():
     emergency_routes.register()
     app.register_blueprint(emergency_routes.bp)
 
+    from app.routes.hospital_routes import HospitalRoutes
+    hospital_routes = HospitalRoutes()
+    hospital_routes.register()
+    app.register_blueprint(hospital_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()
@@ -72,12 +84,22 @@ def create_app():
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
 
-    from app.routes.hospitalsearch_routes import HospitalRoutes
-    hospitalsearch_routes = HospitalRoutes()
+    from app.routes.hospitalsearch_routes import HospitalSearchRoutes
+
+    hospitalsearch_routes = HospitalSearchRoutes()
     hospitalsearch_routes.register()
     app.register_blueprint(hospitalsearch_routes.bp)
 
+    @app.cli.command("seed")
+    @click.option(
+        "--reset",
+        is_flag=True,
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
+    )
+    def seed_command(reset):
+        """Insert or update the sample doctor and trauma center data."""
+        from seed import seed_database
 
-    
+        seed_database(reset=reset)
 
     return app

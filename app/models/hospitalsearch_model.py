@@ -1,81 +1,124 @@
+import json
+
 from app.models.base_model import BaseModel
 from app.models.database import Database
 
 
-class HospitalModel(BaseModel):
-    """Hospitals shown and filtered on the hospital search page."""
+class HospitalSearchModel(BaseModel):
+    """Hospital search backed by the shared hospitals table."""
+
+    ALLOWED_CITIES = ("Kathmandu", "Bhaktapur", "Lalitpur")
 
     @property
     def table(self):
-        return "hospital_directory"
+        return "hospitals"
 
     @classmethod
     def search(cls, keyword="", city="", category="", open_24_7=None):
-        """Return matching hospitals filtered by keyword, city, category, and/or 24/7 status."""
         sql = """
-            SELECT
-                id,
-                slug,
-                name,
-                category,
-                category_label,
-                city,
-                address,
-                phone,
-                specialty,
-                services_summary,
-                hours_text,
-                open_24_7,
-                lat,
-                lng
-            FROM hospital_directory
-            WHERE 1=1
+            SELECT id, name, facility_type, city, address, phone, specialty,
+                   services, hours_badge, er_hours, tags, latitude, longitude
+            FROM hospitals
+            WHERE facility_type = 'hospital'
+              AND city IN (%s, %s, %s)
         """
-        params = []
+        params = list(cls.ALLOWED_CITIES)
 
         if keyword:
             like = f"%{keyword}%"
             sql += (
-                " AND ("
-                "name LIKE %s OR city LIKE %s OR address LIKE %s "
-                "OR specialty LIKE %s OR services_summary LIKE %s OR category_label LIKE %s"
-                ")"
+                " AND (name LIKE %s OR city LIKE %s OR address LIKE %s"
+                " OR specialty LIKE %s OR tags LIKE %s OR services LIKE %s)"
             )
-            params.extend([like, like, like, like, like, like])
+            params.extend([like] * 6)
 
         if city:
             sql += " AND city = %s"
             params.append(city)
 
-        if category:
-            sql += " AND category = %s"
-            params.append(category)
-
         if open_24_7:
-            sql += " AND open_24_7 = 1"
+            sql += " AND (hours_badge LIKE %s OR er_hours LIKE %s)"
+            params.extend(["%24%", "%24%"])
 
         sql += " ORDER BY name ASC, id ASC"
 
         db = Database()
         try:
-            return db.fetch_all(sql, params)
+            rows = db.fetch_all(sql, params)
         finally:
             db.close()
 
+        hospitals = [cls._shape(row) for row in rows]
+        if category:
+            hospitals = [h for h in hospitals if h["category"] == category]
+        return hospitals
+
     @classmethod
     def cities(cls):
-        """Return distinct non-empty hospital cities in display order."""
         db = Database()
         try:
             rows = db.fetch_all(
                 """
                 SELECT DISTINCT city
-                FROM hospital_directory
-                WHERE city IS NOT NULL AND city != ''
+                FROM hospitals
+                WHERE facility_type = 'hospital'
+                  AND city IN (%s, %s, %s)
                 ORDER BY city ASC
-                """
+                """,
+                cls.ALLOWED_CITIES,
             )
         finally:
             db.close()
-
         return [row["city"] for row in rows]
+
+    @staticmethod
+    def _shape(row):
+        name = row.get("name") or ""
+        specialty = row.get("specialty") or ""
+        tags = row.get("tags") or ""
+        searchable = f"{name} {tags}".lower()
+        is_trauma = "trauma" in searchable
+
+        if is_trauma:
+            category, label = "trauma", "Trauma Center"
+        elif specialty:
+            category, label = "specialty", "Specialty Hospital"
+        else:
+            category, label = "general", "General Hospital"
+
+        hours_text = row.get("hours_badge") or row.get("er_hours") or "Hours not confirmed"
+        open_24_7 = (
+            "24" in (row.get("hours_badge") or "")
+            or "24" in (row.get("er_hours") or "")
+        )
+        services = HospitalSearchModel._services_text(row.get("services"))
+        latitude = row.get("latitude")
+        longitude = row.get("longitude")
+
+        return {
+            "id": row["id"],
+            "name": name,
+            "category": category,
+            "category_label": label,
+            "city": row.get("city") or "",
+            "address": row.get("address") or "",
+            "phone": row.get("phone") or "",
+            "specialty": specialty
+            or ("Emergency & trauma care" if is_trauma else "General hospital services"),
+            "services_summary": services or "Services not listed yet.",
+            "hours_text": hours_text,
+            "open_24_7": open_24_7,
+            "lat": float(latitude) if latitude is not None else None,
+            "lng": float(longitude) if longitude is not None else None,
+        }
+
+    @staticmethod
+    def _services_text(value):
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except (TypeError, ValueError):
+                return value.strip()
+        if isinstance(value, list):
+            return ", ".join(str(item) for item in value if item)
+        return ""

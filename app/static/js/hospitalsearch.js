@@ -165,6 +165,13 @@
       h && typeof h.lat === "number" && typeof h.lng === "number"
         ? `/map?lat=${encodeURIComponent(h.lat)}&lng=${encodeURIComponent(h.lng)}`
         : "/map";
+
+    const profileLink = $("mlProfileLink");
+    if (profileLink) {
+      profileLink.href = h?.id
+        ? `/hospitalprofile/${encodeURIComponent(h.id)}`
+        : "/hospitalprofile";
+    }
   }
 
   function showToast(title, desc) {

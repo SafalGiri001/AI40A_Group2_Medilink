@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-label="Dr. Sarah Mitchell">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a82c9"/>
+      <stop offset="1" stop-color="#2f68b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="320" fill="url(#bg)"/>
+  <circle cx="160" cy="160" r="118" fill="#ffffff" opacity="0.12"/>
+  <text x="160" y="190" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="104" font-weight="700" fill="#ffffff">SM</text>
+  <path d="M160 44v30M145 59h30" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+</svg>

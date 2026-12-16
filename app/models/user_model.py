@@ -12,11 +12,23 @@ class UserModel(BaseModel):
         """Tell BaseModel which table to use (overrides the abstract one)."""
         return "users"
 
-    def __init__(self, name=None, email=None, password=None, role="user"):
+    def __init__(
+        self,
+        name=None,
+        email=None,
+        password=None,
+        role="user",
+        date_of_birth=None,
+        phone=None,
+        address=None,
+    ):
         self.name = name
         self.email = email
         self.__password = None
         self.role = role
+        self.date_of_birth = date_of_birth
+        self.phone = phone
+        self.address = address
 
         if password:
             self.set_password(password)
@@ -51,47 +63,77 @@ class UserModel(BaseModel):
     def update(self, user_id, update_password=False):
         """Update a user. Only change the password if update_password=True."""
         db = Database()
-        if update_password:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, password=%s, role=%s WHERE id=%s",
-                (self.name, self.email, self.__password, self.role, user_id),
-            )
-        else:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, role=%s WHERE id=%s",
-                (self.name, self.email, self.role, user_id),
-            )
-        db.close()
+        try:
+            if update_password:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, password=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.__password, self.role, user_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE users SET name=%s, email=%s, role=%s WHERE id=%s",
+                    (self.name, self.email, self.role, user_id),
+                )
+        finally:
+            db.close()
 
     def update_profile(self, user_id, update_password=False):
-        """Update name, email and optionally password (no role change)."""
+        """Update profile details and optionally the password."""
         db = Database()
-        if update_password:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s, password=%s WHERE id=%s",
-                (self.name, self.email, self.__password, user_id),
-            )
-        else:
-            db.execute(
-                "UPDATE users SET name=%s, email=%s WHERE id=%s",
-                (self.name, self.email, user_id),
-            )
-        db.close()
+        try:
+            if update_password:
+                db.execute(
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, password=%s, date_of_birth=%s,
+                        phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
+                )
+            else:
+                db.execute(
+                    """
+                    UPDATE users
+                    SET name=%s, email=%s, date_of_birth=%s, phone=%s, address=%s
+                    WHERE id=%s
+                    """,
+                    (
+                        self.name,
+                        self.email,
+                        self.date_of_birth,
+                        self.phone,
+                        self.address,
+                        user_id,
+                    ),
+                )
+        finally:
+            db.close()
 
     def email_exists(self, exclude_id=None):
         """Check if this email is already used. exclude_id skips one user."""
         db = Database()
-        if exclude_id:
-            result = db.fetch_one(
-                "SELECT id FROM users WHERE email = %s AND id != %s",
-                (self.email, exclude_id),
-            )
-        else:
-            result = db.fetch_one(
-                "SELECT id FROM users WHERE email = %s", (self.email,)
-            )
-        db.close()
-        return result is not None
+        try:
+            if exclude_id:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s AND id != %s",
+                    (self.email, exclude_id),
+                )
+            else:
+                result = db.fetch_one(
+                    "SELECT id FROM users WHERE email = %s", (self.email,)
+                )
+            return result is not None
+        finally:
+            db.close()
 
     @classmethod
     def from_db(cls, data):
@@ -103,6 +145,9 @@ class UserModel(BaseModel):
         user.email = data["email"]
         user.__password = data["password"]
         user.role = data["role"]
+        user.date_of_birth = data.get("date_of_birth")
+        user.phone = data.get("phone")
+        user.address = data.get("address")
         return user
 
     def __str__(self):

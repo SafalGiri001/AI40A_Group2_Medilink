@@ -1,10 +1,12 @@
 from flask import Blueprint
-from app.controllers.hospitalsearch_controller import HospitalController
 
-class HospitalRoutes:
+from app.controllers.hospitalsearch_controller import HospitalSearchController
+
+
+class HospitalSearchRoutes:
     def __init__(self):
         self.bp = Blueprint("hospitalsearch", __name__)
-        self.controller = HospitalController()
+        self.controller = HospitalSearchController()
 
     def register(self):
         self.bp.add_url_rule(

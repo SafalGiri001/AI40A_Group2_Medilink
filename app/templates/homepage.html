@@ -11,7 +11,7 @@
 
 {% block content %}
     <!-- Main Content -->
-    <main class="main-content">
+    <main class="page-shell">
       <!-- Hero Section -->
       <section class="hero-section" aria-labelledby="hero-heading">
         <div class="hero-card">
@@ -27,7 +27,7 @@
             </p>
 
             <div class="hero-buttons">
-                <a href="{{ url_for('map.facility_map') }}" class="btn-primary">
+                <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="btn-primary">
                     <i data-lucide="search" class="icon-sm" aria-hidden="true"></i>
                     <span>Find Hospitals</span>
                     <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
@@ -55,13 +55,13 @@
         </div>
 
         <div class="features-grid">
-          <article class="feature-card">
+          <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">
               <i data-lucide="hospital"></i>
             </div>
             <h3 class="feature-title">Find Hospitals</h3>
             <p class="feature-desc">Locate nearby hospitals and specialists with ease.</p>
-          </article>
+          </a>
 
           <article class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">

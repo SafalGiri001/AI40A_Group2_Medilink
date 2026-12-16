@@ -31,7 +31,7 @@
 }
 
 body {
-  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
@@ -271,36 +271,26 @@ input {
   color: var(--muted);
 }
 
-.content {
-  max-width: 1100px;
-  padding: 30px 28px 32px;
-}
-
 .breadcrumb {
   font-size: 11.5px;
   color: var(--muted);
 }
 
-h1 {
-  margin-top: 16px;
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
+.page-title {
+  margin-top: var(--space-4);
   color: var(--ink);
-}
-
-.subtitle {
-  margin-top: 10px;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 
 .filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 150px 210px;
-  gap: 14px;
   margin-top: 22px;
+}
+
+.filters form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 210px auto;
+  gap: 14px;
+  align-items: center;
 }
 
 .location-box {
@@ -330,6 +320,13 @@ h1 {
   font-size: 11.5px;
   color: var(--blue);
   cursor: pointer;
+}
+
+.filters .btn-directions {
+  width: auto;
+  height: 38px;
+  padding: 0 16px;
+  white-space: nowrap;
 }
 
 .finder {
@@ -637,7 +634,7 @@ h1 {
 }
 
 @media (max-width: 600px) {
-  .filters {
+  .filters form {
     grid-template-columns: 1fr;
   }
 
