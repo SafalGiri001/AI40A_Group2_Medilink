@@ -142,6 +142,12 @@ class EmergencyController(BaseController):
         svg = image.to_string()
         if isinstance(svg, bytes):
             svg = svg.decode("utf-8")
+        svg = re.sub(
+            r'(<svg\b[^>]*?)\swidth="[^"]*"\s+height="[^"]*"',
+            r'\1 width="100%" height="100%"',
+            svg,
+            count=1,
+        )
 
         response = Response(svg, mimetype="image/svg+xml")
         response.headers["Cache-Control"] = "no-store"
