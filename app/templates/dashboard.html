@@ -34,9 +34,13 @@
           <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
           <span>Interactive Map</span>
         </a>
-        <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link">
+                <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link">
           <i data-lucide="shield-check" class="nav-icon" aria-hidden="true"></i>
           <span>Prescription Checker</span>
+        </a>
+        <a href="{{ url_for('health_history.index') }}" class="sidebar-link">
+          <i data-lucide="clipboard-list" class="nav-icon" aria-hidden="true"></i>
+          <span>Health History</span>
         </a>
         <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
           <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
