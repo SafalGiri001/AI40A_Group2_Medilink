@@ -766,21 +766,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-def main():
-    Database.create_tables()
-    seed_users()
-    link_missing_patients()
-    seed_doctors()
-    seed_trauma_centers()
-    seed_emergency_contacts()
-    seed_drug_interactions()
-    seed_first_aid_guides()
-
-    print("\nDemo logins:")
-    for name, email, password, role in DEMO_USERS:
-        print(f"  {email} / {password}")
-
-
-if __name__ == "__main__":
-    main()
