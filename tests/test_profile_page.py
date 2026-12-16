@@ -55,6 +55,11 @@ def create_profile_app():
     )
     app.register_blueprint(
         _stub_blueprint(
+            "prescription_records", [("/prescriptions", "dashboard")]
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact"),

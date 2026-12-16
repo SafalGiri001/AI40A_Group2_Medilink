@@ -84,6 +84,11 @@ def create_app():
     prescription_routes.register()
     app.register_blueprint(prescription_routes.bp)
 
+    from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
+    prescription_records_routes = PrescriptionRecordsRoutes()
+    prescription_records_routes.register()
+    app.register_blueprint(prescription_records_routes.bp)
+
     from app.routes.profile_routes import ProfileRoutes
     profile_routes = ProfileRoutes()
     profile_routes.register()

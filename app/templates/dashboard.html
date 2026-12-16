@@ -35,6 +35,89 @@
           </div>
         </section>
 
+        <!-- Highlights Slider -->
+        <section
+          class="slider"
+          id="dashboardSlider"
+          aria-roledescription="carousel"
+          aria-label="Getting started with MediLink"
+        >
+          <div class="slider-viewport">
+            <div class="slider-track">
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="1 of 4">
+                <span class="slider-icon-badge">
+                  <i data-lucide="stethoscope" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Find a doctor</h2>
+                  <p class="slider-text">Search by name, specialty or location and see who is available near you.</p>
+                  <a href="{{ url_for('doctors.search') }}" class="btn-primary-sm">
+                    <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
+                    <span>Browse doctors</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="2 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="hospital" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Explore nearby facilities</h2>
+                  <p class="slider-text">See hospitals, trauma centres and pharmacies around you on the interactive map.</p>
+                  <a href="{{ url_for('map.facility_map') }}" class="btn-primary-sm">
+                    <i data-lucide="map-pin" class="icon-xs" aria-hidden="true"></i>
+                    <span>Open the map</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="3 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="clipboard-list" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Keep prescriptions on record</h2>
+                  <p class="slider-text">Store every prescription with its medicines, dosage and doctor's notes in one place.</p>
+                  <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-primary-sm">
+                    <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+                    <span>View records</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="4 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="shield-check" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Check a new medicine</h2>
+                  <p class="slider-text">See whether a new medicine conflicts with the prescriptions you already have.</p>
+                  <a href="{{ url_for('prescriptions.checker') }}" class="btn-primary-sm">
+                    <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
+                    <span>Open the checker</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-controls">
+            <button type="button" class="slider-arrow" data-slider-prev aria-label="Previous slide">
+              <i data-lucide="chevron-left" class="icon-xs" aria-hidden="true"></i>
+            </button>
+            <div class="slider-dots" role="group" aria-label="Choose a slide">
+              <button type="button" class="slider-dot" data-slider-dot="0" aria-label="Slide 1" aria-current="true"></button>
+              <button type="button" class="slider-dot" data-slider-dot="1" aria-label="Slide 2"></button>
+              <button type="button" class="slider-dot" data-slider-dot="2" aria-label="Slide 3"></button>
+              <button type="button" class="slider-dot" data-slider-dot="3" aria-label="Slide 4"></button>
+            </div>
+            <button type="button" class="slider-arrow" data-slider-next aria-label="Next slide">
+              <i data-lucide="chevron-right" class="icon-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        </section>
+
         <!-- Health Summary Strip (personal tracking features are not available yet) -->
         <section class="kpi-grid" aria-label="Health Summary">
           <article class="card kpi-card">
@@ -154,6 +237,10 @@
 
             <p class="empty-state">No prescriptions have been recorded yet.</p>
             <div class="greeting-actions">
+              <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-primary-sm">
+                <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+                <span>Prescription Records</span>
+              </a>
               <a href="{{ url_for('prescriptions.checker') }}" class="btn-outline-sm">
                 <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
                 <span>Open Conflict Checker</span>
@@ -202,4 +289,5 @@
 
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard-slider.js') }}" defer></script>
 {% endblock %}
