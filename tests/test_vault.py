@@ -348,6 +348,61 @@ class VaultTests(unittest.TestCase):
         self.assertIn("/login", response.headers["Location"])
         self.vault_model.add_record.assert_not_called()
 
+    def test_export_requires_login(self):
+        response = self.client.get("/vault/export")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_export_records_returns_filtered_csv_for_current_user(self):
+        self._login()
+        self.vault_model.records_for_user.return_value = [self.records[0]]
+
+        response = self.client.get("/vault/export?q=blood&type=Laboratory+report")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/csv", response.headers["Content-Type"])
+        self.assertIn("attachment", response.headers["Content-Disposition"])
+        self.assertIn("medilink-vault-records-", response.headers["Content-Disposition"])
+        self.vault_model.records_for_user.assert_called_once_with(
+            7, search="blood", record_type="Laboratory report"
+        )
+        lines = response.data.decode("utf-8-sig").strip().splitlines()
+        self.assertEqual(
+            lines[0],
+            "Record title,Record type,Facility,Record date,File name,OCR status,Uploaded on",
+        )
+        self.assertEqual(
+            lines[1],
+            "Blood test report,Laboratory report,City Care Hospital,12 Aug 2025,,Indexed,",
+        )
+
+    def test_export_records_neutralises_csv_formula_cells(self):
+        self._login()
+        self.vault_model.records_for_user.return_value = [
+            _record(1, "=SUM(A1:A2)", "Medical report", "@clinic", date(2025, 8, 12)),
+        ]
+
+        response = self.client.get("/vault/export")
+
+        self.assertEqual(response.status_code, 200)
+        lines = response.data.decode("utf-8-sig").strip().splitlines()
+        self.assertIn("'=SUM(A1:A2)", lines[1])
+        self.assertIn("'@clinic", lines[1])
+
+    def test_vault_page_shows_export_link_preserving_filters(self):
+        self._login()
+        self.vault_model.records_for_user.return_value = [self.records[0]]
+
+        response = self.client.get("/vault?q=blood&type=Laboratory+report")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("vault-export-btn", html)
+        self.assertIn("/vault/export?", html)
+        self.assertIn("q=blood", html)
+        self.assertIn("Export", html)
+
 
 if __name__ == "__main__":
     unittest.main()
