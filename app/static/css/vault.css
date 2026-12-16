@@ -490,6 +490,39 @@
   font-weight: 700;
 }
 
+.vault-records-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.vault-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vault-export-btn:hover {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+  background: #f8fbff;
+}
+
+.vault-export-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 .vault-search-form {
   position: relative;
   display: flex;

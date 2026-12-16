@@ -26,15 +26,15 @@
       </a>
 
       <nav class="nav" aria-label="Main navigation">
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('pages.home') }}" class="nav-item">
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-item">
           <i data-lucide="hospital"></i>
           <span>Find Hospital</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
           <i data-lucide="map-pin"></i>
           <span>Nearby Services</span>
         </a>
@@ -42,7 +42,7 @@
           <i data-lucide="file-heart"></i>
           <span>My Health</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item">
           <i data-lucide="calendar-check"></i>
           <span>Appointments</span>
         </a>
@@ -53,12 +53,12 @@
           <i data-lucide="life-buoy" class="help-icon"></i>
           <h4>Here to help</h4>
           <p>Support for your care journey.</p>
-          <a href="#" class="link">
+          <a href="{{ url_for('pages.about') }}#contact" class="link">
             Contact support <i data-lucide="arrow-right" class="link-icon"></i>
           </a>
         </div>
 
-        <a href="#" class="nav-item active">
+        <a href="{{ url_for('profile.profile') }}" class="nav-item active" aria-current="page">
           <i data-lucide="user"></i>
           <span>Profile</span>
         </a>
@@ -184,7 +184,7 @@
               <i data-lucide="shield-check" class="shield"></i>
               <h3>Only you can edit your profile</h3>
               <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
-              <a href="#" class="link">
+              <a href="{{ url_for('pages.about') }}#contact" class="link">
                 Need help? Contact support <i data-lucide="arrow-right" class="link-icon"></i>
               </a>
             </section>
