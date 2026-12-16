@@ -39,8 +39,8 @@ body {
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--site-header-h, 65px);
+  height: calc(100vh - var(--site-header-h, 65px));
   flex-shrink: 0;
 }
 
