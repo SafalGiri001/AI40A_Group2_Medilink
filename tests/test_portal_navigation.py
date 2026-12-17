@@ -20,6 +20,7 @@ EXPECTED_DESTINATIONS = [
     ("map.facility_map", "Interactive Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
+    ("vault.vault", "My Health"),
     ("emergency.emergency_support", "Emergency Support"),
     ("profile.profile", "Profile"),
     ("pages.about", "About MediLink"),
@@ -34,6 +35,8 @@ PORTAL_TEMPLATES = (
     "prescription-upload.html",
     "prescription-edit.html",
     "prescription-details.html",
+    "emergency-support.html",
+    "vault.html",
 )
 
 # The hamburger drawer this menu replaced.
@@ -112,6 +115,9 @@ def create_portal_nav_app():
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
         )
+    )
+    app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -205,6 +211,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("map", "Interactive Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
+            ("vault", "My Health"),
             ("emergency", "Emergency Support"),
             ("profile", "Profile"),
             ("about", "About MediLink"),
