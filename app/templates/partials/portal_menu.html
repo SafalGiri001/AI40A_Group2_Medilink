@@ -50,9 +50,12 @@
   </nav>
 
   <div class="menu-footer">
-    <a href="{{ url_for('auth.logout') }}" class="menu-link menu-link-logout">
-      <i data-lucide="log-out" class="menu-icon" aria-hidden="true"></i>
-      <span class="menu-label">Log out</span>
-    </a>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="menu-link menu-link-logout">
+        <i data-lucide="log-out" class="menu-icon" aria-hidden="true"></i>
+        <span class="menu-label">Log out</span>
+      </button>
+    </form>
   </div>
 </aside>

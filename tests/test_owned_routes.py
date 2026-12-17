@@ -165,7 +165,7 @@ class OwnedRouteTests(unittest.TestCase):
             self.assertTrue(session.permanent)
             self.assertEqual(session["user_id"], 3)
 
-        self.client.get("/logout")
+        self.client.post("/logout")
         with patch(
             "app.controllers.auth_controller.check_password_hash", return_value=True
         ):
@@ -303,6 +303,23 @@ class OwnedRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("Full name must be 100 characters or fewer.", response.get_data(as_text=True))
+
+    def test_logout_requires_post_and_clears_the_session(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 3
+
+        response = self.client.get("/logout")
+
+        self.assertEqual(response.status_code, 405)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 3)
+
+        response = self.client.post("/logout")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
 
     def test_rate_limit_handler_returns_json_for_api_requests(self):
         with self.app.test_request_context(
