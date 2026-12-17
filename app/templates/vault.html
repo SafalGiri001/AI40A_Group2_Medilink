@@ -156,10 +156,12 @@
                     <tr
                       class="vault-record-row"
                       tabindex="0"
+                      data-record-id="{{ record.id }}"
                       data-record-title="{{ record.title }}"
                       data-record-type="{{ record.record_type }}"
                       data-record-facility="{{ record.facility or '' }}"
                       data-record-date="{{ record.display_date }}"
+                      data-record-date-iso="{{ record.date_iso }}"
                       data-record-status="{{ record.ocr_label }}"
                       data-record-status-class="{{ record.ocr_class }}"
                       data-record-file="{{ record.file_url }}"
@@ -462,14 +464,72 @@
       </dl>
 
       <div class="vault-form-actions">
-        <a id="detailFileLink" class="vault-btn-primary" href="" hidden>
+        <a id="detailFileLink" class="vault-btn-primary" href="" download hidden>
           <i data-lucide="download" aria-hidden="true"></i>
           <span>Download file</span>
         </a>
+        {% if is_admin %}
+          <button type="button" id="detailUpdateBtn" class="vault-btn-secondary">
+            <i data-lucide="pencil" aria-hidden="true"></i>
+            <span>Update</span>
+          </button>
+        {% endif %}
         <button type="button" class="vault-btn-secondary" data-close-modal>Close</button>
       </div>
     </div>
   </div>
+
+  {% if is_admin %}
+    <!-- Update Record Modal (admin only) -->
+    <div class="vault-modal-backdrop" id="updateRecordModal" hidden>
+      <div class="vault-modal" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+        <div class="vault-modal-head">
+          <h2 id="updateModalTitle">Update record</h2>
+          <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <form method="post" id="updateRecordForm" action="" enctype="multipart/form-data" data-update-url="{{ url_for('vault.update_record', record_id=0) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="vault-form-grid">
+            <div class="vault-field vault-field-full">
+              <label for="updateRecordTitle">Record title *</label>
+              <input type="text" id="updateRecordTitle" name="title" maxlength="160" required />
+            </div>
+            <div class="vault-field">
+              <label for="updateRecordType">Record type *</label>
+              <select id="updateRecordType" name="record_type" required>
+                {% for type in record_type_options %}
+                  <option value="{{ type }}">{{ type }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="vault-field">
+              <label for="updateRecordDate">Record date</label>
+              <input type="date" id="updateRecordDate" name="record_date" max="{{ today }}" />
+            </div>
+            <div class="vault-field vault-field-full">
+              <label for="updateRecordFacility">Hospital or clinic</label>
+              <input type="text" id="updateRecordFacility" name="facility" maxlength="160" />
+            </div>
+            <div class="vault-field vault-field-full">
+              <label for="updateRecordDocument">Replace file (optional)</label>
+              <input type="file" id="updateRecordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" />
+              <small>Leave empty to keep the current file. PDF, PNG, JPG or WEBP up to 10 MB.</small>
+            </div>
+          </div>
+          <div class="vault-form-actions">
+            <button type="button" class="vault-btn-secondary" data-close-modal>Cancel</button>
+            <button type="submit" class="vault-btn-primary">
+              <i data-lucide="save" aria-hidden="true"></i>
+              <span>Save changes</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endif %}
 {% endblock %}
 
 {% block scripts %}
