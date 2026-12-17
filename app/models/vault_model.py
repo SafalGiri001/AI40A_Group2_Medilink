@@ -132,6 +132,44 @@ class VaultModel(BaseModel):
         finally:
             db.close()
 
+    def update_record(
+        self,
+        record_id,
+        user_id,
+        title,
+        record_type,
+        facility,
+        record_date,
+        file_name=None,
+        file_data=None,
+        file_mime=None,
+    ):
+        db = Database()
+        try:
+            existing = db.fetch_one(
+                "SELECT id FROM vault_records WHERE id = %s AND user_id = %s",
+                (record_id, user_id),
+            )
+            if not existing:
+                return False
+            query = (
+                "UPDATE vault_records SET title = %s, record_type = %s, "
+                "facility = %s, record_date = %s"
+            )
+            params = [title, record_type, facility or None, record_date]
+            if file_data is not None:
+                query += (
+                    ", file_name = %s, file_path = NULL, file_data = %s, "
+                    "file_mime = %s"
+                )
+                params.extend([file_name, file_data, file_mime])
+            query += " WHERE id = %s AND user_id = %s"
+            params.extend([record_id, user_id])
+            db.execute(query, tuple(params))
+            return True
+        finally:
+            db.close()
+
     def health_profile_for_user(self, user_id):
         db = Database()
         try:
