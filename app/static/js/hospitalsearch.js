@@ -210,6 +210,7 @@
   }
 
   search?.addEventListener("input", render);
+  search?.addEventListener("search", render);
   [category, city, open24].forEach((el) => el?.addEventListener("change", render));
 
   $("mlClearSearchBtn")?.addEventListener("click", () => {

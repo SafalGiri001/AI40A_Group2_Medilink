@@ -41,6 +41,16 @@
 .search-wrap .field {
   width: 100%;
   padding-right: 36px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-wrap .field::-webkit-search-decoration,
+.search-wrap .field::-webkit-search-cancel-button,
+.search-wrap .field::-webkit-search-results-button,
+.search-wrap .field::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  display: none;
 }
 
 .field:focus-visible {
