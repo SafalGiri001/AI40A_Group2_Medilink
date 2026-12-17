@@ -1,0 +1,276 @@
+import unittest
+from datetime import date
+from pathlib import Path
+
+from flask import Blueprint, Flask
+
+from app.extensions import csrf, limiter
+from app.models.drug_interaction_model import DrugInteractionModel
+from app.routes.prescription_routes import PrescriptionRoutes
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _stub_blueprint(name, routes):
+    bp = Blueprint(name, __name__)
+
+    for rule, endpoint, path in routes:
+        bp.add_url_rule(rule, endpoint, lambda path=path: path)
+
+    return bp
+
+
+def create_prescription_app():
+    app = Flask(
+        "medilink-prescription-tests",
+        template_folder=str(ROOT / "app" / "templates"),
+        static_folder=str(ROOT / "app" / "static"),
+    )
+    app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    app.config["RATELIMIT_ENABLED"] = False
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    @app.context_processor
+    def inject_current_year():
+        return {"current_year": 2026}
+
+    app.register_blueprint(
+        _stub_blueprint(
+            "pages",
+            [
+                ("/", "home", "home"),
+                ("/about", "about", "about"),
+                ("/privacy-policy", "privacy", "privacy"),
+                ("/terms-of-use", "terms", "terms"),
+                ("/first-aid", "first_aid", "first_aid"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "auth",
+            [
+                ("/login", "login", "login"),
+                ("/signup", "signup", "signup"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("map", [("/map", "facility_map", "map")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "emergency",
+            [("/emergency-contact", "emergency_contact", "emergency-contact")],
+        )
+    )
+
+    prescription_routes = PrescriptionRoutes()
+    prescription_routes.register()
+    app.register_blueprint(prescription_routes.bp)
+
+    return app, prescription_routes.controller
+
+
+INTERACTION_RULES = [
+    {
+        "drug_a": "Warfarin",
+        "drug_b": "Aspirin",
+        "severity": "high",
+        "description": "Taking warfarin with aspirin increases the risk of serious bleeding.",
+    },
+    {
+        "drug_a": "Aspirin",
+        "drug_b": "Ibuprofen",
+        "severity": "moderate",
+        "description": "Using both raises the risk of stomach bleeding.",
+    },
+]
+
+
+class PrescriptionCheckerTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.controller = create_prescription_app()
+        self.client = self.app.test_client()
+
+    def login_as(self, user_id=1):
+        with self.client.session_transaction() as session:
+            session["user_id"] = user_id
+
+    def test_checker_page_requires_login(self):
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_checker_page_renders_advisory_and_empty_state(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Always consult a healthcare professional", html)
+        self.assertIn("No active prescriptions are recorded for your account yet.", html)
+        self.assertIn('id="conflictCheckForm"', html)
+        self.assertIn("window.CSRF_TOKEN", html)
+
+    def test_checker_page_lists_active_prescriptions(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: [
+            {
+                "id": 1,
+                "medicine_name": "Aspirin",
+                "dosage": "75 mg",
+                "frequency": "Once daily",
+                "instructions": "Take after food",
+                "prescribed_date": date(2026, 12, 1),
+            }
+        ]
+
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Aspirin", html)
+        self.assertIn("75 mg", html)
+        self.assertIn("Take after food", html)
+        self.assertNotIn("No active prescriptions are recorded", html)
+
+    def test_api_check_requires_login(self):
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "Warfarin"}
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("log in", response.get_json()["error"].lower())
+
+    def test_api_check_rejects_overlong_medicine_name(self):
+        self.login_as()
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "x" * 151}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("150", response.get_json()["error"])
+
+    def test_api_check_alerts_conflict_and_identifies_medicines(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: [
+            {
+                "id": 1,
+                "medicine_name": "Aspirin",
+                "dosage": "75 mg",
+                "prescribed_date": date(2026, 12, 1),
+            }
+        ]
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "warfarin"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(data["checked_medicine"], "warfarin")
+        self.assertEqual(len(data["conflicts"]), 1)
+
+        conflict = data["conflicts"][0]
+        self.assertEqual(set(conflict["medicines"]), {"Aspirin", "warfarin"})
+        self.assertEqual(conflict["severity"], "high")
+        self.assertEqual(conflict["severity_label"], "High risk")
+        self.assertIn("bleeding", conflict["description"])
+        self.assertIn("consult a healthcare professional", data["advisory"].lower())
+        self.assertEqual(data["active_prescriptions"][0]["prescribed_date"], "2026-12-01")
+
+    def test_api_check_reports_no_conflicts_for_unrelated_medicine(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: [
+            {
+                "id": 1,
+                "medicine_name": "Aspirin",
+                "dosage": "75 mg",
+                "prescribed_date": date(2026, 12, 1),
+            }
+        ]
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "Paracetamol"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertFalse(data["has_conflicts"])
+        self.assertEqual(data["conflicts"], [])
+        self.assertIn("consult a healthcare professional", data["advisory"].lower())
+
+    def test_api_check_without_medicine_or_prescriptions_reports_empty_state(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": ""}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertFalse(data["has_conflicts"])
+        self.assertIn("No active prescriptions", data["message"])
+
+    def test_find_conflicts_normalizes_names_and_dedupes_pairs(self):
+        rules = [
+            {
+                "drug_a": "Warfarin",
+                "drug_b": "Aspirin",
+                "severity": "high",
+                "description": "Bleeding risk.",
+            },
+            {
+                "drug_a": "aspirin",
+                "drug_b": "warfarin",
+                "severity": "moderate",
+                "description": "Duplicate pair.",
+            },
+        ]
+
+        conflicts = DrugInteractionModel().find_conflicts(
+            ["  ASPIRIN ", "warfarin", "Warfarin"], rules=rules
+        )
+
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(set(conflicts[0]["medicines"]), {"ASPIRIN", "warfarin"})
+        self.assertEqual(conflicts[0]["severity"], "high")
+
+    def test_find_conflicts_ignores_single_or_unrelated_medicines(self):
+        model = DrugInteractionModel()
+
+        self.assertEqual(
+            model.find_conflicts(["Aspirin", "Paracetamol"], rules=INTERACTION_RULES),
+            [],
+        )
+        self.assertEqual(
+            model.find_conflicts(["Aspirin"], rules=INTERACTION_RULES), []
+        )
+
+    def test_find_conflicts_sorts_high_risk_first(self):
+        conflicts = DrugInteractionModel().find_conflicts(
+            ["Aspirin", "Ibuprofen", "Warfarin"], rules=INTERACTION_RULES
+        )
+
+        self.assertEqual(len(conflicts), 2)
+        self.assertEqual(conflicts[0]["severity"], "high")
+        self.assertEqual(conflicts[1]["severity"], "moderate")
+
+
+if __name__ == "__main__":
+    unittest.main()

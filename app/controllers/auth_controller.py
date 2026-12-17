@@ -36,7 +36,8 @@ class AuthController(BaseController):
                 )
 
             session.clear()
-            session.permanent = True
+            # Remembered logins get a persistent cookie; others last for the browser session.
+            session.permanent = bool(request.form.get("remember"))
             session["user_id"] = user["id"]
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
@@ -73,6 +74,7 @@ class AuthController(BaseController):
 
         return errors
 
+    @limiter.limit(config.SIGNUP_RATE_LIMIT, methods=["POST"])
     def signup(self):
         if request.method != "POST":
             return render_template("signup.html", errors={}, form={})
@@ -110,6 +112,7 @@ class AuthController(BaseController):
 
         return render_template("signup.html", errors={}, form={}, success=True)
 
+    @limiter.limit(config.SIGNUP_RATE_LIMIT, methods=["POST"])
     def api_register(self):
         data = request.get_json(silent=True) or {}
         if not isinstance(data, dict):
@@ -119,10 +122,13 @@ class AuthController(BaseController):
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
         confirm_password = str(data.get("confirmPassword", ""))
+        terms_accepted = bool(data.get("terms"))
 
         errors = self.validate_registration(
             full_name, email, password, confirm_password
         )
+        if not terms_accepted:
+            errors["terms"] = "You must agree to the Terms and Privacy Policy."
 
         if errors:
             return jsonify({"errors": errors}), 400

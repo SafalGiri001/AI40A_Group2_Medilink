@@ -228,6 +228,12 @@ td {
     border-radius: 15px;
 }
 
+.empty-note {
+    text-align: center;
+    color: #91a0b1;
+    font-style: italic;
+}
+
 footer {
     text-align: center;
     color: #91a0b1;

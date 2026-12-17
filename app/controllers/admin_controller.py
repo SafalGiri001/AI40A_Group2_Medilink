@@ -1,9 +1,53 @@
 from flask import render_template
 
+from app.controllers.base_controller import BaseController
+from app.models.doctor_model import DoctorModel
+from app.models.emergency_contact_model import EmergencyContactModel
+from app.models.facility_model import FacilityModel
+from app.models.user_model import UserModel
 
-class AdminController:
+
+class AdminController(BaseController):
     def __init__(self):
         pass
 
     def admin(self):
-        return render_template("adminmanagement.html")
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in first.", "error", "auth.login"
+            )
+        if self.get_current_role() != "admin":
+            return self.flash_and_redirect(
+                "You do not have access to that page.", "error", "dashboard.dashboard"
+            )
+
+        user_model = UserModel()
+        facilities = FacilityModel().find_all_facilities()
+        stats = {
+            "total_users": user_model.count_all(),
+            "hospitals": sum(1 for item in facilities if item["type"] == "hospital"),
+            "doctors": DoctorModel().count_all(),
+            "emergency_contacts": EmergencyContactModel().count_all(),
+            "trauma_centers": sum(1 for item in facilities if item["type"] == "trauma"),
+            "pharmacies": sum(1 for item in facilities if item["type"] == "pharmacy"),
+        }
+
+        recent_users = []
+        for user in reversed(user_model.find_all()[-5:]):
+            created_at = user.get("created_at")
+            if hasattr(created_at, "strftime"):
+                created_at = created_at.strftime("%d %b %Y")
+            recent_users.append(
+                {
+                    "name": user.get("name", ""),
+                    "email": user.get("email", ""),
+                    "role": user.get("role", "user"),
+                    "created_at": created_at or "—",
+                }
+            )
+
+        return render_template(
+            "adminmanagement.html",
+            stats=stats,
+            recent_users=recent_users,
+        )

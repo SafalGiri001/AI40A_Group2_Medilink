@@ -22,8 +22,9 @@ MYSQL_SSL_VERIFY = os.getenv("MYSQL_SSL_VERIFY", "1").lower() not in ("0", "fals
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
-SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
+REMEMBER_SESSION_DAYS = int(os.getenv("REMEMBER_SESSION_DAYS", "30"))
 LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
+SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
 RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"

@@ -728,6 +728,21 @@ body {
   color: var(--text-primary) !important;
 }
 
+.empty-state {
+  padding: 16px;
+  border: 1px dashed var(--border-input);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.empty-cell {
+  text-align: center;
+  color: var(--text-muted);
+}
+
 /* 9. Footer */
 .page-footer {
   padding: 18px 28px;

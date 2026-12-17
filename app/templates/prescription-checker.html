@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Prescription Conflict Checker — MediLink{% endblock %}
+
+{% block meta_description %}Check prescribed medicines against your active prescriptions for potential conflicts.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-checker.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+<main class="page-shell checker-shell">
+  <header class="page-header">
+    <span class="checker-badge">
+      <i data-lucide="shield-alert" class="icon-xs" aria-hidden="true"></i>
+      <span>Medication Safety</span>
+    </span>
+    <h1 class="page-title">Prescription Conflict Checker</h1>
+    <p class="page-subtitle">
+      Compare a prescribed medicine with your active prescriptions to spot potential conflicts before you take them together.
+    </p>
+  </header>
+
+  <section class="checker-advisory" role="note" aria-label="Medical advice disclaimer">
+    <span class="checker-advisory-icon" aria-hidden="true">
+      <i data-lucide="stethoscope" class="icon-sm"></i>
+    </span>
+    <p>
+      <strong>Always consult a healthcare professional.</strong>
+      This checker only highlights possible medicine interactions and is not medical advice.
+      Talk to your doctor or pharmacist before starting, stopping, or combining any medicines.
+    </p>
+  </section>
+
+  <div class="checker-grid">
+    <section class="checker-card" aria-labelledby="check-prescription-heading">
+      <h2 id="check-prescription-heading" class="checker-card-title">Check a prescription</h2>
+      <p class="checker-card-hint">Enter the medicine name exactly as it appears on the prescription.</p>
+
+      <form id="conflictCheckForm" class="checker-form" novalidate>
+        <label for="medicineName" class="checker-label">Medicine name</label>
+        <div class="checker-input-row">
+          <input
+            type="text"
+            id="medicineName"
+            name="medicine"
+            maxlength="150"
+            placeholder="e.g. Warfarin"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-primary-sm" id="checkButton">
+            <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
+            <span>Check for conflicts</span>
+          </button>
+        </div>
+      </form>
+
+      <button type="button" class="btn-outline-sm checker-active-button" id="checkActiveButton">
+        <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+        <span>Review my active prescriptions</span>
+      </button>
+
+      <p id="checkerStatus" class="checker-status" role="status" aria-live="polite"></p>
+      <div id="conflictResults" class="conflict-results" aria-live="polite"></div>
+    </section>
+
+    <section class="checker-card" aria-labelledby="active-prescriptions-heading">
+      <div class="checker-card-header">
+        <h2 id="active-prescriptions-heading" class="checker-card-title">Your active prescriptions</h2>
+        <span class="checker-count">{{ prescriptions|length }}</span>
+      </div>
+
+      {% if prescriptions %}
+        <ul class="prescription-list">
+          {% for prescription in prescriptions %}
+            <li class="prescription-item">
+              <div class="prescription-top">
+                <span class="prescription-name">{{ prescription.medicine_name }}</span>
+                <span class="prescription-dosage">{{ prescription.dosage }}</span>
+              </div>
+              <p class="prescription-meta">
+                {% if prescription.frequency %}{{ prescription.frequency }} &middot; {% endif %}
+                {% if prescription.prescribed_date %}Started {{ prescription.prescribed_date }}{% endif %}
+              </p>
+              {% if prescription.instructions %}
+                <p class="prescription-instructions">{{ prescription.instructions }}</p>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="checker-empty">
+          No active prescriptions are recorded for your account yet.
+        </p>
+      {% endif %}
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
+    window.CHECKER_ADVISORY = {{ advisory|tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/prescription-checker.js') }}"></script>
+{% endblock %}
