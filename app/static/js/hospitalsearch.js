@@ -206,6 +206,9 @@
     $("mlResultCount").textContent = `${list.length} ${list.length === 1 ? "facility" : "facilities"}`;
 
     renderCards(list);
+    const hasResults = list.length > 0;
+    document.querySelector(".detail-card")?.classList.toggle("is-hidden", !hasResults);
+    document.querySelector(".map-layout")?.classList.toggle("no-detail", !hasResults);
     renderDetails(list.find((h) => h.id === selectedId));
   }
 
