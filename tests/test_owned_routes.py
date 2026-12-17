@@ -4,6 +4,7 @@ from datetime import timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from unittest.mock import patch
+from app.routes.doctor_routes import DoctorRoutes
 
 from flask import Blueprint, Flask
 
@@ -59,9 +60,10 @@ def create_owned_routes_app():
             ],
         )
     )
-    app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
-    )
+    doctor_routes = DoctorRoutes()
+    doctor_routes.register()
+    app.register_blueprint(doctor_routes.bp)
+
     app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -73,6 +75,12 @@ def create_owned_routes_app():
         )
     )
     app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescription_records",
+            [("/prescriptions", "dashboard", "prescriptions")],
+        )
+    )
 
     auth_routes = AuthRoutes()
     auth_routes.register()
@@ -371,6 +379,25 @@ class OwnedRouteTests(unittest.TestCase):
         response = self.client.get("/emergencyfinder")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Sorted by distance", response.get_data(as_text=True))
+
+    def test_doctor_routes_require_login(self):
+        for path in ("/doctors", "/find-hospital", "/doctors/1"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/login", response.headers["Location"])
+
+        api_cases = [
+            ("GET", "/api/doctors/search"),
+            ("GET", "/api/doctors/1"),
+            ("GET", "/api/appointments"),
+            ("POST", "/api/appointments"),
+            ("POST", "/api/doctors/1/reviews"),
+        ]
+        for method, path in api_cases:
+            with self.subTest(method=method, path=path):
+                response = self.client.open(path, method=method)
+                self.assertEqual(response.status_code, 401)
 
 
 if __name__ == "__main__":

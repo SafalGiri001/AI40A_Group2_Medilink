@@ -17,9 +17,32 @@
   // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
   // ---------------------------------------------------------------------------
   const FACILITY_TYPES = ["hospital", "trauma", "pharmacy"];
+  const CITIES = ["Kathmandu", "Bhaktapur", "Lalitpur"];
+  const TRAUMA_CAPABILITY_LABELS = {
+    dedicated_trauma_center: "Dedicated Trauma Center",
+    specialized_trauma_services: "Specialized Trauma Services",
+    general_emergency_trauma: "General Emergency Trauma",
+    orthopedic_trauma: "Orthopedic Trauma",
+    burn_trauma: "Burn Trauma",
+    unverified: "Unverified",
+  };
+  const VERIFICATION_LABELS = {
+    verified: "Verified",
+    partially_verified: "Partially Verified",
+    unverified: "Unverified",
+  };
+
+  function capabilityLabel(value) {
+    return TRAUMA_CAPABILITY_LABELS[value] || "Unverified";
+  }
+
+  function verificationLabel(value) {
+    return VERIFICATION_LABELS[value] || "Unverified";
+  }
 
   let facilities = [];
   let facilitiesLoadFailed = false;
+  let activeCity = "";
 
   function setActiveFilter(type, updateUrl) {
     activeFilter = type;
@@ -38,9 +61,33 @@
     }
   }
 
+  function normalizeCity(value) {
+    const clean = String(value || "").trim().toLowerCase();
+    return CITIES.find((city) => city.toLowerCase() === clean) || "";
+  }
+
+  function setActiveCity(city, updateUrl) {
+    activeCity = normalizeCity(city);
+    const cityFilter = document.getElementById("cityFilter");
+    if (cityFilter) cityFilter.value = activeCity;
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (activeCity) {
+        url.searchParams.set("city", activeCity);
+      } else {
+        url.searchParams.delete("city");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   async function loadFacilities() {
-    const requested = new URLSearchParams(window.location.search).get("type");
-    setActiveFilter(FACILITY_TYPES.includes(requested) ? requested : "all", false);
+    const params = new URLSearchParams(window.location.search);
+    const requestedType = params.get("type");
+    const requestedCity = params.get("city");
+    setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
+    setActiveCity(requestedCity, false);
 
     try {
       const response = await fetch("/api/facilities", {
@@ -68,19 +115,38 @@
   let traumaSearched = false;
 
   function toFacility(center) {
+    const capability = center.trauma_capability || "unverified";
+    const verification = center.verification_status || "unverified";
+    const hours =
+      center.hours_badge ||
+      (center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7");
     return {
       id: `trauma-${center.id}`,
       name: center.name,
+      facilityType: center.facility_type || "hospital",
       type: "trauma",
       typeLabel: "Trauma Center",
       address: center.address,
+      city: center.city || "",
       phone: center.phone,
-      hours: center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7",
-      specialty: "Trauma & Emergency Care",
+      hours: hours,
+      specialty:
+        center.specialty ||
+        center.trauma_level ||
+        "Trauma & Emergency Care",
       lat: center.latitude,
       lng: center.longitude,
-      traumaLevel: center.trauma_level,
+      traumaLevel: center.trauma_level || capabilityLabel(capability),
+      traumaCapability: capability,
+      traumaCapabilityLabel:
+        center.trauma_capability_label || capabilityLabel(capability),
       emergency247: Boolean(center.emergency_24_7),
+      emergencyAvailable: Boolean(center.emergency_available),
+      verificationStatus: verification,
+      verificationLabel:
+        center.verification_label || verificationLabel(verification),
+      sourceUrl: center.source_url || "",
+      lastVerified: center.last_verified || "",
       distanceKm: center.distance_km,
     };
   }
@@ -287,6 +353,13 @@
         ? [...facilities]
         : facilities.filter((facility) => facility.type === activeFilter);
 
+    if (activeCity) {
+      visible = visible.filter(
+        (facility) =>
+          (facility.city || "").trim().toLowerCase() === activeCity.toLowerCase()
+      );
+    }
+
     if (proximityEnabled && userCoordinates) {
       const radius = Number(radiusSlider.value);
       visible = visible.filter(
@@ -425,9 +498,21 @@
     ];
 
     if (facility.type === "trauma") {
+      const verification =
+        facility.verificationLabel ||
+        verificationLabel(facility.verificationStatus);
+      const capability =
+        facility.traumaCapabilityLabel ||
+        facility.traumaLevel ||
+        capabilityLabel(facility.traumaCapability);
       rows.push(
-        ["Trauma level", detailValue(facility.traumaLevel)],
+        ["Trauma capability", detailValue(capability)],
         ["24/7 emergency", facility.emergency247 ? "Yes" : "No"],
+        ["Verification", detailValue(verification)],
+        [
+          "Last verified",
+          detailValue(facility.lastVerified || "Not available"),
+        ],
         [
           "Distance",
           typeof facility.distanceKm === "number"
@@ -547,7 +632,7 @@
         : `
         <div class="no-facilities-message">
           <strong>No facilities found in this area.</strong>
-          <span>Try increasing the radius or choosing another facility type.</span>
+          <span>Try increasing the radius or choosing another facility type or city.</span>
         </div>
       `;
     }
@@ -614,6 +699,12 @@
     });
   });
 
+  document.getElementById("cityFilter").addEventListener("change", (event) => {
+    setActiveCity(event.target.value, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
   // US13 — Proximity filter controls.
   proximityToggle.addEventListener("change", () => {
     proximityEnabled = proximityToggle.checked;
@@ -637,6 +728,7 @@
     radiusSlider.value = 5;
     radiusValue.textContent = "5 km";
     radiusText.textContent = "5 km";
+    setActiveCity("", true);
     setActiveFilter("all", true);
     clearRoute();
     renderMapAndList();

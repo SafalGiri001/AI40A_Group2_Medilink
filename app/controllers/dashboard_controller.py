@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from flask import render_template, session
+from flask import current_app, render_template, session, url_for
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
@@ -187,6 +187,9 @@ class DashboardController(BaseController):
             greeting = "Good evening"
         return render_template(
             "dashboard.html",
+            vault_url=url_for("vault.vault")
+            if "vault.vault" in current_app.view_functions
+            else "/vault",
             user_name=user_name,
             initials=initials or "ML",
             greeting=greeting,

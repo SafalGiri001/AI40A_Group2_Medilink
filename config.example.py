@@ -33,3 +33,13 @@ SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
 RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
+
+# Uploaded prescriptions stay outside the static folder so they are never
+# served without an ownership check.
+PRESCRIPTION_UPLOAD_DIR = os.getenv(
+    "PRESCRIPTION_UPLOAD_DIR",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "instance", "prescriptions"
+    ),
+)
+PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))

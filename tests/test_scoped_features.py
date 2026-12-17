@@ -29,6 +29,10 @@ def create_test_app():
     def login():
         return "login"
 
+    @auth.get("/signup")
+    def signup():
+        return "signup"
+
     @auth.get("/logout")
     def logout():
         return "logout"
@@ -41,15 +45,36 @@ def create_test_app():
     def home():
         return "home"
 
+    @pages.get("/about")
+    def about():
+        return "about"
+
+    @pages.get("/privacy-policy")
+    def privacy():
+        return "privacy"
+
+    @pages.get("/terms-of-use")
+    def terms():
+        return "terms"
+
+    @pages.get("/first-aid")
+    def first_aid():
+        return "first-aid"
+
     app.register_blueprint(pages)
 
-    vault_bp = Blueprint("vault", __name__)
-
-    @vault_bp.get("/vault")
-    def vault():
-        return "vault"
-
-    app.register_blueprint(vault_bp)
+    # The shared header, footer and menu link to these on every page.
+    for name, rule, endpoint in (
+        ("doctors", "/doctors", "search"),
+        ("map", "/map", "facility_map"),
+        ("prescriptions", "/prescription-checker", "checker"),
+        ("prescription_records", "/prescriptions", "dashboard"),
+        ("dashboard", "/dashboard", "dashboard"),
+        ("vault", "/vault", "vault"),
+    ):
+        bp = Blueprint(name, __name__)
+        bp.add_url_rule(rule, endpoint, lambda: name)
+        app.register_blueprint(bp)
 
     for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
         routes = routes_class()

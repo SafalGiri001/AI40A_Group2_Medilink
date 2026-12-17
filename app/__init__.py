@@ -84,6 +84,11 @@ def create_app():
     prescription_routes.register()
     app.register_blueprint(prescription_routes.bp)
 
+    from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
+    prescription_records_routes = PrescriptionRecordsRoutes()
+    prescription_records_routes.register()
+    app.register_blueprint(prescription_records_routes.bp)
+
     from app.routes.profile_routes import ProfileRoutes
     profile_routes = ProfileRoutes()
     profile_routes.register()
@@ -105,5 +110,13 @@ def create_app():
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    if config.SYNC_SEED_ON_START:
+        from seed import sync_seed_data
+
+        try:
+            sync_seed_data()
+        except Exception:
+            app.logger.exception("Seed sync failed; starting without it.")
 
     return app
