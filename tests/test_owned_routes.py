@@ -10,6 +10,7 @@ from flask import Blueprint, Flask
 
 import config
 from app.extensions import csrf, limiter
+from app import too_many_requests
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
 from app.routes.dashboard_routes import DashboardRoutes
@@ -302,6 +303,24 @@ class OwnedRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("Full name must be 100 characters or fewer.", response.get_data(as_text=True))
+
+    def test_rate_limit_handler_returns_json_for_api_requests(self):
+        with self.app.test_request_context(
+            "/api/register",
+            method="POST",
+            headers={"Accept": "application/json"},
+        ):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        self.assertIn("rate_limit", response.get_json()["errors"])
+
+    def test_rate_limit_handler_keeps_login_page_for_browser_posts(self):
+        with self.app.test_request_context("/login", method="POST"):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        self.assertIn("Too many login attempts", response.get_data(as_text=True))
 
     def test_demo_auth_pages_are_marked_demo_only(self):
         for path in (

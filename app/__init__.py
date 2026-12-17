@@ -1,11 +1,31 @@
 from datetime import datetime, timedelta
 import click
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template, request
 from pymysql.err import ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
 from app.models.database import close_request_connection
+
+
+def too_many_requests(error):
+    """Keep the login page for browser form posts, return JSON for API clients."""
+    wants_json = (
+        request.path.startswith("/api/")
+        or request.accept_mimetypes.best == "application/json"
+    )
+    if wants_json:
+        return jsonify(
+            {
+                "errors": {
+                    "rate_limit": "Too many requests. Please wait a minute and try again."
+                }
+            }
+        ), 429
+    return render_template(
+        "login-page.html",
+        error="Too many login attempts. Please wait a minute and try again.",
+    ), 429
 
 
 def create_app():
@@ -25,12 +45,7 @@ def create_app():
     def inject_current_year():
         return {"current_year": datetime.now().year}
 
-    @app.errorhandler(429)
-    def too_many_requests(error):
-        return render_template(
-            "login-page.html",
-            error="Too many login attempts. Please wait a minute and try again.",
-        ), 429
+    app.register_error_handler(429, too_many_requests)
 
     @app.errorhandler(ProgrammingError)
     def missing_table(error):
