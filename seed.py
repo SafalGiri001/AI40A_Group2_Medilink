@@ -1318,8 +1318,6 @@ def seed_database(reset=False):
     seed_emergency_contacts()
     seed_drug_interactions()
     seed_first_aid_guides()
-    seed_drug_interactions()
-    seed_first_aid_guides()
     seed_health_history()
 
     print(
