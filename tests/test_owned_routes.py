@@ -211,6 +211,41 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertIn("terms", response.get_json()["errors"])
         user_model_class.assert_not_called()
 
+    def test_api_register_rejects_a_string_false_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "false",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("terms", response.get_json()["errors"])
+        user_model_class.assert_not_called()
+
+    def test_api_register_accepts_a_string_true_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            user_model_class.return_value.email_exists.return_value = False
+
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "true",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        user_model_class.return_value.save.assert_called_once_with()
+
     def test_api_register_creates_user_when_terms_accepted(self):
         with patch("app.controllers.auth_controller.UserModel") as user_model_class:
             user_model_class.return_value.email_exists.return_value = False

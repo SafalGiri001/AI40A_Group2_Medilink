@@ -14,6 +14,17 @@ from app.extensions import limiter
 from app.models.user_model import UserModel
 
 
+def _is_terms_accepted(value):
+    """Only real booleans or explicit true-like strings count as acceptance."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value == 1
+    if isinstance(value, str):
+        return value.strip().lower() in ("true", "1", "yes", "on")
+    return False
+
+
 class AuthController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
@@ -83,7 +94,7 @@ class AuthController(BaseController):
             "fullName", "email", "password", "confirmPassword"
         )
         email = email.lower()
-        terms_accepted = bool(request.form.get("terms"))
+        terms_accepted = _is_terms_accepted(request.form.get("terms"))
 
         form_data = {"fullName": full_name, "email": email, "terms": terms_accepted}
 
@@ -122,7 +133,7 @@ class AuthController(BaseController):
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
         confirm_password = str(data.get("confirmPassword", ""))
-        terms_accepted = bool(data.get("terms"))
+        terms_accepted = _is_terms_accepted(data.get("terms"))
 
         errors = self.validate_registration(
             full_name, email, password, confirm_password
