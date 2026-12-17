@@ -102,6 +102,7 @@ class PrescriptionCheckerTests(unittest.TestCase):
     def setUp(self):
         self.app, self.controller = create_prescription_app()
         self.client = self.app.test_client()
+        self.controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
 
     def login_as(self, user_id=1):
         with self.client.session_transaction() as session:
@@ -147,6 +148,21 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertIn("75 mg", html)
         self.assertIn("Take after food", html)
         self.assertNotIn("No active prescriptions are recorded", html)
+
+    def test_checker_page_lists_known_allergies(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.user_model.find_by_id = lambda user_id: {
+            "allergies": "Penicillin, Aspirin"
+        }
+
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Known allergies", html)
+        self.assertIn('class="allergy-tag">Penicillin</span>', html)
+        self.assertIn('class="allergy-tag">Aspirin</span>', html)
 
     def test_api_check_requires_login(self):
         response = self.client.post(
@@ -231,9 +247,52 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertFalse(data["has_conflicts"])
         self.assertIn("No active prescriptions", data["message"])
 
+    def test_api_check_flags_recorded_allergy_match(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+        self.controller.user_model.find_by_id = lambda user_id: {
+            "allergies": "Aspirin"
+        }
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "Ecosprin 75mg"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(data["known_allergies"], ["Aspirin"])
+        self.assertEqual(len(data["allergy_alerts"]), 1)
+
+        alert = data["allergy_alerts"][0]
+        self.assertEqual(alert["medicine"], "Ecosprin 75mg")
+        self.assertEqual(alert["allergy"], "Aspirin")
+        self.assertEqual(alert["severity"], "high")
+        self.assertEqual(alert["severity_label"], "Allergy alert")
+        self.assertIn("allergy", alert["description"].lower())
+
+    def test_api_check_reports_no_allergy_alert_for_unrelated_medicine(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+        self.controller.user_model.find_by_id = lambda user_id: {
+            "allergies": "Aspirin"
+        }
+
+        response = self.client.post(
+            "/api/prescriptions/check", json={"medicine": "Paracetamol"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["allergy_alerts"], [])
+        self.assertFalse(data["has_conflicts"])
+
     def test_api_check_without_csrf_token_is_rejected(self):
         app, controller = create_prescription_app(csrf_enabled=True)
         controller.prescription_model.active_for_user = lambda user_id: []
+        controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
         client = app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
@@ -249,6 +308,7 @@ class PrescriptionCheckerTests(unittest.TestCase):
         app, controller = create_prescription_app(csrf_enabled=True)
         controller.prescription_model.active_for_user = lambda user_id: []
         controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+        controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
         client = app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
@@ -351,6 +411,24 @@ class PrescriptionCheckerTests(unittest.TestCase):
         )
 
         self.assertEqual(unknown, ["Zinc Gluconate 50mg", "Vitamin Z"])
+
+    def test_find_allergy_alerts_matches_aliases_and_dedupes(self):
+        alerts = DrugInteractionModel().find_allergy_alerts(
+            ["Coumadin 5 mg", "Warfarin", "Paracetamol"],
+            "Warfarin; warfarin, Aspirin",
+        )
+
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["medicine"], "Coumadin 5 mg")
+        self.assertEqual(alerts[0]["allergy"], "Warfarin")
+
+    def test_find_allergy_alerts_matches_partial_allergy_names(self):
+        alerts = DrugInteractionModel().find_allergy_alerts(
+            ["Penicillin V 250mg"], "Penicillin"
+        )
+
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["allergy"], "Penicillin")
 
     def test_suggestion_names_lists_unique_rule_medicines(self):
         suggestions = DrugInteractionModel().suggestion_names(

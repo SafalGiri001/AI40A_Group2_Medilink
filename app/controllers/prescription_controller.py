@@ -3,6 +3,7 @@ from flask import jsonify, render_template, request
 from app.controllers.base_controller import BaseController
 from app.models.drug_interaction_model import DrugInteractionModel
 from app.models.prescription_model import PrescriptionModel
+from app.models.user_model import UserModel
 
 CONSULT_ADVISORY = (
     "Always consult a healthcare professional (doctor or pharmacist) before "
@@ -15,6 +16,16 @@ class PrescriptionController(BaseController):
     def __init__(self):
         self.prescription_model = PrescriptionModel()
         self.interaction_model = DrugInteractionModel()
+        self.user_model = UserModel()
+
+    def _known_allergies(self):
+        user = self.user_model.find_by_id(self.get_current_user_id()) or {}
+        return [
+            display
+            for display, _ in self.interaction_model.allergy_terms(
+                user.get("allergies", "")
+            )
+        ]
 
     def checker(self):
         if not self.is_logged_in():
@@ -30,6 +41,7 @@ class PrescriptionController(BaseController):
         return render_template(
             "prescription-checker.html",
             prescriptions=prescriptions,
+            known_allergies=self._known_allergies(),
             suggested_medicines=self.interaction_model.suggestion_names(),
             advisory=CONSULT_ADVISORY,
         )
@@ -83,6 +95,7 @@ class PrescriptionController(BaseController):
         entered_names = [
             name for name in [medicine, medicine_b, *medicines] if name
         ]
+        known_allergies = self._known_allergies()
 
         if not entered_names and not active_names:
             return jsonify({
@@ -91,6 +104,8 @@ class PrescriptionController(BaseController):
                 "active_prescriptions": [],
                 "conflicts": [],
                 "has_conflicts": False,
+                "allergy_alerts": [],
+                "known_allergies": known_allergies,
                 "unknown_medicines": [],
                 "advisory": CONSULT_ADVISORY,
                 "message": "No active prescriptions are recorded for your account yet.",
@@ -101,6 +116,9 @@ class PrescriptionController(BaseController):
         conflicts = self.interaction_model.find_conflicts(names_to_check, rules=rules)
         unknown_medicines = self.interaction_model.unknown_names(
             names_to_check, rules=rules
+        )
+        allergy_alerts = self.interaction_model.find_allergy_alerts(
+            entered_names or active_names, known_allergies
         )
 
         payload = {
@@ -120,7 +138,9 @@ class PrescriptionController(BaseController):
                 for row in prescriptions
             ],
             "conflicts": conflicts,
-            "has_conflicts": bool(conflicts),
+            "has_conflicts": bool(conflicts or allergy_alerts),
+            "allergy_alerts": allergy_alerts,
+            "known_allergies": known_allergies,
             "unknown_medicines": unknown_medicines,
             "advisory": CONSULT_ADVISORY,
         }

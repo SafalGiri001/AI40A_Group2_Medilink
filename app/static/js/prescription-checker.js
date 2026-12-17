@@ -41,7 +41,23 @@
   function renderConflicts(data) {
     const parts = [];
     const conflictCount = Array.isArray(data.conflicts) ? data.conflicts.length : 0;
+    const allergyAlerts = Array.isArray(data.allergy_alerts) ? data.allergy_alerts : [];
     const unknown = Array.isArray(data.unknown_medicines) ? data.unknown_medicines : [];
+
+    allergyAlerts.forEach(function (alert) {
+      const severity = escapeHtml(alert.severity || "high");
+      const label = escapeHtml(alert.severity_label || "Allergy alert");
+      parts.push(
+        '<article class="conflict-alert severity-' + severity + ' allergy-alert">' +
+          '<div class="conflict-alert-head">' +
+            '<span class="severity-badge">' + label + "</span>" +
+            '<h3 class="conflict-alert-title">Recorded allergy match</h3>' +
+          "</div>" +
+          '<p class="conflict-medicines"><strong>Medicine:</strong> ' + escapeHtml(alert.medicine || "") + "</p>" +
+          '<p class="conflict-description">' + escapeHtml(alert.description || "") + "</p>" +
+        "</article>"
+      );
+    });
 
     if (conflictCount > 0) {
       data.conflicts.forEach(function (conflict) {
@@ -71,7 +87,7 @@
       );
     }
 
-    if (conflictCount === 0 && unknown.length === 0) {
+    if (conflictCount === 0 && allergyAlerts.length === 0 && unknown.length === 0) {
       const typed = [data.checked_medicine, data.checked_medicine_b]
         .filter(Boolean)
         .map(function (name) {
@@ -133,12 +149,14 @@
         return;
       }
 
-      const count = Array.isArray(data.conflicts) ? data.conflicts.length : 0;
-      if (count > 0) {
+      const conflictCount = Array.isArray(data.conflicts) ? data.conflicts.length : 0;
+      const allergyCount = Array.isArray(data.allergy_alerts) ? data.allergy_alerts.length : 0;
+      const alertCount = conflictCount + allergyCount;
+      if (alertCount > 0) {
         setStatus(
-          count === 1
+          alertCount === 1
             ? "1 potential conflict needs attention."
-            : count + " potential conflicts need attention.",
+            : alertCount + " potential conflicts need attention.",
           "error"
         );
       } else {

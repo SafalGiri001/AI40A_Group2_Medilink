@@ -64,7 +64,23 @@
   function renderCheck(data) {
     const parts = [];
     const conflicts = Array.isArray(data.conflicts) ? data.conflicts : [];
+    const allergyAlerts = Array.isArray(data.allergy_alerts) ? data.allergy_alerts : [];
     const unknown = Array.isArray(data.unknown_medicines) ? data.unknown_medicines : [];
+
+    allergyAlerts.forEach(function (alert) {
+      const severity = escapeHtml(alert.severity || "high");
+      const label = escapeHtml(alert.severity_label || "Allergy alert");
+      parts.push(
+        '<article class="conflict-alert severity-' + severity + ' allergy-alert">' +
+          '<div class="conflict-alert-head">' +
+            '<span class="severity-badge">' + label + "</span>" +
+            '<h4 class="conflict-alert-title">Recorded allergy match</h4>' +
+          "</div>" +
+          '<p class="conflict-medicines"><strong>Medicine:</strong> ' + escapeHtml(alert.medicine || "") + "</p>" +
+          '<p class="conflict-description">' + escapeHtml(alert.description || "") + "</p>" +
+        "</article>"
+      );
+    });
 
     conflicts.forEach(function (conflict) {
       const severity = escapeHtml(conflict.severity || "moderate");
@@ -92,7 +108,7 @@
       );
     }
 
-    if (conflicts.length === 0 && unknown.length === 0) {
+    if (conflicts.length === 0 && allergyAlerts.length === 0 && unknown.length === 0) {
       parts.push(
         '<p class="conflict-safe">No known interactions were found among these medicines and your active prescriptions.</p>'
       );
@@ -110,11 +126,12 @@
     checkResults.innerHTML = parts.join("");
     refreshIcons();
 
-    if (conflicts.length > 0) {
+    const alertCount = conflicts.length + allergyAlerts.length;
+    if (alertCount > 0) {
       setStatus(
-        conflicts.length === 1
+        alertCount === 1
           ? "1 potential conflict needs attention."
-          : conflicts.length + " potential conflicts need attention.",
+          : alertCount + " potential conflicts need attention.",
         "error"
       );
     } else {

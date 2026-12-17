@@ -137,6 +137,60 @@ class DrugInteractionModel(BaseModel):
         return DRUG_ALIASES.get(cleaned, cleaned)
 
     @classmethod
+    def allergy_terms(cls, allergies):
+        """Split a profile allergy field into unique (display, canonical) pairs."""
+        if isinstance(allergies, (list, tuple)):
+            raw = allergies
+        else:
+            raw = re.split(r"[,;\n]+", str(allergies or ""))
+
+        terms = []
+        seen = set()
+        for item in raw:
+            display = " ".join(str(item or "").split())
+            canonical = cls.canonical_name(display)
+            if canonical and canonical not in seen:
+                seen.add(canonical)
+                terms.append((display, canonical))
+        return terms
+
+    @classmethod
+    def find_allergy_alerts(cls, medicine_names, allergies):
+        """Return high-severity alerts when a medicine matches a recorded allergy."""
+        terms = cls.allergy_terms(allergies)
+        if not terms:
+            return []
+
+        alerts = []
+        seen = set()
+        for name in medicine_names:
+            display = " ".join(str(name or "").split())
+            canonical = cls.canonical_name(display)
+            if not canonical or canonical in seen:
+                continue
+            seen.add(canonical)
+
+            for allergy_display, allergy_canonical in terms:
+                if (
+                    canonical == allergy_canonical
+                    or (len(allergy_canonical) >= 4 and allergy_canonical in canonical)
+                    or (len(canonical) >= 4 and canonical in allergy_canonical)
+                ):
+                    alerts.append({
+                        "medicine": display,
+                        "allergy": allergy_display,
+                        "severity": "high",
+                        "severity_label": "Allergy alert",
+                        "description": (
+                            f"{display} may match your recorded allergy to "
+                            f"{allergy_display}. Do not take it without confirming "
+                            "with your doctor or pharmacist."
+                        ),
+                    })
+                    break
+        return alerts
+
+    @classmethod
     def known_names(cls, rules):
         known = set()
         for rule in rules or []:

@@ -117,6 +117,21 @@
           No active prescriptions are recorded for your account yet.
         </p>
       {% endif %}
+
+      <div class="checker-allergies">
+        <h3 class="checker-allergies-title">Known allergies</h3>
+        {% if known_allergies %}
+          <div class="allergy-tags">
+            {% for allergy in known_allergies %}
+              <span class="allergy-tag">{{ allergy }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="checker-allergies-empty">
+            No known allergies recorded. Add them in <a href="{{ url_for('profile.profile') }}" class="text-link">Profile</a>.
+          </p>
+        {% endif %}
+      </div>
     </section>
   </div>
 </main>

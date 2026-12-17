@@ -519,6 +519,7 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
         self.assertIn('id="prescriptionUploadForm"', html)
         self.assertIn('id="uploadConflictResults"', html)
         self.assertIn("Interaction check", html)
+        self.assertIn("recorded allergies", html)
         self.assertIn("prescription-records.js", html)
 
     # Details and download
