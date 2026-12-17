@@ -41,6 +41,28 @@
             <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
           </div>
 
+          <select id="cityFilter" class="city-filter" aria-label="Filter by city">
+            <option value="">All cities</option>
+            <option value="Kathmandu">Kathmandu</option>
+            <option value="Bhaktapur">Bhaktapur</option>
+            <option value="Lalitpur">Lalitpur</option>
+          </select>
+
+          <!-- US16: text search across facility names, addresses and specialties -->
+          <div class="facility-search-control">
+            <i data-lucide="search" class="facility-search-icon" aria-hidden="true"></i>
+            <input type="search" id="facilitySearch" class="facility-search" placeholder="Search facilities…" aria-label="Search facilities by name, address or specialty">
+          </div>
+
+          <!-- US16: show only facilities open at the current Nepal time -->
+          <div class="proximity-control">
+            <label class="proximity-toggle" for="openNowToggle">
+              <input type="checkbox" id="openNowToggle">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span class="proximity-label">Open now</span>
+            </label>
+          </div>
+
           <!-- US13: proximity filter toggle -->
           <div class="proximity-control">
             <label class="proximity-toggle" for="proximityToggle">

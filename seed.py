@@ -1,11 +1,13 @@
 """Seed the MediLink database with demo accounts, doctors, and emergency contacts.
 
-Run with: python seed.py
+Run with: python seed.py [--reset]
 """
 
+import argparse
 from datetime import date, timedelta
 
 from app.models.database import Database
+from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
 from app.models.user_model import UserModel
 
 DEMO_USERS = [
@@ -58,26 +60,501 @@ HEALTH_HISTORY_SAMPLES = [
     ),
 ]
 
-TRAUMA_CENTERS = [
-    (
-        "National Trauma Center",
-        "Mahankal, Kathmandu 44600",
-        27.7056,
-        85.3156,
-        "+977-1-4219608",
-        "Level I",
-        1,
-    ),
-    (
-        "Kirtipur Hospital Trauma Unit",
-        "Kirtipur, Kathmandu 44618",
-        27.6795,
-        85.279,
-        "+977-1-4331030",
-        "Level II",
-        1,
-    ),
+VERIFIED_DATE = "2026-12-16"
+
+TRAUMA_HOSPITALS = [
+    {
+        "name": "National Trauma Center",
+        "facility_type": "hospital",
+        "address": "Mahankal, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5326863",
+        "specialty": "Dedicated trauma center with emergency, neurosurgery, orthopedics & critical care",
+        "latitude": 27.7042973,
+        "longitude": 85.3133088,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "dedicated_trauma_center",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nationaltraumacenter.gov.np/en/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Tribhuvan University Teaching Hospital (TUTH)",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4512505",
+        "specialty": "Tertiary referral teaching hospital with 24/7 emergency medicine, orthopedics & trauma surgery, neurosurgery",
+        "latitude": 27.7349995,
+        "longitude": 85.3309597,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://tuth.org.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bir Hospital",
+        "facility_type": "hospital",
+        "address": "Mahaboudha, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5321988",
+        "specialty": "Tertiary public hospital with 24/7 emergency services & specialist care",
+        "latitude": 27.7056125,
+        "longitude": 85.3137698,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.birhospital.gov.np/en/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Grande International Hospital",
+        "facility_type": "hospital",
+        "address": "Dhapasi, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5159266",
+        "specialty": "24/7 emergency with stand-by trauma team & critical care",
+        "latitude": 27.752876,
+        "longitude": 85.325889,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.grandehospital.com/en/contact-us",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "HAMS Hospital",
+        "facility_type": "hospital",
+        "address": "Dhumbarahi, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4377404",
+        "specialty": "24/7 emergency & ambulance, orthopedics & trauma, neurosurgery",
+        "latitude": 27.7333877,
+        "longitude": 85.3463387,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://hamshospital.com/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Orthopaedic Hospital",
+        "facility_type": "hospital",
+        "address": "Gokarneshwor-06, Jorpati, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4911725",
+        "specialty": "Orthopedic trauma, bone & joint emergency care",
+        "latitude": 27.720166,
+        "longitude": 85.381191,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "orthopedic_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://noh.com.np/services/emergency-services",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Civil Service Hospital of Nepal",
+        "facility_type": "hospital",
+        "address": "Min Bhawan, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4107000",
+        "specialty": "Government hospital with 24/7 emergency services & specialist care",
+        "latitude": 27.6863031,
+        "longitude": 85.3388038,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://csh.gov.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Norvic International Hospital",
+        "facility_type": "hospital",
+        "address": "Thapathali, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5970032",
+        "specialty": "Multi-specialty hospital with 24/7 emergency services",
+        "latitude": 27.68994,
+        "longitude": 85.3189355,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.norvichospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Kathmandu Medical College Teaching Hospital",
+        "facility_type": "hospital",
+        "address": "Sinamangal, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4576152",
+        "specialty": "Teaching hospital with 24x7 emergency services",
+        "latitude": 27.6958593,
+        "longitude": 85.3533626,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://kmc.edu.np/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Shree Birendra Hospital",
+        "facility_type": "hospital",
+        "address": "Chhauni, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4271940",
+        "specialty": "Army tertiary referral hospital with 24/7 accident & emergency, surgery & orthopedics",
+        "latitude": 27.7112877,
+        "longitude": 85.2912673,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://birendrahospital.nepalarmy.mil.np/page/emergency",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal National Hospital",
+        "facility_type": "hospital",
+        "address": "Kalanki, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5225101",
+        "specialty": "24/7 emergency, modular ICU/OT, orthopedics & general surgery",
+        "latitude": 27.6946762,
+        "longitude": 85.2819814,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nepalnationalhospital.com.np/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Sushma Koirala Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Salambutar, Shankharapur, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4450826",
+        "specialty": "Specialized burn, plastic & reconstructive trauma surgery",
+        "latitude": 27.7238475,
+        "longitude": 85.4532245,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "burn_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://skmh.org.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Patan Hospital",
+        "facility_type": "hospital",
+        "address": "Lagankhel, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5422278",
+        "specialty": "Academic hospital with emergency medicine & orthopedic surgery/trauma department",
+        "latitude": 27.668302,
+        "longitude": 85.3205683,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://web.pahs.edu.np/contact-us/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "B&B Hospital",
+        "facility_type": "hospital",
+        "address": "Gwarko, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5970999",
+        "specialty": "Emergency & trauma care, critical care & surgical services",
+        "latitude": 27.6651235,
+        "longitude": 85.3295918,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.bbhospital.com.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Mediciti Hospital",
+        "facility_type": "hospital",
+        "address": "Bhaisepati, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-4217766",
+        "specialty": "Tertiary multi-specialty hospital with 24/7 emergency, ICU & air/ground ambulance",
+        "latitude": 27.6619586,
+        "longitude": 85.3026612,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.nepalmediciti.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "KIST Medical College Teaching Hospital",
+        "facility_type": "hospital",
+        "address": "Mahalaxmi Municipality, Ward No. 1, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5201496",
+        "specialty": "Teaching hospital with 24/7 emergency services",
+        "latitude": 27.6628241,
+        "longitude": 85.3347172,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.kistmcth.edu.np/contact-us",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Alka Hospital",
+        "facility_type": "hospital",
+        "address": "Jawalakhel, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5970795",
+        "specialty": "24/7 emergency, ICU, neurosurgery & orthopedics",
+        "latitude": 27.674594,
+        "longitude": 85.315102,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.alkahospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Star Hospital",
+        "facility_type": "hospital",
+        "address": "Sanepa Height-2, Ring Road, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5450198",
+        "specialty": "100-bed multi-specialty hospital with 24/7 emergency services & ambulance",
+        "latitude": 27.6811965,
+        "longitude": 85.3028007,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.starhospitallimited.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bhaktapur Hospital",
+        "facility_type": "hospital",
+        "address": "Dudhpati, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6610798",
+        "specialty": "Government hospital with 24-hour emergency, laboratory & pharmacy services",
+        "latitude": 27.6719188,
+        "longitude": 85.4220317,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapurhospital.gov.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Madhyapur Hospital",
+        "facility_type": "hospital",
+        "address": "Madhyapur Thimi, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-5093372",
+        "specialty": "24/7 emergency, ICU, neurosurgery & orthopedics",
+        "latitude": 27.6723706,
+        "longitude": 85.3879631,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://madhyapurhospital.com.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Dr. Iwamura Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Sallaghari, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6612695",
+        "specialty": "24/7 emergency & ambulance, orthopedic trauma & joint reconstruction, ICU/CCU",
+        "latitude": 27.6725807,
+        "longitude": 85.4119034,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "orthopedic_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.iwamurahospital.com/contact-us/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Korea Friendship Municipality Hospital",
+        "facility_type": "hospital",
+        "address": "Madhyapur Thimi-5, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6633442",
+        "specialty": "Municipal hospital with 24/7 emergency, emergency orthopedic & general surgery, ICU",
+        "latitude": 27.6786129,
+        "longitude": 85.3837607,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nkfmh.org.np/services/24-hours-services/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "KMC Hospital - Duwakot",
+        "facility_type": "hospital",
+        "address": "Duwakot, Changunarayan, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6618007",
+        "specialty": "KMC hospital campus with 24-hour emergency services",
+        "latitude": 27.6842668,
+        "longitude": 85.4110059,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapur.com/directory/kmc-hospital/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Khwopa Hospital",
+        "facility_type": "hospital",
+        "address": "Chyamasingh-9, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6610317",
+        "specialty": "Municipal hospital with 24/7 emergency casualty care",
+        "latitude": 27.673737,
+        "longitude": 85.438984,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapur.com/directory/khwopa-hospital/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Kirtipur Hospital",
+        "facility_type": "hospital",
+        "address": "Kirtipur Ward No. 2, Dev Dhoka, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4331390",
+        "specialty": "24/7 emergency, burn care & plastic surgery; national burn referral center",
+        "latitude": 27.6825156,
+        "longitude": 85.273287,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "burn_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://kirtipurhospital.org.np/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bhaktapur International Hospital",
+        "facility_type": "hospital",
+        "address": "Kaushaltar, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6637171",
+        "specialty": "24/7 emergency, orthopedics & trauma care, multi-specialty services",
+        "latitude": 27.6746139,
+        "longitude": 85.3664214,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://bhaktapurinternationalhospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Lalitpur Metro City Hospital",
+        "facility_type": "hospital",
+        "address": "Kusunti Height, Damodar Marg, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5407172",
+        "specialty": "24/7 emergency & trauma, ICU, surgery (OT) & orthopedics",
+        "latitude": 27.6634769,
+        "longitude": 85.3147745,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://lmch.com.np/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Police Hospital",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4412430",
+        "specialty": "24-hour emergency with triage & trauma care, orthopedics & traumatology, surgery",
+        "latitude": 27.7307478,
+        "longitude": 85.3231066,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nph.nepalpolice.gov.np/departments/emergency/",
+        "last_verified": VERIFIED_DATE,
+    },
 ]
+
+LEGACY_TRAUMA_CENTER_NAMES = (
+    "National Trauma Center",
+    "Kirtipur Hospital Trauma Unit",
+    "Bir Hospital Trauma Unit",
+    "TU Teaching Hospital Emergency",
+    "Patan Hospital Emergency",
+    "Civil Service Hospital",
+    "Bhaktapur Hospital",
+    "Nepal Medical College",
+    "KIST Medical College",
+    "Dhulikhel Hospital",
+    "Nepal Army Hospital",
+    "Police Hospital",
+)
 
 EMERGENCY_CONTACTS = [
     (
@@ -357,6 +834,16 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
 
 DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
+SPECIALTIES = (
+    "Cardiology",
+    "Neurology",
+    "Pediatrics",
+    "Orthopedics",
+    "Dermatology",
+    "General Medicine",
+    "ENT",
+)
+
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
 
 
@@ -436,9 +923,11 @@ def seed_emergency_contacts(verbose=True):
         db.close()
 
 
-def seed_doctors():
-    """Seed hospitals, doctors, profile content, and upcoming appointment slots."""
-    db = Database()
+def seed_doctors(db=None, verbose=True):
+    """Insert or update hospitals, doctors, profile content and upcoming slots."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
         for name, address, city, phone, lat, lng in HOSPITALS:
             if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
@@ -457,6 +946,9 @@ def seed_doctors():
             "followup_fee_npr, followup_days, clinic_department, "
             "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
         )
+        update_columns = ", ".join(
+            f"{column.strip()} = %s" for column in doctor_columns.split(",")[1:]
+        )
 
         added_doctors = 0
         added_slots = 0
@@ -470,46 +962,48 @@ def seed_doctors():
             if not hospital:
                 continue
 
+            values = (
+                hospital["id"],
+                doc["full_name"],
+                doc["short_name"],
+                doc["specialty"],
+                doc["qualification"],
+                doc["rating"],
+                doc["review_count"],
+                doc["experience_years"],
+                doc["experience_label"],
+                doc["nmc_reg_no"],
+                doc["license_no"],
+                doc["languages"],
+                doc["bio"],
+                doc.get("image_url", DOCTOR_IMAGE),
+                doc["opd_fee_usd"],
+                doc["opd_fee_npr"],
+                doc["followup_fee_usd"],
+                doc["followup_fee_npr"],
+                doc["followup_days"],
+                doc["clinic_department"],
+                doc["clinic_phone_primary"],
+                doc["clinic_phone_local"],
+                doc["clinic_hours"],
+                doc["available"],
+            )
+
             existing = db.fetch_one(
                 "SELECT id FROM doctors WHERE full_name = %s", (doc["full_name"],)
             )
             if existing:
                 doctor_id = existing["id"]
                 db.execute(
-                    "UPDATE doctors SET image_url = %s WHERE id = %s",
-                    (doc.get("image_url", DOCTOR_IMAGE), doctor_id),
+                    f"UPDATE doctors SET {update_columns} WHERE id = %s",
+                    values[1:] + (doctor_id,),
                 )
             else:
                 doctor_id = db.execute(
                     f"INSERT INTO doctors ({doctor_columns}) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
                     "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        hospital["id"],
-                        doc["full_name"],
-                        doc["short_name"],
-                        doc["specialty"],
-                        doc["qualification"],
-                        doc["rating"],
-                        doc["review_count"],
-                        doc["experience_years"],
-                        doc["experience_label"],
-                        doc["nmc_reg_no"],
-                        doc["license_no"],
-                        doc["languages"],
-                        doc["bio"],
-                        doc.get("image_url", DOCTOR_IMAGE),
-                        doc["opd_fee_usd"],
-                        doc["opd_fee_npr"],
-                        doc["followup_fee_usd"],
-                        doc["followup_fee_npr"],
-                        doc["followup_days"],
-                        doc["clinic_department"],
-                        doc["clinic_phone_primary"],
-                        doc["clinic_phone_local"],
-                        doc["clinic_hours"],
-                        doc["available"],
-                    ),
+                    values,
                 )
                 added_doctors += 1
 
@@ -579,36 +1073,129 @@ def seed_doctors():
                         )
                         added_slots += 1
 
-        print(
-            f"doctors: {len(DOCTORS)} available "
-            f"({added_doctors} added, {added_slots} slots added)"
-        )
+        if verbose:
+            print(
+                f"doctors: {len(DOCTORS)} available "
+                f"({added_doctors} added, {added_slots} slots added)"
+            )
     finally:
-        db.close()
+        if owns_connection:
+            db.close()
 
 
-def seed_trauma_centers():
-    """Seed the sample trauma centers shown on the facility map."""
-    db = Database()
+def seed_trauma_centers(db=None, verbose=True):
+    """Insert or update the verified trauma facilities shown on the facility map."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
-        added = 0
-        for name, address, lat, lng, phone, level, is_24_7 in TRAUMA_CENTERS:
-            if db.fetch_one(
-                "SELECT id FROM trauma_centers WHERE name = %s", (name,)
-            ):
-                continue
+        Database.ensure_trauma_centers_schema(db)
+        current_names = {item["name"] for item in TRAUMA_HOSPITALS}
+        legacy_to_remove = [
+            name for name in LEGACY_TRAUMA_CENTER_NAMES if name not in current_names
+        ]
+        if legacy_to_remove:
+            placeholders = ", ".join(["%s"] * len(legacy_to_remove))
+            db.execute(
+                f"DELETE FROM trauma_centers WHERE name IN ({placeholders})",
+                tuple(legacy_to_remove),
+            )
+
+        for item in TRAUMA_HOSPITALS:
+            capability = item["trauma_capability"]
+            capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
             db.execute(
                 "INSERT INTO trauma_centers "
-                "(name, address, latitude, longitude, phone, trauma_level, emergency_24_7) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (name, address, lat, lng, phone, level, is_24_7),
+                "(name, facility_type, address, city, latitude, longitude, phone, "
+                "specialty, trauma_level, trauma_capability, hours_badge, "
+                "emergency_available, emergency_24_7, verification_status, "
+                "source_url, last_verified) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "facility_type = new.facility_type, address = new.address, city = new.city, "
+                "latitude = new.latitude, longitude = new.longitude, phone = new.phone, "
+                "specialty = new.specialty, trauma_level = new.trauma_level, "
+                "trauma_capability = new.trauma_capability, hours_badge = new.hours_badge, "
+                "emergency_available = new.emergency_available, "
+                "emergency_24_7 = new.emergency_24_7, "
+                "verification_status = new.verification_status, "
+                "source_url = new.source_url, last_verified = new.last_verified",
+                (
+                    item["name"],
+                    item["facility_type"],
+                    item["address"],
+                    item["city"],
+                    item["latitude"],
+                    item["longitude"],
+                    item["phone"],
+                    item["specialty"],
+                    capability_label,
+                    capability,
+                    item["hours_badge"],
+                    1 if item["emergency_available"] else 0,
+                    1 if item["emergency_24_7"] else 0,
+                    item["verification_status"],
+                    item["source_url"],
+                    item["last_verified"],
+                ),
             )
-            added += 1
 
-        if added:
-            print(f"added {added} trauma centers")
-        else:
-            print("trauma centers already seeded")
+        if verbose:
+            print(f"synced {len(TRAUMA_HOSPITALS)} trauma centers")
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def seed_specialties(db=None):
+    """Insert or update the sample specialty names."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        for name in SPECIALTIES:
+            db.execute(
+                "INSERT INTO specialties (name) VALUES (%s) AS new "
+                "ON DUPLICATE KEY UPDATE name = new.name",
+                (name,),
+            )
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def _delete_missing_rows(db, table, column, names):
+    placeholders = ", ".join(["%s"] * len(names))
+    db.execute(
+        f"DELETE FROM {table} WHERE {column} NOT IN ({placeholders})",
+        tuple(names),
+    )
+
+
+def _remove_non_sample_rows(db):
+    """Delete seeded rows that are not part of the sample data."""
+    _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
+    _delete_missing_rows(
+        db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
+    )
+    _delete_missing_rows(
+        db, "trauma_centers", "name", [item["name"] for item in TRAUMA_HOSPITALS]
+    )
+
+
+def sync_seed_data(reset=False):
+    """Insert or update the sample specialties, doctors and trauma centers.
+
+    Rows that are not part of the sample data are removed only when reset is True.
+    """
+    db = Database()
+    try:
+        with db.transaction():
+            if reset:
+                _remove_non_sample_rows(db)
+            seed_specialties(db)
+            seed_doctors(db, verbose=False)
+            seed_trauma_centers(db, verbose=False)
     finally:
         db.close()
 def seed_first_aid_guides():
@@ -686,31 +1273,6 @@ def seed_drug_interactions():
     finally:
         db.close()
 
-def seed_drug_interactions():
-    """Seed the reference interaction rules used by the conflict checker."""
-    db = Database()
-    try:
-        added = 0
-        for drug_a, drug_b, severity, description in DRUG_INTERACTIONS:
-            if db.fetch_one(
-                "SELECT id FROM drug_interactions WHERE drug_a = %s AND drug_b = %s",
-                (drug_a, drug_b),
-            ):
-                continue
-            db.execute(
-                "INSERT INTO drug_interactions (drug_a, drug_b, severity, description) "
-                "VALUES (%s, %s, %s, %s)",
-                (drug_a, drug_b, severity, description),
-            )
-            added += 1
-
-        if added:
-            print(f"added {added} drug interaction rules")
-        else:
-            print("drug interaction rules already seeded")
-    finally:
-        db.close()
-
 
 def seed_health_history():
     """Insert sample health history records for the demo patient."""
@@ -747,17 +1309,33 @@ def seed_health_history():
     finally:
         db.close()
 
-
-def main():
+def seed_database(reset=False):
+    """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
+    sync_seed_data(reset=reset)
     seed_users()
     link_missing_patients()
-    seed_doctors()
-    seed_trauma_centers()
     seed_emergency_contacts()
     seed_drug_interactions()
     seed_first_aid_guides()
+    seed_drug_interactions()
+    seed_first_aid_guides()
     seed_health_history()
+
+    print(
+        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties "
+        f"and {len(TRAUMA_HOSPITALS)} trauma centers."
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
+    )
+    seed_database(reset=parser.parse_args().reset)
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:

@@ -12,7 +12,9 @@ class AuthRoutes:
         self.bp.add_url_rule(
             "/login", "login", self.controller.login, methods=["GET", "POST"]
         )
-        self.bp.add_url_rule("/logout", "logout", self.controller.logout)
+        self.bp.add_url_rule(
+            "/logout", "logout", self.controller.logout, methods=["POST"]
+        )
         self.bp.add_url_rule(
             "/api/register",
             "api_register",

@@ -1,11 +1,56 @@
 from datetime import datetime, timedelta
 import click
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template, request
 from pymysql.err import ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
 from app.models.database import close_request_connection
+
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://unpkg.com; "
+    "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
+    "connect-src 'self' https://router.project-osrm.org "
+    "https://*.tile.openstreetmap.org; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
+
+
+def add_security_headers(response):
+    for header, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
+    return response
+
+
+def too_many_requests(error):
+    """Keep the login page for browser form posts, return JSON for API clients."""
+    wants_json = (
+        request.path.startswith("/api/")
+        or request.accept_mimetypes.best == "application/json"
+    )
+    if wants_json:
+        return jsonify(
+            {
+                "errors": {
+                    "rate_limit": "Too many requests. Please wait a minute and try again."
+                }
+            }
+        ), 429
+    return render_template(
+        "login-page.html",
+        error="Too many login attempts. Please wait a minute and try again.",
+    ), 429
 
 
 def create_app():
@@ -15,6 +60,10 @@ def create_app():
         days=config.REMEMBER_SESSION_DAYS
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+    app.after_request(add_security_headers)
 
     app.teardown_appcontext(close_request_connection)
 
@@ -25,12 +74,7 @@ def create_app():
     def inject_current_year():
         return {"current_year": datetime.now().year}
 
-    @app.errorhandler(429)
-    def too_many_requests(error):
-        return render_template(
-            "login-page.html",
-            error="Too many login attempts. Please wait a minute and try again.",
-        ), 429
+    app.register_error_handler(429, too_many_requests)
 
     @app.errorhandler(ProgrammingError)
     def missing_table(error):
@@ -89,6 +133,11 @@ def create_app():
     prescription_routes.register()
     app.register_blueprint(prescription_routes.bp)
 
+    from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
+    prescription_records_routes = PrescriptionRecordsRoutes()
+    prescription_records_routes.register()
+    app.register_blueprint(prescription_records_routes.bp)
+
     from app.routes.profile_routes import ProfileRoutes
     profile_routes = ProfileRoutes()
     profile_routes.register()
@@ -105,5 +154,13 @@ def create_app():
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    if config.SYNC_SEED_ON_START:
+        from seed import sync_seed_data
+
+        try:
+            sync_seed_data()
+        except Exception:
+            app.logger.exception("Seed sync failed; starting without it.")
 
     return app
