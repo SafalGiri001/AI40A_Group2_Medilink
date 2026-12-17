@@ -119,7 +119,7 @@
 
     if (!list.length) {
       container.innerHTML =
-        '<div class="no-facilities-message"><strong>No matching hospitals found.</strong><span>Try another keyword or reset your filters.</span></div>';
+        '<div class="no-facilities-message"><strong>No matching hospitals found.</strong></div>';
       return;
     }
 
