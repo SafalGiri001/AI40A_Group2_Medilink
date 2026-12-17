@@ -90,6 +90,9 @@ def create_dashboard_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [
