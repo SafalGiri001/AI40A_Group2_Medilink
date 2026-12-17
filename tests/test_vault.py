@@ -426,6 +426,117 @@ class VaultTests(unittest.TestCase):
         self.assertIn("q=blood", html)
         self.assertIn("Export", html)
 
+    def test_vault_page_links_download_for_records_stored_in_database(self):
+        self._login()
+        stored = dict(self.records[0])
+        stored.update({"file_name": "blood-test.pdf", "file_path": None})
+        self.vault_model.records_for_user.return_value = [stored]
+
+        response = self.client.get("/vault")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn('data-record-file="/vault/records/1/file"', html)
+
+    def test_vault_update_controls_are_admin_only(self):
+        self._login()
+        response = self.client.get("/vault")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertNotIn("detailUpdateBtn", html)
+        self.assertNotIn("updateRecordModal", html)
+
+        self.user_model.find_by_id.return_value = {
+            "id": 7,
+            "name": "Sasha Koirala",
+            "email": "sasha@example.com",
+            "role": "admin",
+        }
+        response = self.client.get("/vault")
+
+        html = response.data.decode()
+        self.assertIn("detailUpdateBtn", html)
+        self.assertIn("updateRecordModal", html)
+
+    def test_update_record_rejects_non_admin_users(self):
+        self._login()
+        response = self.client.post(
+            "/vault/records/1/update",
+            data={
+                "title": "Updated title",
+                "record_type": "Laboratory report",
+                "facility": "City Care Hospital",
+                "record_date": "2025-09-01",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.vault_model.update_record.assert_not_called()
+
+    def test_update_record_updates_metadata_for_admin(self):
+        self._login()
+        self.user_model.find_by_id.return_value = {
+            "id": 7,
+            "name": "Sasha Koirala",
+            "email": "sasha@example.com",
+            "role": "admin",
+        }
+        self.vault_model.record_by_id_for_user.return_value = self.records[0]
+
+        response = self.client.post(
+            "/vault/records/1/update",
+            data={
+                "title": "Updated blood report",
+                "record_type": "Laboratory report",
+                "facility": "City Care Hospital",
+                "record_date": "2025-09-01",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.update_record.assert_called_once_with(
+            1,
+            7,
+            "Updated blood report",
+            "Laboratory report",
+            "City Care Hospital",
+            date(2025, 9, 1),
+            file_name=None,
+            file_data=None,
+            file_mime=None,
+        )
+
+    def test_update_record_can_replace_file_for_admin(self):
+        self._login()
+        self.user_model.find_by_id.return_value = {
+            "id": 7,
+            "name": "Sasha Koirala",
+            "email": "sasha@example.com",
+            "role": "admin",
+        }
+        self.vault_model.record_by_id_for_user.return_value = self.records[0]
+
+        response = self.client.post(
+            "/vault/records/1/update",
+            data={
+                "title": "Updated blood report",
+                "record_type": "Laboratory report",
+                "facility": "City Care Hospital",
+                "record_date": "2025-09-01",
+                "document": (BytesIO(b"%PDF-1.4 new report"), "updated.pdf"),
+            },
+            content_type="multipart/form-data",
+        )
+
+        self.assertEqual(response.status_code, 302)
+        args = self.vault_model.update_record.call_args
+        self.assertEqual(args.args[0], 1)
+        self.assertEqual(args.args[1], 7)
+        self.assertEqual(args.kwargs["file_name"], "updated.pdf")
+        self.assertEqual(args.kwargs["file_data"], b"%PDF-1.4 new report")
+        self.assertEqual(args.kwargs["file_mime"], "application/pdf")
+
 
 if __name__ == "__main__":
     unittest.main()
