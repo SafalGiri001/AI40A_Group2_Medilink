@@ -434,6 +434,69 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("150", response.get_json()["error"])
 
+    def test_api_check_accepts_a_list_of_medicines(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicines": ["Warfarin 5 mg", "Aspirin 75mg"]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(len(data["conflicts"]), 1)
+        self.assertEqual(data["conflicts"][0]["severity"], "high")
+        self.assertEqual(
+            set(data["conflicts"][0]["medicines"]),
+            {"Warfarin 5 mg", "Aspirin 75mg"},
+        )
+
+    def test_api_check_compares_a_medicine_list_with_active_prescriptions(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: [
+            {
+                "id": 1,
+                "medicine_name": "Aspirin",
+                "dosage": "75 mg",
+                "prescribed_date": date(2026, 12, 1),
+            }
+        ]
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicines": ["Ibuprofen 200 mg"]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(
+            set(data["conflicts"][0]["medicines"]),
+            {"Aspirin", "Ibuprofen 200 mg"},
+        )
+
+    def test_api_check_rejects_bad_medicine_lists(self):
+        self.login_as()
+
+        invalid_payloads = [
+            ({"medicines": "Warfarin"}, "list"),
+            ({"medicines": ["x" * 151]}, "150"),
+            ({"medicines": ["Aspirin"] * 21}, "20"),
+        ]
+
+        for payload, expected in invalid_payloads:
+            with self.subTest(payload=str(payload)[:40]):
+                response = self.client.post(
+                    "/api/prescriptions/check", json=payload
+                )
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected, response.get_json()["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ CONSULT_ADVISORY = (
     "Always consult a healthcare professional (doctor or pharmacist) before "
     "starting, stopping, or combining medicines."
 )
+MAX_CHECK_MEDICINES = 20
 
 
 class PrescriptionController(BaseController):
@@ -52,11 +53,36 @@ class PrescriptionController(BaseController):
                 {"error": "Second medicine name must be 150 characters or fewer."}
             ), 400
 
+        raw_medicines = data.get("medicines")
+        medicines = []
+        if raw_medicines is not None:
+            if not isinstance(raw_medicines, list):
+                return jsonify(
+                    {"error": "medicines must be a list of medicine names."}
+                ), 400
+            if len(raw_medicines) > MAX_CHECK_MEDICINES:
+                return jsonify(
+                    {
+                        "error": f"You can check up to {MAX_CHECK_MEDICINES} "
+                        "medicines at once."
+                    }
+                ), 400
+            for item in raw_medicines:
+                name = str(item or "").strip()
+                if len(name) > 150:
+                    return jsonify(
+                        {"error": "Medicine name must be 150 characters or fewer."}
+                    ), 400
+                if name:
+                    medicines.append(name)
+
         prescriptions = self.prescription_model.active_for_user(
             self.get_current_user_id()
         )
         active_names = [row["medicine_name"] for row in prescriptions]
-        entered_names = [name for name in (medicine, medicine_b) if name]
+        entered_names = [
+            name for name in [medicine, medicine_b, *medicines] if name
+        ]
 
         if not entered_names and not active_names:
             return jsonify({
