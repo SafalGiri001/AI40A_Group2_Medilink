@@ -131,6 +131,8 @@
           <section class="qr-card-panel" aria-label="Your emergency QR card">
             <div class="qr-print-wrap">
               <article class="qr-card">
+                <p class="qr-card-name">{{ profile.name or 'MediLink Patient' }}</p>
+
                 <div class="qr-card-brand">
                   <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="qr-card-logo" />
                   <span class="qr-card-brand-name">MediLink</span>
@@ -165,7 +167,7 @@
               </button>
               <a href="{{ qr_download_url }}" class="qr-btn qr-btn-outline" download>
                 <i data-lucide="download" class="icon-sm" aria-hidden="true"></i>
-                <span>Download SVG</span>
+                <span>Download PNG</span>
               </a>
               <a href="{{ card_url }}" target="_blank" rel="noopener" class="qr-btn qr-btn-ghost">
                 <i data-lucide="external-link" class="icon-sm" aria-hidden="true"></i>

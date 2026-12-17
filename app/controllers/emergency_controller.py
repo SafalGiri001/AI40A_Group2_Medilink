@@ -1,4 +1,6 @@
 import re
+import struct
+import zlib
 from urllib.parse import urlparse
 
 import qrcode
@@ -60,6 +62,29 @@ def read_emergency_token(token):
     if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
         return None
     return uid
+
+
+def _qr_png_bytes(matrix, scale=10):
+    width = len(matrix[0]) * scale
+    height = len(matrix) * scale
+    rows = []
+    for row in matrix:
+        pixels = b"".join((b"\x00" if cell else b"\xff") * scale for cell in row)
+        line = b"\x00" + pixels
+        rows.extend([line] * scale)
+    raw = b"".join(rows)
+
+    def chunk(tag, data):
+        checksum = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", checksum)
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
 
 
 class EmergencyController(BaseController):
@@ -131,13 +156,7 @@ class EmergencyController(BaseController):
         if read_emergency_token(token) is None:
             abort(404)
 
-        qr = qrcode.QRCode(
-            error_correction=qrcode.constants.ERROR_CORRECT_Q,
-            box_size=10,
-            border=4,
-        )
-        qr.add_data(self._card_url_for_token(token))
-        qr.make(fit=True)
+        qr = self._qr_for_token(token)
         image = qr.make_image(image_factory=qrcode.image.svg.SvgPathFillImage)
         svg = image.to_string()
         if isinstance(svg, bytes):
@@ -156,6 +175,30 @@ class EmergencyController(BaseController):
                 'attachment; filename="medilink-emergency-qr.svg"'
             )
         return response
+
+    def emergency_qr_png(self, token):
+        if read_emergency_token(token) is None:
+            abort(404)
+
+        qr = self._qr_for_token(token)
+        png = _qr_png_bytes(qr.get_matrix(), scale=10)
+        response = Response(png, mimetype="image/png")
+        response.headers["Cache-Control"] = "no-store"
+        if request.args.get("download") == "1":
+            response.headers["Content-Disposition"] = (
+                'attachment; filename="medilink-emergency-qr.png"'
+            )
+        return response
+
+    def _qr_for_token(self, token):
+        qr = qrcode.QRCode(
+            error_correction=qrcode.constants.ERROR_CORRECT_Q,
+            box_size=10,
+            border=4,
+        )
+        qr.add_data(self._card_url_for_token(token))
+        qr.make(fit=True)
+        return qr
 
     def emergency_card(self, token):
         user_id = read_emergency_token(token)
@@ -188,7 +231,7 @@ class EmergencyController(BaseController):
             card_url=card_url,
             qr_image_url=url_for("emergency.emergency_qr_image", token=token),
             qr_download_url=url_for(
-                "emergency.emergency_qr_image", token=token, download=1
+                "emergency.emergency_qr_png", token=token, download=1
             ),
             is_local_url=self._is_local_url(card_url),
         )
