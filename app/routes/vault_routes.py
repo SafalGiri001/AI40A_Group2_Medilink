@@ -34,3 +34,8 @@ class VaultRoutes:
             self.controller.revoke_share_link,
             methods=["POST"],
         )
+        self.bp.add_url_rule(
+            "/vault/export",
+            "export_records",
+            self.controller.export_records,
+        )

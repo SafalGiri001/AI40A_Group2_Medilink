@@ -1,10 +1,12 @@
+import csv
 import mimetypes
 import os
 import secrets
 from datetime import date, datetime
-from io import BytesIO
+from io import BytesIO, StringIO
 
 from flask import (
+    Response,
     abort,
     current_app,
     flash,
@@ -43,6 +45,13 @@ def _format_date(value):
         return datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime("%d %b %Y")
     except ValueError:
         return str(value)
+
+
+def _csv_cell(value):
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
 
 
 def _record_icon(record_type):
@@ -189,6 +198,10 @@ class VaultController(BaseController):
             view_all_url=vault_url(show="all"),
             recent_url=vault_url(),
             clear_url=url_for("vault.vault"),
+            export_url=url_for(
+                "vault.export_records",
+                **{k: v for k, v in (("q", q), ("type", selected_type)) if v},
+            ),
         )
 
     def upload_record(self):
@@ -279,6 +292,57 @@ class VaultController(BaseController):
         )
         flash("Record uploaded to your vault.", "success")
         return redirect(url_for("vault.vault"))
+
+    def export_records(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to export vault records.",
+                "error",
+                "auth.login",
+            )
+
+        q = request.args.get("q", "").strip()[:100]
+        selected_type = request.args.get("type", "").strip()
+        rows = self.vault_model.records_for_user(
+            self.get_current_user_id(), search=q, record_type=selected_type
+        )
+
+        buffer = StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(
+            [
+                "Record title",
+                "Record type",
+                "Facility",
+                "Record date",
+                "File name",
+                "OCR status",
+                "Uploaded on",
+            ]
+        )
+        for row in rows:
+            writer.writerow(
+                [
+                    _csv_cell(row.get("title")),
+                    _csv_cell(row.get("record_type")),
+                    _csv_cell(row.get("facility")),
+                    _csv_cell(_format_date(row.get("record_date"))),
+                    _csv_cell(row.get("file_name")),
+                    _csv_cell(
+                        str(row.get("ocr_status") or "indexed").replace("_", " ").title()
+                    ),
+                    _csv_cell(_format_date(row.get("created_at"))),
+                ]
+            )
+
+        filename = f"medilink-vault-records-{date.today().isoformat()}.csv"
+        return Response(
+            "\ufeff" + buffer.getvalue(),
+            mimetype="text/csv",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            },
+        )
 
     def record_file(self, record_id):
         if not self.is_logged_in():
