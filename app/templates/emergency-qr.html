@@ -106,16 +106,6 @@
           </a>
         </div>
 
-        {% if is_local_url %}
-          <div class="qr-notice" role="status">
-            <i data-lucide="triangle-alert" class="qr-notice-icon" aria-hidden="true"></i>
-            <div>
-              <strong>Local address only</strong>
-              <p>This QR currently points to a local address, so it will not open on another phone. Before printing for real use, update <code>PUBLIC_BASE_URL</code> in <code>.env</code> to a public HTTPS address.</p>
-            </div>
-          </div>
-        {% endif %}
-
         {% if errors %}
           <div class="qr-errors" role="alert">
             <strong>Please fix these before saving:</strong>
@@ -130,7 +120,13 @@
         <div class="qr-layout">
           <section class="qr-card-panel" aria-label="Your emergency QR card">
             <div class="qr-print-wrap">
-              <article class="qr-card">
+              <article
+                class="qr-card"
+                id="qrCard"
+                data-name="{{ profile.name or 'MediLink Patient' }}"
+                data-logo="{{ url_for('static', filename='images/logo.png') }}"
+                data-qr="{{ qr_png_url }}"
+              >
                 <p class="qr-card-name">{{ profile.name or 'MediLink Patient' }}</p>
 
                 <div class="qr-card-brand">
@@ -165,13 +161,9 @@
                 <i data-lucide="printer" class="icon-sm" aria-hidden="true"></i>
                 <span>Print card</span>
               </button>
-              <a href="{{ qr_download_url }}" class="qr-btn qr-btn-outline" download>
+              <a href="{{ qr_download_url }}" class="qr-btn qr-btn-outline" id="qrDownloadBtn" download>
                 <i data-lucide="download" class="icon-sm" aria-hidden="true"></i>
                 <span>Download PNG</span>
-              </a>
-              <a href="{{ card_url }}" target="_blank" rel="noopener" class="qr-btn qr-btn-ghost">
-                <i data-lucide="external-link" class="icon-sm" aria-hidden="true"></i>
-                <span>Preview card</span>
               </a>
             </div>
 
@@ -253,11 +245,6 @@
                 </button>
               </div>
             </form>
-
-            <div class="qr-link-box">
-              <span class="qr-link-label">Public card link</span>
-              <a href="{{ card_url }}" target="_blank" rel="noopener" class="qr-link">{{ card_url }}</a>
-            </div>
           </section>
         </div>
       </main>
@@ -275,6 +262,7 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/emergency-qr.js') }}"></script>
   <script>
     lucide.createIcons();
   </script>

@@ -1,7 +1,7 @@
+import hashlib
 import re
 import struct
 import zlib
-from urllib.parse import urlparse
 
 import qrcode
 import qrcode.image.svg
@@ -18,7 +18,6 @@ from flask import (
 )
 from itsdangerous import BadSignature, URLSafeSerializer
 
-import config
 from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
@@ -62,6 +61,34 @@ def read_emergency_token(token):
     if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
         return None
     return uid
+
+
+def _emergency_qr_text(profile):
+    lines = [
+        "MediLink Emergency Medical Info",
+        f"Name: {profile.get('name') or 'MediLink Patient'}",
+    ]
+    for field, label in (
+        ("blood_group", "Blood group"),
+        ("allergies", "Allergies"),
+        ("medical_conditions", "Medical conditions"),
+        ("medications", "Medications"),
+    ):
+        value = (profile.get(field) or "").strip()
+        if value:
+            lines.append(f"{label}: {value}")
+
+    contact_name = (profile.get("emergency_contact_name") or "").strip()
+    contact_phone = (profile.get("emergency_contact_phone") or "").strip()
+    if contact_name and contact_phone:
+        lines.append(f"Emergency contact: {contact_name} - {contact_phone}")
+    elif contact_name or contact_phone:
+        lines.append(f"Emergency contact: {contact_name or contact_phone}")
+
+    lines.append(
+        "In a serious emergency, contact local emergency services immediately."
+    )
+    return "\n".join(lines)
 
 
 def _qr_png_bytes(matrix, scale=10):
@@ -191,36 +218,25 @@ class EmergencyController(BaseController):
         return response
 
     def _qr_for_token(self, token):
+        user_id = read_emergency_token(token)
+        row = self.user_model.find_by_id(user_id)
+        profile = self._profile_from_row(row) if row else {}
         qr = qrcode.QRCode(
-            error_correction=qrcode.constants.ERROR_CORRECT_Q,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
             box_size=10,
             border=4,
         )
-        qr.add_data(self._card_url_for_token(token))
+        qr.add_data(_emergency_qr_text(profile))
         qr.make(fit=True)
         return qr
-
-    def emergency_card(self, token):
-        user_id = read_emergency_token(token)
-        if user_id is None:
-            abort(404)
-        row = self.user_model.find_by_id(user_id)
-        if row is None:
-            abort(404)
-
-        response = Response(
-            render_template("emergency-card.html", card=self._profile_from_row(row))
-        )
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Robots-Tag"] = "noindex, nofollow"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        return response
 
     def _render_qr_page(self, user_id, form=None, errors=None):
         row = self.user_model.find_by_id(user_id)
         profile = self._profile_from_row(row)
         token = make_emergency_token(user_id)
-        card_url = self._card_url_for_token(token)
+        version = hashlib.sha256(
+            _emergency_qr_text(profile).encode("utf-8")
+        ).hexdigest()[:10]
         return render_template(
             "emergency-qr.html",
             profile=profile,
@@ -228,12 +244,13 @@ class EmergencyController(BaseController):
             errors=errors or [],
             blood_groups=BLOOD_GROUPS,
             token=token,
-            card_url=card_url,
-            qr_image_url=url_for("emergency.emergency_qr_image", token=token),
-            qr_download_url=url_for(
-                "emergency.emergency_qr_png", token=token, download=1
+            qr_image_url=url_for(
+                "emergency.emergency_qr_image", token=token, v=version
             ),
-            is_local_url=self._is_local_url(card_url),
+            qr_png_url=url_for("emergency.emergency_qr_png", token=token, v=version),
+            qr_download_url=url_for(
+                "emergency.emergency_qr_png", token=token, download=1, v=version
+            ),
         )
 
     @staticmethod
@@ -282,16 +299,3 @@ class EmergencyController(BaseController):
             "emergency_contact_name": row.get("emergency_contact_name") or "",
             "emergency_contact_phone": row.get("emergency_contact_phone") or "",
         }
-
-    @staticmethod
-    def _card_url_for_token(token):
-        path = url_for("emergency.emergency_card", token=token)
-        base = (getattr(config, "PUBLIC_BASE_URL", "") or "").rstrip("/")
-        if base:
-            return f"{base}{path}"
-        return url_for("emergency.emergency_card", token=token, _external=True)
-
-    @staticmethod
-    def _is_local_url(url):
-        host = (urlparse(url).hostname or "").lower()
-        return host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}

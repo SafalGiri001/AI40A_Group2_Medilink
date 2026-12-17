@@ -395,35 +395,6 @@
   margin-top: 2px;
 }
 
-.qr-link-box {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #e6ecf4;
-}
-
-.qr-link-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.qr-link {
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: #2f68b8;
-  text-decoration: none;
-  word-break: break-all;
-}
-
-.qr-link:hover {
-  text-decoration: underline;
-}
-
 /* Responsive */
 
 @media (max-width: 1040px) {

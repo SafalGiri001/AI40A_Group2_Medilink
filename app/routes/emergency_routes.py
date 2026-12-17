@@ -39,8 +39,3 @@ class EmergencyRoutes:
             "emergency_qr_png",
             self.controller.emergency_qr_png,
         )
-        self.bp.add_url_rule(
-            "/emergency-card/<token>",
-            "emergency_card",
-            self.controller.emergency_card,
-        )
