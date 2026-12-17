@@ -197,33 +197,6 @@
   background: #f4f7fb;
 }
 
-.user-chip {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding-left: 14px;
-  border-left: 1px solid #e6ecf4;
-  text-decoration: none;
-}
-
-.user-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #e7eef6;
-  color: #2f68b8;
-  font-size: 12px;
-  font-weight: 600;
-  display: grid;
-  place-items: center;
-}
-
-.user-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: #162238;
-}
-
 /* Content */
 
 .support-content {
@@ -305,9 +278,5 @@
   .page-heading {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .user-name {
-    display: none;
   }
 }
