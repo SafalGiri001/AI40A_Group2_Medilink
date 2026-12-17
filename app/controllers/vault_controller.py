@@ -83,6 +83,7 @@ class VaultController(BaseController):
 
         user_id = self.get_current_user_id()
         user_row = self.user_model.find_by_id(user_id) or {}
+        is_admin = str(user_row.get("role") or "").strip().lower() == "admin"
         user_name = user_row.get("name") or session.get("user_name") or "Patient"
         initials = "".join(part[0] for part in user_name.split()[:2]).upper() or "PT"
         patient_code = (
@@ -135,16 +136,22 @@ class VaultController(BaseController):
                 status = "indexed"
             icon, tone = _record_icon(row.get("record_type"))
             record = dict(row)
+            raw_record_date = row.get("record_date")
             record.update(
                 {
-                    "display_date": _format_date(row.get("record_date")),
+                    "display_date": _format_date(raw_record_date),
+                    "date_iso": (
+                        raw_record_date.isoformat()
+                        if hasattr(raw_record_date, "isoformat")
+                        else str(raw_record_date or "")[:10]
+                    ),
                     "icon": icon,
                     "tone": tone,
                     "ocr_label": status.replace("_", " ").title(),
                     "ocr_class": status,
                     "file_url": (
                         url_for("vault.record_file", record_id=row["id"])
-                        if row.get("file_path")
+                        if row.get("file_path") or row.get("file_name")
                         else ""
                     ),
                 }
@@ -194,6 +201,7 @@ class VaultController(BaseController):
             show_all=show_all,
             blood_group=blood_group,
             allergies=allergies,
+            is_admin=is_admin,
             today=date.today().isoformat(),
             view_all_url=vault_url(show="all"),
             recent_url=vault_url(),
@@ -291,6 +299,102 @@ class VaultController(BaseController):
             file_mime=file_mime,
         )
         flash("Record uploaded to your vault.", "success")
+        return redirect(url_for("vault.vault"))
+
+    def update_record(self, record_id):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to update records.",
+                "error",
+                "auth.login",
+            )
+
+        user_id = self.get_current_user_id()
+        user_row = self.user_model.find_by_id(user_id) or {}
+        if str(user_row.get("role") or "").strip().lower() != "admin":
+            abort(403)
+
+        existing = self.vault_model.record_by_id_for_user(record_id, user_id)
+        if not existing:
+            abort(404)
+
+        title = request.form.get("title", "").strip()
+        record_type = request.form.get("record_type", "").strip()
+        facility = request.form.get("facility", "").strip()
+        raw_date = request.form.get("record_date", "").strip()
+
+        errors = []
+        if not title:
+            errors.append("Record title is required.")
+        elif len(title) > 160:
+            errors.append("Record title must be 160 characters or fewer.")
+        if not record_type:
+            errors.append("Choose a record type.")
+        elif len(record_type) > 80:
+            errors.append("Record type must be 80 characters or fewer.")
+        if len(facility) > 160:
+            errors.append("Hospital or clinic name must be 160 characters or fewer.")
+
+        record_date = existing.get("record_date") or date.today()
+        if raw_date:
+            try:
+                record_date = date.fromisoformat(raw_date)
+            except ValueError:
+                errors.append("Enter a valid record date.")
+            else:
+                if record_date > date.today():
+                    errors.append("Record date cannot be in the future.")
+
+        upload = request.files.get("document")
+        filename = ""
+        if upload and upload.filename:
+            filename = secure_filename(upload.filename)
+            extension = (
+                filename.rsplit(".", 1)[1].lower() if "." in filename else ""
+            )
+            if not filename or extension not in ALLOWED_UPLOAD_EXTENSIONS:
+                errors.append("Upload a PDF or image file (PNG, JPG, JPEG, WEBP).")
+            else:
+                upload.stream.seek(0, os.SEEK_END)
+                size = upload.stream.tell()
+                upload.stream.seek(0)
+                if size > MAX_UPLOAD_BYTES:
+                    errors.append("The uploaded file must be 10 MB or smaller.")
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return redirect(url_for("vault.vault"))
+
+        file_name = None
+        file_data = None
+        file_mime = None
+        if filename:
+            upload.stream.seek(0)
+            file_data = upload.stream.read(MAX_UPLOAD_BYTES + 1)
+            if len(file_data) > MAX_UPLOAD_BYTES:
+                flash("The uploaded file must be 10 MB or smaller.", "error")
+                return redirect(url_for("vault.vault"))
+            uploaded_mime = (upload.mimetype or "").strip()
+            guessed_mime = mimetypes.guess_type(filename)[0]
+            if not uploaded_mime or uploaded_mime == "application/octet-stream":
+                file_mime = guessed_mime or "application/octet-stream"
+            else:
+                file_mime = uploaded_mime
+            file_name = filename
+
+        self.vault_model.update_record(
+            record_id,
+            user_id,
+            title,
+            record_type,
+            facility,
+            record_date,
+            file_name=file_name,
+            file_data=file_data,
+            file_mime=file_mime,
+        )
+        flash("Record updated.", "success")
         return redirect(url_for("vault.vault"))
 
     def export_records(self):
