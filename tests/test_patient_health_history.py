@@ -67,6 +67,9 @@ def create_health_history_app():
         _stub_blueprint("map", [("/map", "facility_map", "map")])
     )
     app.register_blueprint(
+        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [("/emergency-contact", "emergency_contact", "emergency-contact")],
