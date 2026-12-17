@@ -44,13 +44,33 @@ def create_vault_app():
                 ("/about", "about", "about"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
+                ("/first-aid", "first_aid", "first_aid"),
             ],
         )
     )
     app.register_blueprint(
         _stub_blueprint(
             "emergency",
-            [("/emergencyfinder", "emergency_finder", "emergency-finder")],
+            [
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
+                ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescription_records",
+            [("/prescriptions", "dashboard", "prescriptions")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescriptions",
+            [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
     app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
@@ -158,9 +178,12 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
         self.assertIn("Sasha Koirala", html)
-        self.assertIn("Patient account", html)
-        self.assertIn('class="vault-nav-link active" aria-current="page"', html)
-        self.assertIn("My Health", html)
+        self.assertIn('class="top-header"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn('id="portalMenuHandle"', html)
+        self.assertIn("js/portal-menu.js", html)
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn("Vault Records", html)
         self.assertNotIn("My Health Records", html)
         self.assertIn("6 total records", html)
         self.assertIn("All files OCR indexed", html)
