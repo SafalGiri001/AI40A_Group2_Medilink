@@ -116,14 +116,14 @@ FACILITIES = [
     {
         "name": "Grande International Hospital",
         "facility_type": "hospital",
-        "address": "Dhapasi, Kathmandu 44600",
+        "address": "Tokha, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-1-5159266",
         "lat": 27.7524,
         "lng": 85.3259,
         "specialty": "Multi-specialty & emergency care",
         "services": ["Emergency", "Orthopedics", "Neurology", "ICU", "Radiology"],
-        "hours_badge": "Emergency 24h",
+        "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
         "tags": "Emergency · Multi-specialty · ICU",
     },
@@ -172,7 +172,7 @@ FACILITIES = [
     {
         "name": "KIST Medical College",
         "facility_type": "hospital",
-        "address": "Gwarko, Lalitpur 44700",
+        "address": "KIST Hospital Road, Imadol, Lalitpur 44700",
         "city": "Lalitpur",
         "phone": "+977-1-5201496",
         "lat": 27.667,
@@ -186,14 +186,14 @@ FACILITIES = [
     {
         "name": "Civil Service Hospital",
         "facility_type": "hospital",
-        "address": "Minbhawan, Kathmandu 44600",
+        "address": "Minbhawan Marg, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-4793000",
+        "phone": "+977-1-4107000",
         "lat": 27.686,
         "lng": 85.339,
         "specialty": "Government multi-specialty hospital",
         "services": ["Emergency", "Cardiology", "Dermatology", "ICU"],
-        "hours_badge": "Emergency 24h",
+        "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
         "tags": "Government · Emergency · ICU",
     },
@@ -214,14 +214,14 @@ FACILITIES = [
     {
         "name": "Kathmandu Model Hospital",
         "facility_type": "hospital",
-        "address": "Pradarshani Marg, Bagbazar, Kathmandu 44600",
+        "address": "Red Cross Marg, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-5340805",
+        "phone": "+977-1-5340806",
         "lat": 27.7055,
         "lng": 85.3168,
         "specialty": "General & emergency care",
         "services": ["Emergency", "Surgery", "Maternity", "Dental"],
-        "hours_badge": "Emergency 24h",
+        "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
         "tags": "Emergency · Surgery · Maternity",
     },
@@ -235,7 +235,7 @@ FACILITIES = [
         "lng": 85.3455,
         "specialty": "Multi-specialty & cardiac care",
         "services": ["Cardiology", "Emergency", "Orthopedics", "ICU"],
-        "hours_badge": "Emergency 24h",
+        "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
         "tags": "Cardiac · Emergency · ICU",
     },
@@ -256,7 +256,7 @@ FACILITIES = [
     {
         "name": "HAMS Hospital",
         "facility_type": "hospital",
-        "address": "Dhumbarahi, Kathmandu 44600",
+        "address": "Mandikhatar Road, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-1-4377404",
         "lat": 27.7295,
@@ -270,9 +270,9 @@ FACILITIES = [
     {
         "name": "Nepal Police Hospital",
         "facility_type": "hospital",
-        "address": "Maharajgunj, Kathmandu 44600",
+        "address": "Krishnadhara Marga, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-4512530",
+        "phone": "+977-1-4412430",
         "lat": 27.739,
         "lng": 85.331,
         "specialty": "General hospital & emergency",
@@ -312,9 +312,9 @@ FACILITIES = [
     {
         "name": "Paropakar Maternity & Women's Hospital",
         "facility_type": "hospital",
-        "address": "Thapathali, Kathmandu 44600",
+        "address": "Maternity Hospital Road, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-4261363",
+        "phone": "+977-1-5353276",
         "lat": 27.6922,
         "lng": 85.3168,
         "specialty": "Maternity & women's health",
@@ -326,9 +326,9 @@ FACILITIES = [
     {
         "name": "Kathmandu Medical College Teaching Hospital",
         "facility_type": "hospital",
-        "address": "Sinamangal, Kathmandu 44600",
+        "address": "Baburam Acharya Road, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-4576152",
+        "phone": "+977-1-4598583",
         "lat": 27.6938,
         "lng": 85.3462,
         "specialty": "Teaching hospital & emergency",
@@ -370,7 +370,7 @@ FACILITIES = [
         "facility_type": "hospital",
         "address": "Harisiddhi, Lalitpur 44700",
         "city": "Lalitpur",
-        "phone": "+977-1-5971666",
+        "phone": "+977-980-3001333",
         "lat": 27.6362,
         "lng": 85.3448,
         "specialty": "Cancer specialty hospital",
@@ -431,7 +431,7 @@ FACILITIES = [
         "lng": 85.3868186,
         "specialty": "General & emergency hospital",
         "services": ["Emergency", "General medicine", "Orthopedics", "Diagnostics"],
-        "hours_badge": "Emergency 24h",
+        "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
         "tags": "Emergency · General medicine · Orthopedics",
     },
@@ -440,7 +440,7 @@ FACILITIES = [
         "facility_type": "hospital",
         "address": "Maharajgunj, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-4513398",
+        "phone": "+977-1-4511550",
         "lat": 27.73472,
         "lng": 85.32861,
         "specialty": "Pediatric hospital & child emergency care",
@@ -452,15 +452,15 @@ FACILITIES = [
     {
         "name": "Shree Birendra Hospital",
         "facility_type": "hospital",
-        "address": "Chhauni, Kathmandu 44600",
+        "address": "Chhauni Hospital Rd, Chhauni, Kathmandu 44600",
         "city": "Kathmandu",
-        "phone": "+977-1-5371940",
+        "phone": "+977-1-4274019",
         "lat": 27.7086444,
         "lng": 85.2912134,
         "specialty": "Multi-specialty hospital (Nepali Army)",
         "services": ["Emergency", "Internal medicine", "Surgery", "Orthopedics", "Pediatrics", "Radiology"],
-        "hours_badge": "OPD 9:00 AM - 4:00 PM · Emergency 24h",
-        "er_hours": "Open 24 hours",
+        "hours_badge": "Mon–Fri, Sun 7:00 AM–5:00 PM · Closed Sat",
+        "er_hours": None,
         "tags": "Emergency · Multi-specialty · Nepali Army",
     },
     {
@@ -468,7 +468,7 @@ FACILITIES = [
         "facility_type": "hospital",
         "address": "Sanepa Height-2, Ring Road, Lalitpur 44700",
         "city": "Lalitpur",
-        "phone": "+977-1-5450197",
+        "phone": "+977-1-5450198",
         "lat": 27.6816645,
         "lng": 85.3028341,
         "specialty": "Multi-specialty hospital & emergency care",
@@ -1019,10 +1019,12 @@ def seed_facilities():
                     updates["services"] = services_json
                 if item["hours_badge"] and existing["hours_badge"] != item["hours_badge"]:
                     updates["hours_badge"] = item["hours_badge"]
-                if item["hours_badge"] == "Open 24 hours" and item["er_hours"]:
+                if item["er_hours"] and (
+                    item["hours_badge"] == "Open 24 hours" or not existing["er_hours"]
+                ):
                     updates["er_hours"] = item["er_hours"]
-                elif not existing["er_hours"] and item["er_hours"]:
-                    updates["er_hours"] = item["er_hours"]
+                elif not item["er_hours"] and existing["er_hours"]:
+                    updates["er_hours"] = None
                 if not existing["tags"]:
                     updates["tags"] = item["tags"]
                 if updates:
