@@ -320,7 +320,12 @@ class OwnedRouteTests(unittest.TestCase):
             response, status = too_many_requests(None)
 
         self.assertEqual(status, 429)
-        self.assertIn("Too many login attempts", response.get_data(as_text=True))
+        html = (
+            response
+            if isinstance(response, str)
+            else response.get_data(as_text=True)
+        )
+        self.assertIn("Too many login attempts", html)
 
     def test_demo_auth_pages_are_marked_demo_only(self):
         for path in (
