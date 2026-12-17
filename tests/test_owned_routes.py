@@ -10,7 +10,7 @@ from flask import Blueprint, Flask
 
 import config
 from app.extensions import csrf, limiter
-from app import too_many_requests
+from app import add_security_headers, too_many_requests
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
 from app.routes.dashboard_routes import DashboardRoutes
@@ -42,8 +42,11 @@ def create_owned_routes_app():
         days=config.REMEMBER_SESSION_DAYS
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     csrf.init_app(app)
     limiter.init_app(app)
+    app.after_request(add_security_headers)
 
     @app.context_processor
     def inject_current_year():
@@ -158,6 +161,8 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         cookie = self._session_cookie(response)
         expires = self._cookie_expiry(cookie)
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Lax", cookie)
         self.assertIsNotNone(expires)
         remaining = expires - real_datetime.now(expires.tzinfo)
         self.assertGreater(remaining, timedelta(days=config.REMEMBER_SESSION_DAYS - 1))
@@ -320,6 +325,19 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertIn("/login", response.headers["Location"])
         with self.client.session_transaction() as session:
             self.assertNotIn("user_id", session)
+
+    def test_security_headers_are_added_to_responses(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            response.headers["Referrer-Policy"], "strict-origin-when-cross-origin"
+        )
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertIn("object-src 'none'", policy)
 
     def test_rate_limit_handler_returns_json_for_api_requests(self):
         with self.app.test_request_context(
