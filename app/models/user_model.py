@@ -147,7 +147,8 @@ class UserModel(BaseModel):
                     medical_conditions=%s,
                     medications=%s,
                     emergency_contact_name=%s,
-                    emergency_contact_phone=%s
+                    emergency_contact_phone=%s,
+                    emergency_updated_at=NOW()
                 WHERE id=%s
                 """,
                 (

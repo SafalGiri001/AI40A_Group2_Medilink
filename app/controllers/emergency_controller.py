@@ -88,6 +88,14 @@ def _emergency_qr_text(profile):
     lines.append(
         "In a serious emergency, contact local emergency services immediately."
     )
+    updated = profile.get("emergency_updated_at")
+    if updated:
+        stamp = (
+            updated.strftime("%Y-%m-%d %H:%M:%S")
+            if hasattr(updated, "strftime")
+            else str(updated)
+        )
+        lines.append(f"Last updated: {stamp}")
     return "\n".join(lines)
 
 
@@ -298,4 +306,5 @@ class EmergencyController(BaseController):
             "medications": row.get("medications") or "",
             "emergency_contact_name": row.get("emergency_contact_name") or "",
             "emergency_contact_phone": row.get("emergency_contact_phone") or "",
+            "emergency_updated_at": row.get("emergency_updated_at"),
         }

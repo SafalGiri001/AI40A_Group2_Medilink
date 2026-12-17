@@ -183,6 +183,7 @@ class Database:
                     medications TEXT NULL,
                     emergency_contact_name VARCHAR(120) NULL,
                     emergency_contact_phone VARCHAR(30) NULL,
+                    emergency_updated_at TIMESTAMP NULL DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -200,6 +201,7 @@ class Database:
                     "medications": "TEXT NULL",
                     "emergency_contact_name": "VARCHAR(120) NULL",
                     "emergency_contact_phone": "VARCHAR(30) NULL",
+                    "emergency_updated_at": "TIMESTAMP NULL DEFAULT NULL",
                 },
             )
 
