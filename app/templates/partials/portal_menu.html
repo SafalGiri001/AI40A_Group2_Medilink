@@ -33,6 +33,10 @@
       <i data-lucide="shield-check" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Prescription Checker</span>
     </a>
+    <a href="{{ url_for('vault.vault') }}" class="menu-link{% if active_page == 'vault' %} active{% endif %}"{% if active_page == 'vault' %} aria-current="page"{% endif %}>
+      <i data-lucide="file-heart" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">My Health</span>
+    </a>
     <a href="{{ url_for('emergency.emergency_support') }}" class="menu-link menu-link-emergency{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %}>
       <i data-lucide="siren" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Emergency Support</span>
