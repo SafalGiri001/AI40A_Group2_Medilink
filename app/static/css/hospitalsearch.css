@@ -346,12 +346,6 @@
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 2px;
-}
-
-.facility-address {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
 }
 
 .badge-specialty {

@@ -40,7 +40,9 @@
     });
   }
 
-  const HOSPITALS = loadHospitals();
+  const HOSPITALS = loadHospitals().filter(
+    (h) => h.category !== "pharmacy" && h.category !== "trauma"
+  );
 
   let selectedId = HOSPITALS[0]?.id ?? null;
   let toastTimer = null;
@@ -132,7 +134,6 @@
           <span class="facility-hours">${escapeHtml(h.hours)}</span>
         </div>
         <div class="facility-name">${escapeHtml(h.name)}</div>
-        <div class="facility-address">${escapeHtml(h.address)} · ${escapeHtml(h.phone)}</div>
       </button>`
       )
       .join("");
@@ -149,12 +150,10 @@
     $("mlDetailBadge").className = badgeClass(h?.category);
     $("mlDetailBadge").textContent = h?.categoryLabel || "General Hospital";
     $("mlDetailName").textContent = h?.name || "No hospital selected";
-    $("mlDetailSpec").textContent = h?.specialty || "Adjust your search or filters.";
     $("mlDetailCity").textContent = h?.city || "—";
     $("mlDetailAddress").textContent = h?.address || "—";
     $("mlDetailPhone").textContent = h?.phone || "—";
     $("mlDetailHours").textContent = h?.hours || "—";
-    $("mlDetailServices").textContent = h?.services || "—";
 
     const callBtn = $("mlCallBtn");
     if (h?.phone) {
