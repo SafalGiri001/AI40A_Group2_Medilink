@@ -19,7 +19,7 @@ class HospitalSearchModel(BaseModel):
             SELECT id, name, facility_type, city, address, phone, specialty,
                    services, hours_badge, er_hours, tags, latitude, longitude
             FROM hospitals
-            WHERE facility_type = 'hospital'
+            WHERE facility_type IN ('hospital', 'pharmacy')
               AND city IN (%s, %s, %s)
         """
         params = list(cls.ALLOWED_CITIES)
@@ -61,7 +61,7 @@ class HospitalSearchModel(BaseModel):
                 """
                 SELECT DISTINCT city
                 FROM hospitals
-                WHERE facility_type = 'hospital'
+                WHERE facility_type IN ('hospital', 'pharmacy')
                   AND city IN (%s, %s, %s)
                 ORDER BY city ASC
                 """,
@@ -69,17 +69,20 @@ class HospitalSearchModel(BaseModel):
             )
         finally:
             db.close()
-        return [row["city"] for row in rows]
+        return sorted(set(cls.ALLOWED_CITIES) | {row["city"] for row in rows})
 
     @staticmethod
     def _shape(row):
         name = row.get("name") or ""
+        facility_type = (row.get("facility_type") or "hospital").lower()
         specialty = row.get("specialty") or ""
         tags = row.get("tags") or ""
         searchable = f"{name} {tags}".lower()
         is_trauma = "trauma" in searchable
 
-        if is_trauma:
+        if facility_type == "pharmacy":
+            category, label = "pharmacy", "Pharmacy"
+        elif is_trauma:
             category, label = "trauma", "Trauma Center"
         elif specialty:
             category, label = "specialty", "Specialty Hospital"
@@ -104,7 +107,13 @@ class HospitalSearchModel(BaseModel):
             "address": row.get("address") or "",
             "phone": row.get("phone") or "",
             "specialty": specialty
-            or ("Emergency & trauma care" if is_trauma else "General hospital services"),
+            or (
+                "Medicines & daily health essentials"
+                if category == "pharmacy"
+                else "Emergency & trauma care"
+                if is_trauma
+                else "General hospital services"
+            ),
             "services_summary": services or "Services not listed yet.",
             "hours_text": hours_text,
             "open_24_7": open_24_7,

@@ -16,18 +16,19 @@
         <div class="pill-badge">
           <i data-lucide="building-2" class="pill-icon"></i><span>Healthcare Directory</span>
         </div>
-        <h1 class="page-title">Find Hospitals &amp; Clinics</h1>
-        <p class="page-subtitle">Search by hospital name, specialty, city, or service, then select a facility to view its location and contact details.</p>
+        <h1 class="page-title">Find Hospitals, Clinics &amp; Pharmacies</h1>
+        <p class="page-subtitle">Search by name, specialty, city, or service, then select a facility to view its location and contact details.</p>
       </div>
     </section>
 
     <form class="card search-bar" id="mlSearchForm" role="search">
       <div class="search-wrap">
-        <input type="search" id="mlSearchInput" class="field" value="{{ keyword or '' }}" placeholder="Search hospitals, specialties, or locations..." aria-label="Search hospitals" />
+        <input type="search" id="mlSearchInput" class="field" value="{{ keyword or '' }}" placeholder="Search hospitals, pharmacies, specialties, or locations..." aria-label="Search facilities" />
         <button type="button" id="mlClearSearchBtn" class="clear-btn is-hidden" aria-label="Clear search">✕</button>
       </div>
       <select id="mlCategorySelect" class="field" aria-label="Filter by facility type">
         <option value=""{% if not selected_category %} selected{% endif %}>All Facility Types</option>
+        <option value="pharmacy"{% if selected_category == 'pharmacy' %} selected{% endif %}>Pharmacy</option>
         <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
         <option value="specialty"{% if selected_category == 'specialty' %} selected{% endif %}>Specialty Hospital</option>
         <option value="general"{% if selected_category == 'general' %} selected{% endif %}>General Hospital</option>
@@ -48,9 +49,9 @@
     <section class="map-layout">
       <div class="card list-card">
         <div class="list-header">
-          <h2 class="section-heading">Hospitals &amp; Clinics</h2>
+          <h2 class="section-heading">Hospitals, Clinics &amp; Pharmacies</h2>
           <div class="list-header-meta">
-            <span id="mlResultCount" class="count-label">0 hospitals</span>
+            <span id="mlResultCount" class="count-label">0 facilities</span>
             <button type="button" id="mlResetFiltersBtn" class="btn-secondary-sm is-hidden">Reset filters</button>
           </div>
         </div>
@@ -60,8 +61,8 @@
       <aside class="card detail-card" aria-live="polite">
         <div>
           <span id="mlDetailBadge" class="badge-hospital">General Hospital</span>
-          <h2 id="mlDetailName" class="detail-title">Select a hospital</h2>
-          <p id="mlDetailSpec" class="detail-specialty">Choose a hospital from the directory list.</p>
+          <h2 id="mlDetailName" class="detail-title">Select a facility</h2>
+          <p id="mlDetailSpec" class="detail-specialty">Choose a hospital or pharmacy from the directory list.</p>
           <div class="detail-rows">
             <div class="detail-row"><strong>City</strong><span id="mlDetailCity">—</span></div>
             <div class="detail-row"><strong>Address</strong><span id="mlDetailAddress">—</span></div>
@@ -70,7 +71,7 @@
             <div class="detail-row"><strong>Services</strong><span id="mlDetailServices">—</span></div>
           </div>
           <div class="detail-actions">
-            <a id="mlCallBtn" href="#" class="btn-primary-sm">Call Hospital</a>
+            <a id="mlCallBtn" href="#" class="btn-primary-sm">Call Facility</a>
             <a id="mlDirectionsLink" href="/map" class="btn-secondary-sm">Get Directions</a>
             <a id="mlProfileLink" href="/hospitalprofile" class="btn-secondary-sm">View Hospital Profile</a>
           </div>

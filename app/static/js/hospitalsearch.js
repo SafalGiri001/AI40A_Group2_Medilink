@@ -85,7 +85,11 @@
     );
 
   const badgeClass = (cat) =>
-    cat === "trauma" ? "badge-trauma" : "badge-hospital";
+    cat === "trauma"
+      ? "badge-trauma"
+      : cat === "pharmacy"
+      ? "badge-pharmacy"
+      : "badge-hospital";
 
   function getFiltered() {
     const q = (search?.value || "").trim().toLowerCase();
@@ -199,7 +203,7 @@
 
     $("mlClearSearchBtn").classList.toggle("is-hidden", !searchVal);
     $("mlResetFiltersBtn").classList.toggle("is-hidden", !hasFilter);
-    $("mlResultCount").textContent = `${list.length} ${list.length === 1 ? "hospital" : "hospitals"}`;
+    $("mlResultCount").textContent = `${list.length} ${list.length === 1 ? "facility" : "facilities"}`;
 
     renderCards(list);
     renderDetails(list.find((h) => h.id === selectedId));
