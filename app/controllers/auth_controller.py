@@ -65,11 +65,15 @@ class AuthController(BaseController):
         """Return field -> message for an invalid registration (empty when valid)."""
         errors = {}
 
-        if len(full_name) < 2:
+        if len(full_name) > 100:
+            errors["fullName"] = "Full name must be 100 characters or fewer."
+        elif len(full_name) < 2:
             errors["fullName"] = "Full name is required."
 
         if not email or not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
             errors["email"] = "Please enter a valid email address."
+        elif len(email) > 100:
+            errors["email"] = "Email address must be 100 characters or fewer."
 
         if (
             len(password) < 8

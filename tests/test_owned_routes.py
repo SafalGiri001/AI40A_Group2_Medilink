@@ -264,6 +264,45 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 201)
         user_model_class.return_value.save.assert_called_once_with()
 
+    def test_api_register_rejects_overlong_fields(self):
+        cases = [
+            ("fullName", "A" * 101, "fullName"),
+            ("email", f"{'a' * 95}@example.com", "email"),
+        ]
+        for field, value, error_key in cases:
+            with self.subTest(field=field):
+                payload = {
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                }
+                payload[field] = value
+                with patch(
+                    "app.controllers.auth_controller.UserModel"
+                ) as user_model_class:
+                    response = self.client.post("/api/register", json=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error_key, response.get_json()["errors"])
+                user_model_class.assert_not_called()
+
+    def test_signup_rejects_overlong_fields(self):
+        response = self.client.post(
+            "/signup",
+            data={
+                "fullName": "A" * 101,
+                "email": "asha@example.com",
+                "password": "Secret123",
+                "confirmPassword": "Secret123",
+                "terms": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Full name must be 100 characters or fewer.", response.get_data(as_text=True))
+
     def test_demo_auth_pages_are_marked_demo_only(self):
         for path in (
             "/forgot-password",
