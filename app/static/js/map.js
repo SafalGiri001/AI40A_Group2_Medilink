@@ -10,6 +10,16 @@
 (function () {
   "use strict";
 
+  const mapContainer = document.getElementById("facilityMap");
+  if (typeof window.L === "undefined") {
+    if (mapContainer) {
+      mapContainer.innerHTML =
+        '<div class="no-facilities-message"><strong>Map could not be loaded.</strong>' +
+        "<span>The map library did not load. Check your connection and refresh the page.</span></div>";
+    }
+    return;
+  }
+
   const { haversineKm, formatKm, formatEta, escapeHtml, getUserLocation } = window.MediLink;
 
   // ---------------------------------------------------------------------------
@@ -58,6 +68,7 @@
     }
 
     renderMapAndList();
+    routeToQueryDestination();
   }
 
   // ---------------------------------------------------------------------------
@@ -169,6 +180,7 @@
   let routingControl = null;
   let activeRouteInfo = null;
   let selectedFacilityId = null;
+  let selectedFacility = null;
 
   const detailCard = document.getElementById("facilityDetailCard");
   const detailContent = document.getElementById("detailContent");
@@ -185,6 +197,15 @@
   const routeBadgeMeta = document.getElementById("routeBadgeMeta");
   const routeBadgeDest = document.getElementById("routeBadgeDest");
   const clearRouteBadgeBtn = document.getElementById("clearRouteBadgeBtn");
+  const routingUnavailableNote = document.getElementById("routingUnavailableNote");
+
+  function routingAvailable() {
+    return Boolean(L.Routing && typeof L.Routing.control === "function");
+  }
+
+  if (!routingAvailable() && routingUnavailableNote) {
+    routingUnavailableNote.hidden = false;
+  }
 
   // ---------------------------------------------------------------------------
   // US15 — Navigation: route drawing between the user and a facility.
@@ -200,7 +221,11 @@
     routeBadgeDest.textContent = "";
 
     if (selectedFacilityId !== null) {
-      const current = facilities.find((f) => f.id === selectedFacilityId);
+      const current =
+        facilities.find((f) => f.id === selectedFacilityId) ||
+        (selectedFacility && selectedFacility.id === selectedFacilityId
+          ? selectedFacility
+          : null);
       if (current) renderDetails(current);
     }
   }
@@ -209,10 +234,23 @@
     const startRoute = () => {
       if (!userCoordinates) return;
       selectedFacilityId = facility.id;
+      selectedFacility = facility;
 
       if (routingControl) {
         map.removeControl(routingControl);
         routingControl = null;
+      }
+
+      const currentFacility = facilities.find((f) => f.id === facility.id) || facility;
+
+      if (!routingAvailable()) {
+        activeRouteInfo = null;
+        routeBadge.hidden = false;
+        routeBadgeMeta.textContent = "Routing library unavailable";
+        routeBadgeDest.textContent = `→ ${facility.name}`;
+        if (routingUnavailableNote) routingUnavailableNote.hidden = false;
+        renderDetails(currentFacility);
+        return;
       }
 
       activeRouteInfo = null;
@@ -220,7 +258,6 @@
       routeBadgeMeta.textContent = "Calculating route…";
       routeBadgeDest.textContent = `→ ${facility.name}`;
 
-      const currentFacility = facilities.find((f) => f.id === facility.id) || facility;
       renderDetails(currentFacility);
 
       routingControl = L.Routing.control({
@@ -505,6 +542,7 @@
     const target = facilities.find((f) => String(f.id) === String(id));
     if (!target) return;
     selectedFacilityId = target.id;
+    selectedFacility = target;
     map.setView([target.lat, target.lng], 15, { animate: true });
     renderDetails(target);
     markerLayers.forEach((layer) => {
@@ -513,6 +551,60 @@
     document.querySelectorAll(".facility-item").forEach((el) => {
       el.classList.toggle("selected", el.dataset.id === String(target.id));
     });
+  }
+
+  function parseCoord(value, min, max) {
+    if (value === null || value === undefined || value === "") return null;
+    const num = Number(value);
+    return Number.isFinite(num) && num >= min && num <= max ? num : null;
+  }
+
+  function getRouteDestination() {
+    const mapView = document.getElementById("map-view");
+    const params = new URLSearchParams(window.location.search);
+    const latRaw = mapView ? mapView.dataset.routeLat : params.get("lat");
+    const lngRaw = mapView ? mapView.dataset.routeLng : params.get("lng");
+    const lat = parseCoord(latRaw, -90, 90);
+    const lng = parseCoord(lngRaw, -180, 180);
+    if (lat === null || lng === null) return null;
+    return { lat, lng };
+  }
+
+  // US15 — /map?lat=…&lng=… (from "Get directions" buttons) routes to that facility.
+  function routeToQueryDestination() {
+    const destination = getRouteDestination();
+    if (!destination) return;
+
+    const match = facilities.find(
+      (f) =>
+        Math.abs(f.lat - destination.lat) < 0.0002 &&
+        Math.abs(f.lng - destination.lng) < 0.0002
+    );
+
+    if (match) {
+      focusFacility(match.id);
+      drawRouteToFacility(match);
+      return;
+    }
+
+    const fallback = {
+      id: "route-destination",
+      name: "Selected facility",
+      type: "hospital",
+      typeLabel: "Facility",
+      address: `${destination.lat.toFixed(5)}, ${destination.lng.toFixed(5)}`,
+      city: "",
+      phone: "",
+      hours: "",
+      specialty: "Directions destination",
+      lat: destination.lat,
+      lng: destination.lng,
+    };
+    selectedFacilityId = fallback.id;
+    selectedFacility = fallback;
+    map.setView([fallback.lat, fallback.lng], 15, { animate: true });
+    renderDetails(fallback);
+    drawRouteToFacility(fallback);
   }
 
   function createFacilityMarker(f) {

@@ -25,13 +25,17 @@
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="nav-item">
           <i data-lucide="hospital"></i>
           <span>Find Hospital</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
           <i data-lucide="map-pin"></i>
           <span>Nearby Services</span>
+        </a>
+        <a href="{{ url_for('emergency.trauma_centers') }}" class="nav-item">
+          <i data-lucide="heart-pulse"></i>
+          <span>Trauma Centers</span>
         </a>
         <a href="#" class="nav-item">
           <i data-lucide="file-heart"></i>
@@ -86,119 +90,9 @@
         <h1 class="page-title">Emergency Finder</h1>
         <p class="page-subtitle">Find nearby emergency care and get directions quickly.</p>
 
-        <!-- Filters -->
-        <div class="filters">
-          <form method="get" action="{{ url_for('emergency.emergency_finder') }}">
-            <div class="location-box">
-              <span>Location: Kathmandu area</span>
-            </div>
-
-            <select class="filter-select" name="radius" aria-label="Search radius">
-              <option value="">Any distance</option>
-              <option value="5" {% if radius == 5 %}selected{% endif %}>Within 5 km</option>
-              <option value="10" {% if radius == 10 %}selected{% endif %}>Within 10 km</option>
-              <option value="20" {% if radius == 20 %}selected{% endif %}>Within 20 km</option>
-            </select>
-
-            <select class="filter-select" name="sort" aria-label="Sort order">
-              <option value="distance" {% if sort == "distance" %}selected{% endif %}>Nearest first</option>
-              <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
-            </select>
-            <button type="submit" class="btn-directions">Apply filters</button>
-          </form>
-        </div>
-
-        <!--
-          Facility list + detail panel.
-          Each facility card contains a hidden radio button. Choosing a card
-          checks its radio, and the CSS (:has) shows the matching detail panel.
-        -->
-        <div class="finder">
-
-          <!-- Facility list (nearest first) -->
-          <section class="list" aria-labelledby="list-title">
-            <div class="list-head">
-              <h2 id="list-title">{{ hospitals|length }} {{ "facility" if hospitals|length == 1 else "facilities" }} nearby</h2>
-              <span class="sorted">{% if sort == "name" %}Sorted by name (A–Z){% else %}Sorted by distance{% endif %}</span>
-            </div>
-
-            {% for h in hospitals %}
-              <label class="facility">
-                <input
-                  type="radio"
-                  name="facility"
-                  id="{{ h.radio_id }}"
-                  class="visually-hidden"
-                  {% if loop.first %}checked{% endif %}
-                >
-                <span class="facility-num">{{ h.num }}</span>
-                <span class="facility-main">
-                  <span class="facility-name">{{ h.name }}</span>
-                  <span class="facility-type">{{ h.facility_type }}</span>
-                  <span class="facility-address">{{ h.address }}</span>
-                  <span class="facility-tags">{{ h.tags }}</span>
-                  <span class="facility-distance">{{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive</span>
-                </span>
-                <span class="badge badge-open">{{ h.hours_badge }}</span>
-                <span class="selected-label">Selected</span>
-                <a
-                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
-                  class="link"
-                  aria-label="View {{ h.name }} profile"
-                >View profile</a>
-              </label>
-            {% else %}
-              <p>No facilities match the selected filters.</p>
-            {% endfor %}
-          </section>
-
-          <!-- Detail panel -->
-          <aside class="detail-wrap" aria-live="polite">
-            {% for h in hospitals %}
-              <article class="card detail" id="{{ h.detail_id }}">
-                <span class="pill">{% if loop.first %}NEAREST FACILITY{% else %}FACILITY DETAILS{% endif %}</span>
-                <h2>{{ h.name }}</h2>
-                <p class="detail-type">{{ h.facility_type }}</p>
-                <hr>
-
-                <p class="label">Location</p>
-                <p class="value">{{ h.address }}</p>
-                <p class="muted">{{ h.entrance }}</p>
-
-                <p class="big-distance">{{ "%.1f"|format(h.distance_km) }} km away</p>
-                <p class="muted">Approx. {{ h.drive_mins }} min drive from your location</p>
-
-                <h3>Emergency services</h3>
-                <ul class="services">
-                  {% for service in h.services %}
-                    <li>{{ service }}</li>
-                  {% endfor %}
-                </ul>
-
-                <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
-
-                <a
-                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
-                  class="btn-directions"
-                >
-                  View hospital profile
-                  <i data-lucide="arrow-right"></i>
-                </a>
-                <a
-                  href="https://www.google.com/maps/search/?api=1&query={{ (h.name ~ ' ' ~ h.address)|urlencode }}"
-                  class="btn-directions"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Get directions
-                  <i data-lucide="arrow-right"></i>
-                </a>
-                <p class="disclaimer">Confirm availability with the facility before traveling.</p>
-              </article>
-            {% endfor %}
-          </aside>
-
-        </div>
+        {% set finder_action = url_for('emergency.emergency_finder') %}
+        {% set show_profile = true %}
+        {% include "partials/facility_finder.html" %}
 
         <p class="emergency-warning">
           Life-threatening emergency? Contact your local emergency services immediately.
@@ -214,6 +108,15 @@
 
 {% block scripts %}
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
+
+    document.querySelectorAll(".js-map-directions").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        var lat = encodeURIComponent(link.dataset.lat);
+        var lng = encodeURIComponent(link.dataset.lng);
+        window.location = link.dataset.mapUrl + "?lat=" + lat + "&lng=" + lng;
+      });
+    });
   </script>
 {% endblock %}

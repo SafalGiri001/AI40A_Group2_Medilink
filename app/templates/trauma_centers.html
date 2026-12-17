@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Trauma Center Finder | MediLink{% endblock %}
+
+{% block body_class %}emergency-finder-page{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-finder.css') }}" />
+{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+  <div class="app">
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <a href="{{ url_for('pages.home') }}" class="brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
+        <span class="brand-name">MediLink</span>
+      </a>
+
+      <nav class="nav" aria-label="Main navigation">
+        <a href="{{ url_for('pages.home') }}" class="nav-item">
+          <i data-lucide="house"></i>
+          <span>Home</span>
+        </a>
+        <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="nav-item">
+          <i data-lucide="hospital"></i>
+          <span>Find Hospital</span>
+        </a>
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
+          <i data-lucide="map-pin"></i>
+          <span>Nearby Services</span>
+        </a>
+        <a href="{{ url_for('emergency.trauma_centers') }}" class="nav-item active" aria-current="page">
+          <i data-lucide="heart-pulse"></i>
+          <span>Trauma Centers</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="file-heart"></i>
+          <span>My Health Records</span>
+        </a>
+        <a href="#" class="nav-item">
+          <i data-lucide="calendar-check"></i>
+          <span>Appointments</span>
+        </a>
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-item">
+          <i data-lucide="siren"></i>
+          <span>Emergency Finder</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <i data-lucide="life-buoy" class="help-icon"></i>
+          <h4>Here to help</h4>
+          <p>Support for your care journey.</p>
+          <a href="#" class="link">
+            Contact support
+            <i data-lucide="arrow-right" class="link-icon"></i>
+          </a>
+        </div>
+
+        <a href="#" class="nav-item">
+          <i data-lucide="user"></i>
+          <span>Profile</span>
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="nav-item muted">
+          <i data-lucide="log-out"></i>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ===== Main area ===== -->
+    <div class="main">
+
+      <!-- Top bar -->
+      <header class="topbar">
+        <p class="tagline">Your health, connected.</p>
+        <input type="search" class="search" placeholder="Search trauma centers..." aria-label="Search">
+        <p class="preview-note">Trauma directory</p>
+      </header>
+
+      <main class="page-shell">
+
+        <!-- Page heading -->
+        <p class="breadcrumb">Dashboard / Trauma Center Finder</p>
+        <h1 class="page-title">Trauma Center Finder</h1>
+        <p class="page-subtitle">Find trauma centers with emergency surgical care near you.</p>
+
+        {% set finder_action = url_for('emergency.trauma_centers') %}
+        {% set show_profile = false %}
+        {% include "partials/facility_finder.html" %}
+
+        <p class="emergency-warning">
+          Life-threatening emergency? Contact your local emergency services immediately.
+          Do not delay care to use this finder.
+        </p>
+
+      </main>
+    </div>
+  </div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+  <script>
+    if (window.lucide) lucide.createIcons();
+
+    document.querySelectorAll(".js-map-directions").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        var lat = encodeURIComponent(link.dataset.lat);
+        var lng = encodeURIComponent(link.dataset.lng);
+        window.location = link.dataset.mapUrl + "?lat=" + lat + "&lng=" + lng;
+      });
+    });
+  </script>
+{% endblock %}

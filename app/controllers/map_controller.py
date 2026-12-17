@@ -11,7 +11,20 @@ class MapController(BaseController):
         self.trauma_center_model = TraumaCenterModel()
 
     def facility_map(self):
-        return render_template("map.html")
+        route_lat = request.args.get("lat", type=float)
+        route_lng = request.args.get("lng", type=float)
+        if route_lat is None or not -90 <= route_lat <= 90:
+            route_lat = None
+        if route_lng is None or not -180 <= route_lng <= 180:
+            route_lng = None
+        if route_lat is None or route_lng is None:
+            route_lat = route_lng = None
+
+        return render_template(
+            "map.html",
+            route_lat=route_lat,
+            route_lng=route_lng,
+        )
 
     def trauma_centers(self):
         """Trauma centers near a point, each with its distance, nearest first."""

@@ -66,8 +66,17 @@ def create_prescription_app():
     )
     app.register_blueprint(
         _stub_blueprint(
+            "hospitalsearch",
+            [("/hospitalsearch", "hospitalsearch", "hospitalsearch")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
-            [("/emergency-contact", "emergency_contact", "emergency-contact")],
+            [
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/trauma-centers", "trauma_centers", "trauma-centers"),
+            ],
         )
     )
 

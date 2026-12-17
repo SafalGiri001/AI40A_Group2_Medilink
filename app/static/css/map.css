@@ -682,15 +682,21 @@
 }
 
 .proximity-status,
-.trauma-status {
+.trauma-status,
+.routing-unavailable-note {
   flex-basis: 100%;
   margin: -2px 0 0;
   color: var(--text-muted);
   font-size: 0.76rem;
 }
 
-.trauma-status[hidden] {
+.trauma-status[hidden],
+.routing-unavailable-note[hidden] {
   display: none;
+}
+
+.routing-unavailable-note {
+  color: #a56c13;
 }
 
 .proximity-status.is-active {

@@ -52,6 +52,7 @@
   <nav class="site-sidebar" id="siteSidebar" aria-label="Sidebar Navigation" aria-hidden="true">
     <a href="{{ url_for('doctors.search') }}" class="nav-link{% if active_page == 'doctors' %} active{% endif %}">Find a Doctor</a>
     <a href="{{ url_for('hospitalsearch.hospitalsearch') }}" class="nav-link{% if active_page == 'hospitals' %} active{% endif %}">Find Hospitals</a>
+    <a href="{{ url_for('emergency.trauma_centers') }}" class="nav-link{% if active_page == 'trauma' %} active{% endif %}">Trauma Centers</a>
     <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}">Interactive Map</a>
   </nav>
 

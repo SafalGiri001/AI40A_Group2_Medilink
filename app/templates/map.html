@@ -19,7 +19,7 @@
 
 {% block content %}
     <!-- Main Content -->
-    <main id="map-view" class="page-shell">
+    <main id="map-view" class="page-shell" data-route-lat="{{ route_lat if route_lat is not none else '' }}" data-route-lng="{{ route_lng if route_lng is not none else '' }}">
       <section class="page-intro">
         <div>
           <div class="pill-badge">
@@ -57,6 +57,10 @@
           </button>
           <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
           <p id="traumaStatus" class="trauma-status" role="status" aria-live="polite" hidden></p>
+          <p id="routingUnavailableNote" class="routing-unavailable-note" role="status" hidden>
+            Turn-by-turn routing is unavailable right now (the routing library did not load).
+            Facility details and contact options still work.
+          </p>
         </div>
       </section>
 

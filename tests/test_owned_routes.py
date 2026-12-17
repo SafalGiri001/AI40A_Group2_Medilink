@@ -64,6 +64,12 @@ def create_owned_routes_app():
     )
     app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
     app.register_blueprint(
+        _stub_blueprint(
+            "hospitalsearch",
+            [("/hospitalsearch", "hospitalsearch", "hospitalsearch")],
+        )
+    )
+    app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(

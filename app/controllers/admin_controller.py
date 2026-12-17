@@ -1,4 +1,4 @@
-from flask import render_template
+from flask import render_template, session
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
@@ -46,8 +46,13 @@ class AdminController(BaseController):
                 }
             )
 
+        admin_name = (session.get("user_name") or "Admin").strip() or "Admin"
+        initials = "".join(part[0].upper() for part in admin_name.split()[:2])
+
         return render_template(
             "adminmanagement.html",
             stats=stats,
             recent_users=recent_users,
+            admin_name=admin_name,
+            admin_initials=initials or "A",
         )

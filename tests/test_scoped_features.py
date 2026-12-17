@@ -43,6 +43,27 @@ def create_test_app():
 
     app.register_blueprint(pages)
 
+    hospitalsearch = Blueprint("hospitalsearch", __name__)
+
+    def hospitalsearch_page():
+        return "hospitalsearch"
+
+    hospitalsearch.add_url_rule(
+        "/hospitalsearch",
+        endpoint="hospitalsearch",
+        view_func=hospitalsearch_page,
+        methods=["GET"],
+    )
+    app.register_blueprint(hospitalsearch)
+
+    map_bp = Blueprint("map", __name__)
+
+    @map_bp.get("/map")
+    def facility_map():
+        return "map"
+
+    app.register_blueprint(map_bp)
+
     for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
         routes = routes_class()
         routes.register()

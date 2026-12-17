@@ -19,6 +19,9 @@ class EmergencyRoutes:
             "/emergencyfinder", "emergency_finder", self.controller.emergency_finder
         )
         self.bp.add_url_rule(
+            "/trauma-centers", "trauma_centers", self.controller.trauma_centers
+        )
+        self.bp.add_url_rule(
             "/api/emergency-contacts",
             "api_contacts",
             self.controller.api_contacts,
