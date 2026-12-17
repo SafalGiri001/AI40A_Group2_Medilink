@@ -7,6 +7,7 @@ from app.models.trauma_center_model import (
     TRAUMA_CAPABILITY_LABELS,
     VERIFICATION_LABELS,
 )
+from app.utils.opening_hours import is_open_now
 
 
 TYPE_LABELS = {
@@ -78,8 +79,10 @@ class FacilityModel(BaseModel):
             return json.loads(value)
         return value or []
 
-    def find_all_facilities(self, facility_type="", city=""):
-        """Return map-ready facilities, optionally filtered by type and city."""
+    def find_all_facilities(
+        self, facility_type="", city="", q="", open_now=False, now=None
+    ):
+        """Return map-ready facilities filtered by type, city, text and open status."""
         facility_type = (facility_type or "").strip().lower()
         if facility_type not in ("", "all", "hospital", "pharmacy", "trauma"):
             facility_type = ""
@@ -111,7 +114,8 @@ class FacilityModel(BaseModel):
                     query += " WHERE " + " AND ".join(conditions)
                 query += " ORDER BY name"
                 facilities.extend(
-                    self.__hospital_row(row) for row in db.fetch_all(query, tuple(params))
+                    self.__hospital_row(row, now)
+                    for row in db.fetch_all(query, tuple(params))
                 )
 
             if facility_type in ("", "all", "trauma"):
@@ -127,13 +131,26 @@ class FacilityModel(BaseModel):
                     trauma_params = (city, f"%{city}%")
                 trauma_query += " ORDER BY name"
                 facilities.extend(
-                    self.__trauma_row(row)
+                    self.__trauma_row(row, now)
                     for row in db.fetch_all(trauma_query, trauma_params)
                 )
         finally:
             db.close()
 
-        return facilities
+        needle = (q or "").strip().lower()
+        results = []
+        for facility in facilities:
+            if needle:
+                haystack = " ".join(
+                    str(facility.get(field) or "")
+                    for field in ("name", "address", "city", "specialty", "typeLabel")
+                ).lower()
+                if needle not in haystack:
+                    continue
+            if open_now and not facility.get("openNow"):
+                continue
+            results.append(facility)
+        return results
 
     def search_hospitals(self, q="", category="", city="", open24=False):
         """US16 — hospital directory search across hospitals and trauma centers."""
@@ -210,7 +227,7 @@ class FacilityModel(BaseModel):
         return results
 
     @staticmethod
-    def __hospital_row(row):
+    def __hospital_row(row, now=None):
         """Convert a hospitals row into the shape map.js expects."""
         facility_type = row["facility_type"] or "hospital"
         return {
@@ -223,12 +240,13 @@ class FacilityModel(BaseModel):
             "phone": row["phone"] or "",
             "hours": row["hours_badge"] or "",
             "specialty": row["specialty"] or "",
+            "openNow": is_open_now(row["hours_badge"], now),
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }
 
     @staticmethod
-    def __trauma_row(row):
+    def __trauma_row(row, now=None):
         """Convert a trauma_centers row into the shape map.js expects."""
         capability = row.get("trauma_capability") or "unverified"
         capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
@@ -258,6 +276,7 @@ class FacilityModel(BaseModel):
             "traumaCapabilityLabel": capability_label,
             "emergency247": bool(row.get("emergency_24_7")),
             "emergencyAvailable": bool(row.get("emergency_available")),
+            "openNow": bool(row.get("emergency_24_7")) or is_open_now(hours, now),
             "verificationStatus": verification,
             "verificationLabel": VERIFICATION_LABELS.get(
                 verification, VERIFICATION_LABELS["unverified"]

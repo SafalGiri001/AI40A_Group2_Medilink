@@ -2,6 +2,7 @@ from math import atan2, cos, radians, sin, sqrt
 
 from app.models.base_model import BaseModel
 from app.models.database import Database
+from app.utils.opening_hours import is_open_now
 
 EARTH_RADIUS_KM = 6371
 
@@ -67,6 +68,9 @@ class TraumaCenterModel(BaseModel):
                 verification, VERIFICATION_LABELS["unverified"]
             )
             center["emergency_available"] = bool(center.get("emergency_available"))
+            center["open_now"] = bool(center.get("emergency_24_7")) or is_open_now(
+                center.get("hours_badge")
+            )
             center["distance_km"] = haversine_km(
                 latitude, longitude, center["latitude"], center["longitude"]
             )

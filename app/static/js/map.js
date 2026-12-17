@@ -43,6 +43,8 @@
   let facilities = [];
   let facilitiesLoadFailed = false;
   let activeCity = "";
+  let searchQuery = "";
+  let openNowEnabled = false;
 
   function setActiveFilter(type, updateUrl) {
     activeFilter = type;
@@ -82,12 +84,51 @@
     }
   }
 
+  function setSearchQuery(query, updateUrl) {
+    searchQuery = String(query || "").trim();
+    const searchInput = document.getElementById("facilitySearch");
+    if (searchInput && searchInput.value !== searchQuery) {
+      searchInput.value = searchQuery;
+    }
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (searchQuery) {
+        url.searchParams.set("q", searchQuery);
+      } else {
+        url.searchParams.delete("q");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  function setOpenNow(enabled, updateUrl) {
+    openNowEnabled = Boolean(enabled);
+    const toggle = document.getElementById("openNowToggle");
+    if (toggle) toggle.checked = openNowEnabled;
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (openNowEnabled) {
+        url.searchParams.set("openNow", "1");
+      } else {
+        url.searchParams.delete("openNow");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   async function loadFacilities() {
     const params = new URLSearchParams(window.location.search);
     const requestedType = params.get("type");
     const requestedCity = params.get("city");
     setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
     setActiveCity(requestedCity, false);
+    setSearchQuery(params.get("q") || "", false);
+    setOpenNow(
+      ["1", "true", "yes"].includes((params.get("openNow") || "").toLowerCase()),
+      false
+    );
 
     try {
       const response = await fetch("/api/facilities", {
@@ -142,6 +183,7 @@
         center.trauma_capability_label || capabilityLabel(capability),
       emergency247: Boolean(center.emergency_24_7),
       emergencyAvailable: Boolean(center.emergency_available),
+      openNow: Boolean(center.open_now) || Boolean(center.emergency_24_7),
       verificationStatus: verification,
       verificationLabel:
         center.verification_label || verificationLabel(verification),
@@ -357,6 +399,20 @@
       visible = visible.filter(
         (facility) =>
           (facility.city || "").trim().toLowerCase() === activeCity.toLowerCase()
+      );
+    }
+
+    if (openNowEnabled) {
+      visible = visible.filter((facility) => facility.openNow === true);
+    }
+
+    if (searchQuery) {
+      const needle = searchQuery.toLowerCase();
+      visible = visible.filter((facility) =>
+        [facility.name, facility.address, facility.city, facility.specialty, facility.typeLabel]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle)
       );
     }
 
@@ -705,6 +761,18 @@
     renderMapAndList();
   });
 
+  document.getElementById("facilitySearch").addEventListener("input", (event) => {
+    setSearchQuery(event.target.value, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
+  document.getElementById("openNowToggle").addEventListener("change", (event) => {
+    setOpenNow(event.target.checked, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
   // US13 — Proximity filter controls.
   proximityToggle.addEventListener("change", () => {
     proximityEnabled = proximityToggle.checked;
@@ -730,6 +798,8 @@
     radiusText.textContent = "5 km";
     setActiveCity("", true);
     setActiveFilter("all", true);
+    setSearchQuery("", true);
+    setOpenNow(false, true);
     clearRoute();
     renderMapAndList();
   });
