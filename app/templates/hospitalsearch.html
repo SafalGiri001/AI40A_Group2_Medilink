@@ -21,26 +21,26 @@
       </div>
     </section>
 
-    <form class="card search-bar" id="mlSearchForm" role="search">
+    <form class="card search-bar" id="mlSearchForm" role="search" method="get" action="{{ url_for('hospitalsearch.hospitalsearch') }}">
       <div class="search-wrap">
-        <input type="search" id="mlSearchInput" class="field" value="{{ keyword or '' }}" placeholder="Search hospitals, pharmacies, specialties, or locations..." aria-label="Search facilities" />
+        <input type="search" id="mlSearchInput" name="keyword" class="field" value="{{ keyword or '' }}" placeholder="Search hospitals, pharmacies, specialties, or locations..." aria-label="Search facilities" />
         <button type="button" id="mlClearSearchBtn" class="clear-btn is-hidden" aria-label="Clear search">✕</button>
       </div>
-      <select id="mlCategorySelect" class="field" aria-label="Filter by facility type">
+      <select id="mlCategorySelect" name="category" class="field" aria-label="Filter by facility type">
         <option value=""{% if not selected_category %} selected{% endif %}>All Facility Types</option>
         <option value="pharmacy"{% if selected_category == 'pharmacy' %} selected{% endif %}>Pharmacy</option>
         <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
         <option value="specialty"{% if selected_category == 'specialty' %} selected{% endif %}>Specialty Hospital</option>
         <option value="general"{% if selected_category == 'general' %} selected{% endif %}>General Hospital</option>
       </select>
-      <select id="mlCitySelect" class="field" aria-label="Filter by city">
+      <select id="mlCitySelect" name="city" class="field" aria-label="Filter by city">
         <option value=""{% if not selected_city %} selected{% endif %}>All Cities</option>
         {% for city in cities %}
           <option value="{{ city }}"{% if city == selected_city %} selected{% endif %}>{{ city }}</option>
         {% endfor %}
       </select>
       <label class="check">
-        <input type="checkbox" id="mlOpen24Checkbox"{% if open_24_7 %} checked{% endif %} />
+        <input type="checkbox" id="mlOpen24Checkbox" name="open_24_7" value="1"{% if open_24_7 %} checked{% endif %} />
         <span>Open 24/7</span>
       </label>
       <button type="submit" class="btn-primary-sm">Search</button>

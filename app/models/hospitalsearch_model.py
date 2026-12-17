@@ -78,13 +78,27 @@ class HospitalSearchModel(BaseModel):
         specialty = row.get("specialty") or ""
         tags = row.get("tags") or ""
         searchable = f"{name} {tags}".lower()
-        is_trauma = "trauma" in searchable
+        is_trauma = "trauma" in searchable and "general" not in name.lower()
+        specialty_lower = specialty.lower()
+        is_general_specialty = any(
+            keyword in specialty_lower
+            for keyword in (
+                "general",
+                "multi-specialty",
+                "teaching",
+                "tertiary",
+                "community",
+                "government",
+                "police",
+                "academy",
+            )
+        )
 
         if facility_type == "pharmacy":
             category, label = "pharmacy", "Pharmacy"
         elif is_trauma:
             category, label = "trauma", "Trauma Center"
-        elif specialty:
+        elif specialty and not is_general_specialty:
             category, label = "specialty", "Specialty Hospital"
         else:
             category, label = "general", "General Hospital"
