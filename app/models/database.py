@@ -241,6 +241,7 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
+                    allergies VARCHAR(255) NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -252,6 +253,7 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
+                    "allergies": "VARCHAR(255) NULL",
                 },
             )
 

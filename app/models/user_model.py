@@ -21,6 +21,7 @@ class UserModel(BaseModel):
         date_of_birth=None,
         phone=None,
         address=None,
+        allergies=None,
     ):
         self.name = name
         self.email = email
@@ -29,6 +30,7 @@ class UserModel(BaseModel):
         self.date_of_birth = date_of_birth
         self.phone = phone
         self.address = address
+        self.allergies = allergies
 
         if password:
             self.set_password(password)
@@ -86,7 +88,7 @@ class UserModel(BaseModel):
                     """
                     UPDATE users
                     SET name=%s, email=%s, password=%s, date_of_birth=%s,
-                        phone=%s, address=%s
+                        phone=%s, address=%s, allergies=%s
                     WHERE id=%s
                     """,
                     (
@@ -96,6 +98,7 @@ class UserModel(BaseModel):
                         self.date_of_birth,
                         self.phone,
                         self.address,
+                        self.allergies,
                         user_id,
                     ),
                 )
@@ -103,7 +106,8 @@ class UserModel(BaseModel):
                 db.execute(
                     """
                     UPDATE users
-                    SET name=%s, email=%s, date_of_birth=%s, phone=%s, address=%s
+                    SET name=%s, email=%s, date_of_birth=%s, phone=%s,
+                        address=%s, allergies=%s
                     WHERE id=%s
                     """,
                     (
@@ -112,6 +116,7 @@ class UserModel(BaseModel):
                         self.date_of_birth,
                         self.phone,
                         self.address,
+                        self.allergies,
                         user_id,
                     ),
                 )
@@ -148,6 +153,7 @@ class UserModel(BaseModel):
         user.date_of_birth = data.get("date_of_birth")
         user.phone = data.get("phone")
         user.address = data.get("address")
+        user.allergies = data.get("allergies") or ""
         return user
 
     def __str__(self):

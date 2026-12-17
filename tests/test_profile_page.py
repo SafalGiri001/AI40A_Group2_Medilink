@@ -93,6 +93,7 @@ STORED_USER = {
     "date_of_birth": date(1998, 4, 12),
     "phone": "+977 9812345678",
     "address": "Lalitpur",
+    "allergies": "Penicillin",
 }
 
 
@@ -149,6 +150,7 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn('name="email" value="asha@example.com"', html)
         self.assertIn('name="phone" value="+977 9812345678"', html)
         self.assertIn('name="address" value="Lalitpur"', html)
+        self.assertIn('name="allergies" value="Penicillin"', html)
         self.assertIn('type="reset"', html)
         self.assertIn('type="submit"', html)
 
@@ -166,6 +168,7 @@ class ProfilePageTests(unittest.TestCase):
                     "email": "asha@example.com",
                     "phone": "+977 9812345678",
                     "address": "Lalitpur",
+                    "allergies": "Penicillin, Aspirin",
                 },
             )
 
@@ -180,6 +183,11 @@ class ProfilePageTests(unittest.TestCase):
             ("email", f"{'a' * 95}@example.com", "Email address must be 100 characters or fewer."),
             ("phone", "+977 " + "9" * 20, "Phone number must be 20 characters or fewer."),
             ("address", "A" * 256, "Address must be 255 characters or fewer."),
+            (
+                "allergies",
+                "A" * 256,
+                "Known allergies must be 255 characters or fewer.",
+            ),
         ]
         for field, value, message in cases:
             with self.subTest(field=field):
