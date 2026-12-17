@@ -73,7 +73,6 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
         ("prescriptions", "medicine_name"),
-        ("drug_interactions", "drug_a"),
         ("health_history", "record_type"),
     ):
         table_exists = db.fetch_one(
