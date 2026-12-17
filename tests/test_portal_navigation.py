@@ -160,6 +160,18 @@ class PortalNavigationTests(unittest.TestCase):
             for endpoint, label in EXPECTED_DESTINATIONS:
                 with self.subTest(destination=label):
                     href = url_for(endpoint)
+                    if endpoint == "auth.logout":
+                        form = re.search(
+                            r'<form[^>]*action="([^"]*)"[^>]*>(.*?)</form>', html, re.S
+                        )
+                        self.assertIsNotNone(form)
+                        self.assertEqual(form.group(1), href)
+                        self.assertIn(
+                            label, re.sub(r"<[^>]+>", "", form.group(2)).strip()
+                        )
+                        self.assertIn('name="csrf_token"', form.group(0))
+                        self.assertIn('method="post"', form.group(0))
+                        continue
                     self.assertIn(href, anchors)
                     self.assertIn(label, anchors[href])
 

@@ -430,6 +430,20 @@ body {
     }
 }
 
+.logout-form {
+    margin: 0;
+    padding: 0;
+}
+
+.logout-form button {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .page-shell {
         animation: none;

@@ -170,6 +170,33 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn("/profile", response.headers["Location"])
         user_model_class.return_value.update_profile.assert_called_once_with(1)
 
+    def test_overlong_profile_fields_are_rejected(self):
+        self._log_in()
+        cases = [
+            ("name", "A" * 101, "Full name must be 100 characters or fewer."),
+            ("email", f"{'a' * 95}@example.com", "Email address must be 100 characters or fewer."),
+            ("phone", "+977 " + "9" * 20, "Phone number must be 20 characters or fewer."),
+            ("address", "A" * 256, "Address must be 255 characters or fewer."),
+        ]
+        for field, value, message in cases:
+            with self.subTest(field=field):
+                payload = {
+                    "name": "Asha Rai",
+                    "dob": "1998-04-12",
+                    "email": "asha@example.com",
+                    "phone": "+977 9812345678",
+                    "address": "Lalitpur",
+                }
+                payload[field] = value
+                with patch(
+                    "app.controllers.profile_controller.UserModel"
+                ) as user_model_class:
+                    response = self.client.post("/profile", data=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, response.get_data(as_text=True))
+                user_model_class.return_value.update_profile.assert_not_called()
+
     def test_invalid_post_keeps_what_the_user_typed(self):
         self._log_in()
 

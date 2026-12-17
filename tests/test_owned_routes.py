@@ -10,6 +10,7 @@ from flask import Blueprint, Flask
 
 import config
 from app.extensions import csrf, limiter
+from app import add_security_headers, too_many_requests
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
 from app.routes.dashboard_routes import DashboardRoutes
@@ -41,8 +42,11 @@ def create_owned_routes_app():
         days=config.REMEMBER_SESSION_DAYS
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     csrf.init_app(app)
     limiter.init_app(app)
+    app.after_request(add_security_headers)
 
     @app.context_processor
     def inject_current_year():
@@ -225,6 +229,8 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         cookie = self._session_cookie(response)
         expires = self._cookie_expiry(cookie)
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Lax", cookie)
         self.assertIsNotNone(expires)
         remaining = expires - real_datetime.now(expires.tzinfo)
         self.assertGreater(remaining, timedelta(days=config.REMEMBER_SESSION_DAYS - 1))
@@ -232,7 +238,7 @@ class OwnedRouteTests(unittest.TestCase):
             self.assertTrue(session.permanent)
             self.assertEqual(session["user_id"], 3)
 
-        self.client.get("/logout")
+        self.client.post("/logout")
         with patch(
             "app.controllers.auth_controller.check_password_hash", return_value=True
         ):
@@ -279,6 +285,41 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertIn("terms", response.get_json()["errors"])
         user_model_class.assert_not_called()
 
+    def test_api_register_rejects_a_string_false_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "false",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("terms", response.get_json()["errors"])
+        user_model_class.assert_not_called()
+
+    def test_api_register_accepts_a_string_true_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            user_model_class.return_value.email_exists.return_value = False
+
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "true",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        user_model_class.return_value.save.assert_called_once_with()
+
     def test_api_register_creates_user_when_terms_accepted(self):
         with patch("app.controllers.auth_controller.UserModel") as user_model_class:
             user_model_class.return_value.email_exists.return_value = False
@@ -296,6 +337,98 @@ class OwnedRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 201)
         user_model_class.return_value.save.assert_called_once_with()
+
+    def test_api_register_rejects_overlong_fields(self):
+        cases = [
+            ("fullName", "A" * 101, "fullName"),
+            ("email", f"{'a' * 95}@example.com", "email"),
+        ]
+        for field, value, error_key in cases:
+            with self.subTest(field=field):
+                payload = {
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                }
+                payload[field] = value
+                with patch(
+                    "app.controllers.auth_controller.UserModel"
+                ) as user_model_class:
+                    response = self.client.post("/api/register", json=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error_key, response.get_json()["errors"])
+                user_model_class.assert_not_called()
+
+    def test_signup_rejects_overlong_fields(self):
+        response = self.client.post(
+            "/signup",
+            data={
+                "fullName": "A" * 101,
+                "email": "asha@example.com",
+                "password": "Secret123",
+                "confirmPassword": "Secret123",
+                "terms": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Full name must be 100 characters or fewer.", response.get_data(as_text=True))
+
+    def test_logout_requires_post_and_clears_the_session(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 3
+
+        response = self.client.get("/logout")
+
+        self.assertEqual(response.status_code, 405)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 3)
+
+        response = self.client.post("/logout")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
+    def test_security_headers_are_added_to_responses(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            response.headers["Referrer-Policy"], "strict-origin-when-cross-origin"
+        )
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertIn("object-src 'none'", policy)
+
+    def test_rate_limit_handler_returns_json_for_api_requests(self):
+        with self.app.test_request_context(
+            "/api/register",
+            method="POST",
+            headers={"Accept": "application/json"},
+        ):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        self.assertIn("rate_limit", response.get_json()["errors"])
+
+    def test_rate_limit_handler_keeps_login_page_for_browser_posts(self):
+        with self.app.test_request_context("/login", method="POST"):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        html = (
+            response
+            if isinstance(response, str)
+            else response.get_data(as_text=True)
+        )
+        self.assertIn("Too many login attempts", html)
 
     def test_demo_auth_pages_are_marked_demo_only(self):
         for path in (
