@@ -23,6 +23,12 @@ class VaultRoutes:
             self.controller.record_file,
         )
         self.bp.add_url_rule(
+            "/vault/records/<int:record_id>/update",
+            "update_record",
+            self.controller.update_record,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/vault/share-links",
             "create_share_link",
             self.controller.create_share_link,
