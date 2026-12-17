@@ -15,6 +15,51 @@ DEMO_USERS = [
     ("Test Patient", "test@medilink.com", "Test1234", "user"),
 ]
 
+HEALTH_HISTORY_SAMPLES = [
+    (
+        "diagnosis",
+        "Hypertension",
+        "Stage 1 hypertension diagnosed during an annual check-up.",
+        "Dr. Maya Shrestha",
+        "2024-03-12",
+    ),
+    (
+        "treatment",
+        "Amlodipine 5 mg",
+        "Once daily in the morning. Blood pressure reviewed after four weeks.",
+        "Dr. Maya Shrestha",
+        "2024-03-15",
+    ),
+    (
+        "report",
+        "Lipid profile",
+        "Total cholesterol 210 mg/dL, LDL 130 mg/dL. Advised diet and exercise.",
+        "MediLink Diagnostics",
+        "2024-06-02",
+    ),
+    (
+        "report",
+        "Chest X-ray",
+        "Clear lungs, normal heart size.",
+        "MediLink Diagnostics",
+        "2024-11-18",
+    ),
+    (
+        "diagnosis",
+        "Seasonal allergic rhinitis",
+        "Mild symptoms during pollen season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
+    ),
+    (
+        "treatment",
+        "Cetirizine 10 mg",
+        "As needed during allergy season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
+    ),
+]
+
 VERIFIED_DATE = "2026-12-16"
 
 TRAUMA_HOSPITALS = [
@@ -1273,6 +1318,41 @@ def seed_drug_interactions():
         db.close()
 
 
+def seed_health_history():
+    """Insert sample health history records for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping health history")
+            return
+
+        added = 0
+        for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
+            if db.fetch_one(
+                "SELECT id FROM health_history "
+                "WHERE user_id = %s AND title = %s AND record_date = %s",
+                (user["id"], title, record_date),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO health_history "
+                "(user_id, record_type, title, description, provider, record_date) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (user["id"], record_type, title, description, provider, record_date),
+            )
+            added += 1
+
+        print(
+            f"added {added} health history records"
+            if added
+            else "health history already seeded"
+        )
+    finally:
+        db.close()
+
 def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
@@ -1282,6 +1362,7 @@ def seed_database(reset=False):
     seed_emergency_contacts()
     seed_drug_interactions()
     seed_first_aid_guides()
+    seed_health_history()
 
     print(
         f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties "

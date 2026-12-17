@@ -113,6 +113,11 @@ def create_app():
     hospital_routes.register()
     app.register_blueprint(hospital_routes.bp)
 
+    from app.routes.health_history_routes import HealthHistoryRoutes
+    health_history_routes = HealthHistoryRoutes()
+    health_history_routes.register()
+    app.register_blueprint(health_history_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()

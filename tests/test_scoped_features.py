@@ -70,6 +70,7 @@ def create_test_app():
         ("prescriptions", "/prescription-checker", "checker"),
         ("prescription_records", "/prescriptions", "dashboard"),
         ("dashboard", "/dashboard", "dashboard"),
+        ("health_history", "/health-history", "index"),
     ):
         bp = Blueprint(name, __name__)
         bp.add_url_rule(rule, endpoint, lambda: name)
