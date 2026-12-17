@@ -68,8 +68,10 @@
       status: document.getElementById("detailStatus"),
     };
     const fileLink = document.getElementById("detailFileLink");
+    let currentRow = null;
 
     function showRecord(row) {
+      currentRow = row;
       if (fields.title) fields.title.textContent = row.dataset.recordTitle || "";
       if (fields.type) fields.type.textContent = row.dataset.recordType || "";
       if (fields.facility) {
@@ -103,5 +105,37 @@
         }
       });
     });
+
+    const updateBtn = document.getElementById("detailUpdateBtn");
+    const updateForm = document.getElementById("updateRecordForm");
+    if (updateBtn && updateForm) {
+      updateBtn.addEventListener("click", () => {
+        if (!currentRow) return;
+        const recordId = currentRow.dataset.recordId || "";
+        const urlTemplate = updateForm.dataset.updateUrl || "";
+        updateForm.action = urlTemplate.replace("/0/update", "/" + recordId + "/update");
+        const titleInput = document.getElementById("updateRecordTitle");
+        const typeSelect = document.getElementById("updateRecordType");
+        const dateInput = document.getElementById("updateRecordDate");
+        const facilityInput = document.getElementById("updateRecordFacility");
+        const fileInput = document.getElementById("updateRecordDocument");
+        if (titleInput) titleInput.value = currentRow.dataset.recordTitle || "";
+        if (typeSelect) {
+          const recordType = currentRow.dataset.recordType || "";
+          if (!Array.from(typeSelect.options).some((option) => option.value === recordType)) {
+            const option = document.createElement("option");
+            option.value = recordType;
+            option.textContent = recordType;
+            typeSelect.appendChild(option);
+          }
+          typeSelect.value = recordType;
+        }
+        if (dateInput) dateInput.value = currentRow.dataset.recordDateIso || "";
+        if (facilityInput) facilityInput.value = currentRow.dataset.recordFacility || "";
+        if (fileInput) fileInput.value = "";
+        closeModal(detailModal);
+        openModal("updateRecordModal");
+      });
+    }
   }
 })();
