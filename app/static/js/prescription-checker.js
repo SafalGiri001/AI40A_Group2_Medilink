@@ -3,6 +3,7 @@
   if (!form) return;
 
   const input = document.getElementById("medicineName");
+  const inputB = document.getElementById("medicineNameB");
   const checkButton = document.getElementById("checkButton");
   const checkActiveButton = document.getElementById("checkActiveButton");
   const statusEl = document.getElementById("checkerStatus");
@@ -40,6 +41,7 @@
   function renderConflicts(data) {
     const parts = [];
     const conflictCount = Array.isArray(data.conflicts) ? data.conflicts.length : 0;
+    const unknown = Array.isArray(data.unknown_medicines) ? data.unknown_medicines : [];
 
     if (conflictCount > 0) {
       data.conflicts.forEach(function (conflict) {
@@ -57,14 +59,41 @@
           "</article>"
         );
       });
-    } else if (data.message) {
-      parts.push('<p class="conflict-safe">' + escapeHtml(data.message) + "</p>");
-    } else {
-      const checked = escapeHtml(data.checked_medicine || "");
-      const message = checked
-        ? "No known conflicts were found between " + checked + " and your active prescriptions."
-        : "No known conflicts were found among your active prescriptions.";
-      parts.push('<p class="conflict-safe">' + message + "</p>");
+    }
+
+    if (unknown.length > 0) {
+      const names = unknown.map(escapeHtml).join(", ");
+      parts.push(
+        '<p class="checker-unknown">' +
+          "<strong>Not in our reference data:</strong> " + names + ". " +
+          "We cannot check interactions for these medicines yet. Please ask a pharmacist or doctor." +
+        "</p>"
+      );
+    }
+
+    if (conflictCount === 0 && unknown.length === 0) {
+      const typed = [data.checked_medicine, data.checked_medicine_b]
+        .filter(Boolean)
+        .map(function (name) {
+          return escapeHtml(name);
+        });
+      const hasActive = Array.isArray(data.active_prescriptions) && data.active_prescriptions.length > 0;
+
+      if (data.message) {
+        parts.push('<p class="conflict-safe">' + escapeHtml(data.message) + "</p>");
+      } else {
+        let message;
+        if (typed.length && hasActive) {
+          message = "No known conflicts were found between " + typed.join(" and ") + " and your active prescriptions.";
+        } else if (typed.length === 1) {
+          message = "No known conflicts were found for " + typed[0] + ".";
+        } else if (typed.length > 1) {
+          message = "No known conflicts were found between " + typed.join(" and ") + ".";
+        } else {
+          message = "No known conflicts were found among your active prescriptions.";
+        }
+        parts.push('<p class="conflict-safe">' + message + "</p>");
+      }
     }
 
     if (data.advisory) {
@@ -80,7 +109,7 @@
     refreshIcons();
   }
 
-  async function runCheck(medicine) {
+  async function runCheck(medicine, medicineB) {
     setBusy(true);
     setStatus("Checking for potential conflicts...", "loading");
 
@@ -91,7 +120,7 @@
           "Content-Type": "application/json",
           "X-CSRFToken": window.CSRF_TOKEN || "",
         },
-        body: JSON.stringify({ medicine: medicine }),
+        body: JSON.stringify({ medicine: medicine, medicine_b: medicineB || "" }),
       });
 
       const data = await response.json().catch(function () {
@@ -128,19 +157,20 @@
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     const medicine = (input.value || "").trim();
+    const medicineB = inputB ? (inputB.value || "").trim() : "";
 
-    if (!medicine) {
-      setStatus("Enter a medicine name to check.", "error");
+    if (!medicine && !medicineB) {
+      setStatus("Enter at least one medicine name to check.", "error");
       input.focus();
       return;
     }
 
-    runCheck(medicine);
+    runCheck(medicine, medicineB);
   });
 
   if (checkActiveButton) {
     checkActiveButton.addEventListener("click", function () {
-      runCheck("");
+      runCheck("", "");
     });
   }
 })();
