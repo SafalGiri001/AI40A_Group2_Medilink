@@ -509,6 +509,18 @@ class PrescriptionRecordRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.model.rows, [])
 
+    def test_upload_page_includes_automatic_interaction_check(self):
+        self.sign_in()
+
+        response = self.client.get("/prescriptions/upload")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('id="prescriptionUploadForm"', html)
+        self.assertIn('id="uploadConflictResults"', html)
+        self.assertIn("Interaction check", html)
+        self.assertIn("prescription-records.js", html)
+
     # Details and download
 
     def test_details_shows_the_prescription_and_its_medicines(self):
