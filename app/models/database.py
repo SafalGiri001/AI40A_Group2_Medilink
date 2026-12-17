@@ -531,6 +531,24 @@ class Database:
                 )
             """)
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS conflict_overrides (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    practitioner_id INT NOT NULL,
+                    practitioner_role VARCHAR(20) NOT NULL DEFAULT '',
+                    medicines TEXT NOT NULL,
+                    alerts TEXT NOT NULL,
+                    justification VARCHAR(500) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_conflict_overrides_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_conflict_overrides_practitioner FOREIGN KEY (practitioner_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_conflict_overrides_user (user_id, created_at)
+                )
+            """)
+
             has_available = db.fetch_one(
                 "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "

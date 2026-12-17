@@ -8,6 +8,7 @@
   const checkActiveButton = document.getElementById("checkActiveButton");
   const statusEl = document.getElementById("checkerStatus");
   const resultsEl = document.getElementById("conflictResults");
+  let lastCheck = null;
 
   const escapeHtml = (window.MediLink && window.MediLink.escapeHtml)
     ? window.MediLink.escapeHtml
@@ -121,6 +122,27 @@
       );
     }
 
+    if (conflictCount + allergyAlerts.length > 0) {
+      if (window.CAN_OVERRIDE) {
+        parts.push(
+          '<form class="override-form" id="overrideForm">' +
+            '<h3 class="override-title">Authorized practitioner override</h3>' +
+            '<p class="override-hint">Document the clinical reasoning for proceeding despite the alert above.</p>' +
+            '<label class="override-label" for="overrideJustification">Clinical justification</label>' +
+            '<textarea id="overrideJustification" name="justification" rows="3" maxlength="500" required placeholder="Explain why this medicine is still appropriate..."></textarea>' +
+            '<div class="override-actions">' +
+              '<button type="submit" class="btn-primary-sm" id="overrideButton">Record override</button>' +
+            "</div>" +
+            '<p id="overrideStatus" class="checker-status" role="status" aria-live="polite"></p>' +
+          "</form>"
+        );
+      } else {
+        parts.push(
+          '<p class="override-restricted">Only an authorized practitioner can override a detected conflict or allergy alert. Please consult your doctor or pharmacist.</p>'
+        );
+      }
+    }
+
     resultsEl.innerHTML = parts.join("");
     refreshIcons();
   }
@@ -148,6 +170,8 @@
         setStatus(data.error || "Could not check your prescriptions. Please try again.", "error");
         return;
       }
+
+      lastCheck = { medicine: medicine, medicine_b: medicineB || "" };
 
       const conflictCount = Array.isArray(data.conflicts) ? data.conflicts.length : 0;
       const allergyCount = Array.isArray(data.allergy_alerts) ? data.allergy_alerts.length : 0;
@@ -191,4 +215,61 @@
       runCheck("", "");
     });
   }
+
+  resultsEl.addEventListener("submit", async function (event) {
+    if (!event.target || event.target.id !== "overrideForm") return;
+    event.preventDefault();
+    if (!lastCheck) return;
+
+    const textarea = document.getElementById("overrideJustification");
+    const button = document.getElementById("overrideButton");
+    const overrideStatus = document.getElementById("overrideStatus");
+    const justification = (textarea.value || "").trim();
+
+    if (!justification) {
+      overrideStatus.textContent = "Enter a clinical justification before recording an override.";
+      overrideStatus.className = "checker-status is-error";
+      textarea.focus();
+      return;
+    }
+
+    button.disabled = true;
+    overrideStatus.textContent = "Recording override...";
+    overrideStatus.className = "checker-status is-loading";
+
+    try {
+      const response = await fetch("/api/prescriptions/check/override", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": window.CSRF_TOKEN || "",
+        },
+        body: JSON.stringify({
+          medicine: lastCheck.medicine,
+          medicine_b: lastCheck.medicine_b,
+          justification: justification,
+        }),
+      });
+
+      const data = await response.json().catch(function () {
+        return {};
+      });
+
+      if (!response.ok) {
+        overrideStatus.textContent = data.error || "Could not record the override. Please try again.";
+        overrideStatus.className = "checker-status is-error";
+        button.disabled = false;
+        return;
+      }
+
+      overrideStatus.textContent = data.message || "Override recorded with documented clinical justification.";
+      overrideStatus.className = "checker-status is-success";
+      textarea.disabled = true;
+      button.disabled = true;
+    } catch (error) {
+      overrideStatus.textContent = "Network error while recording the override. Please try again.";
+      overrideStatus.className = "checker-status is-error";
+      button.disabled = false;
+    }
+  });
 })();

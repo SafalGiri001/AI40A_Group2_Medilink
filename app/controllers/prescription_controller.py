@@ -1,6 +1,7 @@
 from flask import jsonify, render_template, request
 
 from app.controllers.base_controller import BaseController
+from app.models.conflict_override_model import ConflictOverrideModel
 from app.models.drug_interaction_model import DrugInteractionModel
 from app.models.prescription_model import PrescriptionModel
 from app.models.user_model import UserModel
@@ -10,6 +11,8 @@ CONSULT_ADVISORY = (
     "starting, stopping, or combining medicines."
 )
 MAX_CHECK_MEDICINES = 20
+MAX_JUSTIFICATION = 500
+PRACTITIONER_ROLES = {"admin", "doctor", "practitioner"}
 
 
 class PrescriptionController(BaseController):
@@ -17,6 +20,7 @@ class PrescriptionController(BaseController):
         self.prescription_model = PrescriptionModel()
         self.interaction_model = DrugInteractionModel()
         self.user_model = UserModel()
+        self.override_model = ConflictOverrideModel()
 
     def _known_allergies(self):
         user = self.user_model.find_by_id(self.get_current_user_id()) or {}
@@ -27,6 +31,64 @@ class PrescriptionController(BaseController):
             )
         ]
 
+    def _can_override(self):
+        return self.get_current_role() in PRACTITIONER_ROLES
+
+    @staticmethod
+    def _parse_medicine_inputs(data):
+        medicine = str(data.get("medicine", "")).strip()
+        medicine_b = str(data.get("medicine_b", "")).strip()
+        if len(medicine) > 150:
+            return None, (
+                jsonify(
+                    {"error": "Medicine name must be 150 characters or fewer."}
+                ),
+                400,
+            )
+        if len(medicine_b) > 150:
+            return None, (
+                jsonify(
+                    {
+                        "error": "Second medicine name must be 150 characters or fewer."
+                    }
+                ),
+                400,
+            )
+
+        raw_medicines = data.get("medicines")
+        medicines = []
+        if raw_medicines is not None:
+            if not isinstance(raw_medicines, list):
+                return None, (
+                    jsonify(
+                        {"error": "medicines must be a list of medicine names."}
+                    ),
+                    400,
+                )
+            if len(raw_medicines) > MAX_CHECK_MEDICINES:
+                return None, (
+                    jsonify(
+                        {
+                            "error": f"You can check up to {MAX_CHECK_MEDICINES} "
+                            "medicines at once."
+                        }
+                    ),
+                    400,
+                )
+            for item in raw_medicines:
+                name = str(item or "").strip()
+                if len(name) > 150:
+                    return None, (
+                        jsonify(
+                            {"error": "Medicine name must be 150 characters or fewer."}
+                        ),
+                        400,
+                    )
+                if name:
+                    medicines.append(name)
+
+        return (medicine, medicine_b, medicines), None
+
     def checker(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(
@@ -35,15 +97,16 @@ class PrescriptionController(BaseController):
                 "auth.login",
             )
 
-        prescriptions = self.prescription_model.active_for_user(
-            self.get_current_user_id()
-        )
+        user_id = self.get_current_user_id()
+        prescriptions = self.prescription_model.active_for_user(user_id)
         return render_template(
             "prescription-checker.html",
             prescriptions=prescriptions,
             known_allergies=self._known_allergies(),
             suggested_medicines=self.interaction_model.suggestion_names(),
             advisory=CONSULT_ADVISORY,
+            can_override=self._can_override(),
+            recent_overrides=self.override_model.recent_for_user(user_id),
         )
 
     def api_check(self):
@@ -54,39 +117,10 @@ class PrescriptionController(BaseController):
         if not isinstance(data, dict):
             data = {}
 
-        medicine = str(data.get("medicine", "")).strip()
-        medicine_b = str(data.get("medicine_b", "")).strip()
-        if len(medicine) > 150:
-            return jsonify(
-                {"error": "Medicine name must be 150 characters or fewer."}
-            ), 400
-        if len(medicine_b) > 150:
-            return jsonify(
-                {"error": "Second medicine name must be 150 characters or fewer."}
-            ), 400
-
-        raw_medicines = data.get("medicines")
-        medicines = []
-        if raw_medicines is not None:
-            if not isinstance(raw_medicines, list):
-                return jsonify(
-                    {"error": "medicines must be a list of medicine names."}
-                ), 400
-            if len(raw_medicines) > MAX_CHECK_MEDICINES:
-                return jsonify(
-                    {
-                        "error": f"You can check up to {MAX_CHECK_MEDICINES} "
-                        "medicines at once."
-                    }
-                ), 400
-            for item in raw_medicines:
-                name = str(item or "").strip()
-                if len(name) > 150:
-                    return jsonify(
-                        {"error": "Medicine name must be 150 characters or fewer."}
-                    ), 400
-                if name:
-                    medicines.append(name)
+        parsed, error = self._parse_medicine_inputs(data)
+        if error:
+            return error
+        medicine, medicine_b, medicines = parsed
 
         prescriptions = self.prescription_model.active_for_user(
             self.get_current_user_id()
@@ -151,3 +185,76 @@ class PrescriptionController(BaseController):
                 "assess these medicines. Please consult a pharmacist or doctor."
             )
         return jsonify(payload)
+
+    def api_override(self):
+        if not self.is_logged_in():
+            return jsonify({"error": "Please log in to record an override."}), 401
+        if not self._can_override():
+            return jsonify(
+                {"error": "Only an authorized practitioner can override a conflict."}
+            ), 403
+
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = {}
+
+        parsed, error = self._parse_medicine_inputs(data)
+        if error:
+            return error
+        medicine, medicine_b, medicines = parsed
+
+        justification = str(data.get("justification", "")).strip()
+        if not justification:
+            return jsonify(
+                {"error": "Document a clinical justification before overriding."}
+            ), 400
+        if len(justification) > MAX_JUSTIFICATION:
+            return jsonify(
+                {
+                    "error": f"Justification must be {MAX_JUSTIFICATION} "
+                    "characters or fewer."
+                }
+            ), 400
+
+        user_id = self.get_current_user_id()
+        prescriptions = self.prescription_model.active_for_user(user_id)
+        active_names = [row["medicine_name"] for row in prescriptions]
+        entered_names = [
+            name for name in [medicine, medicine_b, *medicines] if name
+        ]
+        if not entered_names and not active_names:
+            return jsonify(
+                {"error": "Enter at least one medicine before recording an override."}
+            ), 400
+
+        rules = self.interaction_model.all_rules()
+        names_to_check = active_names + entered_names
+        conflicts = self.interaction_model.find_conflicts(names_to_check, rules=rules)
+        known_allergies = self._known_allergies()
+        allergy_alerts = self.interaction_model.find_allergy_alerts(
+            entered_names or active_names, known_allergies
+        )
+        if not conflicts and not allergy_alerts:
+            return jsonify(
+                {"error": "There is no conflict or allergy alert to override."}
+            ), 400
+
+        documented_medicines = entered_names or active_names
+        alerts = conflicts + allergy_alerts
+        override_id = self.override_model.create(
+            user_id,
+            user_id,
+            self.get_current_role(),
+            documented_medicines,
+            alerts,
+            justification,
+        )
+        return jsonify({
+            "message": "Override recorded with documented clinical justification.",
+            "override": {
+                "id": override_id,
+                "justification": justification,
+                "medicines": documented_medicines,
+                "alerts": alerts,
+            },
+        }), 201

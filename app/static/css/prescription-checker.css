@@ -189,6 +189,121 @@
     color: var(--brand-blue);
 }
 
+.checker-status.is-success {
+    color: #1d5c3a;
+}
+
+.override-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid #cbd9ee;
+    border-radius: var(--radius-md);
+    background: #f7fbff;
+}
+
+.override-title {
+    font-size: var(--text-base);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.override-hint {
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.override-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.override-form textarea {
+    padding: 9px 12px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+    background: #fff;
+    resize: vertical;
+}
+
+.override-form textarea:focus {
+    outline: none;
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.15);
+}
+
+.override-actions {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.override-form button[type="submit"] {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.override-form button[type="submit"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.override-restricted {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+
+.checker-overrides-card {
+    width: 100%;
+}
+
+.override-history {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+.override-history-item {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: #f9fbfe;
+}
+
+.override-history-meta {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.override-history-medicines {
+    margin-top: 2px;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.override-history-justification {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
 .conflict-results {
     display: flex;
     flex-direction: column;

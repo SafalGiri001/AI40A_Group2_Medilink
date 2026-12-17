@@ -134,6 +134,25 @@
       </div>
     </section>
   </div>
+
+  {% if recent_overrides %}
+    <section class="checker-card checker-overrides-card" aria-labelledby="recent-overrides-heading">
+      <h2 id="recent-overrides-heading" class="checker-card-title">Recent clinical overrides</h2>
+      <ul class="override-history">
+        {% for override in recent_overrides %}
+          <li class="override-history-item">
+            <p class="override-history-meta">
+              {{ override.created_at }} &middot; {{ override.practitioner_role }}
+            </p>
+            <p class="override-history-medicines">
+              {% if override.medicines %}{{ override.medicines|join(", ") }}{% else %}Active prescriptions{% endif %}
+            </p>
+            <p class="override-history-justification">{{ override.justification }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 </main>
 {% endblock %}
 
@@ -141,6 +160,7 @@
   <script>
     window.CSRF_TOKEN = "{{ csrf_token() }}";
     window.CHECKER_ADVISORY = {{ advisory|tojson }};
+    window.CAN_OVERRIDE = {{ can_override|tojson }};
   </script>
   <script src="{{ url_for('static', filename='js/prescription-checker.js') }}"></script>
 {% endblock %}

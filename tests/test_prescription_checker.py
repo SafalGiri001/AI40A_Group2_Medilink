@@ -103,10 +103,19 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.app, self.controller = create_prescription_app()
         self.client = self.app.test_client()
         self.controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
+        self.controller.override_model.recent_for_user = lambda user_id, limit=5: []
+        self.override_records = []
+        self.controller.override_model.create = self._record_override
 
-    def login_as(self, user_id=1):
+    def _record_override(self, *args):
+        self.override_records.append(args)
+        return len(self.override_records)
+
+    def login_as(self, user_id=1, role=None):
         with self.client.session_transaction() as session:
             session["user_id"] = user_id
+            if role:
+                session["role"] = role
 
     def test_checker_page_requires_login(self):
         response = self.client.get("/prescription-checker")
@@ -289,10 +298,44 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertEqual(data["allergy_alerts"], [])
         self.assertFalse(data["has_conflicts"])
 
+    def test_checker_page_enables_override_only_for_authorized_roles(self):
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.login_as(role="admin")
+
+        html = self.client.get("/prescription-checker").get_data(as_text=True)
+        self.assertIn("window.CAN_OVERRIDE = true", html)
+
+        with self.client.session_transaction() as session:
+            session["role"] = "user"
+        html = self.client.get("/prescription-checker").get_data(as_text=True)
+        self.assertIn("window.CAN_OVERRIDE = false", html)
+
+    def test_checker_page_lists_recent_overrides(self):
+        self.login_as(role="admin")
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.override_model.recent_for_user = lambda user_id, limit=5: [
+            {
+                "id": 1,
+                "practitioner_role": "admin",
+                "medicines": ["Warfarin", "Aspirin"],
+                "justification": "Benefit outweighs risk with INR monitoring.",
+                "created_at": "2026-12-17 10:00:00",
+            }
+        ]
+
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Recent clinical overrides", html)
+        self.assertIn("Warfarin, Aspirin", html)
+        self.assertIn("Benefit outweighs risk with INR monitoring.", html)
+
     def test_api_check_without_csrf_token_is_rejected(self):
         app, controller = create_prescription_app(csrf_enabled=True)
         controller.prescription_model.active_for_user = lambda user_id: []
         controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
+        controller.override_model.recent_for_user = lambda user_id, limit=5: []
         client = app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
@@ -309,6 +352,7 @@ class PrescriptionCheckerTests(unittest.TestCase):
         controller.prescription_model.active_for_user = lambda user_id: []
         controller.interaction_model.all_rules = lambda: INTERACTION_RULES
         controller.user_model.find_by_id = lambda user_id: {"allergies": ""}
+        controller.override_model.recent_for_user = lambda user_id, limit=5: []
         client = app.test_client()
         with client.session_transaction() as session:
             session["user_id"] = 1
@@ -574,6 +618,113 @@ class PrescriptionCheckerTests(unittest.TestCase):
 
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(expected, response.get_json()["error"])
+
+    def test_override_api_requires_login(self):
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={"medicine": "Warfarin", "justification": "Clinical reason."},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("log in", response.get_json()["error"].lower())
+
+    def test_override_api_rejects_non_practitioner_roles(self):
+        self.login_as(role="user")
+
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={"medicine": "Warfarin", "justification": "Clinical reason."},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn(
+            "authorized practitioner", response.get_json()["error"].lower()
+        )
+
+    def test_override_api_requires_justification(self):
+        self.login_as(role="admin")
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={
+                "medicine": "Warfarin",
+                "medicine_b": "Aspirin",
+                "justification": "   ",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("justification", response.get_json()["error"].lower())
+
+    def test_override_api_rejects_overlong_justification(self):
+        self.login_as(role="admin")
+
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={
+                "medicine": "Warfarin",
+                "medicine_b": "Aspirin",
+                "justification": "x" * 501,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("500", response.get_json()["error"])
+
+    def test_override_api_rejects_when_no_alert_exists(self):
+        self.login_as(role="admin")
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={
+                "medicine": "Paracetamol",
+                "justification": "Patient reports no problems.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("no conflict", response.get_json()["error"].lower())
+        self.assertEqual(self.override_records, [])
+
+    def test_authorized_practitioner_records_override_with_justification(self):
+        self.login_as(role="admin")
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check/override",
+            json={
+                "medicine": "Warfarin 5 mg",
+                "medicine_b": "Aspirin 75mg",
+                "justification": "Concurrent use is indicated with INR monitoring.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        data = response.get_json()
+        self.assertIn("Override recorded", data["message"])
+        self.assertEqual(
+            data["override"]["medicines"], ["Warfarin 5 mg", "Aspirin 75mg"]
+        )
+        self.assertEqual(
+            data["override"]["justification"],
+            "Concurrent use is indicated with INR monitoring.",
+        )
+        self.assertEqual(len(self.override_records), 1)
+
+        user_id, practitioner_id, role, medicines, alerts, justification = (
+            self.override_records[0]
+        )
+        self.assertEqual((user_id, practitioner_id, role), (1, 1, "admin"))
+        self.assertEqual(medicines, ["Warfarin 5 mg", "Aspirin 75mg"])
+        self.assertEqual(alerts[0]["severity"], "high")
+        self.assertEqual(
+            justification, "Concurrent use is indicated with INR monitoring."
+        )
 
 
 if __name__ == "__main__":
