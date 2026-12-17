@@ -72,7 +72,25 @@ def create_health_history_app():
     app.register_blueprint(
         _stub_blueprint(
             "emergency",
-            [("/emergency-contact", "emergency_contact", "emergency-contact")],
+            [
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/emergency-support", "emergency_support", "emergency-support"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("dashboard", [("/dashboard", "dashboard", "dashboard")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescription_records",
+            [("/prescriptions", "dashboard", "prescriptions")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescriptions",
+            [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
 

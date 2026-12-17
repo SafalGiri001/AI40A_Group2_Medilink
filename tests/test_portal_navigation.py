@@ -30,6 +30,7 @@ EXPECTED_DESTINATIONS = [
 # Every page that renders the shared portal shell.
 PORTAL_TEMPLATES = (
     "dashboard.html",
+    "health-history.html",
     "profilemanagement.html",
     "prescription-records.html",
     "prescription-upload.html",
