@@ -84,6 +84,9 @@ def create_prescription_records_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [
