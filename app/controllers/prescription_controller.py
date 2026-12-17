@@ -29,6 +29,7 @@ class PrescriptionController(BaseController):
         return render_template(
             "prescription-checker.html",
             prescriptions=prescriptions,
+            suggested_medicines=self.interaction_model.suggestion_names(),
             advisory=CONSULT_ADVISORY,
         )
 
@@ -41,30 +42,44 @@ class PrescriptionController(BaseController):
             data = {}
 
         medicine = str(data.get("medicine", "")).strip()
+        medicine_b = str(data.get("medicine_b", "")).strip()
         if len(medicine) > 150:
             return jsonify(
                 {"error": "Medicine name must be 150 characters or fewer."}
+            ), 400
+        if len(medicine_b) > 150:
+            return jsonify(
+                {"error": "Second medicine name must be 150 characters or fewer."}
             ), 400
 
         prescriptions = self.prescription_model.active_for_user(
             self.get_current_user_id()
         )
         active_names = [row["medicine_name"] for row in prescriptions]
-        names_to_check = active_names + ([medicine] if medicine else [])
+        entered_names = [name for name in (medicine, medicine_b) if name]
 
-        if not medicine and not active_names:
+        if not entered_names and not active_names:
             return jsonify({
                 "checked_medicine": "",
+                "checked_medicine_b": "",
                 "active_prescriptions": [],
                 "conflicts": [],
                 "has_conflicts": False,
+                "unknown_medicines": [],
                 "advisory": CONSULT_ADVISORY,
                 "message": "No active prescriptions are recorded for your account yet.",
             })
 
-        conflicts = self.interaction_model.find_conflicts(names_to_check)
-        return jsonify({
+        rules = self.interaction_model.all_rules()
+        names_to_check = active_names + entered_names
+        conflicts = self.interaction_model.find_conflicts(names_to_check, rules=rules)
+        unknown_medicines = self.interaction_model.unknown_names(
+            names_to_check, rules=rules
+        )
+
+        payload = {
             "checked_medicine": medicine,
+            "checked_medicine_b": medicine_b,
             "active_prescriptions": [
                 {
                     "id": row["id"],
@@ -80,5 +95,13 @@ class PrescriptionController(BaseController):
             ],
             "conflicts": conflicts,
             "has_conflicts": bool(conflicts),
+            "unknown_medicines": unknown_medicines,
             "advisory": CONSULT_ADVISORY,
-        })
+        }
+        if unknown_medicines:
+            joined = ", ".join(unknown_medicines)
+            payload["message"] = (
+                f"No interaction data is available for {joined}, so we cannot "
+                "assess these medicines. Please consult a pharmacist or doctor."
+            )
+        return jsonify(payload)

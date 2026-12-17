@@ -104,7 +104,19 @@
 .checker-form {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
+}
+
+.checker-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.checker-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
 .checker-label {
@@ -113,14 +125,7 @@
     color: var(--text-primary);
 }
 
-.checker-input-row {
-    display: flex;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-}
-
-.checker-input-row input {
-    flex: 1 1 220px;
+.checker-field input {
     height: 38px;
     padding: 0 12px;
     border: 1px solid var(--border-input);
@@ -131,26 +136,43 @@
     background: #fff;
 }
 
-.checker-input-row input:focus {
+.checker-field input:focus {
     outline: none;
     border-color: var(--brand-blue);
     box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.15);
 }
 
-.checker-input-row button,
-.checker-active-button {
+.checker-form button[type="submit"] {
+    align-self: flex-start;
     cursor: pointer;
     font-family: inherit;
 }
 
-.checker-input-row button:disabled,
-.checker-active-button:disabled {
+.checker-form button[type="submit"]:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
+.checker-unknown {
+    padding: var(--space-4);
+    border: 1px solid #f2d9a6;
+    border-left: 4px solid #d68b0b;
+    border-radius: var(--radius-md);
+    background: #fff8e8;
+    color: #6b4a12;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+}
+
 .checker-active-button {
     margin-top: var(--space-4);
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.checker-active-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .checker-status {

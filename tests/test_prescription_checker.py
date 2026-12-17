@@ -310,6 +310,130 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertEqual(conflicts[0]["severity"], "high")
         self.assertEqual(conflicts[1]["severity"], "moderate")
 
+    def test_checker_page_offers_medicine_suggestions_and_second_field(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.get("/prescription-checker")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('id="medicineNameB"', html)
+        self.assertIn('id="medicineSuggestions"', html)
+        self.assertIn('value="Warfarin"', html)
+        self.assertIn('value="Ibuprofen"', html)
+
+    def test_canonical_name_strips_strengths_forms_and_aliases(self):
+        model = DrugInteractionModel()
+
+        self.assertEqual(model.canonical_name("Tab. Warfarin 5 mg"), "warfarin")
+        self.assertEqual(model.canonical_name("Coumadin"), "warfarin")
+        self.assertEqual(model.canonical_name("Dolo 650"), "paracetamol")
+        self.assertEqual(model.canonical_name("Calcium 500mg"), "calcium carbonate")
+        self.assertEqual(model.canonical_name(""), "")
+
+    def test_find_conflicts_matches_aliases_and_dosage_text(self):
+        conflicts = DrugInteractionModel().find_conflicts(
+            ["Coumadin 5 mg", "Ecosprin 75mg"], rules=INTERACTION_RULES
+        )
+
+        self.assertEqual(len(conflicts), 1)
+        self.assertEqual(conflicts[0]["severity"], "high")
+        self.assertEqual(
+            set(conflicts[0]["medicines"]), {"Coumadin 5 mg", "Ecosprin 75mg"}
+        )
+
+    def test_unknown_names_flags_unlisted_medicines(self):
+        unknown = DrugInteractionModel().unknown_names(
+            ["Warfarin 5 mg", "Zinc Gluconate 50mg", "Coumadin", "Vitamin Z"],
+            rules=INTERACTION_RULES,
+        )
+
+        self.assertEqual(unknown, ["Zinc Gluconate 50mg", "Vitamin Z"])
+
+    def test_suggestion_names_lists_unique_rule_medicines(self):
+        suggestions = DrugInteractionModel().suggestion_names(
+            rules=INTERACTION_RULES
+        )
+
+        self.assertEqual(suggestions, ["Aspirin", "Ibuprofen", "Warfarin"])
+
+    def test_api_check_compares_two_typed_medicines_without_prescriptions(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicine": "Warfarin 5 mg", "medicine_b": "Aspirin 75mg"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(len(data["conflicts"]), 1)
+        self.assertEqual(data["conflicts"][0]["severity"], "high")
+        self.assertEqual(
+            set(data["conflicts"][0]["medicines"]),
+            {"Warfarin 5 mg", "Aspirin 75mg"},
+        )
+        self.assertEqual(data["checked_medicine_b"], "Aspirin 75mg")
+        self.assertEqual(data["unknown_medicines"], [])
+
+    def test_api_check_flags_unknown_medicines_instead_of_safe_message(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicine": "Zinc Gluconate 50mg", "medicine_b": "Warfarin 5 mg"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertFalse(data["has_conflicts"])
+        self.assertEqual(data["conflicts"], [])
+        self.assertEqual(data["unknown_medicines"], ["Zinc Gluconate 50mg"])
+        self.assertIn("No interaction data is available", data["message"])
+        self.assertIn("cannot assess", data["message"])
+        self.assertIn("consult a healthcare professional", data["advisory"].lower())
+
+    def test_api_check_reports_conflicts_and_unknown_medicines_together(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: [
+            {
+                "id": 1,
+                "medicine_name": "Zinc Gluconate",
+                "dosage": "50 mg",
+                "prescribed_date": date(2026, 12, 1),
+            }
+        ]
+        self.controller.interaction_model.all_rules = lambda: INTERACTION_RULES
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicine": "Warfarin", "medicine_b": "Aspirin"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertTrue(data["has_conflicts"])
+        self.assertEqual(len(data["conflicts"]), 1)
+        self.assertEqual(data["unknown_medicines"], ["Zinc Gluconate"])
+
+    def test_api_check_rejects_overlong_second_medicine_name(self):
+        self.login_as()
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicine": "Warfarin", "medicine_b": "x" * 151},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("150", response.get_json()["error"])
+
 
 if __name__ == "__main__":
     unittest.main()
