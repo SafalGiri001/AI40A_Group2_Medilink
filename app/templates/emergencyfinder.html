@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set portal_layout = true %}
-{% set active_page = 'map' %}
+{% set active_page = 'emergency' %}
 
 {% block title %}Emergency Finder — MediLink{% endblock %}
 
@@ -56,7 +56,7 @@
 <!--
   Facility list + detail panel.
   Each facility card contains a hidden radio button. Choosing a card
-  checks its radio, and the CSS (:has) shows the matching detail panel.
+  checks its radio, and emergency-finder.js shows the matching detail panel.
 -->
 <div class="finder">
 
@@ -74,6 +74,7 @@
           name="facility"
           id="{{ h.radio_id }}"
           class="visually-hidden"
+          data-detail-target="{{ h.detail_id }}"
           {% if loop.first %}checked{% endif %}
         >
         <span class="facility-num">{{ h.num }}</span>
@@ -100,7 +101,7 @@
   <!-- Detail panel -->
   <aside class="detail-wrap" aria-live="polite">
     {% for h in hospitals %}
-      <article class="card detail" id="{{ h.detail_id }}">
+      <article class="card detail{% if loop.first %} is-active{% endif %}" id="{{ h.detail_id }}" data-detail-id="{{ h.detail_id }}">
         <span class="pill">{% if loop.first %}NEAREST FACILITY{% else %}FACILITY DETAILS{% endif %}</span>
         <h2>{{ h.name }}</h2>
         <p class="detail-type">{{ h.facility_type }}</p>
@@ -154,6 +155,7 @@
 {% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/emergency-finder.js') }}"></script>
   <script>
     lucide.createIcons();
   </script>

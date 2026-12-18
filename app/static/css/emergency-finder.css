@@ -174,9 +174,12 @@
 }
 
 .link {
+  grid-column: 2 / -1;
+  justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  margin-top: var(--space-3);
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--brand-blue);
@@ -197,9 +200,7 @@
   padding: var(--space-5) 22px;
 }
 
-.finder:has(#f1:checked) #detail-1,
-.finder:has(#f2:checked) #detail-2,
-.finder:has(#f3:checked) #detail-3 {
+.detail.is-active {
   display: block;
 }
 
