@@ -124,6 +124,28 @@ class MapController(BaseController):
     def facility_map(self):
         return render_template("map.html")
 
+    def hospital_search(self):
+        """Standalone hospital directory served from the canonical tables."""
+        keyword = (request.args.get("keyword") or request.args.get("q") or "").strip()
+        selected_category = (request.args.get("category") or "").strip().lower()
+        selected_city = (request.args.get("city") or "").strip()
+        open_24_7 = (request.args.get("open_24_7") or "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        )
+        hospitals = self.facility_model.search_hospitals()
+        return render_template(
+            "hospitalsearch.html",
+            hospitals=hospitals,
+            cities=("Kathmandu", "Lalitpur", "Bhaktapur"),
+            keyword=keyword,
+            selected_category=selected_category,
+            selected_city=selected_city,
+            open_24_7=open_24_7,
+        )
+
     def trauma_centers(self):
         """Trauma centers near a point, each with its distance, nearest first."""
         latitude = request.args.get("lat", type=float)
