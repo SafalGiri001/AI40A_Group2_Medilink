@@ -778,6 +778,14 @@
   cursor: not-allowed;
 }
 
+.map-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex: 1 1 100%;
+  gap: 12px;
+  min-width: 0;
+}
+
 .map-toolbar #locateBtn {
   height: 42px;
   padding: 0 14px;
@@ -786,7 +794,6 @@
 
 .proximity-status,
 .trauma-status {
-  flex-basis: 100%;
   margin: 0;
   padding: 0 4px;
   color: var(--text-muted);
@@ -875,6 +882,12 @@
   .proximity-control {
     width: 100%;
     justify-content: flex-start;
+  }
+
+  .map-toolbar-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
   }
 
   #locateBtn {
