@@ -159,6 +159,30 @@ summary:focus-visible,
     border: 0;
 }
 
+/* Keyboard users can jump straight past the header and portal menu. */
+.skip-link {
+    position: fixed;
+    top: 10px;
+    left: 12px;
+    z-index: 2000;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    background: var(--brand-blue);
+    color: #ffffff;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow-elevated);
+    transform: translateY(-160%);
+    transition: transform var(--motion-base) var(--ease-out);
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
 /* Shared form motion: zero-specificity defaults so page stylesheets can keep
    their own sizing and focus colours without fighting these transitions. */
 :where(body) :where(
@@ -285,6 +309,17 @@ body select.select-control {
     flex-direction: column;
 }
 
+.main-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content:focus {
+    outline: none;
+}
+
 .site-main > .page-footer,
 .portal-body > .page-footer {
     margin-top: auto;
@@ -381,6 +416,12 @@ body select.select-control {
     position: sticky;
     top: 0;
     z-index: 100;
+    transition: box-shadow var(--motion-base) var(--ease-standard),
+        background-color var(--motion-base) var(--ease-standard);
+}
+
+.top-header.is-scrolled {
+    box-shadow: 0 14px 34px -22px rgba(15, 28, 51, 0.45);
 }
 
 .header-container {
@@ -459,6 +500,22 @@ body select.select-control {
     color: var(--brand-blue);
     font-weight: 600;
     box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.12);
+}
+
+.nav-link[aria-current="page"] {
+    position: relative;
+}
+
+.nav-link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 14px;
+    height: 2px;
+    border-radius: var(--radius-pill);
+    background-color: var(--brand-blue);
+    transform: translateX(-50%);
 }
 
 /* HEADER BUTTONS */
@@ -775,6 +832,49 @@ body select.select-control {
     text-decoration: underline;
 }
 
+/* BACK TO TOP */
+
+.back-to-top {
+    position: fixed;
+    right: 22px;
+    bottom: 24px;
+    z-index: 95;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(37, 99, 235, 0.18);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--brand-blue);
+    box-shadow: var(--shadow-card-hover);
+    cursor: pointer;
+    animation: back-to-top-in var(--motion-base) var(--ease-out) both;
+}
+
+.back-to-top[hidden] {
+    display: none;
+}
+
+.back-to-top:hover {
+    background: var(--brand-blue-soft);
+    transform: translateY(-2px);
+}
+
+.back-to-top svg {
+    width: 18px;
+    height: 18px;
+}
+
+@keyframes back-to-top-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.92);
+    }
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 1180px) {
@@ -831,6 +931,13 @@ body select.select-control {
 
     .page-title {
         font-size: var(--text-2xl);
+    }
+
+    .back-to-top {
+        right: 14px;
+        bottom: 16px;
+        width: 40px;
+        height: 40px;
     }
 
     .header-start {
@@ -980,8 +1087,18 @@ body select.select-control {
     .btn-primary,
     .btn-secondary,
     .btn-outline-sm,
-    .btn-primary-sm {
+    .btn-primary-sm,
+    .skip-link,
+    .top-header {
         transition: none;
+    }
+
+    .back-to-top {
+        animation: none;
+    }
+
+    .back-to-top:hover {
+        transform: none;
     }
 
     .btn-primary:hover,
