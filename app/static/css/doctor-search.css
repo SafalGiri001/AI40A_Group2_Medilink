@@ -164,6 +164,12 @@
   line-height: 1.35;
 }
 
+.doctor-card h2 a,
+.doctor-card h2 a:hover,
+.doctor-card h2 a:focus {
+  text-decoration: none;
+}
+
 .card-top {
   display: flex;
   align-items: flex-start;
