@@ -370,27 +370,16 @@ summary:focus-visible,
     text-decoration: none;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease,
-                color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.btn-outline-sm:hover,
-.btn-primary-sm:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(22, 34, 56, 0.1);
-}
-
-.btn-outline-sm:active,
-.btn-primary-sm:active {
-    transform: translateY(0);
-    box-shadow: none;
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+                color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .btn-outline-sm {
     color: var(--text-primary);
-    background: white;
+    background: var(--bg-surface);
     border: 1px solid var(--border-input);
 }
 
@@ -400,7 +389,7 @@ summary:focus-visible,
 }
 
 .btn-primary-sm {
-    color: white;
+    color: #ffffff;
     background: var(--brand-blue);
     border: 1px solid var(--brand-blue);
 }
@@ -603,13 +592,5 @@ summary:focus-visible,
     .btn-outline-sm,
     .btn-primary-sm {
         transition: none;
-    }
-
-    .btn-outline-sm:hover,
-    .btn-primary-sm:hover,
-    .btn-outline-sm:active,
-    .btn-primary-sm:active {
-        transform: none;
-        box-shadow: none;
     }
 }
