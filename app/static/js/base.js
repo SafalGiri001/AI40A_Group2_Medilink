@@ -22,18 +22,26 @@
       return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     },
 
-    /* Route distance in metres -> "1.2 km". */
-    formatKm(meters) {
-      return `${(meters / 1000).toFixed(1)} km`;
+    /* Route distance in metres -> "850 m" under 1 km, otherwise "1.2 km". */
+    formatDistance(meters) {
+      const value = Number(meters);
+      if (!Number.isFinite(value)) return "Not available";
+      if (value < 1000) return `${Math.round(value)} m`;
+      return `${(value / 1000).toFixed(1)} km`;
     },
 
-    /* Route duration in seconds -> "5 min" or "1 hr 20 min". */
+    /* Route distance in metres. Kept as the shared name used by the map. */
+    formatKm(meters) {
+      return MediLink.formatDistance(meters);
+    },
+
+    /* Route duration in seconds -> "45 min" or "2 h 10 min". */
     formatEta(seconds) {
       const mins = Math.max(1, Math.round(seconds / 60));
       if (mins < 60) return `${mins} min`;
       const hours = Math.floor(mins / 60);
       const remMins = mins % 60;
-      return remMins ? `${hours} hr ${remMins} min` : `${hours} hr`;
+      return remMins ? `${hours} h ${remMins} min` : `${hours} h`;
     },
 
     /* Promise wrapper around the geolocation callback API. */
