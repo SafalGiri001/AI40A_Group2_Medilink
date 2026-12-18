@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% set active_page = "health_history" %}
+{% block title %}Health History — MediLink{% endblock %}
+
+{% block meta_description %}View your previous diagnoses, treatments, and medical reports in one secure timeline.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/health-history.css') }}" />
+{% endblock %}
+
+{% block content %}
+  <div class="portal-shell">
+    {% include "partials/portal_menu.html" %}
+
+    <div class="portal-body">
+      <main class="page-shell health-shell">
+        <header class="page-header">
+          <span class="health-badge">
+            <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+            <span>My Records</span>
+          </span>
+          <h1 class="page-title">Patient Health History</h1>
+          <p class="page-subtitle">
+            Review your past diagnoses, treatments, and medical reports in chronological order.
+          </p>
+        </header>
+
+        <section class="health-card" aria-labelledby="filter-heading">
+          <h2 id="filter-heading" class="health-card-title">Search and filter</h2>
+          <form class="health-filter-form" method="get" action="{{ url_for('health_history.index') }}" role="search">
+            <div class="health-field">
+              <label for="historyQuery">Search records</label>
+              <input
+                id="historyQuery"
+                name="q"
+                type="search"
+                value="{{ query }}"
+                maxlength="100"
+                placeholder="Search diagnosis, treatment, provider or report"
+              />
+            </div>
+            <div class="health-field">
+              <label for="historyType">Record type</label>
+              <select id="historyType" name="type">
+                <option value="" {% if not selected_type %}selected{% endif %}>All records</option>
+                {% for record_type in record_types %}
+                  <option value="{{ record_type }}" {% if selected_type == record_type %}selected{% endif %}>
+                    {{ record_type|capitalize }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="health-filter-actions">
+              <button type="submit" class="btn-primary">Apply filters</button>
+              <a href="{{ url_for('health_history.index') }}" class="btn-outline-sm">Clear</a>
+            </div>
+          </form>
+        </section>
+
+        <section class="health-results" aria-labelledby="history-heading">
+          <div class="health-results-head">
+            <h2 id="history-heading" class="section-title">History timeline</h2>
+            <p class="health-results-count" role="status">
+              {{ records|length }} record{% if records|length != 1 %}s{% endif %} found
+            </p>
+          </div>
+
+          {% if records %}
+            <ol class="health-timeline">
+              {% for record in records %}
+                <li class="health-card health-record">
+                  <div class="health-record-top">
+                    <span class="health-type health-type-{{ record.record_type }}">
+                      {{ record.record_type }}
+                    </span>
+                    <time datetime="{{ record.record_date }}">{{ record.record_date }}</time>
+                  </div>
+                  <h3 class="health-record-title">{{ record.title }}</h3>
+                  <p class="health-record-description">{{ record.description }}</p>
+                  {% if record.provider %}
+                    <p class="health-record-provider">
+                      <i data-lucide="user-round" class="icon-xs" aria-hidden="true"></i>
+                      <span>{{ record.provider }}</span>
+                    </p>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ol>
+          {% else %}
+            <div class="health-card health-empty">
+              <p>No health history records match your search.</p>
+              <p class="health-empty-hint">Try a different keyword, or clear the filters.</p>
+            </div>
+          {% endif %}
+        </section>
+      </main>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% endblock %}

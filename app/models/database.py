@@ -72,6 +72,7 @@ def _check_schema_conflict(db):
         ("specialties", "name"),
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
+        ("health_history", "record_type"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -240,6 +241,7 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
+                    allergies VARCHAR(255) NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -251,6 +253,7 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
+                    "allergies": "VARCHAR(255) NULL",
                 },
             )
 
@@ -414,11 +417,26 @@ class Database:
                     slot_month_short VARCHAR(10) NOT NULL,
                     slot_date VARCHAR(20) NOT NULL,
                     slot_time VARCHAR(20) NOT NULL,
-                    is_booked TINYINT(1) NOT NULL DEFAULT 0,
+                    slot_status VARCHAR(20) NOT NULL DEFAULT 'available',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     CONSTRAINT fk_slots_doctor FOREIGN KEY (doctor_id)
                         REFERENCES doctors (id) ON DELETE CASCADE
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "doctor_slots",
+                {
+                    "slot_status": "VARCHAR(20) NOT NULL DEFAULT 'available'",
+                    "consultation_type": "VARCHAR(60) NOT NULL DEFAULT 'In-person OPD'",
+                },
+            )
+            if cls._column_exists(db, "doctor_slots", "is_booked"):
+                db.execute(
+                    "UPDATE doctor_slots SET slot_status = 'booked' "
+                    "WHERE is_booked = 1 AND slot_status = 'available'"
+                )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS appointments (
@@ -428,9 +446,9 @@ class Database:
                     slot_id INT NOT NULL,
                     appointment_date VARCHAR(20) NOT NULL,
                     appointment_time VARCHAR(20) NOT NULL,
-                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'OPD Consultation',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     fee_label VARCHAR(60) NOT NULL,
-                    status VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+                    status VARCHAR(30) NOT NULL DEFAULT 'Demo Reserved',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_appointments_patient FOREIGN KEY (patient_id)
                         REFERENCES patients (id) ON DELETE CASCADE,
@@ -567,6 +585,40 @@ class Database:
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS health_history (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    record_type VARCHAR(20) NOT NULL,
+                    title VARCHAR(150) NOT NULL,
+                    description TEXT NOT NULL,
+                    provider VARCHAR(150) NOT NULL DEFAULT '',
+                    record_date DATE NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_health_history_user_date (user_id, record_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS conflict_overrides (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    practitioner_id INT NOT NULL,
+                    practitioner_role VARCHAR(20) NOT NULL DEFAULT '',
+                    medicines TEXT NOT NULL,
+                    alerts TEXT NOT NULL,
+                    justification VARCHAR(500) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_conflict_overrides_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_conflict_overrides_practitioner FOREIGN KEY (practitioner_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_conflict_overrides_user (user_id, created_at)
                 )
             """)
 

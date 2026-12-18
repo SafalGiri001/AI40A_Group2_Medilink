@@ -94,6 +94,12 @@ def create_dashboard_app():
     )
     app.register_blueprint(
         _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),

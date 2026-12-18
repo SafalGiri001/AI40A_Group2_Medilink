@@ -70,6 +70,7 @@ def create_test_app():
         ("prescriptions", "/prescription-checker", "checker"),
         ("prescription_records", "/prescriptions", "dashboard"),
         ("dashboard", "/dashboard", "dashboard"),
+        ("health_history", "/health-history", "index"),
         ("vault", "/vault", "vault"),
     ):
         bp = Blueprint(name, __name__)

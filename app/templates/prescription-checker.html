@@ -19,7 +19,7 @@
     </span>
     <h1 class="page-title">Prescription Conflict Checker</h1>
     <p class="page-subtitle">
-      Compare a prescribed medicine with your active prescriptions to spot potential conflicts before you take them together.
+      Compare a prescribed medicine with your active prescriptions or check two medicines against each other before taking them together.
     </p>
   </header>
 
@@ -37,24 +37,46 @@
   <div class="checker-grid">
     <section class="checker-card" aria-labelledby="check-prescription-heading">
       <h2 id="check-prescription-heading" class="checker-card-title">Check a prescription</h2>
-      <p class="checker-card-hint">Enter the medicine name exactly as it appears on the prescription.</p>
+      <p class="checker-card-hint">Enter a medicine name, and optionally a second medicine to compare them directly.</p>
 
       <form id="conflictCheckForm" class="checker-form" novalidate>
-        <label for="medicineName" class="checker-label">Medicine name</label>
-        <div class="checker-input-row">
-          <input
-            type="text"
-            id="medicineName"
-            name="medicine"
-            maxlength="150"
-            placeholder="e.g. Warfarin"
-            autocomplete="off"
-          />
-          <button type="submit" class="btn-primary-sm" id="checkButton">
-            <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
-            <span>Check for conflicts</span>
-          </button>
+        <div class="checker-fields">
+          <div class="checker-field">
+            <label for="medicineName" class="checker-label">Medicine name</label>
+            <input
+              type="text"
+              id="medicineName"
+              name="medicine"
+              list="medicineSuggestions"
+              maxlength="150"
+              placeholder="e.g. Warfarin"
+              autocomplete="off"
+            />
+          </div>
+          <div class="checker-field">
+            <label for="medicineNameB" class="checker-label">Compare with another medicine (optional)</label>
+            <input
+              type="text"
+              id="medicineNameB"
+              name="medicine_b"
+              list="medicineSuggestions"
+              maxlength="150"
+              placeholder="e.g. Aspirin"
+              autocomplete="off"
+            />
+          </div>
         </div>
+
+        <datalist id="medicineSuggestions">
+          {% for name in suggested_medicines %}
+            <option value="{{ name }}"></option>
+          {% endfor %}
+        </datalist>
+
+        <button type="submit" class="btn-primary-sm" id="checkButton">
+          <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
+          <span>Check for conflicts</span>
+        </button>
       </form>
 
       <button type="button" class="btn-outline-sm checker-active-button" id="checkActiveButton">
@@ -95,8 +117,42 @@
           No active prescriptions are recorded for your account yet.
         </p>
       {% endif %}
+
+      <div class="checker-allergies">
+        <h3 class="checker-allergies-title">Known allergies</h3>
+        {% if known_allergies %}
+          <div class="allergy-tags">
+            {% for allergy in known_allergies %}
+              <span class="allergy-tag">{{ allergy }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="checker-allergies-empty">
+            No known allergies recorded. Add them in <a href="{{ url_for('profile.profile') }}" class="text-link">Profile</a>.
+          </p>
+        {% endif %}
+      </div>
     </section>
   </div>
+
+  {% if recent_overrides %}
+    <section class="checker-card checker-overrides-card" aria-labelledby="recent-overrides-heading">
+      <h2 id="recent-overrides-heading" class="checker-card-title">Recent clinical overrides</h2>
+      <ul class="override-history">
+        {% for override in recent_overrides %}
+          <li class="override-history-item">
+            <p class="override-history-meta">
+              {{ override.created_at }} &middot; {{ override.practitioner_role }}
+            </p>
+            <p class="override-history-medicines">
+              {% if override.medicines %}{{ override.medicines|join(", ") }}{% else %}Active prescriptions{% endif %}
+            </p>
+            <p class="override-history-justification">{{ override.justification }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 </main>
 {% endblock %}
 
@@ -104,6 +160,7 @@
   <script>
     window.CSRF_TOKEN = "{{ csrf_token() }}";
     window.CHECKER_ADVISORY = {{ advisory|tojson }};
+    window.CAN_OVERRIDE = {{ can_override|tojson }};
   </script>
   <script src="{{ url_for('static', filename='js/prescription-checker.js') }}"></script>
 {% endblock %}

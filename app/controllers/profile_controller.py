@@ -37,6 +37,7 @@ class ProfileController(BaseController):
                 date_of_birth=profile["date_of_birth"],
                 phone=profile["phone"],
                 address=profile["address"],
+                allergies=profile["allergies"],
             )
             if user.email_exists(exclude_id=user_id):
                 flash(
@@ -71,6 +72,7 @@ class ProfileController(BaseController):
                 "date_of_birth": date_of_birth or "",
                 "phone": user.phone or "",
                 "address": user.address or "",
+                "allergies": user.allergies or "",
             },
         )
 
@@ -81,6 +83,7 @@ class ProfileController(BaseController):
             "date_of_birth": request.form.get("dob", "").strip(),
             "phone": request.form.get("phone", "").strip(),
             "address": request.form.get("address", "").strip(),
+            "allergies": request.form.get("allergies", "").strip(),
         }
 
     @staticmethod
@@ -104,6 +107,8 @@ class ProfileController(BaseController):
             errors.append("Enter a valid phone number.")
         if len(profile["address"]) > 255:
             errors.append("Address must be 255 characters or fewer.")
+        if len(profile["allergies"]) > 255:
+            errors.append("Known allergies must be 255 characters or fewer.")
 
         if profile["date_of_birth"]:
             try:

@@ -10,3 +10,8 @@ class AdminRoutes:
 
     def register(self):
         self.bp.add_url_rule("/admin", "admin", self.controller.admin)
+        self.bp.add_url_rule("/admin/users", "users", self.controller.users)
+        self.bp.add_url_rule("/admin/hospitals", "hospitals", self.controller.hospitals)
+        self.bp.add_url_rule(
+            "/admin/emergency", "emergency", self.controller.emergency
+        )

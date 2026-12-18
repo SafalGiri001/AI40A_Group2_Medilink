@@ -20,6 +20,7 @@ EXPECTED_DESTINATIONS = [
     ("map.facility_map", "Interactive Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
+    ("health_history.index", "Health History"),
     ("vault.vault", "My Health"),
     ("emergency.emergency_support", "Emergency Support"),
     ("profile.profile", "Profile"),
@@ -30,6 +31,7 @@ EXPECTED_DESTINATIONS = [
 # Every page that renders the shared portal shell.
 PORTAL_TEMPLATES = (
     "dashboard.html",
+    "health-history.html",
     "profilemanagement.html",
     "prescription-records.html",
     "prescription-upload.html",
@@ -118,6 +120,12 @@ def create_portal_nav_app():
     )
     app.register_blueprint(
         _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -211,6 +219,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("map", "Interactive Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
+            ("health_history", "Health History"),
             ("vault", "My Health"),
             ("emergency", "Emergency Support"),
             ("profile", "Profile"),

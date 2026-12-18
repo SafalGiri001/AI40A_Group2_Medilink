@@ -15,6 +15,51 @@ DEMO_USERS = [
     ("Test Patient", "test@medilink.com", "Test1234", "user"),
 ]
 
+HEALTH_HISTORY_SAMPLES = [
+    (
+        "diagnosis",
+        "Hypertension",
+        "Stage 1 hypertension diagnosed during an annual check-up.",
+        "Dr. Maya Shrestha",
+        "2024-03-12",
+    ),
+    (
+        "treatment",
+        "Amlodipine 5 mg",
+        "Once daily in the morning. Blood pressure reviewed after four weeks.",
+        "Dr. Maya Shrestha",
+        "2024-03-15",
+    ),
+    (
+        "report",
+        "Lipid profile",
+        "Total cholesterol 210 mg/dL, LDL 130 mg/dL. Advised diet and exercise.",
+        "MediLink Diagnostics",
+        "2024-06-02",
+    ),
+    (
+        "report",
+        "Chest X-ray",
+        "Clear lungs, normal heart size.",
+        "MediLink Diagnostics",
+        "2024-11-18",
+    ),
+    (
+        "diagnosis",
+        "Seasonal allergic rhinitis",
+        "Mild symptoms during pollen season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
+    ),
+    (
+        "treatment",
+        "Cetirizine 10 mg",
+        "As needed during allergy season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
+    ),
+]
+
 VERIFIED_DATE = "2026-12-16"
 
 TRAUMA_HOSPITALS = [
@@ -559,6 +604,50 @@ DRUG_INTERACTIONS = [
     ("Clopidogrel", "Omeprazole", "moderate", "Omeprazole may reduce clopidogrel's ability to prevent blood clots."),
     ("Digoxin", "Amiodarone", "high", "Amiodarone can raise digoxin levels and cause heart rhythm problems."),
     ("Levothyroxine", "Calcium Carbonate", "moderate", "Calcium can reduce how well levothyroxine is absorbed."),
+    ("Sildenafil", "Nitroglycerin", "high", "Taking sildenafil with nitrates such as nitroglycerin can cause a dangerous drop in blood pressure."),
+    ("Tadalafil", "Nitroglycerin", "high", "Combining tadalafil with nitrates can cause a severe drop in blood pressure."),
+    ("Warfarin", "Fluconazole", "high", "Fluconazole can increase warfarin levels and the risk of serious bleeding."),
+    ("Warfarin", "Amiodarone", "high", "Amiodarone can increase warfarin levels and the risk of bleeding."),
+    ("Warfarin", "Amoxicillin", "moderate", "Antibiotics like amoxicillin can increase the effect of warfarin; INR monitoring may be needed."),
+    ("Warfarin", "Erythromycin", "high", "Erythromycin can increase warfarin levels and the risk of bleeding."),
+    ("Clarithromycin", "Warfarin", "high", "Clarithromycin can increase warfarin levels and the risk of bleeding."),
+    ("Sertraline", "Warfarin", "high", "Sertraline can increase the bleeding risk when taken with warfarin."),
+    ("Aspirin", "Clopidogrel", "moderate", "Using aspirin with clopidogrel increases the risk of bleeding."),
+    ("Ibuprofen", "Lisinopril", "moderate", "NSAIDs like ibuprofen may reduce the blood pressure effect of lisinopril and strain the kidneys."),
+    ("Ibuprofen", "Losartan", "moderate", "NSAIDs like ibuprofen may reduce the blood pressure effect of losartan and strain the kidneys."),
+    ("Ibuprofen", "Furosemide", "moderate", "Ibuprofen may reduce the diuretic effect of furosemide and increase the risk of kidney problems."),
+    ("Naproxen", "Lisinopril", "moderate", "Naproxen may reduce the blood pressure effect of lisinopril and strain the kidneys."),
+    ("Metformin", "Alcohol", "moderate", "Drinking alcohol while taking metformin raises the risk of low blood sugar and lactic acidosis."),
+    ("Metronidazole", "Alcohol", "moderate", "Drinking alcohol with metronidazole can cause nausea, flushing and a rapid heartbeat."),
+    ("Ciprofloxacin", "Theophylline", "high", "Ciprofloxacin can raise theophylline levels and cause serious heart or seizure side effects."),
+    ("Clarithromycin", "Digoxin", "high", "Clarithromycin can raise digoxin levels and cause heart rhythm problems."),
+    ("Amiodarone", "Simvastatin", "high", "Amiodarone can raise simvastatin levels and increase the risk of severe muscle injury."),
+    ("Sertraline", "Ibuprofen", "moderate", "SSRIs like sertraline with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Fluoxetine", "Ibuprofen", "moderate", "SSRIs like fluoxetine with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Tramadol", "Amitriptyline", "moderate", "Combining tramadol with amitriptyline can raise the risk of serotonin syndrome and seizures."),
+    ("Sertraline", "Amitriptyline", "moderate", "Combining two serotonergic antidepressants can raise the risk of serotonin syndrome."),
+    ("Losartan", "Potassium Chloride", "high", "Losartan with potassium supplements can cause dangerously high potassium levels."),
+    ("Lisinopril", "Ramipril", "high", "Combining two ACE inhibitors increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Losartan", "Ramipril", "high", "Combining an ARB with an ACE inhibitor increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Enalapril", "Spironolactone", "high", "Combining enalapril with spironolactone can cause dangerously high potassium levels."),
+    ("Enalapril", "Potassium Chloride", "high", "Enalapril with potassium supplements can cause dangerously high potassium levels."),
+    ("Enalapril", "Losartan", "high", "Combining an ACE inhibitor with an ARB increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Ramipril", "Spironolactone", "high", "Combining ramipril with spironolactone can cause dangerously high potassium levels."),
+    ("Ramipril", "Potassium Chloride", "high", "Ramipril with potassium supplements can cause dangerously high potassium levels."),
+    ("Spironolactone", "Potassium Chloride", "high", "Spironolactone with potassium supplements can cause dangerously high potassium levels."),
+    ("Metoprolol", "Verapamil", "moderate", "Metoprolol with verapamil can slow the heart rate and lower blood pressure too much."),
+    ("Atenolol", "Verapamil", "moderate", "Atenolol with verapamil can slow the heart rate and lower blood pressure too much."),
+    ("Digoxin", "Verapamil", "moderate", "Verapamil can raise digoxin levels; digoxin levels may need monitoring."),
+    ("Levothyroxine", "Ferrous Sulfate", "moderate", "Iron supplements can reduce how well levothyroxine is absorbed; separate doses by several hours."),
+    ("Levothyroxine", "Omeprazole", "moderate", "Omeprazole may reduce levothyroxine absorption; your doctor may monitor thyroid levels."),
+    ("Clopidogrel", "Esomeprazole", "moderate", "Esomeprazole may reduce clopidogrel's ability to prevent blood clots."),
+    ("Prednisolone", "Ibuprofen", "moderate", "Corticosteroids like prednisolone with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Prednisolone", "Aspirin", "moderate", "Corticosteroids like prednisolone with aspirin increase the risk of stomach bleeding."),
+    ("Methotrexate", "Ibuprofen", "high", "NSAIDs like ibuprofen can reduce methotrexate clearance and increase toxic side effects."),
+    ("Methotrexate", "Aspirin", "high", "Aspirin can reduce methotrexate clearance and increase toxic side effects."),
+    ("Lithium", "Ibuprofen", "high", "NSAIDs like ibuprofen can raise lithium levels and cause toxicity."),
+    ("Simvastatin", "Erythromycin", "high", "Erythromycin can raise simvastatin levels and increase the risk of severe muscle injury."),
+    ("Atorvastatin", "Erythromycin", "high", "Erythromycin can raise atorvastatin levels and increase the risk of muscle injury."),
 ]
 
 # first aid guidelines
@@ -800,6 +889,8 @@ SPECIALTIES = (
 )
 
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
+SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
+SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
 
 
 def seed_users():
@@ -1010,13 +1101,17 @@ def seed_doctors(db=None, verbose=True):
                 (doctor_id, today),
             )
             if not has_future_slots:
+                slot_index = 0
                 for offset in range(1, 5):
                     day = date.today() + timedelta(days=offset)
                     for slot_time in SLOT_TIMES:
+                        slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
+                        slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
                         db.execute(
                             "INSERT INTO doctor_slots "
-                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, slot_time) "
-                            "VALUES (%s, %s, %s, %s, %s, %s)",
+                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
+                            " slot_time, slot_status, consultation_type) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                             (
                                 doctor_id,
                                 day.strftime("%B"),
@@ -1024,8 +1119,11 @@ def seed_doctors(db=None, verbose=True):
                                 day.strftime("%b"),
                                 day.isoformat(),
                                 slot_time,
+                                slot_status,
+                                slot_type,
                             ),
                         )
+                        slot_index += 1
                         added_slots += 1
 
         if verbose:
@@ -1229,6 +1327,41 @@ def seed_drug_interactions():
         db.close()
 
 
+def seed_health_history():
+    """Insert sample health history records for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping health history")
+            return
+
+        added = 0
+        for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
+            if db.fetch_one(
+                "SELECT id FROM health_history "
+                "WHERE user_id = %s AND title = %s AND record_date = %s",
+                (user["id"], title, record_date),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO health_history "
+                "(user_id, record_type, title, description, provider, record_date) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (user["id"], record_type, title, description, provider, record_date),
+            )
+            added += 1
+
+        print(
+            f"added {added} health history records"
+            if added
+            else "health history already seeded"
+        )
+    finally:
+        db.close()
+
 def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
@@ -1238,6 +1371,7 @@ def seed_database(reset=False):
     seed_emergency_contacts()
     seed_drug_interactions()
     seed_first_aid_guides()
+    seed_health_history()
 
     print(
         f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties "

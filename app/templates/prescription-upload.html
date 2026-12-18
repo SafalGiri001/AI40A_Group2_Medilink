@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-records.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-checker.css') }}" />
 {% endblock %}
 
 {% block content %}
@@ -33,6 +34,7 @@
 
         <form
           class="card section-card rx-form"
+          id="prescriptionUploadForm"
           method="post"
           action="{{ url_for('prescription_records.upload') }}"
           enctype="multipart/form-data"
@@ -146,6 +148,20 @@
               </div>
             {% endfor %}
           </div>
+
+          <section class="rx-safety-check" aria-labelledby="uploadSafetyHeading">
+            <div class="rx-safety-head">
+              <h3 class="card-title rx-safety-title" id="uploadSafetyHeading">
+                <i data-lucide="shield-alert" class="icon-sm" aria-hidden="true"></i>
+                <span>Interaction check</span>
+              </h3>
+              <p class="rx-hint">
+                Medicines on this form are compared automatically with your active prescriptions and recorded allergies as you type.
+              </p>
+            </div>
+            <p id="uploadCheckStatus" class="checker-status" role="status" aria-live="polite"></p>
+            <div id="uploadConflictResults" class="conflict-results" aria-live="polite"></div>
+          </section>
 
           <template id="medicineRowTemplate">
             <div class="rx-medicine-row">
