@@ -413,6 +413,9 @@ class HospitalDirectoryPageTests(unittest.TestCase):
         ]
         self.app = create_hospital_search_app(self.model)
         self.client = self.app.test_client()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
 
     def test_page_uses_canonical_model_and_shared_portal_shell(self):
         response = self.client.get(
