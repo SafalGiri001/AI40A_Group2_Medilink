@@ -18,7 +18,7 @@
     <p class="page-subtitle">Search by name, keyword or specialty.</p>
   </header>
 
-  <form class="search-bar" method="get" action="{{ url_for('doctors.search') }}">
+  <form class="search-bar" id="doctorSearchForm" method="get" action="{{ url_for('doctors.search') }}">
     <div class="search-field">
       <label class="visually-hidden" for="q">Search doctors</label>
       <input type="search" id="q" name="q" value="{{ keyword }}" autocomplete="off" placeholder="Name, keyword, hospital or qualification">
@@ -39,16 +39,42 @@
     {% endif %}
   </form>
 
-  <p class="result-count" id="resultCount">{{ doctors|length }} doctor{{ '' if doctors|length == 1 else 's' }} found</p>
+  <div class="results-meta">
+    <p class="result-count" id="resultCount" role="status" aria-live="polite" aria-atomic="true">{{ doctors|length }} doctor{{ '' if doctors|length == 1 else 's' }} found</p>
+    <button type="button" class="availability-toggle" id="availableOnlyToggle" aria-pressed="false">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span>Available only</span>
+    </button>
+  </div>
 
   <ul class="doctor-list" id="doctorList">
     {% for doctor in doctors %}
-      <li class="doctor-card" id="doctor-{{ doctor.id }}" data-name="{{ (doctor.full_name ~ ' ' ~ doctor.short_name)|lower }}" data-specialty="{{ doctor.specialty }}">
+      {% set slots_today = doctor.slots_today|default(0)|int %}
+      <li
+        class="doctor-card"
+        id="doctor-{{ doctor.id }}"
+        data-name="{{ (doctor.full_name ~ ' ' ~ doctor.short_name)|lower }}"
+        data-search="{{ (doctor.full_name ~ ' ' ~ doctor.short_name ~ ' ' ~ doctor.specialty ~ ' ' ~ (doctor.qualification or '') ~ ' ' ~ (doctor.hospital_name or '') ~ ' ' ~ (doctor.experience_label or ''))|lower }}"
+        data-specialty="{{ doctor.specialty }}"
+        data-available="{{ 'true' if doctor.available else 'false' }}"
+      >
         <div class="card-top">
           <h2 class="doctor-name"><a class="doctor-card-link" href="{{ url_for('doctors.doctor_detail', doctor_id=doctor.id) }}">{{ doctor.short_name }}</a></h2>
-          <span class="badge {{ 'badge-available' if doctor.available else 'badge-unavailable' }}">
-            {{ 'Available' if doctor.available else 'Unavailable' }}
-          </span>
+          <div class="card-top-actions">
+            <span class="badge {{ 'badge-available' if doctor.available else 'badge-unavailable' }}">
+              {{ 'Available' if doctor.available else 'Unavailable' }}
+            </span>
+            <button
+              type="button"
+              class="favorite-btn"
+              data-favorite-doctor="{{ doctor.id }}"
+              data-doctor-name="{{ doctor.full_name }}"
+              aria-pressed="false"
+              aria-label="Save {{ doctor.full_name }}"
+            >
+              <i data-lucide="heart" class="icon-xs" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <p class="specialty">{{ doctor.specialty }}</p>
         <p class="meta">{{ doctor.qualification or doctor.experience_label }}</p>
@@ -60,6 +86,30 @@
           {% endif %}
         </p>
         <p class="meta">{{ doctor.experience_years }} years experience &middot; Rs. {{ doctor.opd_fee_npr }}</p>
+        {% if doctor.available %}
+          <p class="availability-live">
+            <span class="live-dot" aria-hidden="true"></span>
+            {% if slots_today > 0 %}
+              <span>{{ slots_today }} slot{{ '' if slots_today == 1 else 's' }} today</span>
+            {% elif doctor.next_slot_label %}
+              <span>Next opening {{ doctor.next_slot_label }}</span>
+            {% else %}
+              <span>Accepting bookings</span>
+            {% endif %}
+          </p>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+
+  <ul class="doctor-list doctor-skeleton" id="doctorSkeleton" aria-hidden="true" hidden>
+    {% for _ in range(4) %}
+      <li class="skeleton-card">
+        <span class="skeleton-line skeleton-line-title"></span>
+        <span class="skeleton-line skeleton-line-pill"></span>
+        <span class="skeleton-line"></span>
+        <span class="skeleton-line skeleton-line-short"></span>
+        <span class="skeleton-line skeleton-line-short"></span>
       </li>
     {% endfor %}
   </ul>
