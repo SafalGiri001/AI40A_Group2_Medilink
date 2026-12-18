@@ -389,8 +389,11 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertIn("row.emergency_24_7", self.script)
         self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
-    def test_profile_link_only_uses_numeric_hospital_ids(self):
+    def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)
+        self.assertIn(r"^trauma-(\d+)$", self.script)
+        self.assertIn("trauma/${traumaMatch[1]}", self.script)
+        self.assertIn('toLowerCase() === "pharmacy"', self.script)
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
 

@@ -253,6 +253,18 @@ class FacilitySearchMarkupTests(unittest.TestCase):
             self.assertIn(snippet, script)
         self.assertNotIn('f.type === "pharmacy" || proximityEnabled', script)
 
+    def test_map_details_link_to_hospital_and_trauma_profiles(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function profileUrl(facility)",
+            r"^trauma-(\d+)$",
+            "`/hospitalprofile/trauma/${traumaMatch[1]}`",
+            "`/hospitalprofile/${hospitalMatch[1]}`",
+            "View Hospital Profile",
+            "View Trauma Center Profile",
+        ):
+            self.assertIn(snippet, script)
+
 
 if __name__ == "__main__":
     unittest.main()

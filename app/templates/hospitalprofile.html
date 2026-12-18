@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% set portal_layout = true %}
 {% set active_page = 'hospitals' %}
+{% set is_trauma = hospital.is_trauma|default(false) %}
 
 {% block title %}{{ hospital.name }} — MediLink{% endblock %}
 
@@ -13,7 +14,7 @@
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <a href="{{ url_for('map.hospital_search') }}">Find Hospitals</a>
       <span aria-hidden="true">/</span>
-      <span>Hospital profile</span>
+      <span>{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</span>
     </nav>
 
     <section class="card hospital-head" aria-labelledby="hospitalName">
@@ -29,7 +30,7 @@
           <i data-lucide="hospital"></i>
         </div>
         <div>
-          <p class="eyebrow">Hospital profile</p>
+          <p class="eyebrow">{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</p>
           <h1 id="hospitalName">{{ hospital.name }}</h1>
           {% if hospital.overview %}
             <p class="overview">{{ hospital.overview }}</p>

@@ -212,6 +212,42 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertNotIn("Emergency contact", html)
         self.assertIn('href="/hospitalsearch"', html)
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_trauma_by_id")
+    def test_trauma_profile_renders_from_trauma_table(self, get_trauma_by_id):
+        get_trauma_by_id.return_value = {
+            "id": 53,
+            "name": "Bir Hospital",
+            "is_trauma": True,
+            "address": "Mahaboudha, Kathmandu",
+            "phone": "+977-01-5321119",
+            "emergency_phone": "+977-01-5321119",
+            "overview": "Tertiary public hospital with 24/7 emergency services",
+            "specialty": "Tertiary public hospital with 24/7 emergency services",
+            "tags": "Hospital · Trauma Center · Verified",
+            "services": ["General Emergency Trauma", "24/7 Emergency Care"],
+            "er_hours": "Open 24 hours",
+            "opd_hours": "",
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile/trauma/53")
+
+        self.assertEqual(response.status_code, 200)
+        get_trauma_by_id.assert_called_once_with(53)
+        html = response.get_data(as_text=True)
+        self.assertIn("Bir Hospital", html)
+        self.assertIn("Trauma center profile", html)
+        self.assertIn("General Emergency Trauma", html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_trauma_by_id")
+    def test_unknown_trauma_profile_returns_404(self, get_trauma_by_id):
+        get_trauma_by_id.return_value = None
+
+        response = self.client.get("/hospitalprofile/trauma/9999")
+
+        self.assertEqual(response.status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
