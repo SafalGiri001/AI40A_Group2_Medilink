@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from flask import Blueprint, Flask
 
@@ -101,6 +101,8 @@ STORED_USER = {
 class ProfilePageTests(unittest.TestCase):
     def setUp(self):
         self.app, self.controller = create_profile_app()
+        self.controller.vault_model = MagicMock()
+        self.controller.vault_model.health_profile_for_user.return_value = {}
         self.client = self.app.test_client()
 
     def _log_in(self):

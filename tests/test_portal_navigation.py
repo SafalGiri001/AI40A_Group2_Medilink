@@ -1,6 +1,7 @@
 import re
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from flask import Blueprint, Flask, render_template, request, url_for
 
@@ -247,7 +248,17 @@ class PortalNavigationTests(unittest.TestCase):
             session["user_id"] = 1
             session["user_name"] = "Asha Rai"
 
-        response = self.client.get("/dashboard")
+        with patch(
+            "app.controllers.dashboard_controller.VaultModel.records_for_user",
+            return_value=[],
+        ), patch(
+            "app.controllers.dashboard_controller.PrescriptionModel.active_for_user",
+            return_value=[],
+        ), patch(
+            "app.controllers.dashboard_controller.DoctorModel.appointments_for",
+            return_value=[],
+        ):
+            response = self.client.get("/dashboard")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)

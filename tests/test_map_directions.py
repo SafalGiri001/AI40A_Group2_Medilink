@@ -209,12 +209,12 @@ class MapDirectionsApiTests(unittest.TestCase):
 
 class MapDirectionsMarkupTests(unittest.TestCase):
     def test_map_page_renders_mode_chips_and_drops_routing_machine(self):
-        html = (ROOT / "app" / "templates" / "map.html").read_text()
+        html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
         self.assertIn('id="routeBadgeModes"', html)
         self.assertNotIn("leaflet-routing-machine", html)
 
     def test_map_script_fetches_directions_per_mode_with_loading_and_errors(self):
-        script = (ROOT / "app" / "static" / "js" / "map.js").read_text()
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
         for snippet in (
             'id: "walking"',
             'id: "bike"',
@@ -233,7 +233,7 @@ class MapDirectionsMarkupTests(unittest.TestCase):
         self.assertNotIn("L.Routing", script)
 
     def test_shared_formatters_use_required_time_and_distance_units(self):
-        script = (ROOT / "app" / "static" / "js" / "base.js").read_text()
+        script = (ROOT / "app" / "static" / "js" / "base.js").read_text(encoding="utf-8")
         self.assertIn("formatDistance(meters)", script)
         self.assertIn("value < 1000", script)
         self.assertIn("Math.round(value)} m", script)
@@ -242,7 +242,7 @@ class MapDirectionsMarkupTests(unittest.TestCase):
         self.assertNotIn(" hr ", script)
 
     def test_mode_chip_styles_exist(self):
-        styles = (ROOT / "app" / "static" / "css" / "map.css").read_text()
+        styles = (ROOT / "app" / "static" / "css" / "map.css").read_text(encoding="utf-8")
         for selector in (".route-mode-chips", ".route-mode-chip.active", ".detail-route-head"):
             self.assertIn(selector, styles)
 
