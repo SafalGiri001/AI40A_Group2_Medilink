@@ -71,15 +71,15 @@
 }
 
 .alert.error {
-  background: #fdecea;
-  border: 1px solid #f5c2c0;
-  color: #8c231e;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-red-hover);
 }
 
 .alert.success {
-  background: #e8f5e9;
-  border: 1px solid #c8e6c9;
-  color: #1b5e20;
+  background: var(--success-bg);
+  border: 1px solid var(--success-bg);
+  color: var(--success-green);
 }
 
 /* Fields */
@@ -98,7 +98,7 @@
 }
 
 .field label span {
-  color: #d93025;
+  color: var(--danger-red);
 }
 
 .input-box {
@@ -126,7 +126,6 @@
   font: inherit;
   font-size: var(--text-sm);
   color: var(--text-primary);
-  outline: none;
 }
 
 .input-box input::placeholder {
@@ -135,7 +134,7 @@
 
 .input-box input:focus {
   border-color: var(--brand-blue);
-  box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+  box-shadow: var(--focus-ring);
 }
 
 .toggle-pwd {
@@ -156,7 +155,7 @@
 .error-msg {
   display: block;
   margin-top: var(--space-1);
-  color: #d93025;
+  color: var(--danger-red);
   font-size: var(--text-xs);
 }
 
@@ -256,7 +255,7 @@
 }
 
 .requirements li.valid {
-  color: #16a34a;
+  color: var(--success-green);
 }
 
 .requirements li.valid::before {
