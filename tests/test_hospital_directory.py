@@ -397,6 +397,16 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
 
+    def test_search_filters_use_shared_select_control(self):
+        self.assertIn(
+            'id="mlCategorySelect" name="category" class="field select-control"',
+            self.template,
+        )
+        self.assertIn(
+            'id="mlCitySelect" name="city" class="field select-control"',
+            self.template,
+        )
+
     def test_directions_link_sends_coordinates_and_facility_name(self):
         self.assertIn('params.set("lat"', self.script)
         self.assertIn('params.set("lng"', self.script)

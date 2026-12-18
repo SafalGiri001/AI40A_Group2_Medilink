@@ -47,7 +47,8 @@
 
 #mlCategorySelect,
 #mlCitySelect {
-  flex: 0 1 160px;
+  flex: 0 1 190px;
+  min-width: 170px;
 }
 
 .search-wrap .field {
