@@ -126,3 +126,23 @@ class AdminController(BaseController):
             stats=stats,
             **self._admin_context(),
         )
+
+    def emergency(self):
+        guard = self._guard()
+        if guard:
+            return guard
+
+        contacts = EmergencyContactModel().find_all()
+        facilities = FacilityModel().find_all_facilities()
+        stats = {
+            "emergency_contacts": len(contacts),
+            "trauma_centers": sum(1 for item in facilities if item["type"] == "trauma"),
+            "hospitals": sum(1 for item in facilities if item["type"] == "hospital"),
+            "pharmacies": sum(1 for item in facilities if item["type"] == "pharmacy"),
+        }
+        return render_template(
+            "admin-emergency.html",
+            contacts=contacts,
+            stats=stats,
+            **self._admin_context(),
+        )
