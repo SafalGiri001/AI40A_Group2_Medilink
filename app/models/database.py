@@ -72,6 +72,7 @@ def _check_schema_conflict(db):
         ("specialties", "name"),
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
+        ("health_history", "record_type"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -240,6 +241,7 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
+                    allergies VARCHAR(255) NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -251,6 +253,7 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
+                    "allergies": "VARCHAR(255) NULL",
                 },
             )
 
@@ -592,6 +595,40 @@ class Database:
                     CONSTRAINT fk_first_aid_items_guide FOREIGN KEY (guide_id)
                         REFERENCES first_aid_guides (guide_id)
                         ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS health_history (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    record_type VARCHAR(20) NOT NULL,
+                    title VARCHAR(150) NOT NULL,
+                    description TEXT NOT NULL,
+                    provider VARCHAR(150) NOT NULL DEFAULT '',
+                    record_date DATE NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_health_history_user_date (user_id, record_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS conflict_overrides (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    practitioner_id INT NOT NULL,
+                    practitioner_role VARCHAR(20) NOT NULL DEFAULT '',
+                    medicines TEXT NOT NULL,
+                    alerts TEXT NOT NULL,
+                    justification VARCHAR(500) NOT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_conflict_overrides_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_conflict_overrides_practitioner FOREIGN KEY (practitioner_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_conflict_overrides_user (user_id, created_at)
                 )
             """)
 

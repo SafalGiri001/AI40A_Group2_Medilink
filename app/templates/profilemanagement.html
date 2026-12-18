@@ -15,6 +15,7 @@
   {% set date_of_birth = profile.get("date_of_birth") or "" %}
   {% set phone = profile.get("phone", "") %}
   {% set address = profile.get("address", "") %}
+  {% set allergies = profile.get("allergies", "") %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
 
   <div class="portal-shell">
@@ -81,6 +82,12 @@
                 <label for="address">Address</label>
                 <input type="text" id="address" name="address" value="{{ address }}" placeholder="Street, city, country">
                 <small>Optional · Helps us show services near you.</small>
+              </div>
+
+              <div class="field full">
+                <label for="allergies">Known allergies</label>
+                <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="255" placeholder="e.g. Penicillin, Aspirin">
+                <small>Optional · Comma-separated; used to warn when a medicine matches a recorded allergy.</small>
               </div>
             </div>
 
