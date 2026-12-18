@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "profile" %}
 
 {% block title %}My Profile — MediLink{% endblock %}
@@ -17,13 +17,6 @@
   {% set address = profile.get("address", "") %}
   {% set allergies = profile.get("allergies", "") %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
-
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <main class="page-shell">
 
         <section class="page-head">
           <div>
@@ -138,11 +131,4 @@
           </div>
 
         </div>
-      </main>
-    </div>
-  </div>
-{% endblock %}
-
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}

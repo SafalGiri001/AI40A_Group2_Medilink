@@ -42,6 +42,10 @@ PORTAL_TEMPLATES = (
     "vault.html",
     "emergency-qr.html",
     "hospitalsearch.html",
+    "prescription-checker.html",
+    "doctor-search.html",
+    "doctor-profile.html",
+    "map.html",
 )
 
 # The hamburger drawer this menu replaced.
@@ -101,7 +105,13 @@ def create_portal_nav_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+        _stub_blueprint(
+            "doctors",
+            [
+                ("/doctors", "search", "doctors"),
+                ("/doctors/<int:doctor_id>", "doctor_detail", "doctor-detail"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("map", [("/map", "facility_map", "map")])
@@ -241,6 +251,34 @@ class PortalNavigationTests(unittest.TestCase):
                 self.assertIn(label, match.group(1))
                 self.assertIn('aria-current="page"', match.group(0))
 
+    def test_active_page_falls_back_to_the_current_route(self):
+        with self.app.test_request_context("/health-history"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Health History", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_doctor_detail_route(self):
+        with self.app.test_request_context("/doctors/1"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Find a Doctor", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
     def test_inactive_pages_are_not_marked(self):
         html = self.menu_html("dashboard")
 
@@ -271,18 +309,44 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('class="top-header"', html)
         self.assertIn('class="page-footer"', html)
 
+    def test_map_page_renders_the_shared_layout_and_keeps_map_view_id(self):
+        with self.app.test_request_context("/map"):
+            html = render_template("map.html")
+
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertRegex(html, r'<main class="page-shell[^"]*" id="map-view">')
+        self.assertIn('id="facilityMap"', html)
+        self.assertIn("js/map.js", html)
+        self.assertIn(
+            'href="/map" class="menu-link active" aria-current="page"', html
+        )
+
     def test_every_portal_page_uses_the_one_shared_shell(self):
+        layout = (ROOT / "app" / "templates" / "portal_base.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('partials/portal_menu.html', layout)
+        self.assertIn("js/portal-menu.js", layout)
+        self.assertIn('partials/site_header.html', layout)
+        self.assertIn('partials/site_footer.html', layout)
+        self.assertIn('class="portal-shell"', layout)
+        self.assertIn('class="portal-body"', layout)
+
         for template in PORTAL_TEMPLATES:
             with self.subTest(template=template):
                 source = (ROOT / "app" / "templates" / template).read_text(
                     encoding="utf-8"
                 )
-                self.assertIn('partials/portal_menu.html', source)
-                self.assertIn("js/portal-menu.js", source)
+                self.assertIn("{% extends \"portal_base.html\" %}", source)
+                self.assertNotIn("partials/portal_menu.html", source)
+                self.assertNotIn("js/portal-menu.js", source)
+                self.assertNotIn("portal-shell", source)
+                self.assertNotIn("portal-body", source)
                 self.assertNotIn("portal_sidebar", source)
                 self.assertNotIn("portal_topbar", source)
                 self.assertNotIn("portal_footer", source)
-                # Pages inherit base.html's shared header and footer.
+                # Pages inherit the layout's header and footer.
                 self.assertNotIn("{% block header %}", source)
                 self.assertNotIn("{% block footer %}", source)
 
@@ -320,9 +384,19 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("Collapse navigation menu", self.script)
         self.assertIn("Expand navigation menu", self.script)
 
-    def test_script_starts_collapsed_on_narrow_screens(self):
-        self.assertIn("(max-width: 820px)", self.script)
-        self.assertIn("narrow.matches", self.script)
+    def test_script_uses_mobile_drawer_breakpoint(self):
+        self.assertIn("(max-width: 767px)", self.script)
+        self.assertIn("mobile.matches", self.script)
+        self.assertIn("portalMenuToggle", self.script)
+        self.assertIn("portalMenuClose", self.script)
+        self.assertIn("portalBackdrop", self.script)
+
+    def test_mobile_drawer_styles_and_backdrop_exist(self):
+        self.assertIn("@media (max-width: 767px)", self.styles)
+        self.assertIn(".portal-menu.is-open", self.styles)
+        self.assertIn(".portal-backdrop", self.styles)
+        self.assertIn(".portal-nav-toggle", self.styles)
+        self.assertIn("transform: translateX(-100%)", self.styles)
 
     def test_stylesheet_slides_the_menu_by_changing_its_width(self):
         self.assertIn("transition: width var(--menu-speed)", self.styles)

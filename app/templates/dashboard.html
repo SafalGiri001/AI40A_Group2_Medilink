@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "dashboard" %}
 
 {% block title %}Dashboard — MediLink{% endblock %}
@@ -9,13 +9,6 @@
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <!-- Dashboard Main Content -->
-      <main class="page-shell">
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
@@ -348,12 +341,8 @@
             </table>
           </div>
         </section>
-      </main>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/dashboard-slider.js') }}" defer></script>
 {% endblock %}

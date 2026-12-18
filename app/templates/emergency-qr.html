@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "emergency" %}
 
 {% block title %}Emergency QR Card — MediLink{% endblock %}
@@ -11,11 +11,6 @@
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <div class="portal-body">
-      <main class="page-shell">
         <header class="qr-heading">
           <div>
             <h1 class="page-title">Emergency QR Card</h1>
@@ -175,13 +170,9 @@
             </form>
           </section>
         </div>
-      </main>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/emergency-qr.js') }}"></script>
   <script>
     if (window.lucide) lucide.createIcons();

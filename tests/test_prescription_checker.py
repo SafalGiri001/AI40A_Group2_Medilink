@@ -56,6 +56,7 @@ def create_prescription_app(csrf_enabled=False):
             [
                 ("/login", "login", "login"),
                 ("/signup", "signup", "signup"),
+                ("/logout", "logout", "logout"),
             ],
         )
     )
@@ -67,6 +68,27 @@ def create_prescription_app(csrf_enabled=False):
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescription_records",
+            [("/prescriptions", "dashboard", "prescriptions")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "dashboard",
+            [("/dashboard", "dashboard", "dashboard")],
+        )
     )
     app.register_blueprint(
         _stub_blueprint(

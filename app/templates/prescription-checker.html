@@ -1,17 +1,19 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
+
+{% set active_page = 'checker' %}
 
 {% block title %}Prescription Conflict Checker — MediLink{% endblock %}
 
 {% block meta_description %}Check prescribed medicines against your active prescriptions for potential conflicts.{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-checker.css') }}" />
 {% endblock %}
 
-{% block body_class %}page-wrapper{% endblock %}
+{% block main_class %}checker-shell{% endblock %}
 
 {% block content %}
-<main class="page-shell checker-shell">
   <header class="page-header">
     <span class="checker-badge">
       <i data-lucide="shield-alert" class="icon-xs" aria-hidden="true"></i>
@@ -153,10 +155,9 @@
       </ul>
     </section>
   {% endif %}
-</main>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script>
     window.CSRF_TOKEN = "{{ csrf_token() }}";
     window.CHECKER_ADVISORY = {{ advisory|tojson }};

@@ -1,17 +1,15 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 
 {% set active_page = 'doctors' %}
 
 {% block title %}Find a Doctor — MediLink{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor-search.css') }}">
 {% endblock %}
 
-{% block body_class %}doctor-search-page{% endblock %}
-
 {% block content %}
-<main class="page-shell">
   <header class="page-header">
     <h1 class="page-title">Find a doctor</h1>
     <p class="page-subtitle">Search by name, keyword or specialty.</p>
@@ -58,9 +56,8 @@
   </ul>
 
   <p class="empty-state" id="emptyState"{% if doctors %} hidden{% endif %}>No doctors match that search. Try a different name or specialty.</p>
-</main>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/doctor-search.js') }}"></script>
 {% endblock %}
