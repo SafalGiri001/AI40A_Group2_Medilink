@@ -17,10 +17,10 @@
         </div>
 
         <h1 class="page-title">Database setup required</h1>
-        <p class="doc-meta">The tables this page reads have not been created yet.</p>
+        <p class="doc-meta">The database tables are missing or out of date.</p>
 
         <div class="notice-box">
-          Run <code>python setup_db.py</code> from the project root to create them, then reload this page.
+          Run <code>python setup_db.py</code> from the project root to create or update them, then reload this page.
         </div>
       </article>
     </main>
@@ -28,6 +28,6 @@
 
 {% block scripts %}
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}

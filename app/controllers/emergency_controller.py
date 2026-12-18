@@ -215,13 +215,13 @@ class EmergencyController(BaseController):
         self.user_model.rotate_emergency_token(user_id)
         self._audit("qr_token_rotate", user_id)
         flash(
-            "Your emergency QR code was regenerated. Old printed copies no longer work.",
+            "Your emergency QR image links were regenerated. Previously shared image links no longer work.",
             "success",
         )
         return redirect(url_for("emergency.emergency_qr"))
 
     def emergency_qr_image(self, token):
-        qr, user_id, token_version = self._qr_for_token(token)
+        qr, user_id, token_version = self._qr_for_token(token, "svg")
         download = request.args.get("download") == "1"
         self._audit(
             "qr_image_fetch",
@@ -250,7 +250,7 @@ class EmergencyController(BaseController):
         return response
 
     def emergency_qr_png(self, token):
-        qr, user_id, token_version = self._qr_for_token(token)
+        qr, user_id, token_version = self._qr_for_token(token, "png")
         download = request.args.get("download") == "1"
         self._audit(
             "qr_image_fetch",
@@ -268,18 +268,39 @@ class EmergencyController(BaseController):
             )
         return response
 
-    def _qr_for_token(self, token):
+    def _qr_for_token(self, token, image_format):
         parsed = read_emergency_token(token)
         if parsed is None:
+            self._audit(
+                "qr_image_fetch_rejected",
+                None,
+                reason="invalid_token",
+                format=image_format,
+            )
             abort(404)
         user_id, token_version = parsed
         row = self.user_model.find_emergency_profile(user_id)
         if not row:
+            self._audit(
+                "qr_image_fetch_rejected",
+                user_id,
+                token_version=token_version,
+                reason="user_missing",
+                format=image_format,
+            )
             abort(404)
         stored_version = row.get("emergency_qr_version")
         if stored_version is None:
             stored_version = 0
         if int(stored_version) != token_version:
+            self._audit(
+                "qr_image_fetch_rejected",
+                user_id,
+                token_version=token_version,
+                stored_version=int(stored_version),
+                reason="stale_token",
+                format=image_format,
+            )
             abort(404)
         profile = self._profile_from_row(row)
         qr = qrcode.QRCode(

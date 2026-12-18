@@ -302,13 +302,21 @@ class EmergencyQRTests(unittest.TestCase):
         )
 
     def test_bad_token_returns_not_found(self):
-        for path in (
-            "/emergency-qr/not-a-valid-token/image.svg",
-            "/emergency-qr/not-a-valid-token/image.png",
+        for path, expected_format in (
+            ("/emergency-qr/not-a-valid-token/image.svg", "svg"),
+            ("/emergency-qr/not-a-valid-token/image.png", "png"),
         ):
-            with self.subTest(path=path):
+            with self.subTest(path=path), self.assertLogs(
+                "medilink.emergency_qr", level="INFO"
+            ) as logs:
                 response = self.client.get(path)
-                self.assertEqual(response.status_code, 404)
+
+            self.assertEqual(response.status_code, 404)
+            log_text = "\n".join(logs.output)
+            self.assertIn("event=qr_image_fetch_rejected", log_text)
+            self.assertIn("reason=invalid_token", log_text)
+            self.assertIn(f"format={expected_format}", log_text)
+            self.assertIn("ip=127.0.0.1", log_text)
 
     def test_qr_changes_when_saved_profile_changes(self):
         token = self.token_for()
@@ -348,22 +356,39 @@ class EmergencyQRTests(unittest.TestCase):
         with patch.object(
             UserModel, "find_emergency_profile", return_value=stale_row
         ):
-            for suffix in ("image.svg", "image.png"):
-                with self.subTest(suffix=suffix):
+            for suffix, expected_format in (("image.svg", "svg"), ("image.png", "png")):
+                with self.subTest(suffix=suffix), self.assertLogs(
+                    "medilink.emergency_qr", level="INFO"
+                ) as logs:
                     response = self.client.get(
                         f"/emergency-qr/{token}/{suffix}"
                     )
-                    self.assertEqual(response.status_code, 404)
+
+                self.assertEqual(response.status_code, 404)
+                log_text = "\n".join(logs.output)
+                self.assertIn("event=qr_image_fetch_rejected", log_text)
+                self.assertIn("user_id=7", log_text)
+                self.assertIn("reason=stale_token", log_text)
+                self.assertIn("stored_version=1", log_text)
+                self.assertIn(f"format={expected_format}", log_text)
 
     def test_deleted_user_returns_not_found_for_images(self):
         token = self.token_for()
         with patch.object(UserModel, "find_emergency_profile", return_value=None):
-            for suffix in ("image.svg", "image.png"):
-                with self.subTest(suffix=suffix):
+            for suffix, expected_format in (("image.svg", "svg"), ("image.png", "png")):
+                with self.subTest(suffix=suffix), self.assertLogs(
+                    "medilink.emergency_qr", level="INFO"
+                ) as logs:
                     response = self.client.get(
                         f"/emergency-qr/{token}/{suffix}"
                     )
-                    self.assertEqual(response.status_code, 404)
+
+                self.assertEqual(response.status_code, 404)
+                log_text = "\n".join(logs.output)
+                self.assertIn("event=qr_image_fetch_rejected", log_text)
+                self.assertIn("user_id=7", log_text)
+                self.assertIn("reason=user_missing", log_text)
+                self.assertIn(f"format={expected_format}", log_text)
 
     def test_image_fetch_logs_audit_event(self):
         token = self.token_for()
@@ -420,9 +445,10 @@ class EmergencyQRTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(
-            "Your emergency QR code was regenerated. Old printed copies no longer work.",
+            "Your emergency QR image links were regenerated. Previously shared image links no longer work.",
             response.get_data(as_text=True),
         )
+        self.assertNotIn("Old printed copies no longer work", response.get_data(as_text=True))
         rotate.assert_called_once_with(7)
         log_text = "\n".join(logs.output)
         self.assertIn("event=qr_token_rotate", log_text)
@@ -488,12 +514,44 @@ class EmergencyQRTests(unittest.TestCase):
 
         self.assertEqual(row["allergies"], "Peanuts")
         self.assertEqual(row["emergency_qr_version"], 2)
-        self.assertIn(
-            "COALESCE(NULLIF(u.allergies, ''), h.allergies)",
-            captured["query"],
-        )
+        self.assertIn("u.allergies AS allergies", captured["query"])
+        self.assertNotIn("COALESCE", captured["query"])
         self.assertIn("u.emergency_qr_version", captured["query"])
         self.assertEqual(captured["params"], (7,))
+
+    def test_update_profile_syncs_allergies_to_qr_table(self):
+        calls = []
+
+        class FakeDatabase:
+            def __init__(self):
+                self.transaction_entered = False
+
+            @contextmanager
+            def transaction(self):
+                self.transaction_entered = True
+                yield self
+
+            def execute(self, query, params=None):
+                calls.append((query, params))
+
+            def close(self):
+                pass
+
+        fake_db = FakeDatabase()
+        user = UserModel(
+            name="Asha Rai",
+            email="asha@example.com",
+            allergies="",
+        )
+        with patch("app.models.user_model.Database", return_value=fake_db):
+            user.update_profile(7)
+
+        self.assertTrue(fake_db.transaction_entered)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("UPDATE users", calls[0][0])
+        self.assertEqual(calls[0][1][-2:], ("", 7))
+        self.assertIn("UPDATE patient_health_profiles SET allergies", calls[1][0])
+        self.assertEqual(calls[1][1], ("", 7))
 
     def test_rotate_emergency_token_increments_version_in_database(self):
         calls = []

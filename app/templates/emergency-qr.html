@@ -177,6 +177,6 @@
   <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/emergency-qr.js') }}"></script>
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}

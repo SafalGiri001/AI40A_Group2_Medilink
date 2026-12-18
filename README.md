@@ -49,6 +49,18 @@ updates; rows that are not part of the sample data are removed only by
 when the app points at a shared database. If the tables are missing or the sync
 fails, the app logs the error and keeps starting.
 
+## Emergency QR card
+
+The Emergency QR page at `/emergency-qr` stores saved details in
+`patient_health_profiles` and the QR token version in
+`users.emergency_qr_version`. Existing databases need to run `python setup_db.py`
+once after pulling this update so the new columns and table are created in
+place and existing allergies are copied into `users.allergies`.
+
+Audit events for the emergency QR page are written to `LOG_FILE` (default
+`instance/logs/medilink.log`) at `LOG_LEVEL` (default `INFO`). Both can be set
+in `.env`.
+
 ## Finding nearby trauma centers
 
 Open the Interactive Map and choose the **Trauma Centers** filter. The page asks

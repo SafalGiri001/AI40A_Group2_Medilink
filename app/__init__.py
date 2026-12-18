@@ -1,4 +1,8 @@
 from datetime import datetime, timedelta
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+
 import click
 from flask import Flask, jsonify, render_template, request
 from pymysql.err import ProgrammingError
@@ -53,6 +57,35 @@ def too_many_requests(error):
     ), 429
 
 
+def configure_logging(app):
+    level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
+    level = getattr(logging, level_name, logging.INFO)
+    logger = logging.getLogger("medilink.emergency_qr")
+    logger.setLevel(level)
+
+    log_file = app.config.get("LOG_FILE")
+    if not log_file:
+        return logger
+
+    log_path = os.path.abspath(log_file)
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    already_configured = any(
+        isinstance(handler, RotatingFileHandler)
+        and getattr(handler, "baseFilename", None) == log_path
+        for handler in logger.handlers
+    )
+    if not already_configured:
+        handler = RotatingFileHandler(
+            log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        )
+        handler.setLevel(level)
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        )
+        logger.addHandler(handler)
+    return logger
+
+
 def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
@@ -63,6 +96,8 @@ def create_app():
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+    app.config["LOG_LEVEL"] = config.LOG_LEVEL
+    app.config["LOG_FILE"] = config.LOG_FILE
     app.after_request(add_security_headers)
 
     app.teardown_appcontext(close_request_connection)
@@ -77,8 +112,9 @@ def create_app():
     app.register_error_handler(429, too_many_requests)
 
     @app.errorhandler(ProgrammingError)
-    def missing_table(error):
-        if error.args[0] != 1146:
+    def setup_required(error):
+        code = error.args[0] if error.args else None
+        if code not in (1146, 1054):
             raise error
 
         return render_template("setup-required.html"), 503
@@ -154,6 +190,8 @@ def create_app():
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    configure_logging(app)
 
     if config.SYNC_SEED_ON_START:
         from seed import sync_seed_data

@@ -81,44 +81,50 @@ class UserModel(BaseModel):
 
     def update_profile(self, user_id, update_password=False):
         """Update profile details and optionally the password."""
+        allergies = self.allergies or ""
         db = Database()
         try:
-            if update_password:
+            with db.transaction():
+                if update_password:
+                    db.execute(
+                        """
+                        UPDATE users
+                        SET name=%s, email=%s, password=%s, date_of_birth=%s,
+                            phone=%s, address=%s, allergies=%s
+                        WHERE id=%s
+                        """,
+                        (
+                            self.name,
+                            self.email,
+                            self.__password,
+                            self.date_of_birth,
+                            self.phone,
+                            self.address,
+                            allergies,
+                            user_id,
+                        ),
+                    )
+                else:
+                    db.execute(
+                        """
+                        UPDATE users
+                        SET name=%s, email=%s, date_of_birth=%s, phone=%s,
+                            address=%s, allergies=%s
+                        WHERE id=%s
+                        """,
+                        (
+                            self.name,
+                            self.email,
+                            self.date_of_birth,
+                            self.phone,
+                            self.address,
+                            allergies,
+                            user_id,
+                        ),
+                    )
                 db.execute(
-                    """
-                    UPDATE users
-                    SET name=%s, email=%s, password=%s, date_of_birth=%s,
-                        phone=%s, address=%s, allergies=%s
-                    WHERE id=%s
-                    """,
-                    (
-                        self.name,
-                        self.email,
-                        self.__password,
-                        self.date_of_birth,
-                        self.phone,
-                        self.address,
-                        self.allergies,
-                        user_id,
-                    ),
-                )
-            else:
-                db.execute(
-                    """
-                    UPDATE users
-                    SET name=%s, email=%s, date_of_birth=%s, phone=%s,
-                        address=%s, allergies=%s
-                    WHERE id=%s
-                    """,
-                    (
-                        self.name,
-                        self.email,
-                        self.date_of_birth,
-                        self.phone,
-                        self.address,
-                        self.allergies,
-                        user_id,
-                    ),
+                    "UPDATE patient_health_profiles SET allergies=%s WHERE user_id=%s",
+                    (allergies, user_id),
                 )
         finally:
             db.close()
@@ -152,7 +158,7 @@ class UserModel(BaseModel):
                     u.phone,
                     u.emergency_qr_version,
                     h.blood_group,
-                    COALESCE(NULLIF(u.allergies, ''), h.allergies) AS allergies,
+                    u.allergies AS allergies,
                     h.medical_conditions,
                     h.medications,
                     h.emergency_contact_name,
