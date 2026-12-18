@@ -800,16 +800,26 @@ FIRST_AID_GUIDES = [
         ],
     },
 ]
-HOSPITALS = [
-    ("Norvic International Hospital", "Thapathali, Kathmandu 44600", "Kathmandu", "+977-1-5970032", 27.690400, 85.319600),
-    ("Grande International Hospital", "Dhapasi, Kathmandu 44600", "Kathmandu", "+977-1-5159266", 27.752400, 85.325900),
-    ("Bir Hospital", "Mahaboudha, Kathmandu 44600", "Kathmandu", "+977-01-5321119", 27.7056125, 85.3137698),
-    ("Teaching Hospital, Maharajgunj", "Maharajgunj, Kathmandu 44600", "Kathmandu", "+977-1-4412303", 27.744000, 85.330000),
-    ("Patan Academy of Health Sciences", "Lagankhel, Lalitpur 44700", "Lalitpur", "+977-1-5522295", 27.668100, 85.320600),
-    ("KIST Medical College", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5201680", 27.667000, 85.332000),
-    ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", "Kathmandu", "+977-1-4107000", 27.686000, 85.339000),
-    ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
-]
+# Placeholder rows created by early doctor seeds; rename them to the verified
+# trauma-center names before syncing the verified facilities below.
+HOSPITAL_RENAMES = {
+    "Teaching Hospital, Maharajgunj": "Tribhuvan University Teaching Hospital (TUTH)",
+    "Patan Academy of Health Sciences": "Patan Hospital",
+    "KIST Medical College": "KIST Medical College Teaching Hospital",
+    "Civil Service Hospital": "Civil Service Hospital of Nepal",
+}
+
+# Verified trauma centers that also back the practice hospitals listed for doctors.
+DOCTOR_HOSPITAL_NAMES = (
+    "Norvic International Hospital",
+    "Grande International Hospital",
+    "Bir Hospital",
+    "Tribhuvan University Teaching Hospital (TUTH)",
+    "Patan Hospital",
+    "KIST Medical College Teaching Hospital",
+    "Civil Service Hospital of Nepal",
+    "B&B Hospital",
+)
 
 # Hospitals verified on 2026-12-17 that are not part of the trauma center list.
 # These live in the canonical hospitals table and are kept separate from the
@@ -974,25 +984,25 @@ DOCTOR_ROWS = [
     ("Dr. Aarav Shrestha", "Cardiology", "MBBS, MD Cardiology", "Norvic International Hospital", 14, 1200, 1),
     ("Dr. Binita Gurung", "Cardiology", "MBBS, MD Cardiology", "Grande International Hospital", 9, 1000, 1),
     ("Dr. Prakash Adhikari", "Cardiology", "MBBS, MD Cardiology", "Bir Hospital", 18, 1400, 0),
-    ("Dr. Sunita Maharjan", "Cardiology", "MBBS, MD Cardiology", "Teaching Hospital, Maharajgunj", 11, 1100, 1),
-    ("Dr. Eshan Maharjan", "Neurology", "MBBS, DM Neurology", "Teaching Hospital, Maharajgunj", 16, 1500, 1),
+    ("Dr. Sunita Maharjan", "Cardiology", "MBBS, MD Cardiology", "Tribhuvan University Teaching Hospital (TUTH)", 11, 1100, 1),
+    ("Dr. Eshan Maharjan", "Neurology", "MBBS, DM Neurology", "Tribhuvan University Teaching Hospital (TUTH)", 16, 1500, 1),
     ("Dr. Rajeshwari Thapa", "Neurology", "MBBS, DM Neurology", "Norvic International Hospital", 12, 1350, 0),
     ("Dr. Bikram Karki", "Neurology", "MBBS, DM Neurology", "Bir Hospital", 7, 1250, 1),
-    ("Dr. Deepika Rai", "Pediatrics", "MBBS, MD Pediatrics", "Patan Academy of Health Sciences", 7, 700, 1),
-    ("Dr. Suman Bhattarai", "Pediatrics", "MBBS, MD Pediatrics", "KIST Medical College", 10, 750, 1),
-    ("Dr. Anjali Shrestha", "Pediatrics", "MBBS, MD Pediatrics", "Civil Service Hospital", 5, 600, 0),
+    ("Dr. Deepika Rai", "Pediatrics", "MBBS, MD Pediatrics", "Patan Hospital", 7, 700, 1),
+    ("Dr. Suman Bhattarai", "Pediatrics", "MBBS, MD Pediatrics", "KIST Medical College Teaching Hospital", 10, 750, 1),
+    ("Dr. Anjali Shrestha", "Pediatrics", "MBBS, MD Pediatrics", "Civil Service Hospital of Nepal", 5, 600, 0),
     ("Dr. Nirmal Tamang", "Pediatrics", "MBBS, MD Pediatrics", "B&B Hospital", 13, 800, 1),
     ("Dr. Chirag Thapa", "Orthopedics", "MBBS, MS Orthopedics", "B&B Hospital", 11, 900, 0),
-    ("Dr. Santosh Yadav", "Orthopedics", "MBBS, MS Orthopedics", "Patan Academy of Health Sciences", 15, 1100, 1),
-    ("Dr. Kabita Gurung", "Orthopedics", "MBBS, MS Orthopedics", "Teaching Hospital, Maharajgunj", 8, 850, 1),
+    ("Dr. Santosh Yadav", "Orthopedics", "MBBS, MS Orthopedics", "Patan Hospital", 15, 1100, 1),
+    ("Dr. Kabita Gurung", "Orthopedics", "MBBS, MS Orthopedics", "Tribhuvan University Teaching Hospital (TUTH)", 8, 850, 1),
     ("Dr. Roshani Shakya", "Dermatology", "MBBS, MD Dermatology", "Grande International Hospital", 9, 800, 1),
     ("Dr. Dipak Raj Pandey", "Dermatology", "MBBS, MD Dermatology", "Norvic International Hospital", 6, 700, 0),
-    ("Dr. Shristi Maharjan", "Dermatology", "MBBS, MD Dermatology", "Civil Service Hospital", 12, 900, 1),
-    ("Dr. Fabiola Shrestha", "General Medicine", "MBBS, MD Internal Medicine", "Civil Service Hospital", 5, 600, 1),
+    ("Dr. Shristi Maharjan", "Dermatology", "MBBS, MD Dermatology", "Civil Service Hospital of Nepal", 12, 900, 1),
+    ("Dr. Fabiola Shrestha", "General Medicine", "MBBS, MD Internal Medicine", "Civil Service Hospital of Nepal", 5, 600, 1),
     ("Dr. Gaurav Adhikari", "General Medicine", "MBBS, MD Internal Medicine", "Bir Hospital", 12, 700, 0),
-    ("Dr. Laxmi Tamang", "General Medicine", "MBBS, MD Internal Medicine", "KIST Medical College", 9, 650, 1),
-    ("Dr. Mohan Prasad Sharma", "General Medicine", "MBBS, MD Internal Medicine", "Patan Academy of Health Sciences", 17, 750, 1),
-    ("Dr. Ishwar Prasad Yadav", "ENT", "MBBS, MS ENT", "KIST Medical College", 8, 700, 1),
+    ("Dr. Laxmi Tamang", "General Medicine", "MBBS, MD Internal Medicine", "KIST Medical College Teaching Hospital", 9, 650, 1),
+    ("Dr. Mohan Prasad Sharma", "General Medicine", "MBBS, MD Internal Medicine", "Patan Hospital", 17, 750, 1),
+    ("Dr. Ishwar Prasad Yadav", "ENT", "MBBS, MS ENT", "KIST Medical College Teaching Hospital", 8, 700, 1),
     ("Dr. Nisha Gurung", "ENT", "MBBS, MS ENT", "Grande International Hospital", 6, 650, 0),
     ("Dr. Ramesh Khadka", "ENT", "MBBS, MS ENT", "B&B Hospital", 14, 800, 1),
 ]
@@ -1132,14 +1142,52 @@ def seed_doctors(db=None, verbose=True):
     if owns_connection:
         db = Database()
     try:
-        for name, address, city, phone, lat, lng in HOSPITALS:
-            if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
+        verified_hospitals = {item["name"]: item for item in TRAUMA_HOSPITALS}
+        for old_name, new_name in HOSPITAL_RENAMES.items():
+            old_row = db.fetch_one(
+                "SELECT id FROM hospitals WHERE name = %s", (old_name,)
+            )
+            if not old_row:
                 continue
+            new_row = db.fetch_one(
+                "SELECT id FROM hospitals WHERE name = %s", (new_name,)
+            )
+            if new_row:
+                db.execute(
+                    "UPDATE doctors SET hospital_id = %s WHERE hospital_id = %s",
+                    (new_row["id"], old_row["id"]),
+                )
+                db.execute("DELETE FROM hospitals WHERE id = %s", (old_row["id"],))
+            else:
+                db.execute(
+                    "UPDATE hospitals SET name = %s WHERE id = %s",
+                    (new_name, old_row["id"]),
+                )
+
+        for name in DOCTOR_HOSPITAL_NAMES:
+            item = verified_hospitals[name]
             db.execute(
                 "INSERT INTO hospitals "
-                "(name, facility_type, address, city, phone, latitude, longitude) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (name, "hospital", address, city, phone, lat, lng),
+                "(name, facility_type, address, city, phone, specialty, latitude, "
+                "longitude, hours_badge, er_hours) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "facility_type = new.facility_type, address = new.address, "
+                "city = new.city, phone = new.phone, specialty = new.specialty, "
+                "latitude = new.latitude, longitude = new.longitude, "
+                "hours_badge = new.hours_badge, er_hours = new.er_hours",
+                (
+                    name,
+                    item["facility_type"],
+                    item["address"],
+                    item["city"],
+                    item["phone"],
+                    item["specialty"],
+                    item["latitude"],
+                    item["longitude"],
+                    item["hours_badge"],
+                    item["hours_badge"],
+                ),
             )
 
         doctor_columns = (
