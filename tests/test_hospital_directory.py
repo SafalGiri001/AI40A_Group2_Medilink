@@ -488,6 +488,7 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertNotIn('category !== "trauma"', self.script)
         self.assertIn("row.open_24_7", self.script)
         self.assertIn("row.emergency_24_7", self.script)
+        self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
     def test_profile_link_only_uses_numeric_hospital_ids(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)

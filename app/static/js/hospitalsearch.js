@@ -29,11 +29,15 @@
     return rawRows.map((row, idx) => {
       const id = row.id ?? row.slug ?? `hospital-${idx}`;
       const category = String(row.category ?? "").trim().toLowerCase();
+      const tags = Array.isArray(row.tags)
+        ? row.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean)
+        : [category];
       return {
         id: String(id),
         name: row.name ?? "",
         category,
         categoryLabel: row.category_label ?? row.categoryLabel ?? "General Hospital",
+        tags,
         city: row.city ?? "",
         address: row.address ?? "",
         phone: row.phone ?? "",
@@ -116,7 +120,9 @@
           .toLowerCase()
           .includes(q);
       const matchesCategory =
-        !selectedCategory || String(h.category ?? "").toLowerCase() === selectedCategory;
+        !selectedCategory ||
+        h.tags.includes(selectedCategory) ||
+        String(h.category ?? "").toLowerCase() === selectedCategory;
       const matchesCity =
         !selectedCity || String(h.city ?? "").trim().toLowerCase() === selectedCity;
       const matches24 = !requires24 || h.open24;
