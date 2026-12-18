@@ -1,13 +1,5 @@
 /* Emergency QR Card page */
 
-.qr-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .qr-page a:focus-visible,
 .qr-page button:focus-visible,
 .qr-page input:focus-visible,
@@ -458,7 +450,7 @@
 
   .top-header,
   .portal-menu,
-  .qr-heading,
+  .page-header,
   .qr-notice,
   .qr-errors,
   .qr-editor,
