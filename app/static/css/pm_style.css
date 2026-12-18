@@ -1,14 +1,6 @@
 /* Profile page styles. The shared shell, sliding menu, cards, buttons and
    design tokens live in base.css and portal.css. */
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
 /* Small rounded label */
 .pill {
   display: inline-flex;
