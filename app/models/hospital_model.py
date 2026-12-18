@@ -26,7 +26,9 @@ class HospitalModel:
                 f"""
                 SELECT id, name, facility_type, address, city, latitude,
                        longitude, overview, phone, emergency_phone,
-                       opd_hours, er_hours, departments AS departments_json,
+                       opd_hours, er_hours, specialty, tags, hours_badge,
+                       services AS services_json,
+                       departments AS departments_json,
                        facilities AS facilities_json
                 FROM hospitals
                 {where_clause}
@@ -42,6 +44,9 @@ class HospitalModel:
             )
             hospital["facilities"] = HospitalModel._decode_json(
                 hospital["facilities_json"]
+            )
+            hospital["services"] = HospitalModel._decode_json(
+                hospital["services_json"]
             )
         return hospital
 

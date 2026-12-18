@@ -178,6 +178,40 @@ class ScopedFeatureTests(unittest.TestCase):
         get_by_id.assert_called_once_with(4)
         self.assertIn(b"Test Hospital", response.data)
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_hospital_profile_hides_empty_sections_and_links_to_directory(
+        self, get_by_id
+    ):
+        get_by_id.return_value = {
+            "id": 405,
+            "name": "Kathmandu Model Hospital",
+            "city": "Kathmandu",
+            "overview": None,
+            "specialty": "General & emergency care",
+            "address": "Red Cross Marg, Kathmandu 44600",
+            "phone": "+977-01-5340806",
+            "opd_hours": "",
+            "er_hours": "Open 24 hours",
+            "emergency_phone": None,
+            "tags": "Emergency · Surgery",
+            "services": ["Emergency", "Surgery"],
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile/405")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("General &amp; emergency care", html)
+        self.assertIn(">Emergency</li>", html)
+        self.assertIn(">Open 24 hours<", html)
+        self.assertNotIn("None", html)
+        self.assertNotIn("Departments &amp; specialties", html)
+        self.assertNotIn("Hospital facilities", html)
+        self.assertNotIn("Emergency contact", html)
+        self.assertIn('href="/hospitalsearch"', html)
+
 
 if __name__ == "__main__":
     unittest.main()

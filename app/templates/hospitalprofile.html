@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set portal_layout = true %}
-{% set active_page = 'map' %}
+{% set active_page = 'hospitals' %}
 
 {% block title %}{{ hospital.name }} — MediLink{% endblock %}
 
@@ -11,7 +11,7 @@
 {% block content %}
   <main class="page-shell hospital-page">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="{{ url_for('emergency.emergency_finder') }}">Find Hospital</a>
+      <a href="{{ url_for('map.hospital_search') }}">Find Hospitals</a>
       <span aria-hidden="true">/</span>
       <span>Hospital profile</span>
     </nav>
@@ -31,13 +31,19 @@
         <div>
           <p class="eyebrow">Hospital profile</p>
           <h1 id="hospitalName">{{ hospital.name }}</h1>
-          <p class="overview">{{ hospital.overview }}</p>
+          {% if hospital.overview %}
+            <p class="overview">{{ hospital.overview }}</p>
+          {% elif hospital.specialty %}
+            <p class="overview">{{ hospital.specialty }}</p>
+          {% endif %}
         </div>
       </div>
     </section>
 
-    <div class="profile-grid">
+    <div class="profile-grid{% if not (departments or facilities or hospital.services or hospital.specialty or hospital.tags) %} single-col{% endif %}">
+      {% if departments or facilities or hospital.services or hospital.specialty or hospital.tags %}
       <div class="col">
+        {% if departments %}
         <section class="card section-card">
           <h2>Departments &amp; specialties</h2>
           <p class="section-sub">Find the right department and see its associated doctors.</p>
@@ -62,7 +68,26 @@
             {% endfor %}
           </div>
         </section>
+        {% elif hospital.specialty or hospital.services or hospital.tags %}
+        <section class="card section-card">
+          <h2>Services &amp; specialties</h2>
+          {% if hospital.specialty %}
+            <p class="section-sub">{{ hospital.specialty }}</p>
+          {% endif %}
+          {% if hospital.services %}
+            <ul class="service-list">
+              {% for service in hospital.services %}
+                <li class="service-chip">{{ service }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if hospital.tags %}
+            <p class="tag-line">{{ hospital.tags }}</p>
+          {% endif %}
+        </section>
+        {% endif %}
 
+        {% if facilities %}
         <section class="card section-card">
           <h2>Hospital facilities</h2>
           <p class="section-sub">On-site services and amenities for patients and visitors.</p>
@@ -76,17 +101,23 @@
             {% endfor %}
           </ul>
         </section>
+        {% endif %}
       </div>
+      {% endif %}
 
       <div class="col">
         <section class="card section-card">
           <h2>Location &amp; contact</h2>
 
-          <p class="label">Address</p>
-          <p class="value">{{ hospital.address }}</p>
+          {% if hospital.address %}
+            <p class="label">Address</p>
+            <p class="value">{{ hospital.address }}</p>
+          {% endif %}
 
-          <p class="label">Main reception</p>
-          <p class="value">{{ hospital.phone }}</p>
+          {% if hospital.phone %}
+            <p class="label">Main reception</p>
+            <p class="value">{{ hospital.phone }}</p>
+          {% endif %}
 
           <a
             href="https://www.google.com/maps/search/?api=1&query={{ (hospital.name ~ ' ' ~ hospital.address)|urlencode }}"
@@ -99,21 +130,29 @@
           <p class="disclaimer">Confirm availability and directions before traveling.</p>
         </section>
 
+        {% if hospital.opd_hours or hospital.er_hours %}
         <section class="card section-card">
           <h2>Operating hours</h2>
 
-          <p class="label">Outpatient clinics</p>
-          <p class="value">{{ hospital.opd_hours }}</p>
+          {% if hospital.opd_hours %}
+            <p class="label">Outpatient clinics</p>
+            <p class="value">{{ hospital.opd_hours }}</p>
+          {% endif %}
 
-          <p class="label">Emergency department</p>
-          <p class="value">{{ hospital.er_hours }}</p>
+          {% if hospital.er_hours %}
+            <p class="label">Emergency department</p>
+            <p class="value">{{ hospital.er_hours }}</p>
+          {% endif %}
         </section>
+        {% endif %}
 
+        {% if hospital.emergency_phone %}
         <section class="card emergency-card" aria-label="Emergency contact">
           <h2>Emergency contact</h2>
           <p class="emergency-phone">{{ hospital.emergency_phone }}</p>
           <p class="emergency-warning">In a life-threatening emergency, contact local emergency services immediately.</p>
         </section>
+        {% endif %}
       </div>
     </div>
   </main>
