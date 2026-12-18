@@ -1,4 +1,4 @@
-from flask import render_template
+from flask import render_template, session
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
@@ -21,6 +21,14 @@ class AdminController(BaseController):
                 "You do not have access to that page.", "error", "dashboard.dashboard"
             )
         return None
+
+    def _admin_context(self):
+        admin_name = (session.get("user_name") or "Admin").strip() or "Admin"
+        initials = "".join(part[0].upper() for part in admin_name.split()[:2])
+        return {
+            "admin_name": admin_name,
+            "admin_initials": initials or "A",
+        }
 
     def admin(self):
         guard = self._guard()
@@ -56,4 +64,5 @@ class AdminController(BaseController):
             "adminmanagement.html",
             stats=stats,
             recent_users=recent_users,
+            **self._admin_context(),
         )
