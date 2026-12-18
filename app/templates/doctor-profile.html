@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set active_page = 'doctors' %}
 
 {% block title %}{{ profile.doctor.short_name if profile else 'Find Hospital & Doctors' }} — MediLink{% endblock %}
 
@@ -6,27 +7,20 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor-profile.css') }}">
 {% endblock %}
 
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
-
 {% block content %}
   {% set doc = profile.doctor if profile else none %}
-  <div class="app">
+  <main class="page-shell doctor-shell">
 
-    <!-- ===== Main Area ===== -->
-    <div class="main">
+    <div class="doctor-toolbar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="{{ url_for('doctors.search') }}" id="breadcrumbRoot">Find Doctor</a>
+        <span class="crumb-sep" aria-hidden="true">&gt;</span>
+        <span>Doctor Profile</span>
+        <span class="crumb-sep" aria-hidden="true">&gt;</span>
+        <strong id="breadcrumbDoctor">{{ doc.short_name if doc else 'Doctor' }}</strong>
+      </nav>
 
-      <!-- Top Bar -->
-      <header class="topbar">
-        <a href="{{ url_for('pages.home') }}" class="topbar-brand" aria-label="MediLink Home">
-          <img
-            src="{{ url_for('static', filename='images/logo.png') }}"
-            alt="MediLink Logo"
-            class="topbar-brand-logo"
-          />
-          <span class="topbar-brand-name">MediLink</span>
-        </a>
-
+      <div class="doctor-toolbar-actions">
         <!-- Database-connected Doctor / Specialty / Clinic Search -->
         <div class="search-wrapper">
           <div class="search-box">
@@ -43,37 +37,14 @@
           <div id="doctorSearchDropdown" class="search-dropdown" role="listbox" aria-label="Doctor search results" hidden></div>
         </div>
 
-        <div class="topbar-right">
-          <button type="button" class="appointments-btn" id="openAppointmentsBtn" aria-label="My appointments">
-            <i data-lucide="calendar-check" aria-hidden="true"></i>
-            <span>Appointments</span>
-          </button>
-          <div class="patient-meta">
-            <span class="patient-name" id="patientFullName">{{ patient.full_name }}</span>
-            {% if patient.patient_code %}
-              <span class="patient-id" id="patientCode">Patient ID: {{ patient.patient_code }}</span>
-            {% endif %}
-          </div>
-          <a href="{{ url_for('profile.profile') }}" class="profile-link">
-            <span>My profile</span>
-            <i data-lucide="arrow-right" class="link-icon"></i>
-          </a>
-        </div>
-      </header>
+        <button type="button" class="btn-outline-sm appointments-btn" id="openAppointmentsBtn" aria-label="My appointments">
+          <i data-lucide="calendar-check" class="icon-xs" aria-hidden="true"></i>
+          <span>My appointments</span>
+        </button>
+      </div>
+    </div>
 
-      <!-- Main Page Content -->
-      <main class="content">
-
-        <!-- Breadcrumb -->
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="{{ url_for('doctors.search') }}" id="breadcrumbRoot">Find Doctor</a>
-          <span class="crumb-sep" aria-hidden="true">&gt;</span>
-          <span>Doctor Profile</span>
-          <span class="crumb-sep" aria-hidden="true">&gt;</span>
-          <strong id="breadcrumbDoctor">{{ doc.short_name if doc else 'Doctor' }}</strong>
-        </nav>
-
-        {% if profile %}
+    {% if profile %}
         <div class="profile-layout">
 
           <!-- ===== Left Column: Doctor Details ===== -->
@@ -345,9 +316,7 @@
             <p>Please check your database connection or seed data.</p>
           </div>
         {% endif %}
-      </main>
-    </div>
-  </div>
+  </main>
 
   <!-- Appointments Modal (connected to /api/appointments) -->
   <div id="appointmentsModal" class="modal-backdrop" hidden>
