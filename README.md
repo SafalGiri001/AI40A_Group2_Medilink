@@ -62,3 +62,18 @@ opens Google Maps directions from your location to that center in a new tab.
 If location access is denied, the map falls back to the Kathmandu city view and
 says so. The same data is available as JSON from
 `/api/trauma-centers?lat=<latitude>&lng=<longitude>`, sorted nearest first.
+
+## Admin portal
+
+Administrators can open the read-only admin portal after signing in:
+
+- `/admin` — live totals and recent user registrations
+- `/admin/users` — registered accounts with role and registration date
+- `/admin/hospitals` — hospitals, pharmacies, trauma centers and doctors
+- `/admin/emergency` — emergency contacts and facility counts
+
+Every admin route requires the `admin` role. These pages only display live
+database data with search and category filtering; editing actions, health-record
+audit logs, MediBot logs, live QR management and hotline routing are not enabled
+yet.
+

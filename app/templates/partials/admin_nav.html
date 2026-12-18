@@ -1,0 +1,6 @@
+<nav class="nav-links admin-nav" aria-label="Admin portal navigation">
+    <a href="{{ url_for('admin.admin') }}" class="nav-link{% if request.endpoint == 'admin.admin' %} active{% endif %}">Overview</a>
+    <a href="{{ url_for('admin.hospitals') }}" class="nav-link{% if request.endpoint == 'admin.hospitals' %} active{% endif %}">Hospitals &amp; Doctors</a>
+    <a href="{{ url_for('admin.users') }}" class="nav-link{% if request.endpoint == 'admin.users' %} active{% endif %}">Users &amp; Records</a>
+    <a href="{{ url_for('admin.emergency') }}" class="nav-link{% if request.endpoint == 'admin.emergency' %} active{% endif %}">Emergency &amp; QR</a>
+</nav>
