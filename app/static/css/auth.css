@@ -5,32 +5,52 @@
 /* Card */
 
 .login-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   padding: var(--space-6);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  background-color: var(--bg-surface);
+  background-image: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  border: 1px solid rgba(214, 226, 242, 0.9);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-elevated);
+}
+
+.login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background-image: var(--brand-gradient);
 }
 
 .card-badge,
 .card-icon {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-bottom: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-subtle);
+  background-color: var(--brand-blue-soft);
+  background-image: var(--brand-gradient-soft);
   color: var(--brand-blue);
   border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1),
+    0 8px 18px -12px rgba(37, 99, 235, 0.5);
 }
 
 .card-badge svg,
 .card-icon svg {
   width: 22px;
   height: 22px;
+}
+
+.login-card .page-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 
 .login-card .page-subtitle {
@@ -70,6 +90,10 @@
   flex-shrink: 0;
 }
 
+.alert {
+  box-shadow: 0 6px 16px -12px rgba(15, 28, 51, 0.25);
+}
+
 .alert.error {
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
@@ -78,7 +102,7 @@
 
 .alert.success {
   background: var(--success-bg);
-  border: 1px solid var(--success-bg);
+  border: 1px solid rgba(4, 120, 87, 0.18);
   color: var(--success-green);
 }
 
@@ -120,7 +144,7 @@
   width: 100%;
   height: 44px;
   padding: 0 40px 0 38px;
-  background: var(--bg-surface);
+  background: rgba(247, 250, 255, 0.85);
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   font: inherit;
@@ -136,6 +160,7 @@
 }
 
 .input-box input:focus {
+  background: var(--bg-surface);
   border-color: var(--brand-blue);
   box-shadow: var(--focus-ring);
 }
@@ -228,7 +253,9 @@
 .demo {
   margin: 0 0 var(--space-4);
   padding: var(--space-3);
-  background: var(--bg-subtle);
+  background-color: var(--bg-subtle);
+  background-image: var(--brand-gradient-soft);
+  border: 1px solid rgba(37, 99, 235, 0.12);
   border-radius: var(--radius-md);
   text-align: center;
   font-size: var(--text-sm);
@@ -286,8 +313,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 44px;
-  background: var(--brand-blue);
+  height: 46px;
+  background-color: var(--brand-blue);
+  background-image: var(--brand-gradient);
   color: #ffffff;
   border: none;
   border-radius: var(--radius-md);
@@ -295,19 +323,22 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.6);
   transition: background-color var(--motion-base) var(--ease-standard),
     box-shadow var(--motion-base) var(--ease-standard),
+    filter var(--motion-base) var(--ease-standard),
     transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-submit:hover {
-  background: var(--brand-blue-hover);
+  background-color: var(--brand-blue-hover);
+  filter: brightness(1.05);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-submit:not(:disabled):hover {
     transform: translateY(var(--lift-sm));
-    box-shadow: 0 4px 12px rgba(47, 104, 184, 0.28);
+    box-shadow: 0 16px 30px -12px rgba(37, 99, 235, 0.55);
   }
 }
 

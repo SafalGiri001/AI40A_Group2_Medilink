@@ -9,37 +9,52 @@
 }
 
 :root {
-    --bg-page: #f2f6fb;
+    --bg-page: #f3f7fd;
     --bg-surface: #ffffff;
-    --bg-subtle: #e7eef6;
-    --text-primary: #162238;
-    --text-secondary: #64748b;
-    --text-muted: #8292a6;
-    --brand-blue: #2f68b8;
-    --brand-blue-hover: #255599;
-    --brand-blue-soft: #e7eef6;
-    --brand-blue-softer: #f4f7fb;
-    --success-green: #15803d;
-    --success-bg: #dcfce7;
+    --bg-subtle: #e9f1fd;
+    --text-primary: #0f1c33;
+    --text-secondary: #586981;
+    --text-muted: #7d8da4;
+    --brand-blue: #2563eb;
+    --brand-blue-hover: #1d4ed8;
+    --brand-blue-deep: #1e3a8a;
+    --brand-blue-soft: #e3edff;
+    --brand-blue-softer: #f4f8ff;
+    --brand-teal: #0d9488;
+    --brand-violet: #6366f1;
+    --brand-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 48%, #14b8a6 120%);
+    --brand-gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+    --success-green: #047857;
+    --success-bg: #d1fae5;
     --warning-amber: #b45309;
     --warning-bg: #fef3c7;
     --danger-red: #dc2626;
     --danger-red-hover: #b91c1c;
     --danger-bg: #fef2f2;
     --danger-border: #fecaca;
-    --border-color: #e6ecf4;
-    --border-input: #d6dfeb;
-    --border-strong: #c4d1e2;
-    --radius-sm: 8px;
-    --radius-md: 10px;
-    --radius-lg: 18px;
+    --border-color: #e3ebf6;
+    --border-input: #d3e0f0;
+    --border-strong: #b6c9e2;
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --radius-xl: 28px;
     --radius-pill: 999px;
-    --shadow-card: 0 12px 32px rgba(22, 34, 56, 0.06);
-    --shadow-card-hover: 0 16px 36px rgba(22, 34, 56, 0.09);
-    --focus-ring: 0 0 0 3px rgba(47, 104, 184, 0.22);
-    --surface-hover: #f4f7fb;
+    --shadow-card: 0 1px 2px rgba(15, 28, 51, 0.04),
+                   0 14px 32px -18px rgba(15, 28, 51, 0.2);
+    --shadow-card-hover: 0 2px 4px rgba(15, 28, 51, 0.05),
+                         0 22px 44px -20px rgba(37, 99, 235, 0.32);
+    --shadow-elevated: 0 2px 4px rgba(15, 28, 51, 0.04),
+                       0 24px 60px -22px rgba(37, 99, 235, 0.28);
+    --shadow-hero: 0 1px 2px rgba(15, 28, 51, 0.04),
+                   0 34px 76px -34px rgba(37, 99, 235, 0.38);
+    --surface-glass: rgba(255, 255, 255, 0.78);
+    --focus-ring: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    --surface-hover: #f3f7fe;
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
                  Roboto, Helvetica, Arial, sans-serif;
+    --font-display: "Plus Jakarta Sans", "Inter", -apple-system,
+                    BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
     /* Type scale — every page heading and body size comes from here. */
     --text-xs: 0.75rem;
@@ -84,14 +99,34 @@ html {
 
 body {
     font-family: var(--font-sans);
-    /* Blue-and-white wash. The two blue stops are the page background colour
-       itself, so no text loses contrast against the gradient. */
+    /* Soft ambient mesh wash: blue, teal and a hint of violet over the page
+       colour, light enough that every card and text token keeps its contrast. */
     background-color: var(--bg-page);
-    background-image: linear-gradient(180deg, #f2f6fb 0%, #ffffff 42%, #f2f6fb 100%);
+    background-image:
+        radial-gradient(1100px 620px at 6% -8%, rgba(37, 99, 235, 0.13), transparent 62%),
+        radial-gradient(900px 540px at 100% 2%, rgba(13, 148, 136, 0.11), transparent 58%),
+        radial-gradient(820px 600px at 48% 108%, rgba(99, 102, 241, 0.08), transparent 62%),
+        linear-gradient(180deg, #f6f9fe 0%, #ffffff 46%, #f3f7fd 100%);
     background-repeat: no-repeat;
     color: var(--text-primary);
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+::selection {
+    background: rgba(37, 99, 235, 0.18);
+    color: var(--text-primary);
 }
 
 button,
@@ -184,12 +219,18 @@ body select.select-control {
 /* Shared surface: page stylesheets may only add what is unique to them. */
 .card {
     background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
+    background-image: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+    border: 1px solid rgba(214, 226, 242, 0.9);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
     transition: border-color var(--motion-base) var(--ease-standard),
                 box-shadow var(--motion-base) var(--ease-standard),
                 transform var(--motion-base) var(--ease-out);
+}
+
+.card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
 }
 
 /* Smooth page-to-page fades where the browser supports cross-document view
@@ -290,22 +331,26 @@ body select.select-control {
 }
 
 .page-title {
+    font-family: var(--font-display);
     font-size: var(--text-3xl);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+    color: var(--text-primary);
 }
 
 .page-subtitle {
-    margin-top: var(--space-1);
+    margin-top: var(--space-2);
+    max-width: 68ch;
     font-size: var(--text-base);
     color: var(--text-secondary);
 }
 
 .section-title {
+    font-family: var(--font-display);
     font-size: var(--text-2xl);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    letter-spacing: -0.03em;
     color: var(--text-primary);
 }
 
@@ -326,8 +371,12 @@ body select.select-control {
 /* HEADER */
 
 .top-header {
-    background: linear-gradient(90deg, #ffffff 0%, #eef5fc 45%, #dceafa 100%);
-    border-bottom: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.76);
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 246, 255, 0.82) 55%, rgba(224, 243, 248, 0.76) 100%);
+    border-bottom: 1px solid rgba(214, 226, 242, 0.8);
+    box-shadow: 0 10px 30px -24px rgba(15, 28, 51, 0.45);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
     padding: 14px 32px;
     position: sticky;
     top: 0;
@@ -361,17 +410,22 @@ body select.select-control {
 }
 
 .brand-logo {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    padding: 2px;
+    border-radius: 12px;
     object-fit: cover;
-    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    border: 1px solid rgba(37, 99, 235, 0.14);
+    box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.45);
 }
 
 .brand-name {
-    font-size: 1.2rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: var(--text-primary);
 }
 
 .main-nav {
@@ -388,20 +442,23 @@ body select.select-control {
     font-size: 0.875rem;
     font-weight: 500;
     padding: 7px 14px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-pill);
     white-space: nowrap;
-    transition: 0.15s ease;
+    transition: background-color var(--motion-base) var(--ease-standard),
+                color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .nav-link:hover {
-    color: var(--text-primary);
-    background: #f4f7fb;
+    color: var(--brand-blue);
+    background: rgba(37, 99, 235, 0.07);
 }
 
 .nav-link.active {
-    background: var(--bg-subtle);
+    background-color: var(--brand-blue-soft);
     color: var(--brand-blue);
     font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.12);
 }
 
 /* HEADER BUTTONS */
@@ -426,11 +483,15 @@ body select.select-control {
     font-size: 0.85rem;
     font-weight: 600;
     text-decoration: none;
+    transition: background-color var(--motion-base) var(--ease-standard),
+                border-color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .user-chip:hover {
-    background: #f4f7fb;
-    border-color: #c4d1e2;
+    background: var(--bg-surface);
+    border-color: var(--border-strong);
+    box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.4);
 }
 
 .user-avatar {
@@ -441,10 +502,11 @@ body select.select-control {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--bg-subtle);
-    color: var(--brand-blue);
+    background: var(--brand-gradient);
+    color: #ffffff;
     font-size: 0.78rem;
     font-weight: 700;
+    box-shadow: 0 4px 10px -4px rgba(37, 99, 235, 0.55);
 }
 
 .user-name {
@@ -478,24 +540,29 @@ body select.select-control {
 
 .btn-primary {
     background-color: var(--brand-blue);
-    border: 1px solid var(--brand-blue);
+    background-image: var(--brand-gradient);
+    border: 1px solid transparent;
     color: #ffffff;
+    box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.65);
 }
 
 .btn-primary:hover {
     background-color: var(--brand-blue-hover);
-    border-color: var(--brand-blue-hover);
+    border-color: transparent;
+    filter: brightness(1.05);
 }
 
 .btn-secondary {
-    background-color: var(--bg-surface);
+    background-color: rgba(255, 255, 255, 0.86);
     border: 1px solid var(--border-input);
     color: var(--text-primary);
+    box-shadow: 0 4px 12px -8px rgba(15, 28, 51, 0.22);
 }
 
 .btn-secondary:hover {
-    background-color: var(--surface-hover);
+    background-color: var(--bg-surface);
     border-color: var(--border-strong);
+    color: var(--brand-blue);
 }
 
 .btn-outline-sm,
@@ -532,13 +599,16 @@ body select.select-control {
 
 .btn-primary-sm {
     color: #ffffff;
-    background: var(--brand-blue);
-    border: 1px solid var(--brand-blue);
+    background-color: var(--brand-blue);
+    background-image: var(--brand-gradient);
+    border: 1px solid transparent;
+    box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.6);
 }
 
 .btn-primary-sm:hover {
-    background: var(--brand-blue-hover);
-    border-color: var(--brand-blue-hover);
+    background-color: var(--brand-blue-hover);
+    border-color: transparent;
+    filter: brightness(1.05);
 }
 
 /* Pointer-only hover lift keeps touch taps from sticking in a raised state. */
@@ -553,7 +623,7 @@ body select.select-control {
 
     .btn-primary:hover,
     .btn-primary-sm:hover {
-        box-shadow: 0 4px 12px rgba(47, 104, 184, 0.28);
+        box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.55);
     }
 }
 
@@ -574,6 +644,7 @@ body select.select-control {
     cursor: progress;
     transform: none;
     box-shadow: none;
+    filter: none;
 }
 
 .is-loading::before {
@@ -677,7 +748,10 @@ body select.select-control {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid rgba(214, 226, 242, 0.8);
+    background: rgba(255, 255, 255, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     font-size: 0.78rem;
     color: var(--text-muted);
 }
@@ -735,6 +809,11 @@ body select.select-control {
         width: 100%;
         overflow-x: auto;
         padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .main-nav::-webkit-scrollbar {
+        display: none;
     }
 }
 
