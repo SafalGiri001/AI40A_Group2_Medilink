@@ -146,11 +146,11 @@
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
 }
 
 .doctor-card:hover {
-  transform: translateY(-3px);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -189,7 +189,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
@@ -204,8 +204,8 @@
 }
 
 .badge-available {
-  background: #e6f6ec;
-  color: #1a7f43;
+  background: var(--success-bg);
+  color: var(--success-green);
 }
 
 .badge-unavailable {
@@ -220,15 +220,6 @@
   padding: 32px;
   text-align: center;
   color: var(--text-secondary);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 /* Responsive columns */
