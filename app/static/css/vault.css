@@ -1141,6 +1141,138 @@
   border: 0;
 }
 
+.vault-status-attached {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.vault-status-empty {
+  background: #eef2f7;
+  color: #475569;
+}
+
+.vault-record-thumb {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border-color);
+  background: #f4f7fb;
+}
+
+.vault-file-preview {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  background: #f9fbfd;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.vault-file-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 150px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.vault-share-url {
+  margin-top: 4px;
+  font-size: 0.69rem;
+  color: var(--brand-blue);
+  word-break: break-all;
+}
+
+.vault-copy-btn {
+  align-self: flex-start;
+  margin-top: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--text-secondary);
+  font-size: 0.69rem;
+  cursor: pointer;
+}
+
+.vault-copy-btn:hover {
+  background: #f4f7fb;
+}
+
+.vault-export-records {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 190px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: #f9fbfd;
+}
+
+.vault-export-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.vault-export-check input {
+  margin-top: 2px;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.vault-detail-list + .vault-form-actions,
+.vault-form-actions {
+  flex-wrap: wrap;
+}
+
+.vault-form-actions form {
+  margin: 0;
+}
+
+#deleteRecordForm {
+  display: inline-flex;
+}
+
+.shared-vault-page {
+  padding: 32px 20px 60px;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.shared-vault-card {
+  padding: 28px;
+}
+
+.shared-vault-card h1 {
+  margin: 14px 0 8px;
+  font-size: 1.45rem;
+  color: var(--text-primary);
+}
+
+.shared-vault-card p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.shared-vault-meta {
+  margin-bottom: 18px;
+}
+
+.shared-vault-page .vault-table-wrap {
+  margin: 18px 0;
+}
+
 /* ===== Responsive ===== */
 
 @media (max-width: 1040px) {
