@@ -29,6 +29,10 @@
   gap: 22px;
 }
 
+.page-shell > .page-header {
+  margin-bottom: 0;
+}
+
 /* Cards */
 
 .card {
