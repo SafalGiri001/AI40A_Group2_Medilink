@@ -28,11 +28,11 @@
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   color: var(--text-primary);
-  cursor: pointer;
 }
 
 .filters .btn-directions {
   width: auto;
+  height: 40px;
   margin-top: 0;
   padding: 0 16px;
   white-space: nowrap;
