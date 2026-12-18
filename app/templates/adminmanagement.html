@@ -132,7 +132,7 @@
                             <td>{{ user.name }}</td>
                             <td>{{ user.email }}</td>
                             <td>{{ user.created_at }}</td>
-                            <td><span class="active">{{ user.role }}</span></td>
+                            <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                         </tr>
                         {% else %}
                         <tr>

@@ -510,6 +510,8 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
         self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
         self.assertIn("Asha Rai", html)
+        self.assertIn('status-badge status-admin', html)
+        self.assertNotIn('<span class="active">', html)
         self.assertIn("Monthly activity tracking is not available yet.", html)
         self.assertNotIn("2,480", html)
         self.assertNotIn("Aarav Sharma", html)
