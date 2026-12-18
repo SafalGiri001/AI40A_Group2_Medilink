@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "vault" %}
 
 {% block title %}Vault Records — MediLink{% endblock %}
@@ -12,12 +12,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/vault.css') }}" />
 {% endblock %}
 
-{% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+{% block main_class %}vault-content{% endblock %}
 
-    <div class="portal-body">
-      <main class="page-shell vault-content">
+{% block content %}
         <section class="vault-hero" aria-labelledby="vault-title">
           <div class="vault-hero-copy">
             <span class="vault-hero-eyebrow">
@@ -282,9 +279,6 @@
             </section>
           </aside>
         </div>
-      </main>
-    </div>
-  </div>
 
   <!-- Upload Record Modal -->
   <div class="vault-modal-backdrop" id="uploadRecordModal" hidden>
@@ -610,8 +604,7 @@
   </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/vault.js') }}"></script>
   <script>
     if (window.lucide) lucide.createIcons();
