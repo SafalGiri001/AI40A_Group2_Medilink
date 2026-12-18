@@ -11,11 +11,18 @@ python setup_db.py
 
 This creates all MediLink tables if they do not exist (users, patients,
 emergency contacts, hospitals, doctors and their profile tables, appointments,
-specialties, trauma centers, prescriptions, drug interactions and first aid
-guides), and adds the administrator account from `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` when that account is missing. It has to run with an account
-that may create tables; the application itself only needs to read and write
-rows, which is what `scripts/create_app_user.sql` grants.
+specialties, trauma centers, prescriptions, drug interactions, first aid
+guides, health history, conflict overrides and the medical report vault tables
+including `vault_records`, `vault_share_links`, `vault_audit_logs` and
+`patient_health_profiles`), and adds the administrator account from
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` when that account is missing. It has to run
+with an account that may create tables; the application itself only needs to
+read and write rows, which is what `scripts/create_app_user.sql` grants.
+
+After pulling changes to an existing local database, run `python setup_db.py`
+again before starting the app. It adds any new vault tables and columns in
+place; without them the dashboard and vault pages return a "setup required"
+503 response.
 
 ## Seeding the database
 

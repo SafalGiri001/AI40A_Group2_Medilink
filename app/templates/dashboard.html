@@ -118,7 +118,7 @@
           </div>
         </section>
 
-        <!-- Health Summary Strip (personal tracking features are not available yet) -->
+        <!-- Health Summary Strip -->
         <section class="kpi-grid" aria-label="Health Summary">
           <article class="card kpi-card">
             <div class="kpi-top">
@@ -128,8 +128,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not tracked yet</span>
+              <span class="kpi-value">{{ upcoming_count }}</span>
+              <span class="kpi-meta">{{ upcoming_meta }}</span>
             </div>
           </article>
 
@@ -141,8 +141,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not tracked yet</span>
+              <span class="kpi-value">{{ active_medicine_count }}</span>
+              <span class="kpi-meta">{{ active_medicine_meta }}</span>
             </div>
           </article>
 
@@ -167,8 +167,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not stored yet</span>
+              <span class="kpi-value">{{ saved_reports_count }}</span>
+              <span class="kpi-meta">{{ saved_reports_meta }}</span>
             </div>
           </article>
         </section>
@@ -211,7 +211,21 @@
             </div>
           </div>
 
-          <p class="empty-state">Medicine and appointment reminders are not available yet.</p>
+          {% if reminders %}
+            <div class="reminder-list">
+              {% for item in reminders %}
+                <article class="reminder-item">
+                  <div>
+                    <span class="status-pill {{ item.pill_class }}">{{ item.badge }}</span>
+                    <div class="reminder-title">{{ item.title }}</div>
+                    <div class="reminder-meta">{{ item.meta }}</div>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="empty-state">No reminders right now. Book an appointment or add prescriptions to see them here.</p>
+          {% endif %}
         </section>
 
         <!-- 2-Column Overview Cards: Recent Records & Active Prescriptions -->
@@ -224,9 +238,30 @@
                 </span>
                 <h2 class="card-title">Recent Medical Reports</h2>
               </div>
+              <a href="{{ vault_url }}" class="text-link">View vault</a>
             </div>
 
-            <p class="empty-state">No medical reports have been stored yet.</p>
+            {% if recent_reports %}
+              <div class="compact-list">
+                {% for record in recent_reports %}
+                  <div class="compact-row">
+                    <div>
+                      <div class="compact-title">{{ record.title }}</div>
+                      <div class="compact-sub">{{ record.record_type }}{% if record.facility %} · {{ record.facility }}{% endif %}</div>
+                    </div>
+                    <span class="tag-pill">{{ record.display_date }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty-state">No medical reports have been stored yet.</p>
+              <div class="greeting-actions">
+                <a href="{{ vault_url }}" class="btn-outline-sm">
+                  <i data-lucide="upload" class="icon-xs" aria-hidden="true"></i>
+                  <span>Open My Health</span>
+                </a>
+              </div>
+            {% endif %}
           </article>
 
           <article class="card section-card">
@@ -237,9 +272,24 @@
                 </span>
                 <h2 class="card-title">Active Prescriptions</h2>
               </div>
+              <a href="{{ url_for('prescriptions.checker') }}" class="text-link">Checker</a>
             </div>
 
-            <p class="empty-state">No prescriptions have been recorded yet.</p>
+            {% if active_prescriptions %}
+              <div class="compact-list">
+                {% for prescription in active_prescriptions %}
+                  <div class="compact-row">
+                    <div>
+                      <div class="compact-title">{{ prescription.medicine_name }} · {{ prescription.dosage }}</div>
+                      <div class="compact-sub">{{ prescription.frequency }}{% if prescription.prescribed_by %} · {{ prescription.prescribed_by }}{% endif %}</div>
+                    </div>
+                    <span class="tag-pill">{{ prescription.status|capitalize }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty-state">No prescriptions have been recorded yet.</p>
+            {% endif %}
             <div class="greeting-actions">
               <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-primary-sm">
                 <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
@@ -279,9 +329,21 @@
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colspan="5" class="empty-cell">No health activity recorded yet.</td>
-                </tr>
+                {% if activity %}
+                  {% for item in activity %}
+                    <tr>
+                      <td>{{ loop.index }}</td>
+                      <td class="td-strong">{{ item.title }}</td>
+                      <td>{{ item.provider }}</td>
+                      <td>{{ item.date }}</td>
+                      <td>{{ item.category }}</td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="5" class="empty-cell">No health activity recorded yet.</td>
+                  </tr>
+                {% endif %}
               </tbody>
             </table>
           </div>

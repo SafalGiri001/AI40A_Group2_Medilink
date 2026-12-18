@@ -80,10 +80,10 @@ class UserModel(BaseModel):
             db.close()
 
     def update_profile(self, user_id, update_password=False):
-        """Update profile details and optionally the password."""
-        allergies = self.allergies or ""
+        """Update profile details and keep the emergency health profile in sync."""
         db = Database()
         try:
+            allergies = self.allergies or ""
             with db.transaction():
                 if update_password:
                     db.execute(
@@ -123,8 +123,9 @@ class UserModel(BaseModel):
                         ),
                     )
                 db.execute(
-                    "UPDATE patient_health_profiles SET allergies=%s WHERE user_id=%s",
-                    (allergies, user_id),
+                    "INSERT INTO patient_health_profiles (user_id, allergies) "
+                    "VALUES (%s, %s) ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
+                    (user_id, allergies),
                 )
         finally:
             db.close()

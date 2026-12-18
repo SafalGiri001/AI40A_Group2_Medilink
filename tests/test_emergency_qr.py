@@ -111,6 +111,9 @@ def create_emergency_qr_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
@@ -563,8 +566,12 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertIn("UPDATE users", calls[0][0])
         self.assertEqual(calls[0][1][-2:], ("", 7))
-        self.assertIn("UPDATE patient_health_profiles SET allergies", calls[1][0])
-        self.assertEqual(calls[1][1], ("", 7))
+        self.assertIn("INSERT INTO patient_health_profiles", calls[1][0])
+        self.assertIn(
+            "ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
+            " ".join(calls[1][0].split()),
+        )
+        self.assertEqual(calls[1][1], (7, ""))
 
     def test_rotate_emergency_token_increments_version_in_database(self):
         calls = []

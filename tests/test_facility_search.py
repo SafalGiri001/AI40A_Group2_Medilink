@@ -206,13 +206,13 @@ class FacilitySearchApiTests(unittest.TestCase):
 
 class FacilitySearchMarkupTests(unittest.TestCase):
     def test_map_page_has_search_input_and_open_now_toggle(self):
-        html = (ROOT / "app" / "templates" / "map.html").read_text()
+        html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
         self.assertIn('id="facilitySearch"', html)
         self.assertIn('id="openNowToggle"', html)
         self.assertIn("Open now", html)
 
     def test_map_script_filters_by_search_and_open_now(self):
-        script = (ROOT / "app" / "static" / "js" / "map.js").read_text()
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
         self.assertIn("facility.openNow === true", script)
         self.assertIn('searchParams.set("q"', script)
         self.assertIn('searchParams.set("openNow"', script)

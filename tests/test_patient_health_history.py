@@ -93,6 +93,7 @@ def create_health_history_app():
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
+    app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
 
     health_history_routes = HealthHistoryRoutes()
     health_history_routes.register()

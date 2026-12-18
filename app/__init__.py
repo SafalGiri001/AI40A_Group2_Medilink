@@ -179,6 +179,11 @@ def create_app():
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
 
+    from app.routes.vault_routes import VaultRoutes
+    vault_routes = VaultRoutes()
+    vault_routes.register()
+    app.register_blueprint(vault_routes.bp)
+
     @app.cli.command("seed")
     @click.option(
         "--reset",

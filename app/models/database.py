@@ -279,98 +279,6 @@ class Database:
             """)
 
             db.execute("""
-                CREATE TABLE IF NOT EXISTS patient_health_profiles (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    user_id INT NOT NULL UNIQUE,
-                    blood_group VARCHAR(20) NULL,
-                    allergies TEXT NULL,
-                    medical_conditions TEXT NULL,
-                    medications TEXT NULL,
-                    emergency_contact_name VARCHAR(120) NULL,
-                    emergency_contact_phone VARCHAR(30) NULL,
-                    updated_at TIMESTAMP NULL DEFAULT NULL,
-                    CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
-                        REFERENCES users (id) ON DELETE CASCADE
-                )
-            """)
-
-            cls._ensure_columns(
-                db,
-                "patient_health_profiles",
-                {
-                    "blood_group": "VARCHAR(20) NULL",
-                    "allergies": "TEXT NULL",
-                    "medical_conditions": "TEXT NULL",
-                    "medications": "TEXT NULL",
-                    "emergency_contact_name": "VARCHAR(120) NULL",
-                    "emergency_contact_phone": "VARCHAR(30) NULL",
-                    "updated_at": "TIMESTAMP NULL DEFAULT NULL",
-                },
-            )
-            allergies_column = db.fetch_one(
-                "SHOW COLUMNS FROM patient_health_profiles LIKE 'allergies'"
-            )
-            if allergies_column and "text" not in str(
-                allergies_column.get("Type", "")
-            ).lower():
-                db.execute(
-                    "ALTER TABLE patient_health_profiles "
-                    "MODIFY COLUMN allergies TEXT NULL"
-                )
-
-            # Move emergency details saved before the shared health profile table existed.
-            legacy_columns = {
-                row["Field"] for row in db.fetch_all("SHOW COLUMNS FROM users")
-            }
-            legacy_emergency_columns = {
-                "blood_group",
-                "allergies",
-                "medical_conditions",
-                "medications",
-                "emergency_contact_name",
-                "emergency_contact_phone",
-                "emergency_updated_at",
-            }
-            if legacy_emergency_columns <= legacy_columns:
-                db.execute("""
-                    INSERT INTO patient_health_profiles (
-                        user_id, blood_group, allergies, medical_conditions,
-                        medications, emergency_contact_name,
-                        emergency_contact_phone, updated_at
-                    )
-                    SELECT
-                        u.id,
-                        COALESCE(u.blood_group, ''),
-                        COALESCE(u.allergies, ''),
-                        COALESCE(u.medical_conditions, ''),
-                        COALESCE(u.medications, ''),
-                        COALESCE(u.emergency_contact_name, ''),
-                        COALESCE(u.emergency_contact_phone, ''),
-                        u.emergency_updated_at
-                    FROM users u
-                    LEFT JOIN patient_health_profiles h ON h.user_id = u.id
-                    WHERE h.id IS NULL
-                      AND (
-                        u.blood_group IS NOT NULL
-                        OR u.allergies IS NOT NULL
-                        OR u.medical_conditions IS NOT NULL
-                        OR u.medications IS NOT NULL
-                        OR u.emergency_contact_name IS NOT NULL
-                        OR u.emergency_contact_phone IS NOT NULL
-                        OR u.emergency_updated_at IS NOT NULL
-                      )
-                """)
-
-            db.execute("""
-                UPDATE users u
-                JOIN patient_health_profiles h ON h.user_id = u.id
-                SET u.allergies = h.allergies
-                WHERE (u.allergies IS NULL OR u.allergies = '')
-                  AND h.allergies IS NOT NULL
-                  AND h.allergies != ''
-            """)
-
-            db.execute("""
                 CREATE TABLE IF NOT EXISTS emergency_contacts (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     category VARCHAR(120) NOT NULL,
@@ -518,11 +426,26 @@ class Database:
                     slot_month_short VARCHAR(10) NOT NULL,
                     slot_date VARCHAR(20) NOT NULL,
                     slot_time VARCHAR(20) NOT NULL,
-                    is_booked TINYINT(1) NOT NULL DEFAULT 0,
+                    slot_status VARCHAR(20) NOT NULL DEFAULT 'available',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     CONSTRAINT fk_slots_doctor FOREIGN KEY (doctor_id)
                         REFERENCES doctors (id) ON DELETE CASCADE
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "doctor_slots",
+                {
+                    "slot_status": "VARCHAR(20) NOT NULL DEFAULT 'available'",
+                    "consultation_type": "VARCHAR(60) NOT NULL DEFAULT 'In-person OPD'",
+                },
+            )
+            if cls._column_exists(db, "doctor_slots", "is_booked"):
+                db.execute(
+                    "UPDATE doctor_slots SET slot_status = 'booked' "
+                    "WHERE is_booked = 1 AND slot_status = 'available'"
+                )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS appointments (
@@ -532,9 +455,9 @@ class Database:
                     slot_id INT NOT NULL,
                     appointment_date VARCHAR(20) NOT NULL,
                     appointment_time VARCHAR(20) NOT NULL,
-                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'OPD Consultation',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     fee_label VARCHAR(60) NOT NULL,
-                    status VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+                    status VARCHAR(30) NOT NULL DEFAULT 'Demo Reserved',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_appointments_patient FOREIGN KEY (patient_id)
                         REFERENCES patients (id) ON DELETE CASCADE,
@@ -614,6 +537,162 @@ class Database:
                         REFERENCES first_aid_guides (guide_id)
                         ON DELETE CASCADE
                 )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_records (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    title VARCHAR(160) NOT NULL,
+                    record_type VARCHAR(80) NOT NULL DEFAULT 'Medical report',
+                    facility VARCHAR(160) DEFAULT NULL,
+                    record_date DATE NOT NULL,
+                    file_name VARCHAR(255) DEFAULT NULL,
+                    file_mime VARCHAR(100) DEFAULT NULL,
+                    file_data LONGBLOB DEFAULT NULL,
+                    file_path VARCHAR(255) DEFAULT NULL,
+                    ocr_status VARCHAR(20) NOT NULL DEFAULT 'stored',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_records_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_vault_record (user_id, title, record_date),
+                    KEY idx_vault_records_user_date (user_id, record_date)
+                )
+            """)
+
+            cls._ensure_columns(
+                db,
+                "vault_records",
+                {
+                    "file_mime": "VARCHAR(100) DEFAULT NULL",
+                    "file_data": "LONGBLOB DEFAULT NULL",
+                },
+            )
+            db.execute(
+                "ALTER TABLE vault_records MODIFY COLUMN ocr_status "
+                "VARCHAR(20) NOT NULL DEFAULT 'stored'"
+            )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_audit_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    action VARCHAR(40) NOT NULL,
+                    detail VARCHAR(500) DEFAULT NULL,
+                    record_count INT NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_audit_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_vault_audit_user (user_id, created_at)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_share_links (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    recipient VARCHAR(160) NOT NULL,
+                    scope VARCHAR(160) NOT NULL DEFAULT 'All vault records',
+                    access_token VARCHAR(64) NOT NULL UNIQUE,
+                    expires_at DATE NULL,
+                    is_active TINYINT(1) NOT NULL DEFAULT 1,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_share_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_vault_share_user (user_id, is_active)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS patient_health_profiles (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL UNIQUE,
+                    blood_group VARCHAR(20) NULL,
+                    allergies TEXT NULL,
+                    medical_conditions TEXT NULL,
+                    medications TEXT NULL,
+                    emergency_contact_name VARCHAR(120) NULL,
+                    emergency_contact_phone VARCHAR(30) NULL,
+                    updated_at TIMESTAMP NULL DEFAULT NULL,
+                    CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE
+                )
+            """)
+
+            cls._ensure_columns(
+                db,
+                "patient_health_profiles",
+                {
+                    "blood_group": "VARCHAR(20) NULL",
+                    "allergies": "TEXT NULL",
+                    "medical_conditions": "TEXT NULL",
+                    "medications": "TEXT NULL",
+                    "emergency_contact_name": "VARCHAR(120) NULL",
+                    "emergency_contact_phone": "VARCHAR(30) NULL",
+                    "updated_at": "TIMESTAMP NULL DEFAULT NULL",
+                },
+            )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM patient_health_profiles LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute(
+                    "ALTER TABLE patient_health_profiles "
+                    "MODIFY COLUMN allergies TEXT NULL"
+                )
+
+            # Move emergency details saved before the shared health profile table existed.
+            legacy_columns = {
+                row["Field"] for row in db.fetch_all("SHOW COLUMNS FROM users")
+            }
+            legacy_emergency_columns = {
+                "blood_group",
+                "allergies",
+                "medical_conditions",
+                "medications",
+                "emergency_contact_name",
+                "emergency_contact_phone",
+                "emergency_updated_at",
+            }
+            if legacy_emergency_columns <= legacy_columns:
+                db.execute("""
+                    INSERT INTO patient_health_profiles (
+                        user_id, blood_group, allergies, medical_conditions,
+                        medications, emergency_contact_name,
+                        emergency_contact_phone, updated_at
+                    )
+                    SELECT
+                        u.id,
+                        COALESCE(u.blood_group, ''),
+                        COALESCE(u.allergies, ''),
+                        COALESCE(u.medical_conditions, ''),
+                        COALESCE(u.medications, ''),
+                        COALESCE(u.emergency_contact_name, ''),
+                        COALESCE(u.emergency_contact_phone, ''),
+                        u.emergency_updated_at
+                    FROM users u
+                    LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                    WHERE h.id IS NULL
+                      AND (
+                        u.blood_group IS NOT NULL
+                        OR u.allergies IS NOT NULL
+                        OR u.medical_conditions IS NOT NULL
+                        OR u.medications IS NOT NULL
+                        OR u.emergency_contact_name IS NOT NULL
+                        OR u.emergency_contact_phone IS NOT NULL
+                        OR u.emergency_updated_at IS NOT NULL
+                      )
+                """)
+
+            db.execute("""
+                UPDATE users u
+                JOIN patient_health_profiles h ON h.user_id = u.id
+                SET u.allergies = h.allergies
+                WHERE (u.allergies IS NULL OR u.allergies = '')
+                  AND h.allergies IS NOT NULL
+                  AND h.allergies != ''
             """)
 
             db.execute("""

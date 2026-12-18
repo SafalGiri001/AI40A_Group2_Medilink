@@ -4,11 +4,13 @@ from re import fullmatch
 from flask import flash, redirect, render_template, request, url_for
 from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
+from app.models.vault_model import VaultModel
 
 
 class ProfileController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
+        self.vault_model = VaultModel()
 
     def profile(self):
         if not self.is_logged_in():
@@ -64,6 +66,11 @@ class ProfileController(BaseController):
         date_of_birth = user.date_of_birth
         if hasattr(date_of_birth, "isoformat"):
             date_of_birth = date_of_birth.isoformat()
+        health_profile = self.vault_model.health_profile_for_user(user_id) or {}
+        allergies = health_profile.get("allergies") or ""
+        if allergies.strip().lower() == "none recorded":
+            allergies = ""
+        allergies = allergies or user.allergies or ""
         return render_template(
             "profilemanagement.html",
             profile={
@@ -72,7 +79,7 @@ class ProfileController(BaseController):
                 "date_of_birth": date_of_birth or "",
                 "phone": user.phone or "",
                 "address": user.address or "",
-                "allergies": user.allergies or "",
+                "allergies": allergies,
             },
         )
 
