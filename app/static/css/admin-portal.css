@@ -1,0 +1,98 @@
+/* Shared admin portal navigation, section layout and read-only notices. */
+
+.admin-nav {
+    margin-bottom: 24px;
+}
+
+.nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
+
+.nav-links .nav-link {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+}
+
+.nav-links .nav-link:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-page);
+}
+
+.nav-links .nav-link.active {
+    color: #ffffff;
+    background-color: var(--brand-blue);
+}
+
+.portal-section {
+    margin-bottom: 25px;
+}
+
+.section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.section-head .description {
+    margin-bottom: 0;
+}
+
+.readonly-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 5px;
+    padding: 14px 18px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.readonly-note i {
+    color: var(--brand-blue);
+    flex-shrink: 0;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background-color: var(--bg-subtle);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: capitalize;
+    white-space: nowrap;
+}
+
+.status-badge.status-admin,
+.status-badge.status-available {
+    background-color: #e0f5e9;
+    color: #21834d;
+}
+
+.status-badge.status-user {
+    background-color: #e8f1fc;
+    color: var(--brand-blue);
+}
+
+.status-badge.status-unavailable {
+    background-color: #f1f5f9;
+    color: var(--text-secondary);
+}
