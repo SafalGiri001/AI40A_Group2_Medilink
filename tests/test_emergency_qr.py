@@ -176,8 +176,21 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertNotRegex(html, r'<a[^>]*href="/logout"')
         self.assertIn("These details are encoded in your emergency QR code.", html)
         self.assertNotIn("public emergency card", html)
-        self.assertNotIn("Regenerate QR", html)
-        self.assertNotIn('action="/emergency-qr/rotate"', html)
+        self.assertRegex(
+            html,
+            r'<form[^>]*method="POST"[^>]*action="/emergency-qr/rotate"[^>]*id="qrRegenerateForm"',
+        )
+        self.assertIn('name="csrf_token"', html)
+        self.assertIn("Regenerate QR", html)
+
+    def test_regenerate_form_requires_confirmation(self):
+        script = (
+            ROOT / "app" / "static" / "js" / "emergency-qr.js"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("qrRegenerateForm", script)
+        self.assertIn("window.confirm", script)
+        self.assertIn("event.preventDefault()", script)
 
     def test_saving_valid_details_updates_profile_and_redirects(self):
         self.log_in()

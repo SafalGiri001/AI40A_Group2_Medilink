@@ -1,6 +1,15 @@
 (function () {
   const card = document.getElementById("qrCard");
   const button = document.getElementById("qrDownloadBtn");
+  const regenerateForm = document.getElementById("qrRegenerateForm");
+  if (regenerateForm) {
+    regenerateForm.addEventListener("submit", (event) => {
+      const confirmed = window.confirm(
+        "Regenerate your emergency QR image links? Previously shared image links will stop working; printed copies keep their saved details."
+      );
+      if (!confirmed) event.preventDefault();
+    });
+  }
   if (!card || !button) return;
 
   const CARD_WIDTH = 340;
