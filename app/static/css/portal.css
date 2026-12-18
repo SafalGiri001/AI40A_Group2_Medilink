@@ -265,33 +265,35 @@
   padding-right: 0;
 }
 
-/* Handle: a slim tab on the menu edge that slides it open or closed. */
+/* Handle: a round button on the menu edge that slides it open or closed. */
 
 .menu-handle {
   position: absolute;
   top: 50%;
-  right: -12px;
+  right: -18px;
   transform: translateY(-50%);
   z-index: 2;
-  width: 24px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-color);
-  border-left: 0;
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 50%;
   background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  box-shadow: 2px 0 10px rgba(22, 34, 56, 0.08);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .menu-handle:hover {
   background-color: var(--surface-hover);
-  color: var(--text-primary);
+  border-color: #c8d3e2;
+  color: var(--brand-blue);
+  box-shadow: 0 2px 4px rgba(22, 34, 56, 0.1), 0 6px 16px rgba(22, 34, 56, 0.18);
 }
 
 .menu-handle:focus-visible {
@@ -300,8 +302,9 @@
 }
 
 .handle-icon {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
   transition: transform var(--menu-speed) ease;
 }
 
@@ -343,14 +346,18 @@
   }
 
   .menu-handle {
-    width: 18px;
-    height: 44px;
-    right: -18px;
+    width: 34px;
+    height: 34px;
+    right: -17px;
   }
 
   .menu-handle .handle-icon {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
+  }
+
+  .portal-menu.is-collapsed .menu-handle {
+    right: -35px;
   }
 }
 

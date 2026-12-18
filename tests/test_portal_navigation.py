@@ -221,7 +221,7 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('aria-controls="portalMenu"', html)
         self.assertIn('aria-expanded="true"', html)
         self.assertIn('aria-label="Collapse navigation menu"', html)
-        self.assertIn('data-lucide="chevron-left"', html)
+        self.assertIn('data-lucide="chevrons-left-right"', html)
         self.assertNotIn("<span></span>", html)
 
     def test_active_page_is_marked_for_each_section(self):
@@ -371,9 +371,12 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("--menu-open-w: 248px", self.styles)
         self.assertIn("--menu-closed-w: 64px", self.styles)
 
-    def test_handle_is_a_slim_tab_that_flips_its_arrow(self):
+    def test_handle_is_a_round_button_that_toggles_the_menu(self):
         self.assertIn(".menu-handle", self.styles)
-        self.assertIn("right: -12px", self.styles)
+        self.assertIn("right: -18px", self.styles)
+        self.assertIn("width: 36px", self.styles)
+        self.assertIn("height: 36px", self.styles)
+        self.assertIn("border-radius: 50%", self.styles)
         self.assertIn(".portal-menu.is-collapsed .handle-icon", self.styles)
         self.assertIn("rotate(180deg)", self.styles)
 
@@ -384,7 +387,9 @@ class NavigationAssetTests(unittest.TestCase):
         )[0]
         self.assertIn("position: fixed", narrow)
         self.assertIn("transform: translateX(-100%)", narrow)
-        self.assertIn("right: -18px", narrow)
+        self.assertIn("right: -17px", narrow)
+        self.assertIn(".portal-menu.is-collapsed .menu-handle", narrow)
+        self.assertIn("right: -35px", narrow)
         self.assertIn("z-index: 90", narrow)
         self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
 
