@@ -41,6 +41,7 @@ PORTAL_TEMPLATES = (
     "emergency-support.html",
     "vault.html",
     "emergency-qr.html",
+    "prescription-checker.html",
 )
 
 # The hamburger drawer this menu replaced.
