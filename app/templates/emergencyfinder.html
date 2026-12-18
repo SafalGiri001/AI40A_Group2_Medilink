@@ -25,23 +25,23 @@
           <i data-lucide="house"></i>
           <span>Home</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-item">
           <i data-lucide="hospital"></i>
           <span>Find Hospital</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('map.facility_map') }}" class="nav-item">
           <i data-lucide="map-pin"></i>
           <span>Nearby Services</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('vault.vault') }}" class="nav-item">
           <i data-lucide="file-heart"></i>
-          <span>My Health Records</span>
+          <span>My Health</span>
         </a>
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('dashboard.dashboard') }}" class="nav-item">
           <i data-lucide="calendar-check"></i>
           <span>Appointments</span>
         </a>
-        <a href="#" class="nav-item active" aria-current="page">
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-item active" aria-current="page">
           <i data-lucide="siren"></i>
           <span>Emergency Finder</span>
         </a>
@@ -52,13 +52,13 @@
           <i data-lucide="life-buoy" class="help-icon"></i>
           <h4>Here to help</h4>
           <p>Support for your care journey.</p>
-          <a href="#" class="link">
+          <a href="{{ url_for('pages.about') }}#contact" class="link">
             Contact support
             <i data-lucide="arrow-right" class="link-icon"></i>
           </a>
         </div>
 
-        <a href="#" class="nav-item">
+        <a href="{{ url_for('profile.profile') }}" class="nav-item">
           <i data-lucide="user"></i>
           <span>Profile</span>
         </a>
@@ -89,11 +89,25 @@
         <h1 class="page-title">Emergency Finder</h1>
         <p class="page-subtitle">Find nearby emergency care and get directions quickly.</p>
 
+        {% set origin_label = "your location" if using_user_location else "Kathmandu area" %}
         <!-- Filters -->
         <div class="filters">
-          <form method="get" action="{{ url_for('emergency.emergency_finder') }}">
+          <form
+            method="get"
+            action="{{ url_for('emergency.emergency_finder') }}"
+            id="finderFilterForm"
+            data-has-user-location="{{ 'true' if using_user_location else 'false' }}"
+          >
+            <input type="hidden" name="lat" id="finderLat" value="{{ latitude if using_user_location else '' }}">
+            <input type="hidden" name="lng" id="finderLng" value="{{ longitude if using_user_location else '' }}">
             <div class="location-box">
-              <span>Location: Kathmandu area</span>
+              <span id="finderLocationNote">
+                {% if using_user_location %}
+                  Distances from your location
+                {% else %}
+                  Location: Kathmandu area
+                {% endif %}
+              </span>
             </div>
 
             <select class="filter-select" name="radius" aria-label="Search radius">
@@ -140,7 +154,7 @@
                   <span class="facility-type">{{ h.facility_type }}</span>
                   <span class="facility-address">{{ h.address }}</span>
                   <span class="facility-tags">{{ h.tags }}</span>
-                  <span class="facility-distance">{{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive</span>
+                  <span class="facility-distance">{{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}</span>
                 </span>
                 <span class="badge badge-open">{{ h.hours_badge }}</span>
                 <span class="selected-label">Selected</span>
@@ -169,7 +183,7 @@
                 <p class="muted">{{ h.entrance }}</p>
 
                 <p class="big-distance">{{ "%.1f"|format(h.distance_km) }} km away</p>
-                <p class="muted">Approx. {{ h.drive_mins }} min drive from your location</p>
+                <p class="muted">Approx. {{ h.drive_mins }} min drive from {{ origin_label }}</p>
 
                 <h3>Emergency services</h3>
                 <ul class="services">
@@ -216,7 +230,8 @@
 {% block footer %}{% endblock %}
 
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/emergency-finder.js') }}"></script>
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}
