@@ -7,6 +7,14 @@
     return Number.isFinite(num) ? num : null;
   }
 
+  function toBoolean(value) {
+    if (value === true || value === 1) return true;
+    if (typeof value === "string") {
+      return ["1", "true", "on", "yes"].includes(value.trim().toLowerCase());
+    }
+    return false;
+  }
+
   function loadHospitals() {
     const dataEl = $("mlHospitals");
     if (!dataEl) return [];
@@ -33,16 +41,14 @@
         specialty: row.specialty ?? "",
         services: row.services_summary ?? row.services ?? "",
         hours: row.hours_text ?? row.hours ?? "",
-        open24: Boolean(row.open_24_7 ?? row.open24),
+        open24: toBoolean(row.open_24_7 ?? row.open24 ?? row.emergency_24_7),
         lat: toFiniteNumber(row.lat),
         lng: toFiniteNumber(row.lng),
       };
     });
   }
 
-  const HOSPITALS = loadHospitals().filter(
-    (h) => h.category !== "pharmacy" && h.category !== "trauma"
-  );
+  const HOSPITALS = loadHospitals();
 
   let selectedId = HOSPITALS[0]?.id ?? null;
   let toastTimer = null;
@@ -92,6 +98,11 @@
       : cat === "pharmacy"
       ? "badge-pharmacy"
       : "badge-hospital";
+
+  const profileIdFor = (id) => {
+    const match = String(id ?? "").match(/^(?:hospital-)?(\d+)$/);
+    return match ? match[1] : null;
+  };
 
   function getFiltered() {
     const q = (search?.value || "").trim().toLowerCase();
@@ -171,9 +182,14 @@
 
     const profileLink = $("mlProfileLink");
     if (profileLink) {
-      profileLink.href = h?.id
-        ? `/hospitalprofile/${encodeURIComponent(h.id)}`
-        : "/hospitalprofile";
+      const profileId = h ? profileIdFor(h.id) : null;
+      if (profileId) {
+        profileLink.href = `/hospitalprofile/${encodeURIComponent(profileId)}`;
+        profileLink.classList.remove("is-hidden");
+      } else {
+        profileLink.href = "/hospitalprofile";
+        profileLink.classList.add("is-hidden");
+      }
     }
   }
 
