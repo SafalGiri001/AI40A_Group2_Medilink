@@ -129,12 +129,20 @@
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
-  transition: box-shadow 160ms ease, border-color 160ms ease;
+  animation: list-fade var(--motion-base) var(--ease-out) both;
+  transition: box-shadow 160ms ease, border-color 160ms ease,
+    transform 160ms var(--ease-out);
 }
 
 .doctor-card:hover {
   border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doctor-card:hover {
+    transform: translateY(var(--lift-md));
+  }
 }
 
 .doctor-card:focus-within {
@@ -256,5 +264,21 @@
 @media (max-width: 560px) {
   .doctor-list {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doctor-card,
+  .doctor-list.is-updating,
+  .suggestions:not([hidden]) {
+    animation: none;
+  }
+
+  .doctor-card {
+    transition: none;
+  }
+
+  .doctor-card:hover {
+    transform: none;
   }
 }

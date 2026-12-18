@@ -9,6 +9,20 @@
   if (!input || !list) return;
 
   const cards = Array.from(list.querySelectorAll(".doctor-card"));
+  const ui = window.MediLink;
+
+  function openSuggestions() {
+    if (!suggestions) return;
+    if (ui && ui.showAnimated) ui.showAnimated(suggestions);
+    else suggestions.hidden = false;
+  }
+
+  function closeSuggestions() {
+    if (!suggestions || suggestions.hidden) return;
+    if (suggestions.classList.contains("is-closing")) return;
+    if (ui && ui.hideAnimated) ui.hideAnimated(suggestions);
+    else suggestions.hidden = true;
+  }
 
   function restartFade() {
     list.classList.remove("is-updating");
@@ -39,7 +53,7 @@
       applySpecialtyFilter();
     }
 
-    suggestions.hidden = true;
+    closeSuggestions();
     card.scrollIntoView({ behavior: "smooth", block: "center" });
     card.classList.add("is-highlighted");
     setTimeout(() => card.classList.remove("is-highlighted"), 1600);
@@ -50,7 +64,7 @@
     suggestions.replaceChildren();
 
     if (!term) {
-      suggestions.hidden = true;
+      closeSuggestions();
       return;
     }
 
@@ -61,7 +75,7 @@
       empty.className = "suggestion-empty";
       empty.textContent = "No doctors found";
       suggestions.append(empty);
-      suggestions.hidden = false;
+      openSuggestions();
       return;
     }
 
@@ -76,12 +90,18 @@
       suggestions.append(item);
     });
 
-    suggestions.hidden = false;
+    openSuggestions();
   }
 
   input.addEventListener("input", renderSuggestions);
 
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeSuggestions();
+    }
+  });
+
   document.addEventListener("click", (event) => {
-    if (!event.target.closest(".search-field")) suggestions.hidden = true;
+    if (!event.target.closest(".search-field")) closeSuggestions();
   });
 })();
