@@ -11,7 +11,7 @@
 
       {% include "partials/flash_messages.html" %}
 
-      <main class="page-shell">
+      <main class="page-shell {% block main_class %}{% endblock %}">
         {% block content %}{% endblock %}
       </main>
 

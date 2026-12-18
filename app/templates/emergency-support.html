@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "emergency" %}
 
 {% block title %}Emergency Support — MediLink{% endblock %}
@@ -11,13 +11,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-support.css') }}" />
 {% endblock %}
 
-{% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+{% block main_class %}support-content{% endblock %}
 
-    <!-- Main area -->
-    <div class="portal-body">
-      <main class="page-shell support-content">
+{% block content %}
         <div class="page-heading">
           <h1>MediLink | Emergency Contacts</h1>
           <div class="heading-actions">
@@ -44,13 +40,9 @@
 
         <!-- Emergency Service Sections (populated by emergency-contact.js) -->
         <div id="sectionsContainer"></div>
-      </main>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
     lucide.createIcons();
