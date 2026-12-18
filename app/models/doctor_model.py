@@ -122,6 +122,11 @@ class DoctorModel(BaseModel):
             db.close()
 
         doctor["rating"] = float(doctor["rating"])
+        if reviews:
+            doctor["review_count"] = len(reviews)
+            doctor["rating"] = round(
+                sum(float(review["rating"]) for review in reviews) / len(reviews), 1
+            )
 
         dates = {}
         for slot in slots:

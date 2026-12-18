@@ -535,6 +535,29 @@ class DoctorModelAvailabilityTests(unittest.TestCase):
         self.assertNotIn("is_booked", result[0])
 
     @patch("app.models.doctor_model.Database")
+    def test_get_profile_reconciles_reviews_with_rating_summary(self, database_class):
+        doctor = {
+            "id": 1,
+            "rating": 4.8,
+            "review_count": 0,
+        }
+        reviews = [
+            {"patient_name": "Alex", "rating": 4, "comment": "nice"},
+            {"patient_name": "Sita", "rating": 5, "comment": "great"},
+        ]
+        db = FakeDatabase(
+            one_rows=[doctor],
+            all_rows=[[], [], [], reviews, []],
+        )
+        database_class.return_value = db
+        model = DoctorModel()
+
+        profile = model.get_profile(1)
+
+        self.assertEqual(profile["doctor"]["review_count"], 2)
+        self.assertEqual(profile["doctor"]["rating"], 4.5)
+
+    @patch("app.models.doctor_model.Database")
     def test_book_appointment_reserves_slot_atomically(self, database_class):
         db = FakeDatabase(one_rows=[self._future_slot()], affected=1, lastrowid=99)
         database_class.return_value = db
