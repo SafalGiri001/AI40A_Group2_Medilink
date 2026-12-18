@@ -15,6 +15,10 @@
   <main class="page-shell support-shell">
     <header class="page-header page-header-split">
       <div>
+        <div class="pill-badge">
+          <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
+          <span>MediLink Emergency Guide</span>
+        </div>
         <h1 class="page-title">Emergency Support</h1>
         <p class="page-subtitle">Quick access to emergency contacts, hotlines, and support services.</p>
       </div>
@@ -30,24 +34,43 @@
       </div>
     </header>
 
-    <div class="search-box support-search">
-      <i data-lucide="search"></i>
-      <input
-        type="search"
-        id="searchInput"
-        placeholder="Search emergency contacts, hospitals, or hotlines..."
-        aria-label="Search emergency contacts"
-      />
-    </div>
+    <section class="card ec-toolbar" aria-label="Search emergency numbers">
+      <div class="ec-search">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Search emergency numbers, trauma centers, cities or services..."
+          aria-label="Search emergency contacts"
+          autocomplete="off"
+        />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          class="ec-clear-btn is-hidden"
+          aria-label="Clear search"
+        >
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <button type="button" id="resetFiltersBtn" class="ec-reset-btn is-hidden">
+        Reset filters
+      </button>
+    </section>
 
-    <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-    <div id="sectionsContainer"></div>
+    <div id="emergencyMeta" class="emergency-meta" aria-live="polite"></div>
+
+    <div
+      id="sectionsContainer"
+      class="ec-sections"
+      data-map-base="{{ url_for('map.facility_map') }}"
+    ></div>
   </main>
 {% endblock %}
 
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}

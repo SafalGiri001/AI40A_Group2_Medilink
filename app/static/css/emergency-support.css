@@ -1,21 +1,4 @@
-/* Emergency Support page — shared tokens, cards and portal shell come from base.css and portal.css. */
-
-.support-shell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.support-search {
-  max-width: none;
-  margin: 0;
-}
-
-.support-shell #sectionsContainer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
+/* Emergency Support page — shared emergency components live in emergency-contact.css. */
 
 .support-shell .need-help {
   white-space: nowrap;

@@ -40,6 +40,7 @@ PORTAL_TEMPLATES = (
     "prescription-edit.html",
     "prescription-details.html",
     "emergency-support.html",
+    "emergency-contact.html",
     "vault.html",
     "emergency-qr.html",
     "hospitalsearch.html",

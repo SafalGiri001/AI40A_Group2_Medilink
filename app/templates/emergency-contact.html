@@ -12,36 +12,59 @@
 
 {% block content %}
   <main class="page-shell emergency-shell">
-    <!-- Hero Section -->
-    <section class="card hero-card" aria-labelledby="emergency-heading">
+    <header class="page-header emergency-hero">
       <div class="pill-badge">
         <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
         <span>MediLink Emergency Guide</span>
       </div>
-      <h1 id="emergency-heading" class="page-title">Emergency Contacts</h1>
+      <h1 class="page-title">Emergency Contacts</h1>
       <p class="page-subtitle">
-        Quick access to emergency services, trauma centers and support lines.
-        Call the right number when every second matters.
+        Quick access to national emergency hotlines and 24/7 trauma centers across
+        the Kathmandu Valley. Call the right number when every second matters.
       </p>
-      <div class="search-box">
-        <i data-lucide="search"></i>
+      <div class="emergency-actions">
+        <a href="{{ url_for('emergency.emergency_finder') }}" class="btn-primary-sm">
+          <i data-lucide="navigation" class="icon-xs" aria-hidden="true"></i>
+          <span>Emergency Finder</span>
+        </a>
+        <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-outline-sm">
+          <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+          <span>Emergency QR Card</span>
+        </a>
+      </div>
+    </header>
+
+    <section class="card ec-toolbar" aria-label="Search emergency numbers">
+      <div class="ec-search">
+        <i data-lucide="search" aria-hidden="true"></i>
         <input
           type="search"
           id="searchInput"
-          placeholder="Search emergency contacts, hospitals, or hotlines..."
+          placeholder="Search emergency numbers, trauma centers, cities or services..."
           aria-label="Search emergency contacts"
+          autocomplete="off"
         />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          class="ec-clear-btn is-hidden"
+          aria-label="Clear search"
+        >
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
       </div>
+      <button type="button" id="resetFiltersBtn" class="ec-reset-btn is-hidden">
+        Reset filters
+      </button>
     </section>
 
-    <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-    <section class="section-block">
-      <div class="section-header">
-        <h2 class="section-title">Emergency Services</h2>
-        <p class="section-subtitle">Find the right helpline for your situation.</p>
-      </div>
-      <div id="sectionsContainer"></div>
-    </section>
+    <div id="emergencyMeta" class="emergency-meta" aria-live="polite"></div>
+
+    <div
+      id="sectionsContainer"
+      class="ec-sections"
+      data-map-base="{{ url_for('map.facility_map') }}"
+    ></div>
   </main>
 {% endblock %}
 
