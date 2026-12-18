@@ -227,7 +227,7 @@ class EmergencyController(BaseController):
 
     def _qr_for_token(self, token):
         user_id = read_emergency_token(token)
-        row = self.user_model.find_by_id(user_id)
+        row = self.user_model.find_emergency_profile(user_id)
         profile = self._profile_from_row(row) if row else {}
         qr = qrcode.QRCode(
             error_correction=qrcode.constants.ERROR_CORRECT_M,
@@ -239,8 +239,8 @@ class EmergencyController(BaseController):
         return qr
 
     def _render_qr_page(self, user_id, form=None, errors=None):
-        row = self.user_model.find_by_id(user_id)
-        profile = self._profile_from_row(row)
+        row = self.user_model.find_emergency_profile(user_id)
+        profile = self._profile_from_row(row or {})
         token = make_emergency_token(user_id)
         version = hashlib.sha256(
             _emergency_qr_text(profile).encode("utf-8")
@@ -297,14 +297,24 @@ class EmergencyController(BaseController):
 
     @staticmethod
     def _profile_from_row(row):
+        blood_group = (row.get("blood_group") or "").strip()
+        if blood_group == "Not recorded":
+            blood_group = ""
+        allergies = (row.get("allergies") or "").strip()
+        if allergies == "None recorded":
+            allergies = ""
         return {
             "name": row.get("name") or "",
             "phone": row.get("phone") or "",
-            "blood_group": row.get("blood_group") or "",
-            "allergies": row.get("allergies") or "",
-            "medical_conditions": row.get("medical_conditions") or "",
-            "medications": row.get("medications") or "",
-            "emergency_contact_name": row.get("emergency_contact_name") or "",
-            "emergency_contact_phone": row.get("emergency_contact_phone") or "",
+            "blood_group": blood_group,
+            "allergies": allergies,
+            "medical_conditions": (row.get("medical_conditions") or "").strip(),
+            "medications": (row.get("medications") or "").strip(),
+            "emergency_contact_name": (
+                row.get("emergency_contact_name") or ""
+            ).strip(),
+            "emergency_contact_phone": (
+                row.get("emergency_contact_phone") or ""
+            ).strip(),
             "emergency_updated_at": row.get("emergency_updated_at"),
         }

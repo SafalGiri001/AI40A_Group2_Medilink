@@ -88,14 +88,22 @@ class ProfileController(BaseController):
         errors = []
         if not profile["name"]:
             errors.append("Full name is required.")
+        elif len(profile["name"]) > 100:
+            errors.append("Full name must be 100 characters or fewer.")
         if not profile["email"]:
             errors.append("Email address is required.")
+        elif len(profile["email"]) > 100:
+            errors.append("Email address must be 100 characters or fewer.")
         elif not fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", profile["email"]):
             errors.append("Enter a valid email address.")
         if not profile["phone"]:
             errors.append("Phone number is required.")
+        elif len(profile["phone"]) > 20:
+            errors.append("Phone number must be 20 characters or fewer.")
         elif not fullmatch(r"\+?[0-9][0-9\s()-]{7,19}", profile["phone"]):
             errors.append("Enter a valid phone number.")
+        if len(profile["address"]) > 255:
+            errors.append("Address must be 255 characters or fewer.")
 
         if profile["date_of_birth"]:
             try:

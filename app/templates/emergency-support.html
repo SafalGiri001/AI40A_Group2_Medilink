@@ -68,10 +68,13 @@
           <i data-lucide="user" class="nav-icon" aria-hidden="true"></i>
           <span>Profile</span>
         </a>
-        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
-          <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
-          <span>Logout</span>
-        </a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="sidebar-link logout-link">
+            <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
+            <span>Logout</span>
+          </button>
+        </form>
       </div>
     </aside>
 
@@ -98,10 +101,16 @@
       <main class="support-content">
         <div class="page-heading">
           <h1>MediLink | Emergency Contacts</h1>
-          <a href="{{ url_for('pages.about') }}#contact" class="btn-outline-sm need-help">
-            <i data-lucide="help-circle" class="icon-xs" aria-hidden="true"></i>
-            <span>Need help?</span>
-          </a>
+          <div class="heading-actions">
+            <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-primary-sm">
+              <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+              <span>Emergency QR Card</span>
+            </a>
+            <a href="{{ url_for('pages.about') }}#contact" class="btn-outline-sm need-help">
+              <i data-lucide="help-circle" class="icon-xs" aria-hidden="true"></i>
+              <span>Need help?</span>
+            </a>
+          </div>
         </div>
 
         <div class="search-box support-search">

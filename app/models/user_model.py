@@ -135,30 +135,66 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def find_emergency_profile(self, user_id):
+        """Load the emergency details shared with the medical vault."""
+        db = Database()
+        try:
+            return db.fetch_one(
+                """
+                SELECT
+                    u.id,
+                    u.name,
+                    u.phone,
+                    h.blood_group,
+                    h.allergies,
+                    h.medical_conditions,
+                    h.medications,
+                    h.emergency_contact_name,
+                    h.emergency_contact_phone,
+                    h.updated_at AS emergency_updated_at
+                FROM users u
+                LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                WHERE u.id = %s
+                """,
+                (user_id,),
+            )
+        finally:
+            db.close()
+
     def update_emergency_info(self, user_id, info):
-        """Save the emergency details shown on the public QR card."""
+        """Save the emergency details shown on the QR card and in the vault."""
         db = Database()
         try:
             db.execute(
                 """
-                UPDATE users
-                SET blood_group=%s,
-                    allergies=%s,
-                    medical_conditions=%s,
-                    medications=%s,
-                    emergency_contact_name=%s,
-                    emergency_contact_phone=%s,
-                    emergency_updated_at=NOW()
-                WHERE id=%s
+                INSERT INTO patient_health_profiles (
+                    user_id,
+                    blood_group,
+                    allergies,
+                    medical_conditions,
+                    medications,
+                    emergency_contact_name,
+                    emergency_contact_phone,
+                    updated_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                ON DUPLICATE KEY UPDATE
+                    blood_group=VALUES(blood_group),
+                    allergies=VALUES(allergies),
+                    medical_conditions=VALUES(medical_conditions),
+                    medications=VALUES(medications),
+                    emergency_contact_name=VALUES(emergency_contact_name),
+                    emergency_contact_phone=VALUES(emergency_contact_phone),
+                    updated_at=NOW()
                 """,
                 (
-                    info.get("blood_group") or None,
-                    info.get("allergies") or None,
-                    info.get("medical_conditions") or None,
-                    info.get("medications") or None,
-                    info.get("emergency_contact_name") or None,
-                    info.get("emergency_contact_phone") or None,
                     user_id,
+                    info.get("blood_group") or "",
+                    info.get("allergies") or "",
+                    info.get("medical_conditions") or "",
+                    info.get("medications") or "",
+                    info.get("emergency_contact_name") or "",
+                    info.get("emergency_contact_phone") or "",
                 ),
             )
         finally:

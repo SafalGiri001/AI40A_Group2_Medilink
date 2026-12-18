@@ -1,5 +1,13 @@
 /* Emergency QR Card page */
 
+.qr-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
 .qr-page a:focus-visible,
 .qr-page button:focus-visible,
 .qr-page input:focus-visible,
@@ -445,9 +453,9 @@
     background: #ffffff !important;
   }
 
-  .support-sidebar,
-  .support-topbar,
-  .page-heading,
+  .top-header,
+  .portal-menu,
+  .qr-heading,
   .qr-notice,
   .qr-errors,
   .qr-editor,
@@ -458,9 +466,9 @@
     display: none !important;
   }
 
-  .support-shell,
-  .support-body,
-  .support-content,
+  .portal-shell,
+  .portal-body,
+  .page-shell,
   .qr-layout,
   .qr-card-panel {
     display: block !important;
@@ -473,6 +481,7 @@
     border-radius: 0 !important;
     box-shadow: none !important;
     background: #ffffff !important;
+    animation: none !important;
   }
 
   .qr-print-wrap {

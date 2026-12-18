@@ -18,6 +18,15 @@ class SessionConfigTests(unittest.TestCase):
         )
         self.assertTrue(app.config["SESSION_REFRESH_EACH_REQUEST"])
 
+    def test_session_cookie_flags_are_hardened(self):
+        app = create_app()
+
+        self.assertTrue(app.config["SESSION_COOKIE_HTTPONLY"])
+        self.assertEqual(app.config["SESSION_COOKIE_SAMESITE"], "Lax")
+        self.assertEqual(
+            app.config["SESSION_COOKIE_SECURE"], config.SESSION_COOKIE_SECURE
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

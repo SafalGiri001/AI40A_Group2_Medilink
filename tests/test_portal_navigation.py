@@ -1,0 +1,323 @@
+import re
+import unittest
+from pathlib import Path
+
+from flask import Blueprint, Flask, render_template, request, url_for
+
+from app.extensions import csrf, limiter
+from app.routes.dashboard_routes import DashboardRoutes
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+MENU = "partials/portal_menu.html"
+
+# Every destination the portal offered before the shared menu was introduced,
+# plus the prescription records page the menu now links to.
+EXPECTED_DESTINATIONS = [
+    ("dashboard.dashboard", "Dashboard"),
+    ("doctors.search", "Find a Doctor"),
+    ("map.facility_map", "Interactive Map"),
+    ("prescription_records.dashboard", "Prescription Records"),
+    ("prescriptions.checker", "Prescription Checker"),
+    ("emergency.emergency_support", "Emergency Support"),
+    ("profile.profile", "Profile"),
+    ("pages.about", "About MediLink"),
+    ("auth.logout", "Log out"),
+]
+
+# Every page that renders the shared portal shell.
+PORTAL_TEMPLATES = (
+    "dashboard.html",
+    "profilemanagement.html",
+    "prescription-records.html",
+    "prescription-upload.html",
+    "prescription-edit.html",
+    "prescription-details.html",
+    "emergency-qr.html",
+)
+
+# The hamburger drawer this menu replaced.
+RETIRED_CHROME = (
+    "app/templates/partials/portal_sidebar.html",
+    "app/templates/partials/portal_topbar.html",
+    "app/templates/partials/portal_footer.html",
+    "app/static/js/portal-nav.js",
+)
+
+
+def _stub_blueprint(name, routes):
+    bp = Blueprint(name, __name__)
+
+    for rule, endpoint, path in routes:
+        bp.add_url_rule(rule, endpoint, lambda path=path: path)
+
+    return bp
+
+
+def create_portal_nav_app():
+    app = Flask(
+        "medilink-portal-nav-tests",
+        template_folder=str(ROOT / "app" / "templates"),
+        static_folder=str(ROOT / "app" / "static"),
+    )
+    app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    app.config["RATELIMIT_ENABLED"] = False
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    @app.context_processor
+    def inject_current_year():
+        return {"current_year": 2026}
+
+    app.register_blueprint(
+        _stub_blueprint(
+            "pages",
+            [
+                ("/", "home", "home"),
+                ("/about", "about", "about"),
+                ("/privacy-policy", "privacy", "privacy"),
+                ("/terms-of-use", "terms", "terms"),
+                ("/first-aid", "first_aid", "first_aid"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "auth",
+            [
+                ("/login", "login", "login"),
+                ("/signup", "signup", "signup"),
+                ("/logout", "logout", "logout"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("map", [("/map", "facility_map", "map")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescriptions",
+            [("/prescription-checker", "checker", "prescription-checker")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "prescription_records",
+            [("/prescriptions", "dashboard", "prescriptions")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "emergency",
+            [
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
+            ],
+        )
+    )
+
+    dashboard_routes = DashboardRoutes()
+    dashboard_routes.register()
+    app.register_blueprint(dashboard_routes.bp)
+
+    @app.route("/menu")
+    def menu_partial():
+        return render_template(
+            MENU,
+            active_page=request.args.get("page", ""),
+        )
+
+    return app
+
+
+class PortalNavigationTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_portal_nav_app()
+        self.client = self.app.test_client()
+
+    def menu_html(self, active_page=""):
+        response = self.client.get("/menu", query_string={"page": active_page})
+        self.assertEqual(response.status_code, 200)
+        return response.get_data(as_text=True)
+
+    def test_every_destination_is_preserved(self):
+        html = self.menu_html()
+        anchors = {
+            href: re.sub(r"<[^>]+>", "", body).strip()
+            for href, body in re.findall(
+                r'<a\s[^>]*href="([^"]*)"[^>]*>(.*?)</a>', html, re.S
+            )
+        }
+
+        with self.app.test_request_context():
+            for endpoint, label in EXPECTED_DESTINATIONS:
+                with self.subTest(destination=label):
+                    href = url_for(endpoint)
+                    if endpoint == "auth.logout":
+                        form = re.search(
+                            r'<form[^>]*action="([^"]*)"[^>]*>(.*?)</form>', html, re.S
+                        )
+                        self.assertIsNotNone(form)
+                        self.assertEqual(form.group(1), href)
+                        self.assertIn(
+                            label, re.sub(r"<[^>]+>", "", form.group(2)).strip()
+                        )
+                        self.assertIn('name="csrf_token"', form.group(0))
+                        self.assertIn('method="post"', form.group(0))
+                        continue
+                    self.assertIn(href, anchors)
+                    self.assertIn(label, anchors[href])
+
+        self.assertEqual(html.count('class="menu-link'), len(EXPECTED_DESTINATIONS))
+
+    def test_menu_labels_stay_readable_when_collapsed(self):
+        html = self.menu_html()
+
+        # The collapsed rail hides labels with opacity/width, never display:none,
+        # so the links keep their accessible names.
+        self.assertEqual(html.count('class="menu-label"'), len(EXPECTED_DESTINATIONS))
+        self.assertIn("MENU", html)
+        self.assertIn("ACCOUNT", html)
+
+    def test_slider_handle_replaces_the_hamburger(self):
+        html = self.menu_html()
+
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn('id="portalMenuHandle"', html)
+        self.assertIn('class="menu-handle"', html)
+        self.assertIn('aria-controls="portalMenu"', html)
+        self.assertIn('aria-expanded="true"', html)
+        self.assertIn('aria-label="Collapse navigation menu"', html)
+        self.assertIn('data-lucide="chevron-left"', html)
+        self.assertNotIn("<span></span>", html)
+
+    def test_active_page_is_marked_for_each_section(self):
+        for active_page, label in (
+            ("dashboard", "Dashboard"),
+            ("doctors", "Find a Doctor"),
+            ("map", "Interactive Map"),
+            ("prescriptions", "Prescription Records"),
+            ("checker", "Prescription Checker"),
+            ("emergency", "Emergency Support"),
+            ("profile", "Profile"),
+            ("about", "About MediLink"),
+        ):
+            with self.subTest(active_page=active_page):
+                html = self.menu_html(active_page)
+                match = re.search(
+                    r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>'
+                    r"(.*?)</a>",
+                    html,
+                    re.S,
+                )
+                self.assertIsNotNone(match)
+                self.assertIn(label, match.group(1))
+                self.assertIn('aria-current="page"', match.group(0))
+
+    def test_inactive_pages_are_not_marked(self):
+        html = self.menu_html("dashboard")
+
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_dashboard_renders_the_shared_menu_and_script(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("js/portal-menu.js", html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn('id="portalMenuHandle"', html)
+        self.assertIn('class="top-header"', html)
+        self.assertIn('class="page-footer"', html)
+
+    def test_every_portal_page_uses_the_one_shared_shell(self):
+        for template in PORTAL_TEMPLATES:
+            with self.subTest(template=template):
+                source = (ROOT / "app" / "templates" / template).read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn('partials/portal_menu.html', source)
+                self.assertIn("js/portal-menu.js", source)
+                self.assertNotIn("portal_sidebar", source)
+                self.assertNotIn("portal_topbar", source)
+                self.assertNotIn("portal_footer", source)
+                # Pages inherit base.html's shared header and footer.
+                self.assertNotIn("{% block header %}", source)
+                self.assertNotIn("{% block footer %}", source)
+
+    def test_retired_hamburger_chrome_is_gone(self):
+        for relative in RETIRED_CHROME:
+            with self.subTest(path=relative):
+                self.assertFalse((ROOT / relative).exists(), relative)
+
+
+class NavigationAssetTests(unittest.TestCase):
+    """The suite has no browser, so the required behaviours are asserted
+    against the shipped assets."""
+
+    def setUp(self):
+        self.script = (ROOT / "app" / "static" / "js" / "portal-menu.js").read_text(
+            encoding="utf-8"
+        )
+        self.styles = (ROOT / "app" / "static" / "css" / "portal.css").read_text(
+            encoding="utf-8"
+        )
+
+    def test_script_only_toggles_the_existing_menu(self):
+        self.assertIn('getElementById("portalMenu")', self.script)
+        self.assertIn('getElementById("portalMenuHandle")', self.script)
+        self.assertNotIn("createElement", self.script)
+
+    def test_script_remembers_the_choice_between_pages(self):
+        self.assertIn("localStorage.getItem", self.script)
+        self.assertIn("localStorage.setItem", self.script)
+
+    def test_script_updates_the_handle_for_assistive_technology(self):
+        self.assertIn('classList.toggle("is-collapsed"', self.script)
+        self.assertIn('setAttribute("aria-expanded"', self.script)
+        self.assertIn('"aria-label"', self.script)
+        self.assertIn("Collapse navigation menu", self.script)
+        self.assertIn("Expand navigation menu", self.script)
+
+    def test_script_starts_collapsed_on_narrow_screens(self):
+        self.assertIn("(max-width: 820px)", self.script)
+        self.assertIn("narrow.matches", self.script)
+
+    def test_stylesheet_slides_the_menu_by_changing_its_width(self):
+        self.assertIn("transition: width var(--menu-speed)", self.styles)
+        self.assertIn(".portal-menu.is-collapsed", self.styles)
+        self.assertIn("--menu-open-w: 248px", self.styles)
+        self.assertIn("--menu-closed-w: 64px", self.styles)
+
+    def test_handle_is_a_slim_tab_that_flips_its_arrow(self):
+        self.assertIn(".menu-handle", self.styles)
+        self.assertIn("right: -12px", self.styles)
+        self.assertIn(".portal-menu.is-collapsed .handle-icon", self.styles)
+        self.assertIn("rotate(180deg)", self.styles)
+
+    def test_stylesheet_honours_reduced_motion(self):
+        self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
+        reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]
+
+        for selector in (".portal-menu", ".menu-link", ".handle-icon"):
+            with self.subTest(selector=selector):
+                self.assertIn(selector, reduced)
+
+        self.assertIn("transition-duration: 0.01ms !important", reduced)
+
+
+if __name__ == "__main__":
+    unittest.main()
