@@ -329,16 +329,38 @@
     /* The sticky header is content-sized and wraps to two rows on narrow
        screens, so anything that docks beneath it reads the real height. */
     const header = document.querySelector(".top-header");
-    if (!header) return;
+    const backToTop = document.getElementById("backToTop");
 
-    const syncHeaderHeight = () => {
-      document.documentElement.style.setProperty(
-        "--site-header-h",
-        `${header.offsetHeight}px`
-      );
+    const syncHeaderState = () => {
+      const scrolled = window.scrollY > 8;
+      if (header) header.classList.toggle("is-scrolled", scrolled);
+      if (backToTop) backToTop.hidden = window.scrollY < 420;
     };
 
-    syncHeaderHeight();
-    new ResizeObserver(syncHeaderHeight).observe(header);
+    if (header) {
+      const syncHeaderHeight = () => {
+        document.documentElement.style.setProperty(
+          "--site-header-h",
+          `${header.offsetHeight}px`
+        );
+      };
+      syncHeaderHeight();
+      if (typeof ResizeObserver === "function") {
+        new ResizeObserver(syncHeaderHeight).observe(header);
+      }
+    }
+
+    if (backToTop) {
+      backToTop.addEventListener("click", () => {
+        window.scrollTo({
+          top: 0,
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
+      });
+    }
+
+    syncHeaderState();
+    window.addEventListener("scroll", syncHeaderState, { passive: true });
+    window.addEventListener("resize", syncHeaderState);
   });
 })(window);
