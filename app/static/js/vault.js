@@ -68,6 +68,8 @@
       status: document.getElementById("detailStatus"),
     };
     const fileLink = document.getElementById("detailFileLink");
+    const previewLink = document.getElementById("detailPreviewLink");
+    const deleteForm = document.getElementById("deleteRecordForm");
     let currentRow = null;
 
     function showRecord(row) {
@@ -79,12 +81,12 @@
       }
       if (fields.date) fields.date.textContent = row.dataset.recordDate || "";
       if (fields.status) {
-        const statusClass = row.dataset.recordStatusClass || "indexed";
-        fields.status.textContent = row.dataset.recordStatus || "Indexed";
+        const statusClass = row.dataset.recordStatusClass || "empty";
+        fields.status.textContent = row.dataset.recordStatus || "Details only";
         fields.status.className = "vault-status-badge vault-status-" + statusClass;
       }
+      const fileUrl = row.dataset.recordFile;
       if (fileLink) {
-        const fileUrl = row.dataset.recordFile;
         if (fileUrl) {
           fileLink.href = fileUrl;
           fileLink.hidden = false;
@@ -93,7 +95,30 @@
           fileLink.href = "";
         }
       }
+      const previewUrl = row.dataset.recordPreview;
+      if (previewLink) {
+        if (previewUrl) {
+          previewLink.href = previewUrl;
+          previewLink.hidden = false;
+        } else {
+          previewLink.hidden = true;
+          previewLink.href = "";
+        }
+      }
+      if (deleteForm) {
+        const recordId = row.dataset.recordId || "";
+        const deleteTemplate = deleteForm.dataset.deleteUrl || "";
+        deleteForm.action = deleteTemplate.replace("/0/delete", "/" + recordId + "/delete");
+      }
       openModal("recordDetailModal");
+    }
+
+    if (deleteForm) {
+      deleteForm.addEventListener("submit", (event) => {
+        if (!window.confirm("Delete this record permanently? This cannot be undone.")) {
+          event.preventDefault();
+        }
+      });
     }
 
     document.querySelectorAll(".vault-record-row").forEach((row) => {
@@ -137,5 +162,56 @@
         openModal("updateRecordModal");
       });
     }
+  }
+
+  function wireFilePreview(inputId, previewId) {
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    if (!input || !preview) return;
+    input.addEventListener("change", () => {
+      preview.innerHTML = "";
+      preview.hidden = true;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      preview.hidden = false;
+      if (file.type.startsWith("image/")) {
+        const image = document.createElement("img");
+        image.src = URL.createObjectURL(file);
+        image.alt = "Selected file preview";
+        preview.appendChild(image);
+      }
+      const caption = document.createElement("span");
+      caption.textContent = file.name + " (" + Math.ceil(file.size / 1024) + " KB)";
+      preview.appendChild(caption);
+    });
+  }
+
+  wireFilePreview("recordDocument", "uploadFilePreview");
+  wireFilePreview("updateRecordDocument", "updateFilePreview");
+
+  document.querySelectorAll("[data-copy-link]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const link = button.dataset.copyLink || "";
+      try {
+        if (navigator.clipboard) await navigator.clipboard.writeText(link);
+        button.textContent = "Copied";
+      } catch (error) {
+        button.textContent = "Copy failed";
+      }
+      setTimeout(() => {
+        button.textContent = "Copy link";
+      }, 1800);
+    });
+  });
+
+  const exportSelectAll = document.getElementById("exportSelectAll");
+  if (exportSelectAll) {
+    const boxes = () =>
+      document.querySelectorAll('#exportVaultModal input[name="record_ids"]');
+    exportSelectAll.addEventListener("change", () => {
+      boxes().forEach((box) => {
+        box.checked = exportSelectAll.checked;
+      });
+    });
   }
 })();
