@@ -285,19 +285,34 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('class="page-footer"', html)
 
     def test_every_portal_page_uses_the_one_shared_shell(self):
+        layout = (ROOT / "app" / "templates" / "portal_base.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('partials/portal_menu.html', layout)
+        self.assertIn("js/portal-menu.js", layout)
+        self.assertIn('partials/site_header.html', layout)
+        self.assertIn('partials/site_footer.html', layout)
+        self.assertIn('class="portal-shell"', layout)
+        self.assertIn('class="portal-body"', layout)
+
         for template in PORTAL_TEMPLATES:
             with self.subTest(template=template):
                 source = (ROOT / "app" / "templates" / template).read_text(
                     encoding="utf-8"
                 )
-                self.assertIn('partials/portal_menu.html', source)
-                self.assertIn("js/portal-menu.js", source)
                 self.assertNotIn("portal_sidebar", source)
                 self.assertNotIn("portal_topbar", source)
                 self.assertNotIn("portal_footer", source)
-                # Pages inherit base.html's shared header and footer.
+                # Pages inherit the layout's header and footer.
                 self.assertNotIn("{% block header %}", source)
                 self.assertNotIn("{% block footer %}", source)
+                if "portal_base.html" in source:
+                    self.assertNotIn("partials/portal_menu.html", source)
+                    self.assertNotIn("portal-shell", source)
+                    self.assertNotIn("portal-body", source)
+                else:
+                    self.assertIn("partials/portal_menu.html", source)
+                    self.assertIn("js/portal-menu.js", source)
 
     def test_retired_hamburger_chrome_is_gone(self):
         for relative in RETIRED_CHROME:
