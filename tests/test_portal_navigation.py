@@ -18,6 +18,7 @@ MENU = "partials/portal_menu.html"
 EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
     ("doctors.search", "Find a Doctor"),
+    ("map.hospital_search", "Find Hospitals"),
     ("map.facility_map", "Interactive Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
@@ -104,7 +105,13 @@ def create_portal_nav_app():
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -220,6 +227,7 @@ class PortalNavigationTests(unittest.TestCase):
         for active_page, label in (
             ("dashboard", "Dashboard"),
             ("doctors", "Find a Doctor"),
+            ("hospitals", "Find Hospitals"),
             ("map", "Interactive Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),

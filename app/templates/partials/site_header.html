@@ -16,6 +16,7 @@
       {% if session.get('user_id') %}
         <a href="{{ url_for('doctors.search') }}" class="nav-link{% if active_page == 'doctors' %} active{% endif %}">Find a Doctor</a>
       {% endif %}
+      <a href="{{ url_for('map.hospital_search') }}" class="nav-link{% if active_page == 'hospitals' %} active{% endif %}">Find Hospitals</a>
       <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}">Interactive Map</a>
       <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}">First Aid</a>
       <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}">Emergency</a>

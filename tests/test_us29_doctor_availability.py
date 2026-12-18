@@ -51,7 +51,7 @@ def create_doctor_app(csrf_enabled=False):
             ],
         )
     )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")]))
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )

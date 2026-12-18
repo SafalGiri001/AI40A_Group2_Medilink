@@ -73,7 +73,7 @@ def create_vault_app():
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")]))
     app.register_blueprint(
         _stub_blueprint(
             "health_history",
