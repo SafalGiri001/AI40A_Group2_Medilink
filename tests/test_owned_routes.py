@@ -513,6 +513,8 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertIn('status-badge status-admin', html)
         self.assertNotIn('<span class="active">', html)
         self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertIn('class="overview-bars"', html)
+        self.assertIn("<progress", html)
         self.assertNotIn("2,480", html)
         self.assertNotIn("Aarav Sharma", html)
 
