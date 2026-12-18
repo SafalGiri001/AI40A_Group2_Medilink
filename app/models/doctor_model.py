@@ -113,7 +113,7 @@ class DoctorModel(BaseModel):
             )
             slots = db.fetch_all(
                 "SELECT id, slot_date, slot_month, slot_day, slot_month_short, "
-                "slot_time, is_booked FROM doctor_slots "
+                "slot_time, slot_status, consultation_type FROM doctor_slots "
                 "WHERE doctor_id = %s AND slot_date >= %s",
                 (doctor_id, date.today().isoformat()),
             )
@@ -134,11 +134,16 @@ class DoctorModel(BaseModel):
                     "slots": [],
                 },
             )
+            status = slot.get("slot_status") or "available"
+            if status not in ("available", "booked", "unavailable"):
+                status = "available"
             day["slots"].append(
                 {
                     "id": slot["id"],
                     "slot_time": slot["slot_time"],
-                    "is_booked": bool(slot["is_booked"]),
+                    "status": status,
+                    "consultation_type": slot.get("consultation_type")
+                    or "In-person OPD",
                 }
             )
 
@@ -173,8 +178,10 @@ class DoctorModel(BaseModel):
         try:
             slot = db.fetch_one(
                 """
-                SELECT s.id, s.slot_date, s.slot_time, s.is_booked,
-                       d.full_name AS doctor_name, d.opd_fee_usd, d.opd_fee_npr
+                SELECT s.id, s.slot_date, s.slot_time, s.slot_status,
+                       s.consultation_type,
+                       d.full_name AS doctor_name, d.opd_fee_usd, d.opd_fee_npr,
+                       d.available AS doctor_available
                 FROM doctor_slots s
                 JOIN doctors d ON d.id = s.doctor_id
                 WHERE s.id = %s AND s.doctor_id = %s
@@ -183,36 +190,61 @@ class DoctorModel(BaseModel):
             )
             if not slot:
                 return None, "That time slot is not available for this doctor."
-            if slot["is_booked"]:
-                return None, "This time slot has already been booked."
 
+            status = slot.get("slot_status") or "available"
+            if status == "booked":
+                return None, "This time slot has already been booked."
+            if status == "unavailable":
+                return None, "This time slot is unavailable."
+            if slot["slot_date"] < date.today().isoformat():
+                return None, "That time slot is in the past."
+            if not slot.get("doctor_available"):
+                return None, "This doctor is not currently accepting demo reservations."
+
+            consultation_type = (
+                str(
+                    slot.get("consultation_type")
+                    or consultation_type
+                    or "In-person OPD"
+                ).strip()[:60]
+                or "In-person OPD"
+            )
             fee_label = f"${slot['opd_fee_usd']} / Rs. {slot['opd_fee_npr']:,}"
-            appointment_id = db.execute(
-                """
-                INSERT INTO appointments
-                    (patient_id, doctor_id, slot_id, appointment_date,
-                     appointment_time, consultation_type, fee_label, status)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, 'Demo Reserved')
-                """,
-                (
-                    patient_id,
-                    doctor_id,
-                    slot_id,
-                    slot["slot_date"],
-                    slot["slot_time"],
-                    consultation_type,
-                    fee_label,
-                ),
-            )
-            db.execute(
-                "UPDATE doctor_slots SET is_booked = 1 WHERE id = %s", (slot_id,)
-            )
+
+            with db.transaction():
+                db.execute(
+                    "UPDATE doctor_slots SET slot_status = 'booked' "
+                    "WHERE id = %s AND doctor_id = %s AND slot_status = 'available'",
+                    (slot_id, doctor_id),
+                )
+                claimed = db.fetch_one("SELECT ROW_COUNT() AS affected")["affected"]
+                if claimed != 1:
+                    return None, "This time slot is no longer available."
+
+                appointment_id = db.execute(
+                    """
+                    INSERT INTO appointments
+                        (patient_id, doctor_id, slot_id, appointment_date,
+                         appointment_time, consultation_type, fee_label, status)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 'Demo Reserved')
+                    """,
+                    (
+                        patient_id,
+                        doctor_id,
+                        slot_id,
+                        slot["slot_date"],
+                        slot["slot_time"],
+                        consultation_type,
+                        fee_label,
+                    ),
+                )
 
             return {
                 "id": appointment_id,
                 "doctor_name": slot["doctor_name"],
                 "date": slot["slot_date"],
                 "time": slot["slot_time"],
+                "consultation_type": consultation_type,
                 "fee_label": fee_label,
                 "status": "Demo Reserved",
             }, None

@@ -889,6 +889,8 @@ SPECIALTIES = (
 )
 
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
+SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
+SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
 
 
 def seed_users():
@@ -1099,13 +1101,17 @@ def seed_doctors(db=None, verbose=True):
                 (doctor_id, today),
             )
             if not has_future_slots:
+                slot_index = 0
                 for offset in range(1, 5):
                     day = date.today() + timedelta(days=offset)
                     for slot_time in SLOT_TIMES:
+                        slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
+                        slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
                         db.execute(
                             "INSERT INTO doctor_slots "
-                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, slot_time) "
-                            "VALUES (%s, %s, %s, %s, %s, %s)",
+                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
+                            " slot_time, slot_status, consultation_type) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                             (
                                 doctor_id,
                                 day.strftime("%B"),
@@ -1113,8 +1119,11 @@ def seed_doctors(db=None, verbose=True):
                                 day.strftime("%b"),
                                 day.isoformat(),
                                 slot_time,
+                                slot_status,
+                                slot_type,
                             ),
                         )
+                        slot_index += 1
                         added_slots += 1
 
         if verbose:

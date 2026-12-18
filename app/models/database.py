@@ -417,11 +417,26 @@ class Database:
                     slot_month_short VARCHAR(10) NOT NULL,
                     slot_date VARCHAR(20) NOT NULL,
                     slot_time VARCHAR(20) NOT NULL,
-                    is_booked TINYINT(1) NOT NULL DEFAULT 0,
+                    slot_status VARCHAR(20) NOT NULL DEFAULT 'available',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     CONSTRAINT fk_slots_doctor FOREIGN KEY (doctor_id)
                         REFERENCES doctors (id) ON DELETE CASCADE
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "doctor_slots",
+                {
+                    "slot_status": "VARCHAR(20) NOT NULL DEFAULT 'available'",
+                    "consultation_type": "VARCHAR(60) NOT NULL DEFAULT 'In-person OPD'",
+                },
+            )
+            if cls._column_exists(db, "doctor_slots", "is_booked"):
+                db.execute(
+                    "UPDATE doctor_slots SET slot_status = 'booked' "
+                    "WHERE is_booked = 1 AND slot_status = 'available'"
+                )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS appointments (
@@ -431,7 +446,7 @@ class Database:
                     slot_id INT NOT NULL,
                     appointment_date VARCHAR(20) NOT NULL,
                     appointment_time VARCHAR(20) NOT NULL,
-                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'OPD Consultation',
+                    consultation_type VARCHAR(60) NOT NULL DEFAULT 'In-person OPD',
                     fee_label VARCHAR(60) NOT NULL,
                     status VARCHAR(30) NOT NULL DEFAULT 'Demo Reserved',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
