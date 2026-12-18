@@ -51,7 +51,7 @@
         </div>
         <p class="specialty">{{ doctor.specialty }}</p>
         <p class="meta">{{ doctor.qualification or doctor.experience_label }}</p>
-        <p class="meta">{{ doctor.hospital_name }}</p>
+        <p class="meta meta-hospital">{{ doctor.hospital_name }}</p>
         <p class="meta">{{ doctor.experience_years }} years experience &middot; Rs. {{ doctor.opd_fee_npr }}</p>
       </li>
     {% endfor %}
