@@ -66,3 +66,35 @@ class AdminController(BaseController):
             recent_users=recent_users,
             **self._admin_context(),
         )
+
+    def users(self):
+        guard = self._guard()
+        if guard:
+            return guard
+
+        user_model = UserModel()
+        users = []
+        for user in reversed(user_model.find_all()):
+            created_at = user.get("created_at")
+            if hasattr(created_at, "strftime"):
+                created_at = created_at.strftime("%d %b %Y")
+            users.append(
+                {
+                    "name": user.get("name", ""),
+                    "email": user.get("email", ""),
+                    "role": user.get("role", "user"),
+                    "created_at": created_at or "—",
+                }
+            )
+
+        stats = {
+            "total_users": user_model.count_all(),
+            "admins": sum(1 for user in users if user["role"] == "admin"),
+            "regular_users": sum(1 for user in users if user["role"] == "user"),
+        }
+        return render_template(
+            "admin-users.html",
+            users=users,
+            stats=stats,
+            **self._admin_context(),
+        )
