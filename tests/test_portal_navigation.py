@@ -240,6 +240,20 @@ class PortalNavigationTests(unittest.TestCase):
                 self.assertIn(label, match.group(1))
                 self.assertIn('aria-current="page"', match.group(0))
 
+    def test_active_page_falls_back_to_the_current_route(self):
+        with self.app.test_request_context("/health-history"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Health History", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
     def test_inactive_pages_are_not_marked(self):
         html = self.menu_html("dashboard")
 
