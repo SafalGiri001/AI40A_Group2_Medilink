@@ -81,6 +81,15 @@
             <p id="traumaStatus" class="trauma-status" role="status" aria-live="polite" hidden></p>
           </div>
         </div>
+
+        <div class="live-status-bar" id="mapLiveStatus" role="status" aria-live="polite">
+          <span class="live-pulse" id="mapLivePulse" aria-hidden="true"></span>
+          <div class="live-status-copy">
+            <strong>Live facility status</strong>
+            <span id="mapLiveSummary">Checking which facilities are open now…</span>
+          </div>
+          <span class="live-status-time" id="mapLiveUpdated">Nepal time</span>
+        </div>
       </section>
 
       <!-- US14: map and selected facility details; US15: direction badges -->

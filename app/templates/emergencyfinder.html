@@ -17,6 +17,21 @@
       <p class="page-subtitle">Find nearby emergency care and get directions quickly.</p>
     </header>
 
+    <div class="finder-live" id="finderLive" role="status" aria-live="polite">
+      <span class="live-pulse{{ ' is-closed' if hospitals and not open_count else '' }}" aria-hidden="true"></span>
+      <div class="finder-live-copy">
+        <strong>Live availability</strong>
+        <span id="finderLiveSummary">
+          {% if hospitals %}
+            {{ open_count }} of {{ hospitals|length }} {{ "facility" if hospitals|length == 1 else "facilities" }} open now
+          {% else %}
+            No facilities available to check right now.
+          {% endif %}
+        </span>
+      </div>
+      <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at|default("just now") }} NPT</span>
+    </div>
+
 {% set origin_label = "your location" if using_user_location else "Kathmandu area" %}
 <!-- Filters -->
 <div class="filters">
@@ -85,7 +100,10 @@
           <span class="facility-tags">{{ h.tags }}</span>
           <span class="facility-distance">{{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}</span>
         </span>
-        <span class="badge badge-open">{{ h.hours_badge }}</span>
+        <span class="badge {{ 'badge-open' if h.open_now else 'badge-closed' }}" title="{{ h.hours_badge }}">
+          <span class="live-dot {{ 'is-open' if h.open_now else 'is-closed' }}" aria-hidden="true"></span>
+          {{ "Open now" if h.open_now else "Closed now" }}
+        </span>
         <span class="selected-label">Selected</span>
         <a
           href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
@@ -121,7 +139,10 @@
           {% endfor %}
         </ul>
 
-        <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
+        <span class="badge {{ 'badge-open' if h.open_now else 'badge-closed' }} badge-wide">
+          <span class="live-dot {{ 'is-open' if h.open_now else 'is-closed' }}" aria-hidden="true"></span>
+          {{ "Open now" if h.open_now else "Closed now" }} · {{ h.hours_badge }}
+        </span>
 
         <a
           href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"

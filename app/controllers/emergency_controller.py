@@ -3,6 +3,7 @@ import logging
 import re
 import struct
 import zlib
+from datetime import datetime
 
 import qrcode
 import qrcode.image.svg
@@ -23,6 +24,7 @@ from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
 from app.models.user_model import UserModel
+from app.utils.opening_hours import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 EMERGENCY_FIELDS = (
@@ -164,6 +166,8 @@ class EmergencyController(BaseController):
                     "level": facility.get("traumaLevel") or "",
                     "hours": facility.get("hours") or "",
                     "emergency247": bool(facility.get("emergency247")),
+                    "openNow": bool(facility.get("openNow"))
+                    or bool(facility.get("emergency247")),
                     "lat": facility.get("lat"),
                     "lng": facility.get("lng"),
                 }
@@ -200,11 +204,21 @@ class EmergencyController(BaseController):
             latitude=latitude if latitude is not None else 27.7172,
             longitude=longitude if longitude is not None else 85.3240,
         )
+        hospitals = [
+            {
+                **hospital,
+                "open_now": is_open_now(hospital.get("hours_badge") or ""),
+            }
+            for hospital in hospitals
+        ]
+        now_nepal = datetime.now(NEPAL_TZ)
         return render_template(
             "emergencyfinder.html",
             hospitals=hospitals,
             radius=radius,
             sort=sort,
+            open_count=sum(1 for hospital in hospitals if hospital["open_now"]),
+            checked_at=now_nepal.strftime("%I:%M %p").lstrip("0"),
         )
 
     def emergency_qr(self):

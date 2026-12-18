@@ -1,5 +1,8 @@
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from flask import Blueprint
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -122,6 +125,211 @@ class CommandPaletteTests(unittest.TestCase):
             "prefers-reduced-motion",
         ):
             self.assertIn(token, css)
+
+
+class LiveIndicatorTests(unittest.TestCase):
+    def test_map_page_has_live_status_summary_and_card_badges(self):
+        template = read("app/templates/map.html")
+        for token in (
+            'id="mapLiveStatus"',
+            'id="mapLiveSummary"',
+            'id="mapLiveUpdated"',
+            "live-pulse",
+        ):
+            self.assertIn(token, template)
+        script = read("app/static/js/map.js")
+        for token in (
+            "function updateLiveStatus(filtered)",
+            "facility.openNow === true",
+            "shown open now",
+            "Open now",
+            "Closed now",
+            "Checked at ${nepalTimeLabel()} NPT",
+            "Asia/Kathmandu",
+            "detail-live-status",
+            "facility-status",
+        ):
+            self.assertIn(token, script)
+        styles = read("app/static/css/map.css")
+        for token in (
+            ".live-status-bar",
+            ".detail-live-status",
+            ".facility-status",
+            "prefers-reduced-motion",
+        ):
+            self.assertIn(token, styles)
+
+    def test_base_has_shared_live_dot_and_reduced_motion(self):
+        base_css = read("app/static/css/base.css")
+        for token in (
+            ".live-dot.is-open",
+            ".live-dot.is-closed",
+            ".live-pulse::before",
+            "@keyframes live-pulse-ring",
+        ):
+            self.assertIn(token, base_css)
+        reduced = base_css[base_css.rfind("@media (prefers-reduced-motion: reduce)"):]
+        self.assertIn(".live-pulse::before", reduced)
+
+    def test_emergency_pages_render_live_status_regions(self):
+        for template_path in (
+            "app/templates/emergency-contact.html",
+            "app/templates/emergency-support.html",
+        ):
+            template = read(template_path)
+            for token in (
+                'id="emergencyLive"',
+                'id="emergencyLiveSummary"',
+                'id="emergencyLiveTime"',
+                "Live emergency status",
+            ):
+                self.assertIn(token, template)
+        script = read("app/static/js/emergency-contact.js")
+        for token in (
+            "function isTraumaOpen(item)",
+            "function updateLiveStatus()",
+            "open now",
+            "Open now",
+            "Closed now",
+            "Asia/Kathmandu",
+            "ec-live",
+        ):
+            self.assertIn(token, script)
+        styles = read("app/static/css/emergency-contact.css")
+        for token in (
+            ".emergency-live",
+            ".ec-live.is-open",
+            ".ec-live.is-closed",
+            "prefers-reduced-motion",
+        ):
+            self.assertIn(token, styles)
+
+    def test_emergency_finder_uses_real_open_status(self):
+        template = read("app/templates/emergencyfinder.html")
+        for token in (
+            'id="finderLive"',
+            "Live availability",
+            "open_count",
+            "badge-closed",
+            "Open now",
+            "Closed now",
+            "Checked at",
+        ):
+            self.assertIn(token, template)
+        controller = read("app/controllers/emergency_controller.py")
+        for token in (
+            "from app.utils.opening_hours import NEPAL_TZ, is_open_now",
+            '"open_now": is_open_now(hospital.get("hours_badge") or "")',
+            "open_count=sum(",
+        ):
+            self.assertIn(token, controller)
+        styles = read("app/static/css/emergency-finder.css")
+        for token in (".finder-live", ".badge-closed", "finder-live-in"):
+            self.assertIn(token, styles)
+
+    def test_emergency_contacts_api_marks_trauma_open_status(self):
+        try:
+            from tests.test_emergency_contacts import create_emergency_test_app
+        except ImportError:
+            from test_emergency_contacts import create_emergency_test_app
+
+        app = create_emergency_test_app()
+        client = app.test_client()
+        with patch(
+            "app.controllers.emergency_controller.EmergencyContactModel"
+        ) as contact_model, patch(
+            "app.controllers.emergency_controller.FacilityModel"
+        ) as facility_model:
+            contact_model.grouped.return_value = [
+                {
+                    "category": "Ambulance Services",
+                    "items": [{"title": "Ambulance", "phone": "102"}],
+                }
+            ]
+            facility_model.return_value.find_all_facilities.return_value = [
+                {
+                    "type": "trauma",
+                    "name": "Open Trauma Center",
+                    "hours": "Open 24 hours",
+                    "emergency247": True,
+                },
+                {
+                    "type": "trauma",
+                    "name": "Closed Trauma Center",
+                    "hours": "Sun 9:00 AM - 5:00 PM",
+                    "emergency247": False,
+                    "openNow": False,
+                },
+            ]
+            response = client.get("/api/emergency-contacts")
+
+        self.assertEqual(response.status_code, 200)
+        trauma_group = next(
+            group
+            for group in response.get_json()
+            if group["kind"] == "trauma"
+        )
+        items = {item["title"]: item for item in trauma_group["items"]}
+        self.assertTrue(items["Open Trauma Center"]["openNow"])
+        self.assertFalse(items["Closed Trauma Center"]["openNow"])
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_renders_live_availability(self, get_all):
+        try:
+            from tests.test_emergency_contacts import create_emergency_test_app
+        except ImportError:
+            from test_emergency_contacts import create_emergency_test_app
+
+        get_all.return_value = [
+            {
+                "hospital_id": 11,
+                "num": 1,
+                "radio_id": "facility-11",
+                "detail_id": "detail-11",
+                "name": "Norvic Hospital",
+                "facility_type": "Hospital",
+                "address": "Thapathali, Kathmandu",
+                "tags": "Emergency",
+                "entrance": "Main gate",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency care"],
+                "distance_km": 1.2,
+                "drive_mins": 4,
+            },
+            {
+                "hospital_id": 12,
+                "num": 2,
+                "radio_id": "facility-12",
+                "detail_id": "detail-12",
+                "name": "Evening Clinic",
+                "facility_type": "Hospital",
+                "address": "Lagankhel, Lalitpur",
+                "tags": "Emergency",
+                "entrance": "Side gate",
+                "hours_badge": "",
+                "services": ["Emergency care"],
+                "distance_km": 3.4,
+                "drive_mins": 10,
+            },
+        ]
+        app = create_emergency_test_app()
+        hospital_bp = Blueprint("hospital", __name__)
+        hospital_bp.add_url_rule(
+            "/hospital/<int:hospital_id>",
+            "profile_by_id",
+            lambda hospital_id: f"hospital-{hospital_id}",
+        )
+        app.register_blueprint(hospital_bp)
+        client = app.test_client()
+
+        response = client.get("/emergencyfinder")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("1 of 2 facilities open now", html)
+        self.assertIn("Open now", html)
+        self.assertIn("Closed now", html)
+        self.assertRegex(html, r"Checked at \d{1,2}:\d{2} [AP]M NPT")
 
 
 if __name__ == "__main__":

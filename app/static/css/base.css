@@ -1274,6 +1274,72 @@ body select.select-control {
     to { opacity: 0; transform: translateY(-4px) scale(0.98); }
 }
 
+/* Shared live status indicators (map and emergency pages). */
+.live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+
+.live-dot.is-open {
+    background: var(--success-green);
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+}
+
+.live-dot.is-closed {
+    background: var(--danger-red);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+}
+
+.live-pulse {
+    position: relative;
+    display: inline-flex;
+    width: 10px;
+    height: 10px;
+    flex: 0 0 auto;
+}
+
+.live-pulse::before,
+.live-pulse::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+}
+
+.live-pulse::before {
+    background: rgba(22, 163, 74, 0.4);
+    animation: live-pulse-ring 2s ease-out infinite;
+}
+
+.live-pulse::after {
+    inset: 2px;
+    background: var(--success-green);
+}
+
+.live-pulse.is-closed::before {
+    background: rgba(220, 38, 38, 0.35);
+}
+
+.live-pulse.is-closed::after {
+    background: var(--danger-red);
+}
+
+@keyframes live-pulse-ring {
+    0% {
+        transform: scale(0.7);
+        opacity: 0.9;
+    }
+    70%,
+    100% {
+        transform: scale(1.9);
+        opacity: 0;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -1293,6 +1359,10 @@ body select.select-control {
     }
 
     .back-to-top {
+        animation: none;
+    }
+
+    .live-pulse::before {
         animation: none;
     }
 

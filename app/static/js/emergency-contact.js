@@ -8,6 +8,9 @@
   const clearButton = document.getElementById("clearSearchBtn");
   const resetButton = document.getElementById("resetFiltersBtn");
   const meta = document.getElementById("emergencyMeta");
+  const liveSummary = document.getElementById("emergencyLiveSummary");
+  const liveTime = document.getElementById("emergencyLiveTime");
+  const livePulse = document.getElementById("emergencyLivePulse");
   const escapeHtml = window.MediLink.escapeHtml;
   const mapBase = container.dataset.mapBase || "/map";
 
@@ -35,6 +38,64 @@
 
   function telHref(phone) {
     return `tel:${String(phone ?? "").replace(/[^+\d]/g, "")}`;
+  }
+
+  function isTraumaOpen(item) {
+    return item.openNow === true || item.emergency247 === true;
+  }
+
+  function nepalTimeLabel() {
+    try {
+      return new Date().toLocaleTimeString("en-US", {
+        timeZone: "Asia/Kathmandu",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    } catch (error) {
+      return new Date().toLocaleTimeString();
+    }
+  }
+
+  function traumaItems() {
+    const items = [];
+    emergencyGroups.forEach((group) => {
+      if (getKind(group) !== "trauma") return;
+      if (Array.isArray(group.items)) items.push(...group.items);
+    });
+    return items;
+  }
+
+  function hotlineCount() {
+    return emergencyGroups.reduce(
+      (total, group) =>
+        total +
+        (getKind(group) === "hotline" && Array.isArray(group.items)
+          ? group.items.length
+          : 0),
+      0
+    );
+  }
+
+  function updateLiveStatus() {
+    if (!liveSummary) return;
+    const centers = traumaItems();
+    const openCount = centers.filter(isTraumaOpen).length;
+    const hotlines = hotlineCount();
+
+    if (!centers.length) {
+      liveSummary.textContent = hotlines
+        ? `${pluralize(hotlines, "hotline", "hotlines")} available · no trauma centers listed`
+        : "No emergency services are available right now.";
+    } else {
+      liveSummary.textContent = `${openCount} of ${pluralize(
+        centers.length,
+        "trauma center",
+        "trauma centers"
+      )} open now · ${pluralize(hotlines, "hotline", "hotlines")} available`;
+    }
+
+    livePulse?.classList.toggle("is-closed", centers.length > 0 && openCount === 0);
+    if (liveTime) liveTime.textContent = `Checked at ${nepalTimeLabel()} NPT`;
   }
 
   function directionsHref(item) {
@@ -134,12 +195,19 @@
          </a>`
       : "";
     const city = String(item.city || "").trim();
+    const openNow = isTraumaOpen(item);
 
     return `
       <article class="ec-card ec-trauma-card">
         <div class="ec-card-head">
           <span class="ec-tag ec-tag-trauma">${escapeHtml(item.level || "Trauma Center")}</span>
-          ${city ? `<span class="ec-tag ec-tag-city">${escapeHtml(city)}</span>` : ""}
+          <div class="ec-card-tags">
+            <span class="ec-live ${openNow ? "is-open" : "is-closed"}">
+              <span class="live-dot ${openNow ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+              ${openNow ? "Open now" : "Closed now"}
+            </span>
+            ${city ? `<span class="ec-tag ec-tag-city">${escapeHtml(city)}</span>` : ""}
+          </div>
         </div>
         <h3>${escapeHtml(item.title || "Trauma center")}</h3>
         <p class="ec-card-desc">${escapeHtml(item.desc || "")}</p>
@@ -263,6 +331,15 @@
          ${pluralize(totalTrauma, "trauma center", "trauma centers")}
        </span>`,
     ];
+    if (totalTrauma) {
+      const openCount = traumaItems().filter(isTraumaOpen).length;
+      parts.push(
+        `<span class="ec-meta-chip ec-meta-chip-live">
+           <span class="live-dot ${openCount ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+           ${openCount} of ${totalTrauma} open now
+         </span>`
+      );
+    }
     if (isFiltered) {
       parts.push(
         `<span class="ec-meta-status">${visibleTotal} of ${total} numbers shown</span>`
@@ -320,6 +397,7 @@
       visibleHotlines + visibleTrauma,
       isFiltered
     );
+    updateLiveStatus();
 
     if (window.MediLink) window.MediLink.initIcons();
   }
@@ -358,6 +436,10 @@
       container.setAttribute("aria-busy", "false");
       container.innerHTML =
         '<p class="contacts-error">Could not load emergency contacts. Please try again.</p>';
+      if (liveSummary) {
+        liveSummary.textContent = "Live emergency status is unavailable right now.";
+      }
+      livePulse?.classList.add("is-closed");
     }
   }
 
