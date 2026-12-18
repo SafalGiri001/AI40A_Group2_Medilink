@@ -71,16 +71,23 @@ class DoctorController(BaseController):
                 400,
             )
 
-        data = request.get_json(silent=True) or {}
-        try:
-            doctor_id = int(data.get("doctor_id"))
-            slot_id = int(data.get("slot_id"))
-        except (TypeError, ValueError):
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "A valid doctor and time slot are required."}), 400
+
+        doctor_id = data.get("doctor_id")
+        slot_id = data.get("slot_id")
+        if (
+            not isinstance(doctor_id, int)
+            or isinstance(doctor_id, bool)
+            or not isinstance(slot_id, int)
+            or isinstance(slot_id, bool)
+        ):
             return jsonify({"error": "A valid doctor and time slot are required."}), 400
 
         consultation_type = (
-            str(data.get("consultation_type") or "OPD Consultation").strip()[:60]
-            or "OPD Consultation"
+            str(data.get("consultation_type") or "In-person OPD").strip()[:60]
+            or "In-person OPD"
         )
 
         appointment, error = self.doctor_model.book_appointment(
