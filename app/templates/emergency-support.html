@@ -15,12 +15,14 @@
   <div class="portal-shell">
     {% include "partials/portal_menu.html" %}
 
-    <!-- Main area -->
     <div class="portal-body">
-      <main class="page-shell support-content">
-        <div class="page-heading">
-          <h1>MediLink | Emergency Contacts</h1>
-          <div class="heading-actions">
+      <main class="page-shell support-shell">
+        <header class="page-header page-header-split">
+          <div>
+            <h1 class="page-title">Emergency Support</h1>
+            <p class="page-subtitle">Quick access to emergency contacts, hotlines, and support services.</p>
+          </div>
+          <div class="page-header-actions">
             <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-primary-sm">
               <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
               <span>Emergency QR Card</span>
@@ -30,7 +32,7 @@
               <span>Need help?</span>
             </a>
           </div>
-        </div>
+        </header>
 
         <div class="search-box support-search">
           <i data-lucide="search"></i>
