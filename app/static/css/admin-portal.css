@@ -34,7 +34,7 @@
 }
 
 .portal-section {
-    margin-bottom: 25px;
+    margin-bottom: 24px;
 }
 
 .section-head {
@@ -43,7 +43,7 @@
     align-items: flex-start;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-bottom: var(--space-4);
+    margin-bottom: 18px;
 }
 
 .section-head .description {
@@ -54,7 +54,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: 5px;
     padding: 14px 18px;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -103,7 +102,11 @@
     align-items: flex-end;
     flex-wrap: wrap;
     gap: var(--space-4);
-    margin-bottom: var(--space-4);
+    margin-bottom: 18px;
+}
+
+.admin-toolbar > .result-count {
+    padding-bottom: 9px;
 }
 
 .admin-toolbar-group {
@@ -238,6 +241,11 @@
     .admin-toolbar {
         align-items: stretch;
         flex-direction: column;
+        gap: 12px;
+    }
+
+    .admin-toolbar > .result-count {
+        padding-bottom: 0;
     }
 
     .admin-toolbar-group {
