@@ -162,7 +162,14 @@
   padding-top: 2px;
 }
 
+.menu-group-label:not(:first-child) {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
 .menu-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -182,9 +189,20 @@
 }
 
 .menu-link.active {
-  background-color: var(--bg-subtle);
+  background-color: var(--brand-blue-soft);
   color: var(--brand-blue);
   font-weight: 600;
+}
+
+.menu-link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue);
 }
 
 .menu-link-emergency,
@@ -201,6 +219,13 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.menu-link:hover .menu-icon,
+.menu-link.active .menu-icon {
+  color: currentColor;
 }
 
 .menu-label {
@@ -223,6 +248,10 @@
   padding-left: 0;
   padding-right: 0;
   justify-content: center;
+}
+
+.portal-menu.is-collapsed .menu-link.active::before {
+  left: -2px;
 }
 
 .portal-menu.is-collapsed .menu-label,
