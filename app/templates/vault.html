@@ -50,7 +50,7 @@
             </div>
             <div class="vault-kpi-bottom">
               <span class="vault-kpi-value">{{ total_records }}</span>
-              <span class="vault-kpi-meta">{{ ocr_meta }}</span>
+              <span class="vault-kpi-meta">{{ storage_meta }}</span>
             </div>
           </article>
 
@@ -93,10 +93,10 @@
               </div>
               <div class="vault-records-actions">
                 <span class="vault-count-pill">{{ records_label }}</span>
-                <a class="vault-export-btn" href="{{ export_url }}">
+                <button type="button" class="vault-export-btn" data-open-modal="exportVaultModal">
                   <i data-lucide="download" aria-hidden="true"></i>
                   <span>Export</span>
-                </a>
+                </button>
               </div>
             </div>
 
@@ -147,7 +147,7 @@
                   <tr>
                     <th scope="col">Record</th>
                     <th scope="col">Uploaded</th>
-                    <th scope="col">OCR status</th>
+                    <th scope="col">Status</th>
                     <th scope="col"><span class="vault-sr-only">Open</span></th>
                   </tr>
                 </thead>
@@ -162,30 +162,35 @@
                       data-record-facility="{{ record.facility or '' }}"
                       data-record-date="{{ record.display_date }}"
                       data-record-date-iso="{{ record.date_iso }}"
-                      data-record-status="{{ record.ocr_label }}"
-                      data-record-status-class="{{ record.ocr_class }}"
+                      data-record-status="{{ record.status_label }}"
+                      data-record-status-class="{{ record.status_class }}"
                       data-record-file="{{ record.file_url }}"
+                      data-record-preview="{{ record.preview_url }}"
                     >
                       <td>
                         <div class="vault-record-main">
-                          <span class="vault-record-icon vault-tone-{{ record.tone }}">
-                            <i data-lucide="{{ record.icon }}" aria-hidden="true"></i>
-                          </span>
+                          {% if record.is_image %}
+                            <img class="vault-record-thumb" src="{{ record.preview_url }}" alt="" loading="lazy" />
+                          {% else %}
+                            <span class="vault-record-icon vault-tone-{{ record.tone }}">
+                              <i data-lucide="{{ record.icon }}" aria-hidden="true"></i>
+                            </span>
+                          {% endif %}
                           <div>
                             <div class="vault-record-title">{{ record.title }}</div>
                             <div class="vault-record-sub">
-                              {{ record.record_type }}{% if record.facility %} &middot; {{ record.facility }}{% endif %}
+                              {{ record.record_type }}{% if record.facility %} &middot; {{ record.facility }}{% endif %}{% if is_admin and record.owner_name %} &middot; Owner: {{ record.owner_name }}{% endif %}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td class="vault-record-date">{{ record.display_date }}</td>
                       <td>
-                        <span class="vault-status-badge vault-status-{{ record.ocr_class }}">
-                          {% if record.ocr_class == 'indexed' %}
+                        <span class="vault-status-badge vault-status-{{ record.status_class }}">
+                          {% if record.status_class == 'attached' %}
                             <i data-lucide="check" aria-hidden="true"></i>
                           {% endif %}
-                          {{ record.ocr_label }}
+                          {{ record.status_label }}
                         </span>
                       </td>
                       <td class="vault-record-open">
@@ -235,7 +240,7 @@
                 </span>
                 <div>
                   <h2 id="emergency-title">Emergency information</h2>
-                  <p>Verified emergency tag</p>
+                  <p>From your health profile</p>
                 </div>
               </div>
 
@@ -316,8 +321,9 @@
           </div>
           <div class="vault-field vault-field-full">
             <label for="recordDocument">Attach file (optional)</label>
-            <input type="file" id="recordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" />
-            <small>PDF, PNG, JPG or WEBP up to 10 MB.</small>
+            <input type="file" id="recordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg" />
+            <small>PDF, PNG, JPG or JPEG up to 10 MB. Files are validated and malware-scanned before storage.</small>
+            <div class="vault-file-preview" id="uploadFilePreview" hidden></div>
           </div>
         </div>
         <div class="vault-form-actions">
@@ -353,6 +359,10 @@
                 <strong>{{ link.recipient }}</strong>
                 <span>{{ link.scope }}</span>
                 <small>Expires {{ link.expires_label }}</small>
+                {% if link.share_url %}
+                  <a class="vault-share-url" href="{{ link.share_url }}" target="_blank" rel="noopener">{{ link.share_url }}</a>
+                  <button type="button" class="vault-copy-btn" data-copy-link="{{ link.share_url }}">Copy link</button>
+                {% endif %}
               </div>
               <form method="post" action="{{ url_for('vault.revoke_share_link', link_id=link.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -427,20 +437,11 @@
               {% endif %}
             </dd>
           </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              <span class="vault-verified-pill">
-                <i data-lucide="shield-check" aria-hidden="true"></i>
-                Verified emergency tag
-              </span>
-            </dd>
-          </div>
         </dl>
       </div>
 
       <p class="vault-modal-hint">
-        In an emergency, show this tag to first responders or update your details from your profile.
+        In an emergency, show this tag to first responders. Update your allergies in Profile settings; blood group details are stored in your emergency health profile.
       </p>
     </div>
   </div>
@@ -460,10 +461,14 @@
         <div><dt>Type</dt><dd id="detailType"></dd></div>
         <div><dt>Facility</dt><dd id="detailFacility"></dd></div>
         <div><dt>Uploaded</dt><dd id="detailDate"></dd></div>
-        <div><dt>OCR status</dt><dd><span class="vault-status-badge" id="detailStatus"></span></dd></div>
+        <div><dt>File status</dt><dd><span class="vault-status-badge" id="detailStatus"></span></dd></div>
       </dl>
 
       <div class="vault-form-actions">
+        <a id="detailPreviewLink" class="vault-btn-secondary" href="" target="_blank" rel="noopener" hidden>
+          <i data-lucide="eye" aria-hidden="true"></i>
+          <span>Preview</span>
+        </a>
         <a id="detailFileLink" class="vault-btn-primary" href="" download hidden>
           <i data-lucide="download" aria-hidden="true"></i>
           <span>Download file</span>
@@ -474,6 +479,13 @@
             <span>Update</span>
           </button>
         {% endif %}
+        <form method="post" id="deleteRecordForm" action="" data-delete-url="{{ url_for('vault.delete_record', record_id=0) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="vault-btn-danger">
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+            <span>Delete</span>
+          </button>
+        </form>
         <button type="button" class="vault-btn-secondary" data-close-modal>Close</button>
       </div>
     </div>
@@ -515,8 +527,9 @@
             </div>
             <div class="vault-field vault-field-full">
               <label for="updateRecordDocument">Replace file (optional)</label>
-              <input type="file" id="updateRecordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg,.webp" />
-              <small>Leave empty to keep the current file. PDF, PNG, JPG or WEBP up to 10 MB.</small>
+              <input type="file" id="updateRecordDocument" name="document" accept=".pdf,.png,.jpg,.jpeg" />
+              <small>Leave empty to keep the current file. PDF, PNG, JPG or JPEG up to 10 MB.</small>
+              <div class="vault-file-preview" id="updateFilePreview" hidden></div>
             </div>
           </div>
           <div class="vault-form-actions">
@@ -530,6 +543,71 @@
       </div>
     </div>
   {% endif %}
+
+  <!-- Export Modal -->
+  <div class="vault-modal-backdrop" id="exportVaultModal" hidden>
+    <div class="vault-modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+      <div class="vault-modal-head">
+        <h2 id="exportModalTitle">Export encrypted PDF</h2>
+        <button type="button" class="vault-modal-close" data-close-modal aria-label="Close">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <p class="vault-modal-hint">
+        Choose records and an optional date range. The PDF is password-protected and every export is recorded in your audit log. Keep the password separate from the file.
+      </p>
+
+      <form method="post" action="{{ export_url }}" class="vault-export-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="hidden" name="bulk_selection" value="1" />
+        {% if q %}<input type="hidden" name="q" value="{{ q }}" />{% endif %}
+        {% if selected_type %}<input type="hidden" name="type" value="{{ selected_type }}" />{% endif %}
+        <div class="vault-form-grid">
+          <div class="vault-field vault-field-full">
+            <label for="exportPassword">PDF password *</label>
+            <input type="password" id="exportPassword" name="password" maxlength="128" autocomplete="new-password" placeholder="Password required to open the PDF" required />
+          </div>
+          <div class="vault-field">
+            <label for="exportDateFrom">From date</label>
+            <input type="date" id="exportDateFrom" name="date_from" max="{{ today }}" />
+          </div>
+          <div class="vault-field">
+            <label for="exportDateTo">To date</label>
+            <input type="date" id="exportDateTo" name="date_to" max="{{ today }}" />
+          </div>
+          <div class="vault-field vault-field-full">
+            <label>Select records</label>
+            {% if export_options %}
+              <div class="vault-export-records">
+                <label class="vault-export-check">
+                  <input type="checkbox" id="exportSelectAll" checked />
+                  <span>Select all records</span>
+                </label>
+                {% for option in export_options %}
+                  <label class="vault-export-check">
+                    <input type="checkbox" name="record_ids" value="{{ option.id }}" checked />
+                    <span>
+                      {{ option.title }} &middot; {{ option.record_type }} &middot; {{ option.display_date }}{% if is_admin and option.owner_name %} &middot; Owner: {{ option.owner_name }}{% endif %}
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="vault-modal-empty">No vault records match the current filters.</p>
+            {% endif %}
+          </div>
+        </div>
+        <div class="vault-form-actions">
+          <button type="button" class="vault-btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="vault-btn-primary">
+            <i data-lucide="lock" aria-hidden="true"></i>
+            <span>Export PDF</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 {% endblock %}
 
 {% block scripts %}
