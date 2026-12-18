@@ -72,7 +72,7 @@
     display: inline-flex;
     align-items: center;
     padding: 5px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background-color: var(--bg-subtle);
     color: var(--text-primary);
     font-size: 12px;
@@ -83,17 +83,17 @@
 
 .status-badge.status-admin,
 .status-badge.status-available {
-    background-color: #e0f5e9;
-    color: #21834d;
+    background-color: var(--success-bg);
+    color: var(--success-green);
 }
 
 .status-badge.status-user {
-    background-color: #e8f1fc;
+    background-color: var(--bg-subtle);
     color: var(--brand-blue);
 }
 
 .status-badge.status-unavailable {
-    background-color: #f1f5f9;
+    background-color: var(--brand-blue-softer);
     color: var(--text-secondary);
 }
 
@@ -147,13 +147,12 @@
     color: var(--text-primary);
     font: inherit;
     font-size: 13px;
-    outline: none;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .admin-search input:focus {
     border-color: var(--brand-blue);
-    box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+    box-shadow: var(--focus-ring);
 }
 
 .admin-search input::placeholder {
@@ -169,7 +168,7 @@
 .filter-pill {
     padding: 7px 12px;
     border: 1px solid var(--border-input);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background-color: var(--bg-surface);
     color: var(--text-secondary);
     font: inherit;
@@ -200,7 +199,7 @@
 .admin-table-wrap {
     overflow-x: auto;
     border: 1px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
 }
 
 .admin-table th {
@@ -215,7 +214,7 @@
 }
 
 .admin-table tbody tr:hover {
-    background-color: #f8fafd;
+    background-color: var(--brand-blue-softer);
 }
 
 .cell-muted {
