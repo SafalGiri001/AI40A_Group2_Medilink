@@ -18,19 +18,19 @@
 
     <div class="portal-body">
       <main class="page-shell">
-        <section class="greeting-bar">
+        <header class="page-header page-header-split">
           <div>
             <h1 class="page-title">Upload Prescription</h1>
             <p class="page-subtitle">Store a prescription document together with the medicines it lists.</p>
           </div>
 
-          <div class="greeting-actions">
+          <div class="page-header-actions">
             <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-outline-sm">
               <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
               <span>Back to My Prescriptions</span>
             </a>
           </div>
-        </section>
+        </header>
 
         <form
           class="card section-card rx-form"

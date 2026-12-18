@@ -17,19 +17,19 @@
 
     <div class="portal-body">
       <main class="page-shell">
-        <section class="greeting-bar">
+        <header class="page-header page-header-split">
           <div>
             <h1 class="page-title">My Prescriptions</h1>
             <p class="page-subtitle">Manage and access your medical prescriptions securely.</p>
           </div>
 
-          <div class="greeting-actions">
+          <div class="page-header-actions">
             <a href="{{ url_for('prescription_records.upload') }}" class="btn-primary-sm">
               <i data-lucide="upload" class="icon-xs" aria-hidden="true"></i>
               <span>Upload Prescription</span>
             </a>
           </div>
-        </section>
+        </header>
 
         <section class="kpi-grid rx-kpi-grid" aria-label="Prescription summary">
           <article class="card kpi-card">

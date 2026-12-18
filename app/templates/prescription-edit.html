@@ -17,19 +17,19 @@
 
     <div class="portal-body">
       <main class="page-shell">
-        <section class="greeting-bar">
+        <header class="page-header page-header-split">
           <div>
             <h1 class="page-title">Edit Prescription</h1>
             <p class="page-subtitle">Update the details, medicines or document for this prescription.</p>
           </div>
 
-          <div class="greeting-actions">
+          <div class="page-header-actions">
             <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">
               <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
               <span>Back to Prescription</span>
             </a>
           </div>
-        </section>
+        </header>
 
         <form
           class="card section-card rx-form"
