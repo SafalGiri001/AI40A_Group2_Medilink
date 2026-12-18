@@ -61,6 +61,13 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.rx-item:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 12px rgba(22, 34, 56, 0.05);
 }
 
 .rx-item-main {

@@ -294,8 +294,10 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease,
-    color 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .ec-city-pill span {
@@ -306,6 +308,16 @@
 .ec-city-pill:hover {
   border-color: var(--brand-blue);
   color: var(--brand-blue);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ec-city-pill:hover {
+    transform: translateY(var(--lift-sm));
+  }
+}
+
+.ec-city-pill:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .ec-city-pill.active {
@@ -336,12 +348,20 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .ec-card:hover {
   border-color: #d9e3ef;
   box-shadow: var(--shadow-card-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ec-card:hover {
+    transform: translateY(var(--lift-sm));
+  }
 }
 
 .ec-trauma-card {
@@ -466,8 +486,23 @@
   font-size: 0.8rem;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.18s ease, border-color 0.18s ease,
-    color 0.18s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ec-call-btn:hover,
+  .ec-direction-btn:hover {
+    transform: translateY(var(--lift-sm));
+  }
+}
+
+.ec-call-btn:active,
+.ec-direction-btn:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .ec-call-btn {

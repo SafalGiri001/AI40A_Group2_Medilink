@@ -237,7 +237,23 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qr-btn:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.12);
+  }
+}
+
+.qr-btn:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
 }
 
 .qr-btn-primary {

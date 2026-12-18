@@ -48,6 +48,13 @@
   padding: 20px 22px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .kpi-card:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
 .kpi-top {
   display: flex;
   align-items: center;
@@ -109,13 +116,29 @@
   font-size: 0.825rem;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .quick-chip:hover {
   border-color: var(--brand-blue);
   color: var(--brand-blue);
   background-color: var(--brand-blue-softer);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quick-chip:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 10px rgba(22, 34, 56, 0.08);
+  }
+}
+
+.quick-chip:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 /* 6. Reminders */
@@ -192,6 +215,11 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-chip-primary {
@@ -202,6 +230,20 @@
 
 .btn-chip-primary:hover {
   background-color: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-chip-primary:hover,
+  .btn-chip-ghost:hover,
+  .btn-chip-outline:hover {
+    transform: translateY(var(--lift-sm));
+  }
+}
+
+.btn-chip-primary:active,
+.btn-chip-ghost:active,
+.btn-chip-outline:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .btn-chip-ghost {

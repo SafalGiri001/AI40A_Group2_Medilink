@@ -182,11 +182,25 @@
     text-decoration: none;
     border-radius: var(--radius-md);
     font-weight: 600;
-    transition: background 0.2s ease;
+    transition: background-color var(--motion-base) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .back-button:hover {
     background: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .back-button:hover {
+        transform: translateY(var(--lift-sm));
+        box-shadow: 0 6px 14px rgba(47, 104, 184, 0.24);
+    }
+}
+
+.back-button:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: none;
 }
 
 /* Responsive */

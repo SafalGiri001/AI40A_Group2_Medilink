@@ -82,7 +82,20 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .facility:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
+.facility:active {
+  transform: translateY(0);
 }
 
 .facility:hover {
@@ -202,6 +215,12 @@
 
 .detail.is-active {
   display: block;
+  animation: detail-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes detail-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 .detail-wrap {
@@ -305,11 +324,25 @@
   color: #ffffff;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-directions:hover {
   background: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-directions:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 6px 14px rgba(47, 104, 184, 0.24);
+  }
+}
+
+.btn-directions:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 .btn-directions .lucide {

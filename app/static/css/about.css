@@ -116,6 +116,17 @@
 
 .pillar-card {
   padding: 28px var(--space-5);
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pillar-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card-hover);
+    transform: translateY(var(--lift-sm));
+  }
 }
 
 .pillar-title {
