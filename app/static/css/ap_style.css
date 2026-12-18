@@ -86,7 +86,7 @@ body {
 }
 
 .welcome p {
-    color: #e7eef6;
+    color: rgba(255, 255, 255, 0.86);
     font-size: 14px;
 }
 
@@ -199,17 +199,17 @@ td {
 }
 
 .active {
-    background-color: #e0f5e9;
-    color: #21834d;
+    background-color: var(--success-bg);
+    color: var(--success-green);
     padding: 6px 12px;
-    border-radius: 15px;
+    border-radius: var(--radius-pill);
 }
 
 .pending {
-    background-color: #fff2d9;
-    color: #a56c13;
+    background-color: var(--warning-bg);
+    color: var(--warning-amber);
     padding: 6px 12px;
-    border-radius: 15px;
+    border-radius: var(--radius-pill);
 }
 
 .empty-note {
