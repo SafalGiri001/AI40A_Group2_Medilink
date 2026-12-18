@@ -75,6 +75,24 @@
   document.addEventListener("DOMContentLoaded", () => {
     MediLink.initIcons();
 
+    const dismissFlash = (flash) => {
+      const stack = flash.parentElement;
+      flash.remove();
+      if (stack && !stack.querySelector(".flash")) {
+        stack.remove();
+      }
+    };
+
+    document.querySelectorAll(".flash").forEach((flash) => {
+      const closeButton = flash.querySelector("[data-dismiss-flash]");
+      if (closeButton) {
+        closeButton.addEventListener("click", () => dismissFlash(flash));
+      }
+      setTimeout(() => {
+        if (flash.isConnected) dismissFlash(flash);
+      }, 5000);
+    });
+
     /* The sticky header is content-sized and wraps to two rows on narrow
        screens, so anything that docks beneath it reads the real height. */
     const header = document.querySelector(".top-header");
