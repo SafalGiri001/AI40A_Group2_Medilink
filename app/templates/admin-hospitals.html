@@ -110,7 +110,7 @@
                     </div>
                 </div>
 
-                <span class="result-count" id="facilityCount">{{ (hospitals + pharmacies + trauma)|length }} facilities</span>
+                <span class="result-count" id="facilityCount" data-filter-singular="facility" data-filter-plural="facilities">{{ (hospitals + pharmacies + trauma)|length }} facilities</span>
             </div>
 
             <div class="admin-table-wrap">
@@ -173,7 +173,7 @@
                         >
                     </div>
                 </div>
-                <span class="result-count" id="doctorCount">{{ doctors|length }} doctors</span>
+                <span class="result-count" id="doctorCount" data-filter-singular="doctor" data-filter-plural="doctors">{{ doctors|length }} doctors</span>
             </div>
 
             <div class="admin-table-wrap">
