@@ -86,13 +86,6 @@
                 <i data-lucide="download" class="icon-sm" aria-hidden="true"></i>
                 <span>Download PNG</span>
               </a>
-              <form method="POST" action="{{ url_for('emergency.emergency_qr_rotate') }}" class="qr-regenerate-form" id="qrRegenerateForm">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="qr-btn qr-btn-outline" id="qrRegenerateBtn">
-                  <i data-lucide="refresh-cw" class="icon-sm" aria-hidden="true"></i>
-                  <span>Regenerate QR</span>
-                </button>
-              </form>
             </div>
 
             <p class="qr-hint">
