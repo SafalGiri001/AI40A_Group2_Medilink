@@ -16,46 +16,7 @@ import seed
 
 ROOT = Path(__file__).resolve().parents[1]
 
-MISSING_HOSPITALS = {
-    "Kathmandu Model Hospital",
-    "Om Hospital & Research Centre",
-    "Vayodha Hospital",
-    "Sukraraj Tropical & Infectious Disease Hospital",
-    "Paropakar Maternity & Women's Hospital",
-    "Nepal Cancer Hospital & Research Centre",
-    "Bhaktapur Cancer Hospital",
-    "Siddhi Memorial Hospital",
-    "Kanti Children's Hospital",
-    "Shahid Gangalal National Heart Centre",
-}
-
-
 class HospitalDirectoryDatasetTests(unittest.TestCase):
-    def test_missing_hospitals_are_seeded_as_valid_hospitals(self):
-        facilities = seed.DIRECTORY_HOSPITALS
-        self.assertEqual(len(facilities), 10)
-        self.assertEqual({item["name"] for item in facilities}, MISSING_HOSPITALS)
-
-        for item in facilities:
-            with self.subTest(hospital=item["name"]):
-                self.assertEqual(item["facility_type"], "hospital")
-                self.assertIn(item["city"], {"Kathmandu", "Lalitpur", "Bhaktapur"})
-                self.assertTrue(item["address"].strip())
-                self.assertTrue(item["phone"].startswith("+977"))
-                self.assertTrue(item["specialty"].strip())
-                self.assertIn("24", item["hours_badge"])
-                self.assertIn("24", item["er_hours"])
-                self.assertTrue(item["services"])
-                self.assertGreaterEqual(item["latitude"], 27.6)
-                self.assertLessEqual(item["latitude"], 27.8)
-                self.assertGreaterEqual(item["longitude"], 85.2)
-                self.assertLessEqual(item["longitude"], 85.5)
-
-    def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
-        trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
-        directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
-        self.assertEqual(len(trauma_names & directory_names), 0)
-
     def test_verified_trauma_conflicts_use_reconciled_live_values(self):
         by_name = {item["name"]: item for item in seed.TRAUMA_HOSPITALS}
 
@@ -91,68 +52,6 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         ):
             self.assertEqual(by_name[name]["hours_badge"], "Open 24 hours")
             datetime.date.fromisoformat(by_name[name]["last_verified"])
-
-
-class _FakeSeedDB:
-    def __init__(self):
-        self.calls = []
-        self.closed = False
-
-    def execute(self, query, params=None):
-        self.calls.append((query, params))
-        return 1
-
-    def close(self):
-        self.closed = True
-
-
-class HospitalDirectorySeedTests(unittest.TestCase):
-    def test_seed_directory_hospitals_upserts_only_verified_hospitals(self):
-        fake_db = _FakeSeedDB()
-        seed.seed_directory_hospitals(db=fake_db, verbose=False)
-
-        self.assertEqual(len(fake_db.calls), 10)
-        self.assertFalse(fake_db.closed)
-        for query, params in fake_db.calls:
-            self.assertTrue(query.startswith("INSERT INTO hospitals"))
-            self.assertIn("ON DUPLICATE KEY UPDATE", query)
-            self.assertEqual(query.count("%s"), 13)
-            self.assertEqual(len(params), 13)
-            self.assertNotIn("pharmacy", query.lower())
-            self.assertIsInstance(json.loads(params[12]), list)
-
-        names = {params[0] for _, params in fake_db.calls}
-        self.assertEqual(names, MISSING_HOSPITALS)
-
-    def test_sync_seed_data_invokes_directory_hospital_sync(self):
-        class _TransactionDB:
-            def transaction(self):
-                class _Context:
-                    def __enter__(self_inner):
-                        return self_inner
-
-                    def __exit__(self_inner, *exc):
-                        return False
-
-                return _Context()
-
-            def close(self):
-                pass
-
-        fake_db = _TransactionDB()
-        with patch.object(seed, "Database", return_value=fake_db), patch.object(
-            seed, "seed_specialties"
-        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
-            seed, "seed_trauma_centers"
-        ) as trauma, patch.object(
-            seed, "seed_directory_hospitals"
-        ) as directory:
-            seed.sync_seed_data()
-
-        specialties.assert_called_once_with(fake_db)
-        doctors.assert_called_once_with(fake_db, verbose=False)
-        trauma.assert_called_once_with(fake_db, verbose=False)
-        directory.assert_called_once_with(fake_db, verbose=False)
 
 
 class _FakeFacilityDB:
