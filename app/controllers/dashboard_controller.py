@@ -162,17 +162,10 @@ class DashboardController(BaseController):
             active_medicine_meta = "No active medicines"
 
         if records:
-            indexed_count = sum(
-                1
-                for record in records
-                if str(record.get("ocr_status") or "").lower() == "indexed"
+            saved_reports_meta = (
+                f"{len(records)} report{'s' if len(records) != 1 else ''} "
+                "stored securely"
             )
-            if indexed_count == len(records):
-                saved_reports_meta = "All reports OCR indexed"
-            else:
-                saved_reports_meta = (
-                    f"{indexed_count} of {len(records)} OCR indexed"
-                )
         else:
             saved_reports_meta = "Upload your first report"
 
