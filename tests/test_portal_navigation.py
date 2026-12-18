@@ -333,9 +333,19 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("Collapse navigation menu", self.script)
         self.assertIn("Expand navigation menu", self.script)
 
-    def test_script_starts_collapsed_on_narrow_screens(self):
-        self.assertIn("(max-width: 820px)", self.script)
-        self.assertIn("narrow.matches", self.script)
+    def test_script_uses_mobile_drawer_breakpoint(self):
+        self.assertIn("(max-width: 767px)", self.script)
+        self.assertIn("mobile.matches", self.script)
+        self.assertIn("portalMenuToggle", self.script)
+        self.assertIn("portalMenuClose", self.script)
+        self.assertIn("portalBackdrop", self.script)
+
+    def test_mobile_drawer_styles_and_backdrop_exist(self):
+        self.assertIn("@media (max-width: 767px)", self.styles)
+        self.assertIn(".portal-menu.is-open", self.styles)
+        self.assertIn(".portal-backdrop", self.styles)
+        self.assertIn(".portal-nav-toggle", self.styles)
+        self.assertIn("transform: translateX(-100%)", self.styles)
 
     def test_stylesheet_slides_the_menu_by_changing_its_width(self):
         self.assertIn("transition: width var(--menu-speed)", self.styles)

@@ -3,8 +3,10 @@
 {% block layout %}
   <div class="portal-shell">
     {% include "partials/portal_menu.html" %}
+    <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true"></div>
 
     <div class="portal-body">
+      {% set portal_menu_toggle = true %}
       {% include "partials/site_header.html" %}
 
       {% include "partials/flash_messages.html" %}
