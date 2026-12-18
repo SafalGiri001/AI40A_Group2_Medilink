@@ -76,7 +76,7 @@
                   <span class="rating-group">
                     <span class="star-icon" aria-hidden="true">&#9733;</span>
                     <strong id="doctorRating">{{ '%.1f'|format(doc.rating) }}</strong>
-                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> reviews)</span>
+                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> <span id="doctorReviewCountWord">{{ 'review' if doc.review_count == 1 else 'reviews' }}</span>)</span>
                   </span>
 
                   <span class="exp-badge">
@@ -126,7 +126,7 @@
               <div class="card-head-row">
                 <h2 id="reviewsHeading">Patient Reviews</h2>
                 <button type="button" class="link-btn" id="toggleAllReviewsBtn">
-                  View all <span id="reviewsCountLink">{{ doc.review_count }}</span> reviews
+                  View all <span id="reviewsCountLink">{{ doc.review_count }}</span> <span id="reviewsCountWord">{{ 'review' if doc.review_count == 1 else 'reviews' }}</span>
                   <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>
                 </button>
               </div>

@@ -143,6 +143,8 @@
     }
     document.getElementById("doctorRating").textContent = Number(doc.rating).toFixed(1);
     document.getElementById("doctorReviewCount").textContent = doc.review_count;
+    document.getElementById("doctorReviewCountWord").textContent =
+      Number(doc.review_count) === 1 ? "review" : "reviews";
     document.getElementById("doctorExperience").textContent = doc.experience_label;
     document.getElementById("doctorNmc").textContent = doc.nmc_reg_no;
     document.getElementById("doctorLicense").textContent = doc.license_no;
@@ -226,9 +228,10 @@
       : '<p class="muted-note">No patient reviews yet.</p>';
 
     const total = profile.doctor.review_count;
+    const reviewWord = Number(total) === 1 ? "review" : "reviews";
     toggleAllReviewsBtn.innerHTML = showAllReviews
       ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
-      : `View all <span id="reviewsCountLink">${total}</span> reviews <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
+      : `View all <span id="reviewsCountLink">${total}</span> <span id="reviewsCountWord">${reviewWord}</span> <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
 
     if (window.lucide) {
       lucide.createIcons();
@@ -296,6 +299,8 @@
       activeProfile.doctor.rating = review.rating_average;
 
       document.getElementById("doctorReviewCount").textContent = review.review_count;
+      document.getElementById("doctorReviewCountWord").textContent =
+        Number(review.review_count) === 1 ? "review" : "reviews";
       document.getElementById("doctorRating").textContent = Number(review.rating_average).toFixed(1);
 
       showAllReviews = true;

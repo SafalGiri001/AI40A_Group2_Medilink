@@ -222,6 +222,30 @@ class DoctorPageTests(unittest.TestCase):
         self.assertIn("time-slot-btn unavailable", html)
         self.assertEqual(html.count("data-status="), 3)
 
+    def test_doctor_profile_uses_singular_review_label_for_one_review(self):
+        profile = sample_profile()
+        profile["doctor"]["review_count"] = 1
+        profile["doctor"]["rating"] = 4.0
+        profile["reviews"] = [
+            {"patient_name": "Alex", "rating": 4, "comment": "nice"}
+        ]
+        self.controller.doctor_model.get_profile.return_value = profile
+        self._log_in()
+
+        response = self.client.get("/doctors/1")
+        html = response.get_data(as_text=True)
+
+        self.assertIn(
+            '<span id="doctorReviewCount">1</span> '
+            '<span id="doctorReviewCountWord">review</span>',
+            html,
+        )
+        self.assertIn(
+            '<span id="reviewsCountLink">1</span> '
+            '<span id="reviewsCountWord">review</span>',
+            html,
+        )
+
     def test_doctor_api_returns_availability_shape(self):
         self._log_in()
 
