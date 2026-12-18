@@ -333,6 +333,7 @@ class AdminPortalPageTests(unittest.TestCase):
                 self.assertIn(
                     f'class="nav-link active">{active_label}</a>', html
                 )
+                self.assertEqual(html.count('aria-current="page"'), 1)
                 for link in (
                     "/admin",
                     "/admin/hospitals",
