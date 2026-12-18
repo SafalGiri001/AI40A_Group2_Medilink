@@ -26,7 +26,7 @@
   padding-left: clamp(20px, 3vw, 32px);
   padding-right: clamp(20px, 3vw, 32px);
   border-top: 1px solid var(--border-color);
-  background-color: rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.62);
 }
 
 /* Content shell: one column and one spacing rhythm for every portal page. */
@@ -45,16 +45,18 @@
 
 .card {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
+  background-image: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  border: 1px solid rgba(214, 226, 242, 0.9);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 /* Static cards stay still; only the surface responds so dense pages do not
    shift while the pointer moves across them. */
 .card:hover {
-  border-color: #d9e3ef;
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -81,8 +83,10 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  background-color: var(--bg-subtle);
+  background-color: var(--brand-blue-soft);
+  background-image: var(--brand-gradient-soft);
   color: var(--brand-blue);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -146,7 +150,9 @@
   display: flex;
   flex-direction: column;
   background-color: var(--bg-surface);
-  border-right: 1px solid var(--border-color);
+  background-image: linear-gradient(180deg, #ffffff 0%, #f7fbff 100%);
+  border-right: 1px solid rgba(214, 226, 242, 0.85);
+  box-shadow: 12px 0 32px -28px rgba(15, 28, 51, 0.35);
   transition: width var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -231,8 +237,10 @@
 
 .menu-link.active {
   background-color: var(--brand-blue-soft);
+  background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(13, 148, 136, 0.07));
   color: var(--brand-blue);
   font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
 }
 
 .menu-link.active::before {
@@ -244,6 +252,7 @@
   width: 3px;
   border-radius: var(--radius-pill);
   background-color: var(--brand-blue);
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
   opacity: 1;
   transform: scaleY(1);
 }
@@ -337,19 +346,19 @@
   border: 1px solid var(--border-color);
   border-radius: 50%;
   background-color: var(--bg-surface);
-  color: var(--text-primary);
-  box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
+  color: var(--brand-blue);
+  box-shadow: 0 2px 4px rgba(15, 28, 51, 0.06), 0 8px 20px -6px rgba(37, 99, 235, 0.32);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease,
     border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .menu-handle:hover {
-  background-color: var(--surface-hover);
-  border-color: #c8d3e2;
+  background-color: var(--bg-surface);
+  border-color: rgba(37, 99, 235, 0.35);
   color: var(--brand-blue);
   transform: translateY(-50%) scale(1.05);
-  box-shadow: 0 2px 4px rgba(22, 34, 56, 0.1), 0 6px 16px rgba(22, 34, 56, 0.18);
+  box-shadow: 0 3px 6px rgba(15, 28, 51, 0.08), 0 10px 24px -6px rgba(37, 99, 235, 0.4);
 }
 
 .menu-handle:active {

@@ -69,11 +69,13 @@
 }
 
 .kpi-icon-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-subtle);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-blue-soft);
+  background-image: var(--brand-gradient-soft);
   color: var(--brand-blue);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
