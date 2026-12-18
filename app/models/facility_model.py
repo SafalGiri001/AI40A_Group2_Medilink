@@ -153,15 +153,27 @@ class FacilityModel(BaseModel):
         return results
 
     def search_hospitals(self, q="", category="", city="", open24=False):
-        """US16 — hospital directory search across hospitals and trauma centers."""
+        """US16 — directory search across hospitals, pharmacies and trauma centers."""
         q = (q or "").strip()
         category = (category or "").strip().lower()
         city = (city or "").strip()
         results = []
 
+        def fetch_hospital_rows(facility_type, conditions, params):
+            query = (
+                "SELECT id, name, facility_type, address, city, phone, specialty, "
+                "hours_badge, er_hours, services, latitude, longitude FROM hospitals WHERE "
+                + " AND ".join(conditions)
+                + " ORDER BY name"
+            )
+            return [
+                self.__hospital_search_row(row)
+                for row in db.fetch_all(query, tuple(params))
+            ]
+
         db = Database()
         try:
-            if category in ("", "all", "general", "specialty"):
+            if category in ("", "all", "hospital", "general", "specialty"):
                 conditions = ["facility_type = 'hospital'"]
                 params = []
                 if q:
@@ -181,16 +193,25 @@ class FacilityModel(BaseModel):
                     conditions.append("(hours_badge LIKE %s OR er_hours LIKE %s)")
                     params.extend(["%24%", "%24%"])
 
-                results.extend(
-                    self.__hospital_search_row(row)
-                    for row in db.fetch_all(
-                        "SELECT id, name, address, city, phone, specialty, hours_badge, "
-                        "er_hours, services, latitude, longitude FROM hospitals WHERE "
-                        + " AND ".join(conditions)
-                        + " ORDER BY name",
-                        tuple(params),
+                results.extend(fetch_hospital_rows("hospital", conditions, params))
+
+            if category in ("", "all", "pharmacy"):
+                conditions = ["facility_type = 'pharmacy'"]
+                params = []
+                if q:
+                    like = f"%{q}%"
+                    conditions.append(
+                        "(name LIKE %s OR address LIKE %s OR specialty LIKE %s OR city LIKE %s)"
                     )
-                )
+                    params.extend([like] * 4)
+                if city and city.lower() != "all":
+                    conditions.append("city LIKE %s")
+                    params.append(f"%{city}%")
+                if open24:
+                    conditions.append("(hours_badge LIKE %s OR er_hours LIKE %s)")
+                    params.extend(["%24%", "%24%"])
+
+                results.extend(fetch_hospital_rows("pharmacy", conditions, params))
 
             if category in ("", "all", "trauma"):
                 conditions = ["1 = 1"]
@@ -224,7 +245,17 @@ class FacilityModel(BaseModel):
             db.close()
 
         results.sort(key=lambda facility: facility["name"])
-        return results
+        # The same hospital can exist in both tables; keep the verified trauma row.
+        deduped = {}
+        for facility in results:
+            key = (facility.get("name") or "").strip().lower()
+            existing = deduped.get(key)
+            if existing is None or (
+                facility.get("category") == "trauma"
+                and existing.get("category") != "trauma"
+            ):
+                deduped[key] = facility
+        return sorted(deduped.values(), key=lambda facility: facility["name"])
 
     @staticmethod
     def __hospital_row(row, now=None):
@@ -290,8 +321,18 @@ class FacilityModel(BaseModel):
     @staticmethod
     def __hospital_search_row(row):
         """Shape a hospitals row for the hospital directory search payload."""
+        facility_type = (row.get("facility_type") or "hospital").strip().lower()
         specialty = row["specialty"] or ""
-        category = "specialty" if specialty else "general"
+        if facility_type == "pharmacy":
+            category = "pharmacy"
+            category_label = TYPE_LABELS["pharmacy"]
+        else:
+            category = "specialty" if specialty else "general"
+            category_label = (
+                TYPE_LABELS["hospital"]
+                if category == "general"
+                else "Specialty Hospital"
+            )
         hours_badge = row["hours_badge"] or ""
         er_hours = row["er_hours"] or ""
         is_24 = "24" in hours_badge or "24" in er_hours
@@ -304,9 +345,8 @@ class FacilityModel(BaseModel):
             "id": f"hospital-{row['id']}",
             "name": row["name"],
             "category": category,
-            "categoryLabel": TYPE_LABELS["hospital"]
-            if category == "general"
-            else "Specialty Hospital",
+            "categoryLabel": category_label,
+            "category_label": category_label,
             "specialty": specialty or "General Medicine",
             "services_summary": services_summary or hours_badge,
             "city": row["city"] or "",
@@ -314,6 +354,7 @@ class FacilityModel(BaseModel):
             "phone": row["phone"] or "",
             "hours_text": hours_badge or (er_hours if is_24 else "Scheduled Hours"),
             "emergency_available": 1 if is_24 else 0,
+            "open_24_7": is_24,
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }
@@ -348,6 +389,7 @@ class FacilityModel(BaseModel):
             "hours_badge": row.get("hours_badge") or hours_text,
             "emergency_available": 1 if is_24_7 else 0,
             "emergency_24_7": 1 if is_24_7 else 0,
+            "open_24_7": is_24_7,
             "emergency_available_flag": bool(row.get("emergency_available")),
             "trauma_level": row.get("trauma_level") or capability_label,
             "trauma_capability": capability,
