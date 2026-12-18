@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 from io import BytesIO
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from flask import Blueprint, Flask
 
@@ -75,6 +75,12 @@ def create_vault_app():
     )
     app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
     app.register_blueprint(
+        _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
         _stub_blueprint("dashboard", [("/dashboard", "dashboard", "dashboard")])
     )
     app.register_blueprint(
@@ -85,6 +91,7 @@ def create_vault_app():
             "auth",
             [
                 ("/login", "login", "login"),
+                ("/signup", "signup", "signup"),
                 ("/logout", "logout", "logout"),
             ],
         )
@@ -138,9 +145,17 @@ class VaultTests(unittest.TestCase):
             "role": "user",
         }
         self.vault_model.records_for_user.return_value = self.records
+        self.vault_model.records_for_admin.return_value = self.records
         self.vault_model.count_for_user.return_value = 6
+        self.vault_model.count_all.return_value = 6
         self.vault_model.indexed_count_for_user.return_value = 6
         self.vault_model.record_types_for_user.return_value = [
+            "Diagnostic imaging",
+            "Laboratory report",
+            "Medical report",
+            "Prescription record",
+        ]
+        self.vault_model.record_types_all.return_value = [
             "Diagnostic imaging",
             "Laboratory report",
             "Medical report",
@@ -186,7 +201,8 @@ class VaultTests(unittest.TestCase):
         self.assertIn("Vault Records", html)
         self.assertNotIn("My Health Records", html)
         self.assertIn("6 total records", html)
-        self.assertIn("All files OCR indexed", html)
+        self.assertIn("6 documents stored securely", html)
+        self.assertNotIn("OCR indexed", html)
         self.assertIn("Includes atorvastatin 10 mg", html)
         self.assertIn("Blood test report", html)
         self.assertIn("Showing 3 of 6 records", html)
@@ -243,7 +259,7 @@ class VaultTests(unittest.TestCase):
             "Laboratory report",
             "City Care Hospital",
             date(2025, 9, 1),
-            ocr_status="indexed",
+            ocr_status="stored",
             file_name=None,
             file_path=None,
             file_data=None,
@@ -271,7 +287,7 @@ class VaultTests(unittest.TestCase):
             "Diagnostic imaging",
             "City Care Hospital",
             date(2025, 9, 2),
-            ocr_status="indexed",
+            ocr_status="stored",
             file_name="chest-xray.pdf",
             file_path=None,
             file_data=b"%PDF-1.4 scan data",
@@ -320,7 +336,7 @@ class VaultTests(unittest.TestCase):
             messages = [text for _, text in session.get("_flashes", [])]
         self.assertIn("Record title is required.", messages)
         self.assertIn("Record date cannot be in the future.", messages)
-        self.assertIn("Upload a PDF or image file (PNG, JPG, JPEG, WEBP).", messages)
+        self.assertIn("Upload a PDF or image file (PNG, JPG, JPEG).", messages)
 
     def test_create_share_link_saves_active_link(self):
         self._login()
@@ -377,43 +393,85 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.headers["Location"])
 
-    def test_export_records_returns_filtered_csv_for_current_user(self):
+    def test_export_records_returns_password_protected_pdf_and_logs_audit(self):
         self._login()
         self.vault_model.records_for_user.return_value = [self.records[0]]
 
-        response = self.client.get("/vault/export?q=blood&type=Laboratory+report")
+        response = self.client.post(
+            "/vault/export",
+            data={"password": "vault-secret", "record_ids": ["1"]},
+        )
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("text/csv", response.headers["Content-Type"])
+        self.assertEqual(response.mimetype, "application/pdf")
         self.assertIn("attachment", response.headers["Content-Disposition"])
-        self.assertIn("medilink-vault-records-", response.headers["Content-Disposition"])
-        self.vault_model.records_for_user.assert_called_once_with(
-            7, search="blood", record_type="Laboratory report"
-        )
-        lines = response.data.decode("utf-8-sig").strip().splitlines()
-        self.assertEqual(
-            lines[0],
-            "Record title,Record type,Facility,Record date,File name,OCR status,Uploaded on",
-        )
-        self.assertEqual(
-            lines[1],
-            "Blood test report,Laboratory report,City Care Hospital,12 Aug 2025,,Indexed,",
-        )
+        self.assertIn("medilink-vault-export-", response.headers["Content-Disposition"])
+        self.assertTrue(response.data.startswith(b"%PDF-1.4"))
+        self.assertIn(b"/Encrypt", response.data)
+        self.assertIn(b"/Filter /Standard", response.data)
+        self.assertIn(b"/V 2", response.data)
+        self.assertIn(b"/R 3", response.data)
+        self.assertNotIn(b"Blood test report", response.data)
+        self.vault_model.log_audit.assert_called_once()
+        audit_args = self.vault_model.log_audit.call_args.args
+        self.assertEqual(audit_args[0], 7)
+        self.assertEqual(audit_args[1], "export")
+        self.assertEqual(audit_args[3], 1)
+        self.assertIn("pdf-encrypted", audit_args[2])
 
-    def test_export_records_neutralises_csv_formula_cells(self):
+    def test_export_pdf_header_and_bulk_selection_filters(self):
         self._login()
-        self.vault_model.records_for_user.return_value = [
-            _record(1, "=SUM(A1:A2)", "Medical report", "@clinic", date(2025, 8, 12)),
-        ]
+        self.vault_model.records_for_user.return_value = self.records[:2]
 
-        response = self.client.get("/vault/export")
+        with patch(
+            "app.controllers.vault_controller.build_encrypted_pdf",
+            return_value=b"%PDF-1.4 encrypted",
+        ) as pdf_builder:
+            response = self.client.post(
+                "/vault/export",
+                data={
+                    "password": "vault-secret",
+                    "record_ids": ["1"],
+                    "date_from": "2025-08-01",
+                    "date_to": "2025-08-31",
+                },
+            )
 
         self.assertEqual(response.status_code, 200)
-        lines = response.data.decode("utf-8-sig").strip().splitlines()
-        self.assertIn("'=SUM(A1:A2)", lines[1])
-        self.assertIn("'@clinic", lines[1])
+        kwargs = pdf_builder.call_args.kwargs
+        self.assertEqual(kwargs["patient_name"], "Sasha Koirala")
+        self.assertEqual(kwargs["patient_identifier"], "ML-00007")
+        self.assertTrue(kwargs["generated_at"])
+        self.assertEqual(len(kwargs["rows"]), 1)
+        self.assertEqual(kwargs["rows"][0][0], "Blood test report")
+        self.assertEqual(pdf_builder.call_args.args[0], "vault-secret")
+        self.vault_model.log_audit.assert_called_once()
+        self.assertEqual(self.vault_model.log_audit.call_args.args[3], 1)
 
-    def test_vault_page_shows_export_link_preserving_filters(self):
+    def test_export_requires_a_password(self):
+        self._login()
+        response = self.client.post("/vault/export", data={"record_ids": ["1"]})
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.log_audit.assert_not_called()
+        with self.client.session_transaction() as session:
+            messages = [text for _, text in session.get("_flashes", [])]
+        self.assertIn("Enter a password to protect the PDF export.", messages)
+
+    def test_export_bulk_selection_rejects_empty_selection(self):
+        self._login()
+        response = self.client.post(
+            "/vault/export",
+            data={"password": "vault-secret", "bulk_selection": "1"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.log_audit.assert_not_called()
+        with self.client.session_transaction() as session:
+            messages = [text for _, text in session.get("_flashes", [])]
+        self.assertIn("Select at least one record to export.", messages)
+
+    def test_vault_page_shows_export_modal_preserving_filters(self):
         self._login()
         self.vault_model.records_for_user.return_value = [self.records[0]]
 
@@ -422,8 +480,12 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
         self.assertIn("vault-export-btn", html)
-        self.assertIn("/vault/export?", html)
-        self.assertIn("q=blood", html)
+        self.assertIn('action="/vault/export"', html)
+        self.assertIn('name="q" value="blood"', html)
+        self.assertIn('name="type" value="Laboratory report"', html)
+        self.assertIn("exportVaultModal", html)
+        self.assertIn('name="password"', html)
+        self.assertIn('name="date_from"', html)
         self.assertIn("Export", html)
 
     def test_vault_page_links_download_for_records_stored_in_database(self):
@@ -437,6 +499,7 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
         self.assertIn('data-record-file="/vault/records/1/file"', html)
+        self.assertIn('data-record-preview="/vault/records/1/preview"', html)
 
     def test_vault_update_controls_are_admin_only(self):
         self._login()
@@ -536,6 +599,259 @@ class VaultTests(unittest.TestCase):
         self.assertEqual(args.kwargs["file_name"], "updated.pdf")
         self.assertEqual(args.kwargs["file_data"], b"%PDF-1.4 new report")
         self.assertEqual(args.kwargs["file_mime"], "application/pdf")
+
+    def test_admin_can_update_another_users_record(self):
+        self._login()
+        self.user_model.find_by_id.return_value = {
+            "id": 7,
+            "name": "Sasha Koirala",
+            "email": "sasha@example.com",
+            "role": "admin",
+        }
+        other_user_record = dict(self.records[0])
+        other_user_record.update({"id": 42, "user_id": 99})
+        self.vault_model.record_by_id_for_user.return_value = None
+        self.vault_model.record_by_id.return_value = other_user_record
+
+        response = self.client.post(
+            "/vault/records/42/update",
+            data={
+                "title": "Admin corrected title",
+                "record_type": "Medical report",
+                "facility": "City Care Hospital",
+                "record_date": "2025-08-12",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        args = self.vault_model.update_record.call_args.args
+        self.assertEqual(args[0], 42)
+        self.assertEqual(args[1], 99)
+        self.assertEqual(args[2], "Admin corrected title")
+
+    def test_upload_rejects_webp_even_with_valid_image_bytes(self):
+        self._login()
+        webp_bytes = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 20
+        response = self.client.post(
+            "/vault/upload",
+            data={
+                "title": "Webp scan",
+                "record_type": "Diagnostic imaging",
+                "record_date": "2025-09-01",
+                "document": (BytesIO(webp_bytes), "scan.webp"),
+            },
+            content_type="multipart/form-data",
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.add_record.assert_not_called()
+        with self.client.session_transaction() as session:
+            messages = [text for _, text in session.get("_flashes", [])]
+        self.assertIn("Upload a PDF or image file (PNG, JPG, JPEG).", messages)
+
+    def test_upload_rejects_extension_and_magic_byte_mismatch(self):
+        self._login()
+        response = self.client.post(
+            "/vault/upload",
+            data={
+                "title": "Renamed PDF",
+                "record_type": "Medical report",
+                "record_date": "2025-09-01",
+                "document": (BytesIO(b"%PDF-1.4 hidden pdf"), "report.png"),
+            },
+            content_type="multipart/form-data",
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.add_record.assert_not_called()
+        with self.client.session_transaction() as session:
+            messages = [text for _, text in session.get("_flashes", [])]
+        self.assertIn("The file content does not match its extension.", messages)
+
+    def test_upload_rejects_file_that_fails_malware_scan(self):
+        self._login()
+        eicar = (
+            b"%PDF-1.4\nX5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-"
+            b"ANTIVIRUS-TEST-FILE!$H+H*"
+        )
+        response = self.client.post(
+            "/vault/upload",
+            data={
+                "title": "Malware sample",
+                "record_type": "Medical report",
+                "record_date": "2025-09-01",
+                "document": (BytesIO(eicar), "sample.pdf"),
+            },
+            content_type="multipart/form-data",
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.add_record.assert_not_called()
+        with self.client.session_transaction() as session:
+            messages = [text for _, text in session.get("_flashes", [])]
+        self.assertIn(
+            "The uploaded file failed the malware scan and was not stored.",
+            messages,
+        )
+
+    def test_record_preview_is_served_inline(self):
+        self._login()
+        self.vault_model.record_by_id_for_user.return_value = self.records[0]
+        self.vault_model.file_for_record.return_value = {
+            "id": 1,
+            "file_name": "scan.png",
+            "file_mime": "image/png",
+            "file_data": b"\x89PNG\r\n\x1a\npreview",
+            "file_path": None,
+        }
+
+        response = self.client.get("/vault/records/1/preview")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "image/png")
+        disposition = response.headers.get("Content-Disposition", "")
+        self.assertNotIn("attachment", disposition)
+
+    def test_owner_can_delete_own_record(self):
+        self._login()
+        self.vault_model.record_by_id_for_user.return_value = self.records[0]
+
+        response = self.client.post("/vault/records/1/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.delete_record.assert_called_once_with(1, 7)
+
+    def test_delete_record_is_scoped_to_owner(self):
+        self._login()
+        self.vault_model.record_by_id_for_user.return_value = None
+
+        response = self.client.post("/vault/records/99/delete")
+
+        self.assertEqual(response.status_code, 404)
+        self.vault_model.delete_record.assert_not_called()
+
+    def test_admin_can_delete_another_users_record(self):
+        self._login()
+        self.user_model.find_by_id.return_value = {
+            "id": 7,
+            "name": "Sasha Koirala",
+            "email": "sasha@example.com",
+            "role": "admin",
+        }
+        self.vault_model.record_by_id_for_user.return_value = None
+        self.vault_model.record_by_id.return_value = {
+            **self.records[0],
+            "id": 42,
+            "user_id": 99,
+        }
+
+        response = self.client.post("/vault/records/42/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.vault_model.delete_record.assert_called_once_with(42, 99)
+
+    def test_share_link_token_opens_public_shared_view(self):
+        self.vault_model.share_link_by_token.return_value = {
+            "id": 5,
+            "user_id": 7,
+            "recipient": "Dr. Aarav Shrestha",
+            "scope": "All vault records",
+            "access_token": "token-123",
+            "expires_at": date(2099, 1, 1),
+            "is_active": 1,
+        }
+        self.user_model.find_by_id.return_value = {"name": "Sasha Koirala"}
+        shared_record = dict(self.records[0])
+        shared_record.update({"file_name": "blood-test.pdf", "file_mime": "application/pdf"})
+        self.vault_model.records_for_share.return_value = [shared_record]
+
+        response = self.client.get("/vault/shared/token-123")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("Blood test report", html)
+        self.assertIn("Dr. Aarav Shrestha", html)
+        self.assertIn("/vault/shared/token-123/records/1/file", html)
+
+    def test_expired_share_link_is_rejected(self):
+        self.vault_model.share_link_by_token.return_value = {
+            "id": 5,
+            "user_id": 7,
+            "recipient": "Dr. Aarav Shrestha",
+            "scope": "All vault records",
+            "access_token": "token-123",
+            "expires_at": date(2020, 1, 1),
+            "is_active": 1,
+        }
+
+        response = self.client.get("/vault/shared/token-123")
+
+        self.assertEqual(response.status_code, 410)
+        self.vault_model.records_for_share.assert_not_called()
+
+    def test_unknown_share_token_is_not_found(self):
+        self.vault_model.share_link_by_token.return_value = None
+
+        response = self.client.get("/vault/shared/missing-token")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_shared_record_file_downloads_with_valid_token(self):
+        self.vault_model.share_link_by_token.return_value = {
+            "id": 5,
+            "user_id": 7,
+            "recipient": "Dr. Aarav Shrestha",
+            "scope": "All vault records",
+            "access_token": "token-123",
+            "expires_at": date(2099, 1, 1),
+        }
+        self.vault_model.records_for_share.return_value = [self.records[0]]
+        self.vault_model.file_for_record.return_value = {
+            "id": 1,
+            "file_name": "blood-test.pdf",
+            "file_mime": "application/pdf",
+            "file_data": b"%PDF-1.4 shared",
+            "file_path": None,
+        }
+
+        response = self.client.get("/vault/shared/token-123/records/1/file")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, b"%PDF-1.4 shared")
+        self.vault_model.file_for_record.assert_called_once_with(1, 7)
+
+    def test_vault_page_exposes_share_url_and_copy_button(self):
+        self._login()
+        self.vault_model.active_share_links.return_value = [
+            {
+                "id": 1,
+                "recipient": "Dr. Aarav Shrestha",
+                "scope": "All vault records",
+                "access_token": "token-abc",
+                "expires_at": None,
+            }
+        ]
+
+        response = self.client.get("/vault")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("/vault/shared/token-abc", html)
+        self.assertIn("data-copy-link", html)
+        self.assertIn("Copy link", html)
+
+    def test_vault_page_has_no_verified_tag_or_ocr_claims(self):
+        self._login()
+        response = self.client.get("/vault")
+
+        html = response.data.decode()
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Verified emergency tag", html)
+        self.assertNotIn("OCR", html)
+        self.assertIn("File status", html)
+        self.assertIn("Preview", html)
+        self.assertIn("Delete", html)
+        self.assertIn('accept=".pdf,.png,.jpg,.jpeg"', html)
 
 
 if __name__ == "__main__":
