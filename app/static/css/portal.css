@@ -316,11 +316,39 @@
 
 /* Responsive */
 
-@media (max-width: 560px) {
+/* Narrow screens: the menu becomes an overlay drawer instead of taking
+   layout width away from the page content. */
+@media (max-width: 820px) {
   :root {
-    --menu-open-w: min(248px, 44vw);
+    --menu-open-w: min(248px, 82vw);
   }
 
+  .portal-menu {
+    position: fixed;
+    top: var(--site-header-h, 65px);
+    left: 0;
+    z-index: 90;
+    height: calc(100vh - var(--site-header-h, 65px));
+    width: var(--menu-open-w);
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
+    transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow var(--menu-speed) ease;
+  }
+
+  .portal-menu.is-collapsed {
+    width: var(--menu-open-w);
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  .portal-menu.is-collapsed .menu-handle {
+    right: -24px;
+    box-shadow: 2px 0 10px rgba(22, 34, 56, 0.16);
+  }
+}
+
+@media (max-width: 560px) {
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;

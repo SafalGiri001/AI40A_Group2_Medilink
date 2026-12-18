@@ -348,6 +348,23 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn(".portal-menu.is-collapsed .handle-icon", self.styles)
         self.assertIn("rotate(180deg)", self.styles)
 
+    def test_narrow_screens_turn_the_menu_into_an_overlay_drawer(self):
+        self.assertIn("@media (max-width: 820px)", self.styles)
+        narrow = self.styles.split("@media (max-width: 820px)", 1)[1].split(
+            "@media (max-width: 560px)", 1
+        )[0]
+        self.assertIn("position: fixed", narrow)
+        self.assertIn("transform: translateX(-100%)", narrow)
+        self.assertIn("right: -24px", narrow)
+        self.assertIn("z-index: 90", narrow)
+        self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
+
+    def test_script_closes_the_mobile_drawer_and_traps_hidden_links(self):
+        self.assertIn("section.inert = hidden", self.script)
+        self.assertIn('event.key !== "Escape"', self.script)
+        self.assertIn("menu.contains(event.target)", self.script)
+        self.assertIn('narrow.addEventListener("change"', self.script)
+
     def test_stylesheet_honours_reduced_motion(self):
         self.assertIn("@media (prefers-reduced-motion: reduce)", self.styles)
         reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]

@@ -11,6 +11,7 @@
   if (!menu || !handle) return;
 
   const narrow = window.matchMedia(NARROW_QUERY);
+  const menuSections = menu.querySelectorAll(".menu-nav, .menu-footer");
 
   /* Storage is unavailable in some privacy modes; the menu still works
      without it, it just stops remembering the choice. */
@@ -38,12 +39,38 @@
       "aria-label",
       open ? "Collapse navigation menu" : "Expand navigation menu"
     );
+    /* On narrow screens the closed drawer is off-canvas, so keep its links
+       out of the tab order until it is opened. */
+    const hidden = narrow.matches && !open;
+    menuSections.forEach((section) => {
+      section.inert = hidden;
+    });
   }
 
   handle.addEventListener("click", () => {
     const open = menu.classList.contains("is-collapsed");
     setOpen(open);
     store(open);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !narrow.matches) return;
+    if (menu.classList.contains("is-collapsed")) return;
+    setOpen(false);
+    store(false);
+    handle.focus();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!narrow.matches) return;
+    if (menu.classList.contains("is-collapsed")) return;
+    if (menu.contains(event.target)) return;
+    setOpen(false);
+    store(false);
+  });
+
+  narrow.addEventListener("change", () => {
+    setOpen(!menu.classList.contains("is-collapsed"));
   });
 
   const stored = readStored();
