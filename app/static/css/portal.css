@@ -33,19 +33,21 @@
 
 .card {
   background-color: var(--bg-surface);
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Static cards stay still; only the surface responds so dense pages do not
+   shift while the pointer moves across them. */
 .card:hover {
-  transform: translateY(-2px);
+  border-color: #d9e3ef;
   box-shadow: var(--shadow-card-hover);
 }
 
 .section-card {
-  padding: 24px 26px;
+  padding: var(--space-5) 26px;
 }
 
 .card-header {
@@ -163,7 +165,7 @@
 }
 
 .menu-link:hover {
-  background-color: #f4f7fb;
+  background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
@@ -247,7 +249,7 @@
 }
 
 .menu-handle:hover {
-  background-color: #f4f7fb;
+  background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
