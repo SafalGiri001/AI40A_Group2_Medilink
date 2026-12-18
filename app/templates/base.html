@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+{% set has_portal_sidebar = (portal_layout|default(false)) and session.get('user_id') %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,32 +10,50 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  {% if has_portal_sidebar %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  {% endif %}
   {% block styles %}{% endblock %}
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="flash-stack">
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}" role="alert">
-          <span>{{ message }}</span>
-          <button type="button" class="flash-close" data-dismiss-flash aria-label="Dismiss notification">
-            <i data-lucide="x" aria-hidden="true"></i>
-          </button>
-        </div>
-      {% endfor %}
-    </div>
+  <div class="{% if has_portal_sidebar %}portal-shell{% else %}site-layout{% endif %}">
+    {% if has_portal_sidebar %}
+      {% include "partials/portal_menu.html" %}
     {% endif %}
-  {% endwith %}
 
-  {% block content %}{% endblock %}
+    <div class="{% if has_portal_sidebar %}portal-body{% else %}site-main{% endif %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}" role="alert">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" data-dismiss-flash aria-label="Dismiss notification">
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
 
-  {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
+      {% block content %}{% endblock %}
+
+      {% block footer %}
+        {% if show_footer is not defined or show_footer %}
+          {% include "partials/site_footer.html" %}
+        {% endif %}
+      {% endblock %}
+    </div>
+  </div>
 
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+  {% if has_portal_sidebar %}
+    <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

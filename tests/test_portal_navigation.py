@@ -271,13 +271,26 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('class="page-footer"', html)
 
     def test_every_portal_page_uses_the_one_shared_shell(self):
+        base_source = (ROOT / "app" / "templates" / "base.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('partials/portal_menu.html', base_source)
+        self.assertIn("js/portal-menu.js", base_source)
+        self.assertIn("css/portal.css", base_source)
+        self.assertIn('class="{% if has_portal_sidebar %}portal-shell', base_source)
+        self.assertIn('portal-body', base_source)
+
         for template in PORTAL_TEMPLATES:
             with self.subTest(template=template):
                 source = (ROOT / "app" / "templates" / template).read_text(
                     encoding="utf-8"
                 )
-                self.assertIn('partials/portal_menu.html', source)
-                self.assertIn("js/portal-menu.js", source)
+                # Every portal page opts into the shared shell from base.html.
+                self.assertIn("{% set portal_layout = true %}", source)
+                self.assertNotIn("partials/portal_menu.html", source)
+                self.assertNotIn("js/portal-menu.js", source)
+                self.assertNotIn("portal-shell", source)
+                self.assertNotIn("portal-body", source)
                 self.assertNotIn("portal_sidebar", source)
                 self.assertNotIn("portal_topbar", source)
                 self.assertNotIn("portal_footer", source)

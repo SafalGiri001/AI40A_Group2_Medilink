@@ -21,6 +21,14 @@
   flex-direction: column;
 }
 
+/* The footer lives inside the content column, so it resizes with the menu. */
+.portal-body > .page-footer {
+  padding-left: clamp(20px, 3vw, 32px);
+  padding-right: clamp(20px, 3vw, 32px);
+  border-top: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.55);
+}
+
 /* Content shell: one column and one spacing rhythm for every portal page. */
 
 .page-shell {
@@ -287,6 +295,12 @@
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .portal-body > .page-footer {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
   }
 
   .section-card {

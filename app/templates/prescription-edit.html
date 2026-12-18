@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set portal_layout = true %}
 {% set active_page = 'prescriptions' %}
 
 {% block title %}Edit Prescription — MediLink{% endblock %}
@@ -6,190 +7,182 @@
 {% block meta_description %}Update the details, medicines or document of a stored prescription.{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-records.css') }}" />
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+  <main class="page-shell">
+    <header class="page-header page-header-split">
+      <div>
+        <h1 class="page-title">Edit Prescription</h1>
+        <p class="page-subtitle">Update the details, medicines or document for this prescription.</p>
+      </div>
 
-    <div class="portal-body">
-      <main class="page-shell">
-        <header class="page-header page-header-split">
+      <div class="page-header-actions">
+        <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">
+          <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
+          <span>Back to Prescription</span>
+        </a>
+      </div>
+    </header>
+
+    <form
+      class="card section-card rx-form"
+      method="post"
+      action="{{ url_for('prescription_records.edit', prescription_id=prescription.id) }}"
+      enctype="multipart/form-data"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="section-icon-badge" aria-hidden="true">
+            <i data-lucide="pencil" class="icon-sm"></i>
+          </span>
           <div>
-            <h1 class="page-title">Edit Prescription</h1>
-            <p class="page-subtitle">Update the details, medicines or document for this prescription.</p>
+            <h2 class="card-title">Prescription details</h2>
+            <p class="card-subtitle">Only you can see what you change here.</p>
           </div>
+        </div>
+      </div>
 
-          <div class="page-header-actions">
-            <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">
-              <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
-              <span>Back to Prescription</span>
-            </a>
+      <div class="rx-field-grid">
+        <label class="rx-field">
+          <span>Doctor's name <span class="rx-required">*</span></span>
+          <input
+            type="text"
+            name="doctor_name"
+            maxlength="150"
+            value="{{ form.get('doctor_name', '') }}"
+            placeholder="e.g. Dr. Anjali Rao"
+            required
+          />
+        </label>
+
+        <label class="rx-field">
+          <span>Hospital or clinic name <span class="rx-required">*</span></span>
+          <input
+            type="text"
+            name="hospital_name"
+            maxlength="150"
+            value="{{ form.get('hospital_name', '') }}"
+            placeholder="e.g. City Hospital"
+            required
+          />
+        </label>
+
+        <label class="rx-field">
+          <span>Prescription date <span class="rx-required">*</span></span>
+          <input
+            type="date"
+            name="prescription_date"
+            max="{{ today }}"
+            value="{{ form.get('prescription_date', '') }}"
+            required
+          />
+        </label>
+
+        <label class="rx-field">
+          <span>Replace prescription document</span>
+          <input
+            type="file"
+            name="document"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+          />
+          <small class="rx-hint">
+            {% if has_document %}A document is already stored. {% endif %}Leave blank to keep it. PDF, JPG, JPEG or PNG, up to 5 MB.
+          </small>
+        </label>
+      </div>
+
+      <label class="rx-field">
+        <span>Additional notes</span>
+        <textarea
+          name="notes"
+          rows="3"
+          maxlength="2000"
+          placeholder="Anything you want to remember about this prescription."
+        >{{ form.get('notes', '') }}</textarea>
+      </label>
+
+      <div class="rx-medicines-header">
+        <h3 class="card-title">Medicines</h3>
+        <button type="button" class="btn-outline-sm" id="addMedicineRow">
+          <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
+          <span>Add medicine</span>
+        </button>
+      </div>
+
+      <div id="medicineRows" class="rx-medicine-rows">
+        {% for medicine in medicines %}
+          <div class="rx-medicine-row">
+            <label class="rx-field">
+              <span>Medicine name <span class="rx-required">*</span></span>
+              <input type="text" name="medicine_name" maxlength="150" value="{{ medicine.medicine_name }}" placeholder="e.g. Aspirin" />
+            </label>
+            <label class="rx-field">
+              <span>Dosage</span>
+              <input type="text" name="dosage" maxlength="120" value="{{ medicine.dosage }}" placeholder="e.g. 75 mg" />
+            </label>
+            <label class="rx-field">
+              <span>Frequency</span>
+              <input type="text" name="frequency" maxlength="120" value="{{ medicine.frequency }}" placeholder="e.g. Twice daily" />
+            </label>
+            <label class="rx-field">
+              <span>Duration</span>
+              <input type="text" name="duration" maxlength="120" value="{{ medicine.duration }}" placeholder="e.g. 30 days" />
+            </label>
+            <label class="rx-field">
+              <span>Instructions</span>
+              <input type="text" name="instructions" maxlength="255" value="{{ medicine.instructions }}" placeholder="e.g. After food" />
+            </label>
+            <button type="button" class="icon-btn rx-remove-row" aria-label="Remove this medicine">
+              <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
+            </button>
           </div>
-        </header>
+        {% endfor %}
+      </div>
 
-        <form
-          class="card section-card rx-form"
-          method="post"
-          action="{{ url_for('prescription_records.edit', prescription_id=prescription.id) }}"
-          enctype="multipart/form-data"
-        >
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-
-          <div class="card-header">
-            <div class="card-title-group">
-              <span class="section-icon-badge" aria-hidden="true">
-                <i data-lucide="pencil" class="icon-sm"></i>
-              </span>
-              <div>
-                <h2 class="card-title">Prescription details</h2>
-                <p class="card-subtitle">Only you can see what you change here.</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="rx-field-grid">
-            <label class="rx-field">
-              <span>Doctor's name <span class="rx-required">*</span></span>
-              <input
-                type="text"
-                name="doctor_name"
-                maxlength="150"
-                value="{{ form.get('doctor_name', '') }}"
-                placeholder="e.g. Dr. Anjali Rao"
-                required
-              />
-            </label>
-
-            <label class="rx-field">
-              <span>Hospital or clinic name <span class="rx-required">*</span></span>
-              <input
-                type="text"
-                name="hospital_name"
-                maxlength="150"
-                value="{{ form.get('hospital_name', '') }}"
-                placeholder="e.g. City Hospital"
-                required
-              />
-            </label>
-
-            <label class="rx-field">
-              <span>Prescription date <span class="rx-required">*</span></span>
-              <input
-                type="date"
-                name="prescription_date"
-                max="{{ today }}"
-                value="{{ form.get('prescription_date', '') }}"
-                required
-              />
-            </label>
-
-            <label class="rx-field">
-              <span>Replace prescription document</span>
-              <input
-                type="file"
-                name="document"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-              />
-              <small class="rx-hint">
-                {% if has_document %}A document is already stored. {% endif %}Leave blank to keep it. PDF, JPG, JPEG or PNG, up to 5 MB.
-              </small>
-            </label>
-          </div>
-
+      <template id="medicineRowTemplate">
+        <div class="rx-medicine-row">
           <label class="rx-field">
-            <span>Additional notes</span>
-            <textarea
-              name="notes"
-              rows="3"
-              maxlength="2000"
-              placeholder="Anything you want to remember about this prescription."
-            >{{ form.get('notes', '') }}</textarea>
+            <span>Medicine name <span class="rx-required">*</span></span>
+            <input type="text" name="medicine_name" maxlength="150" placeholder="e.g. Aspirin" />
           </label>
+          <label class="rx-field">
+            <span>Dosage</span>
+            <input type="text" name="dosage" maxlength="120" placeholder="e.g. 75 mg" />
+          </label>
+          <label class="rx-field">
+            <span>Frequency</span>
+            <input type="text" name="frequency" maxlength="120" placeholder="e.g. Twice daily" />
+          </label>
+          <label class="rx-field">
+            <span>Duration</span>
+            <input type="text" name="duration" maxlength="120" placeholder="e.g. 30 days" />
+          </label>
+          <label class="rx-field">
+            <span>Instructions</span>
+            <input type="text" name="instructions" maxlength="255" placeholder="e.g. After food" />
+          </label>
+          <button type="button" class="icon-btn rx-remove-row" aria-label="Remove this medicine">
+            <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
+          </button>
+        </div>
+      </template>
 
-          <div class="rx-medicines-header">
-            <h3 class="card-title">Medicines</h3>
-            <button type="button" class="btn-outline-sm" id="addMedicineRow">
-              <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
-              <span>Add medicine</span>
-            </button>
-          </div>
-
-          <div id="medicineRows" class="rx-medicine-rows">
-            {% for medicine in medicines %}
-              <div class="rx-medicine-row">
-                <label class="rx-field">
-                  <span>Medicine name <span class="rx-required">*</span></span>
-                  <input type="text" name="medicine_name" maxlength="150" value="{{ medicine.medicine_name }}" placeholder="e.g. Aspirin" />
-                </label>
-                <label class="rx-field">
-                  <span>Dosage</span>
-                  <input type="text" name="dosage" maxlength="120" value="{{ medicine.dosage }}" placeholder="e.g. 75 mg" />
-                </label>
-                <label class="rx-field">
-                  <span>Frequency</span>
-                  <input type="text" name="frequency" maxlength="120" value="{{ medicine.frequency }}" placeholder="e.g. Twice daily" />
-                </label>
-                <label class="rx-field">
-                  <span>Duration</span>
-                  <input type="text" name="duration" maxlength="120" value="{{ medicine.duration }}" placeholder="e.g. 30 days" />
-                </label>
-                <label class="rx-field">
-                  <span>Instructions</span>
-                  <input type="text" name="instructions" maxlength="255" value="{{ medicine.instructions }}" placeholder="e.g. After food" />
-                </label>
-                <button type="button" class="icon-btn rx-remove-row" aria-label="Remove this medicine">
-                  <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
-                </button>
-              </div>
-            {% endfor %}
-          </div>
-
-          <template id="medicineRowTemplate">
-            <div class="rx-medicine-row">
-              <label class="rx-field">
-                <span>Medicine name <span class="rx-required">*</span></span>
-                <input type="text" name="medicine_name" maxlength="150" placeholder="e.g. Aspirin" />
-              </label>
-              <label class="rx-field">
-                <span>Dosage</span>
-                <input type="text" name="dosage" maxlength="120" placeholder="e.g. 75 mg" />
-              </label>
-              <label class="rx-field">
-                <span>Frequency</span>
-                <input type="text" name="frequency" maxlength="120" placeholder="e.g. Twice daily" />
-              </label>
-              <label class="rx-field">
-                <span>Duration</span>
-                <input type="text" name="duration" maxlength="120" placeholder="e.g. 30 days" />
-              </label>
-              <label class="rx-field">
-                <span>Instructions</span>
-                <input type="text" name="instructions" maxlength="255" placeholder="e.g. After food" />
-              </label>
-              <button type="button" class="icon-btn rx-remove-row" aria-label="Remove this medicine">
-                <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
-              </button>
-            </div>
-          </template>
-
-          <div class="rx-form-actions">
-            <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">Cancel</a>
-            <button type="submit" class="btn-primary-sm">
-              <i data-lucide="check" class="icon-xs" aria-hidden="true"></i>
-              <span>Save changes</span>
-            </button>
-          </div>
-        </form>
-      </main>
-    </div>
-  </div>
+      <div class="rx-form-actions">
+        <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">Cancel</a>
+        <button type="submit" class="btn-primary-sm">
+          <i data-lucide="check" class="icon-xs" aria-hidden="true"></i>
+          <span>Save changes</span>
+        </button>
+      </div>
+    </form>
+  </main>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/prescription-records.js') }}"></script>
 {% endblock %}

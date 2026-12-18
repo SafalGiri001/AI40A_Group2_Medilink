@@ -1,10 +1,10 @@
 {% extends "base.html" %}
+{% set portal_layout = true %}
 {% set active_page = "profile" %}
 
 {% block title %}My Profile — MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pm_style.css') }}" />
 {% endblock %}
 
@@ -18,131 +18,123 @@
   {% set allergies = profile.get("allergies", "") %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
 
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+  <main class="page-shell">
 
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <main class="page-shell">
+    <header class="page-header page-header-split">
+      <div>
+        <h1 class="page-title">My Profile</h1>
+        <p class="page-subtitle">Manage your personal information and keep your contact details up to date.</p>
+      </div>
+      <span class="pill">
+        <i data-lucide="lock" class="icon-xs" aria-hidden="true"></i>
+        <span>Private &amp; secure</span>
+      </span>
+    </header>
 
-        <header class="page-header page-header-split">
-          <div>
-            <h1 class="page-title">My Profile</h1>
-            <p class="page-subtitle">Manage your personal information and keep your contact details up to date.</p>
+    <div class="profile-grid">
+
+      <!-- Profile form -->
+      <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="section-icon-badge" aria-hidden="true">
+              <i data-lucide="user-round" class="icon-sm"></i>
+            </span>
+            <div>
+              <h2 class="card-title">Personal information</h2>
+              <p class="card-subtitle">Fields marked * are required.</p>
+            </div>
           </div>
-          <span class="pill">
-            <i data-lucide="lock" class="icon-xs" aria-hidden="true"></i>
-            <span>Private &amp; secure</span>
-          </span>
-        </header>
-
-        <div class="profile-grid">
-
-          <!-- Profile form -->
-          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-            <div class="card-header">
-              <div class="card-title-group">
-                <span class="section-icon-badge" aria-hidden="true">
-                  <i data-lucide="user-round" class="icon-sm"></i>
-                </span>
-                <div>
-                  <h2 class="card-title">Personal information</h2>
-                  <p class="card-subtitle">Fields marked * are required.</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="name">Full name *</label>
-                <input type="text" id="name" name="name" value="{{ full_name }}" placeholder="Enter full name" required>
-              </div>
-
-              <div class="field">
-                <label for="dob">Date of birth</label>
-                <input type="date" id="dob" name="dob" value="{{ date_of_birth }}">
-                <small>Optional</small>
-              </div>
-
-              <div class="field">
-                <label for="email">Email address *</label>
-                <input type="email" id="email" name="email" value="{{ email }}" placeholder="you@example.com" required>
-                <small>Used for account updates and notifications.</small>
-              </div>
-
-              <div class="field">
-                <label for="phone">Phone number *</label>
-                <input type="tel" id="phone" name="phone" value="{{ phone }}" placeholder="+977 98XXXXXXXX" required>
-                <small>Nepal (+977) · 10-digit mobile number</small>
-              </div>
-
-              <div class="field full">
-                <label for="address">Address</label>
-                <input type="text" id="address" name="address" value="{{ address }}" placeholder="Street, city, country">
-                <small>Optional · Helps us show services near you.</small>
-              </div>
-
-              <div class="field full">
-                <label for="allergies">Known allergies</label>
-                <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="500" placeholder="e.g. Penicillin, Aspirin">
-                <small>Optional · Comma-separated; used to warn when a medicine matches a recorded allergy.</small>
-              </div>
-            </div>
-
-            <div class="form-actions">
-              <div class="form-notes">
-                <span class="validation-note">Changes are saved after validation.</span>
-                <span class="validation-note">Your details are stored securely in your account.</span>
-              </div>
-              <div class="buttons">
-                <button type="reset" class="btn-outline-sm">Cancel</button>
-                <button type="submit" class="btn-primary-sm">Save changes</button>
-              </div>
-            </div>
-          </form>
-
-          <!-- Side column -->
-          <div class="profile-side">
-            <section class="card section-card">
-              <div class="card-header">
-                <div class="card-title-group">
-                  <span class="section-icon-badge" aria-hidden="true">
-                    <i data-lucide="badge-check" class="icon-sm"></i>
-                  </span>
-                  <h2 class="card-title">Your account</h2>
-                </div>
-              </div>
-
-              <div class="account-summary">
-                <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
-                <div>
-                  <p class="account-name" id="card-name">{{ full_name or "Not set yet" }}</p>
-                  <p class="account-email" id="card-email">{{ email or "No email connected yet" }}</p>
-                </div>
-              </div>
-
-              <span class="pill">Personal account</span>
-              <p class="muted-text">Accurate contact details help you receive appointment reminders and important health updates.</p>
-            </section>
-
-            <section class="card section-card privacy-card">
-              <span class="section-icon-badge" aria-hidden="true">
-                <i data-lucide="shield-check" class="icon-sm"></i>
-              </span>
-              <h2 class="card-title">Only you can edit your profile</h2>
-              <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
-              <a href="{{ url_for('pages.about') }}#contact" class="text-link">Need help? Contact support</a>
-            </section>
-          </div>
-
         </div>
-      </main>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="name">Full name *</label>
+            <input type="text" id="name" name="name" value="{{ full_name }}" placeholder="Enter full name" required>
+          </div>
+
+          <div class="field">
+            <label for="dob">Date of birth</label>
+            <input type="date" id="dob" name="dob" value="{{ date_of_birth }}">
+            <small>Optional</small>
+          </div>
+
+          <div class="field">
+            <label for="email">Email address *</label>
+            <input type="email" id="email" name="email" value="{{ email }}" placeholder="you@example.com" required>
+            <small>Used for account updates and notifications.</small>
+          </div>
+
+          <div class="field">
+            <label for="phone">Phone number *</label>
+            <input type="tel" id="phone" name="phone" value="{{ phone }}" placeholder="+977 98XXXXXXXX" required>
+            <small>Nepal (+977) · 10-digit mobile number</small>
+          </div>
+
+          <div class="field full">
+            <label for="address">Address</label>
+            <input type="text" id="address" name="address" value="{{ address }}" placeholder="Street, city, country">
+            <small>Optional · Helps us show services near you.</small>
+          </div>
+
+          <div class="field full">
+            <label for="allergies">Known allergies</label>
+            <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="500" placeholder="e.g. Penicillin, Aspirin">
+            <small>Optional · Comma-separated; used to warn when a medicine matches a recorded allergy.</small>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <div class="form-notes">
+            <span class="validation-note">Changes are saved after validation.</span>
+            <span class="validation-note">Your details are stored securely in your account.</span>
+          </div>
+          <div class="buttons">
+            <button type="reset" class="btn-outline-sm">Cancel</button>
+            <button type="submit" class="btn-primary-sm">Save changes</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Side column -->
+      <div class="profile-side">
+        <section class="card section-card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="badge-check" class="icon-sm"></i>
+              </span>
+              <h2 class="card-title">Your account</h2>
+            </div>
+          </div>
+
+          <div class="account-summary">
+            <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+            <div>
+              <p class="account-name" id="card-name">{{ full_name or "Not set yet" }}</p>
+              <p class="account-email" id="card-email">{{ email or "No email connected yet" }}</p>
+            </div>
+          </div>
+
+          <span class="pill">Personal account</span>
+          <p class="muted-text">Accurate contact details help you receive appointment reminders and important health updates.</p>
+        </section>
+
+        <section class="card section-card privacy-card">
+          <span class="section-icon-badge" aria-hidden="true">
+            <i data-lucide="shield-check" class="icon-sm"></i>
+          </span>
+          <h2 class="card-title">Only you can edit your profile</h2>
+          <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
+          <a href="{{ url_for('pages.about') }}#contact" class="text-link">Need help? Contact support</a>
+        </section>
+      </div>
+
     </div>
-  </div>
+  </main>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set portal_layout = true %}
 {% set active_page = "emergency" %}
 
 {% block title %}Emergency Support — MediLink{% endblock %}
@@ -6,53 +7,45 @@
 {% block body_class %}emergency-support-page{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-contact.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-support.css') }}" />
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+  <main class="page-shell support-shell">
+    <header class="page-header page-header-split">
+      <div>
+        <h1 class="page-title">Emergency Support</h1>
+        <p class="page-subtitle">Quick access to emergency contacts, hotlines, and support services.</p>
+      </div>
+      <div class="page-header-actions">
+        <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-primary-sm">
+          <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+          <span>Emergency QR Card</span>
+        </a>
+        <a href="{{ url_for('pages.about') }}#contact" class="btn-outline-sm need-help">
+          <i data-lucide="help-circle" class="icon-xs" aria-hidden="true"></i>
+          <span>Need help?</span>
+        </a>
+      </div>
+    </header>
 
-    <div class="portal-body">
-      <main class="page-shell support-shell">
-        <header class="page-header page-header-split">
-          <div>
-            <h1 class="page-title">Emergency Support</h1>
-            <p class="page-subtitle">Quick access to emergency contacts, hotlines, and support services.</p>
-          </div>
-          <div class="page-header-actions">
-            <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-primary-sm">
-              <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
-              <span>Emergency QR Card</span>
-            </a>
-            <a href="{{ url_for('pages.about') }}#contact" class="btn-outline-sm need-help">
-              <i data-lucide="help-circle" class="icon-xs" aria-hidden="true"></i>
-              <span>Need help?</span>
-            </a>
-          </div>
-        </header>
-
-        <div class="search-box support-search">
-          <i data-lucide="search"></i>
-          <input
-            type="search"
-            id="searchInput"
-            placeholder="Search emergency contacts, hospitals, or hotlines..."
-            aria-label="Search emergency contacts"
-          />
-        </div>
-
-        <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-        <div id="sectionsContainer"></div>
-      </main>
+    <div class="search-box support-search">
+      <i data-lucide="search"></i>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search emergency contacts, hospitals, or hotlines..."
+        aria-label="Search emergency contacts"
+      />
     </div>
-  </div>
+
+    <!-- Emergency Service Sections (populated by emergency-contact.js) -->
+    <div id="sectionsContainer"></div>
+  </main>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
     lucide.createIcons();
