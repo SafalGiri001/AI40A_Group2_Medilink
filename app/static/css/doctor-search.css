@@ -167,6 +167,7 @@
 .doctor-card h2 a,
 .doctor-card h2 a:hover,
 .doctor-card h2 a:focus {
+  color: var(--text-primary);
   text-decoration: none;
 }
 
@@ -186,6 +187,12 @@
 .meta {
   color: var(--text-secondary);
   font-size: 0.9rem;
+}
+
+.doctor-card .meta-hospital,
+.doctor-card .specialty + .meta + .meta {
+  color: var(--brand-blue);
+  font-weight: 600;
 }
 
 /* Availability badges */
