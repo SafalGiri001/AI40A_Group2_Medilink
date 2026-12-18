@@ -309,6 +309,9 @@
   const radiusText = document.getElementById("radiusText");
   const facilityList = document.getElementById("facilityList");
   const facilityCount = document.getElementById("facilityCount");
+  const mapLiveSummary = document.getElementById("mapLiveSummary");
+  const mapLiveUpdated = document.getElementById("mapLiveUpdated");
+  const mapLivePulse = document.getElementById("mapLivePulse");
   const proximityToggle = document.getElementById("proximityToggle");
   const proximityStatus = document.getElementById("proximityStatus");
   const traumaStatus = document.getElementById("traumaStatus");
@@ -594,6 +597,44 @@
     return visible;
   }
 
+  function nepalTimeLabel() {
+    try {
+      return new Date().toLocaleTimeString("en-US", {
+        timeZone: "Asia/Kathmandu",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    } catch (error) {
+      return new Date().toLocaleTimeString();
+    }
+  }
+
+  function updateLiveStatus(filtered) {
+    if (!mapLiveSummary) return;
+    const total = facilities.length;
+    const openTotal = facilities.filter((facility) => facility.openNow === true).length;
+    const openShown = filtered.filter((facility) => facility.openNow === true).length;
+
+    if (!total) {
+      mapLiveSummary.textContent = facilitiesLoadFailed
+        ? "Live status is unavailable because facilities could not be loaded."
+        : "No facilities are available to check right now.";
+      mapLivePulse?.classList.add("is-closed");
+    } else if (!filtered.length) {
+      mapLiveSummary.textContent = `No facilities match the current filters · ${openTotal} of ${total} open overall`;
+      mapLivePulse?.classList.toggle("is-closed", openTotal === 0);
+    } else {
+      mapLiveSummary.textContent = `${openShown} of ${filtered.length} ${
+        filtered.length === 1 ? "facility" : "facilities"
+      } shown open now · ${filtered.length - openShown} closed`;
+      mapLivePulse?.classList.toggle("is-closed", openShown === 0);
+    }
+
+    if (mapLiveUpdated) {
+      mapLiveUpdated.textContent = `Checked at ${nepalTimeLabel()} NPT`;
+    }
+  }
+
   function updateProximityStatus(count) {
     if (!proximityEnabled) {
       proximityStatus.textContent = "Turn on Nearby facilities to filter by distance.";
@@ -783,10 +824,17 @@
       facility.type === "trauma"
         ? "View Trauma Center Profile"
         : "View Hospital Profile";
+    const isOpen = facility.openNow === true;
 
     detailContent.innerHTML = `
       <div class="detail-content">
-        <span class="badge-${escapeHtml(facility.type)}">${escapeHtml(facility.typeLabel)}</span>
+        <div class="detail-badge-row">
+          <span class="badge-${escapeHtml(facility.type)}">${escapeHtml(facility.typeLabel)}</span>
+          <span class="detail-live-status ${isOpen ? "is-open" : "is-closed"}">
+            <span class="live-dot ${isOpen ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+            ${isOpen ? "Open now" : "Closed now"}
+          </span>
+        </div>
         <h2 class="detail-title">${escapeHtml(facility.name)}</h2>
         <p class="detail-specialty">${escapeHtml(facility.specialty)}</p>
 
@@ -881,6 +929,7 @@
     } shown`;
     facilityList.innerHTML = "";
     updateProximityStatus(filtered.length);
+    updateLiveStatus(filtered);
 
     if (filtered.length === 0) {
       facilityList.innerHTML = facilitiesLoadFailed
@@ -912,6 +961,7 @@
       pin.on("click", () => focusFacility(f.id));
       markerLayers.push(pin);
 
+      const isOpen = f.openNow === true;
       const item = document.createElement("button");
       item.type = "button";
       item.className = "facility-item";
@@ -924,6 +974,12 @@
         </div>
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
+        <div class="facility-status-row">
+          <span class="facility-status ${isOpen ? "is-open" : "is-closed"}">
+            <span class="live-dot ${isOpen ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+            ${isOpen ? "Open now" : "Closed now"}
+          </span>
+        </div>
         ${
           distanceKm !== null
             ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`

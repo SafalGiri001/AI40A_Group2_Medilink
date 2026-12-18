@@ -1,5 +1,51 @@
 /* Emergency Finder — shared tokens, cards, shell, header and portal menu come from base.css and portal.css. */
 
+.finder-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(120deg, var(--brand-blue-softer), var(--bg-surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  animation: finder-live-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes finder-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.finder-live-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.finder-live-copy strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.finder-live-copy span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.finder-live-time {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .filters form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px 210px auto;
@@ -172,7 +218,10 @@
 }
 
 .badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   align-self: start;
   width: 92px;
   padding: 7px 0;
@@ -184,6 +233,11 @@
 .badge-open {
   background: var(--success-bg);
   color: var(--success-green);
+}
+
+.badge-closed {
+  background: var(--danger-bg);
+  color: var(--danger-red);
 }
 
 .link {
@@ -377,6 +431,14 @@
 }
 
 @media (max-width: 640px) {
+  .finder-live {
+    flex-wrap: wrap;
+  }
+
+  .finder-live-time {
+    width: 100%;
+  }
+
   .filters form {
     grid-template-columns: 1fr;
   }

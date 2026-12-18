@@ -157,6 +157,54 @@
   border-color: var(--border-strong);
 }
 
+/* Live status summary */
+
+.emergency-live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(120deg, #fff6f6, var(--brand-blue-softer) 60%, var(--bg-surface));
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  animation: ec-live-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes ec-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.emergency-live-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.emergency-live-copy strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.emergency-live-copy span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.emergency-live-time {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* Summary chips */
 
 .emergency-meta {
@@ -191,6 +239,11 @@
 
 .ec-meta-chip-trauma svg {
   color: var(--danger-red);
+}
+
+.ec-meta-chip-live {
+  background-color: var(--brand-blue-softer);
+  color: var(--brand-blue-hover);
 }
 
 .ec-meta-status {
@@ -374,6 +427,34 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.ec-card-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ec-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ec-live.is-open {
+  background-color: var(--success-bg);
+  color: var(--success-green);
+}
+
+.ec-live.is-closed {
+  background-color: var(--danger-bg);
+  color: var(--danger-red);
 }
 
 .ec-card-icon {
@@ -631,6 +712,14 @@
     padding: 20px 16px;
   }
 
+  .emergency-live {
+    flex-wrap: wrap;
+  }
+
+  .emergency-live-time {
+    width: 100%;
+  }
+
   .ec-grid {
     grid-template-columns: 1fr;
   }
@@ -667,7 +756,8 @@
     transition: none;
   }
 
-  .contacts-error {
+  .contacts-error,
+  .emergency-live {
     animation: none;
   }
 }
