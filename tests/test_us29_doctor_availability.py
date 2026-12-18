@@ -206,6 +206,25 @@ class DoctorPageTests(unittest.TestCase):
             'href="/doctors" class="menu-link active" aria-current="page"', html
         )
 
+    def test_doctor_profile_page_uses_shared_portal_layout(self):
+        self._log_in()
+
+        response = self.client.get("/doctors/1")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn(
+            'href="/doctors" class="menu-link active" aria-current="page"', html
+        )
+        self.assertIn('class="profile-toolbar"', html)
+        self.assertIn('id="doctorSearchInput"', html)
+        self.assertIn('id="openAppointmentsBtn"', html)
+        self.assertIn('id="appointmentsModal"', html)
+        self.assertIn("js/doctor-profile.js", html)
+        self.assertNotIn('class="topbar"', html)
+
     def test_doctor_page_shows_demo_labels_and_slot_states(self):
         self._log_in()
 

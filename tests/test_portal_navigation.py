@@ -43,6 +43,7 @@ PORTAL_TEMPLATES = (
     "emergency-qr.html",
     "prescription-checker.html",
     "doctor-search.html",
+    "doctor-profile.html",
 )
 
 # The hamburger drawer this menu replaced.
@@ -102,7 +103,13 @@ def create_portal_nav_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+        _stub_blueprint(
+            "doctors",
+            [
+                ("/doctors", "search", "doctors"),
+                ("/doctors/<int:doctor_id>", "doctor_detail", "doctor-detail"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("map", [("/map", "facility_map", "map")])
@@ -253,6 +260,20 @@ class PortalNavigationTests(unittest.TestCase):
         )
         self.assertIsNotNone(match)
         self.assertIn("Health History", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_doctor_detail_route(self):
+        with self.app.test_request_context("/doctors/1"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Find a Doctor", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 

@@ -6,7 +6,7 @@
     {% set current_section = 'prescriptions' %}
   {% elif endpoint == 'dashboard.dashboard' %}
     {% set current_section = 'dashboard' %}
-  {% elif endpoint == 'doctors.search' %}
+  {% elif endpoint.startswith('doctors.') %}
     {% set current_section = 'doctors' %}
   {% elif endpoint == 'map.facility_map' %}
     {% set current_section = 'map' %}
