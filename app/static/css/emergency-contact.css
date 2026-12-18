@@ -1,37 +1,16 @@
-/* Emergency Contacts page */
+/* Emergency Contacts page — shared tokens, cards, and page shell come from base.css. */
 
-.page-wrapper {
-  background: #f5f8fc;
-  color: #173b63;
-}
-
-.main-content {
-  max-width: 1200px;
-  width: 90%;
-  margin: 35px auto 60px;
-}
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid #0875d1;
-  outline-offset: 2px;
-}
-
-/* General card */
-
-.card {
-  background: #ffffff;
-  border: 1px solid #e2eaf3;
-  border-radius: 16px;
-  box-shadow: 0 4px 15px rgba(23, 59, 99, 0.04);
+.emergency-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
 /* Hero section */
 
 .hero-card {
-  padding: 55px 50px;
-  background: linear-gradient(120deg, #edf7ff, #dceeff);
+  padding: var(--space-6) var(--space-7);
+  background: linear-gradient(120deg, var(--bg-subtle), #dceafa);
   border: 1px solid #dceafa;
   text-align: center;
 }
@@ -39,34 +18,31 @@ input:focus-visible {
 .pill-badge {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  background: #ffffff;
-  color: #0875d1;
-  border-radius: 30px;
-  font-size: 13px;
+  gap: var(--space-2);
+  padding: 6px 14px;
+  background: var(--bg-surface);
+  color: var(--brand-blue);
+  border-radius: var(--radius-pill);
+  font-size: 0.825rem;
   font-weight: 600;
-  margin-bottom: 22px;
+  margin-bottom: var(--space-4);
 }
 
 .pill-icon {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
-.page-title {
-  font-size: 42px;
-  font-weight: 700;
-  color: #123c68;
-  margin-bottom: 18px;
+.hero-card .page-title {
+  margin-bottom: var(--space-3);
 }
 
-.page-subtitle {
+.hero-card .page-subtitle {
   max-width: 700px;
-  margin: 0 auto 28px;
-  color: #587895;
-  font-size: 15px;
-  line-height: 1.8;
+  margin: 0 auto var(--space-5);
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+  line-height: 1.65;
 }
 
 /* Search */
@@ -76,16 +52,22 @@ input:focus-visible {
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: #ffffff;
+  gap: var(--space-3);
+  background: var(--bg-surface);
   padding: 7px 16px;
-  border: 1px solid #dce9f7;
-  border-radius: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-box:focus-within {
+  border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
 }
 
 .search-box > i {
   width: 20px;
-  color: #7892aa;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 
@@ -93,49 +75,48 @@ input:focus-visible {
   flex: 1;
   min-width: 0;
   border: none;
-  outline: none;
   padding: 12px 5px;
-  font-size: 14px;
-  color: #173b63;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
   background: transparent;
 }
 
 .search-box input::placeholder {
-  color: #94a8bb;
+  color: var(--text-muted);
 }
 
 /* Loading and error states */
 
 .contacts-loading,
 .contacts-error {
-  font-size: 14px;
-  color: #71869b;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
 }
 
 .contacts-error {
-  color: #dc2626;
+  color: var(--danger-red);
 }
 
 /* Section headings */
 
 .section-block {
-  margin-top: 45px;
+  margin-top: var(--space-2);
 }
 
 .section-header {
-  margin-bottom: 23px;
+  margin-bottom: var(--space-5);
 }
 
 .section-title {
-  font-size: 25px;
+  font-size: var(--text-2xl);
   font-weight: 700;
-  color: #173b63;
-  margin-bottom: 9px;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
 }
 
 .section-subtitle {
-  font-size: 14px;
-  color: #71869b;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
   line-height: 1.6;
 }
 
@@ -150,9 +131,9 @@ input:focus-visible {
 }
 
 .section h2 {
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 600;
-  color: #173b63;
+  color: var(--text-primary);
   margin-bottom: 14px;
 }
 
@@ -163,20 +144,26 @@ input:focus-visible {
 }
 
 .grid .card {
-  padding: 20px;
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.grid .card:hover {
+  border-color: var(--border-input);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .grid .card h3 {
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .grid .card p {
-  font-size: 13px;
-  color: #71869b;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
   margin-bottom: 14px;
 }
 
@@ -185,19 +172,19 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background: #2f68b8;
+  gap: var(--space-2);
+  background: var(--brand-blue);
   color: #ffffff;
   text-decoration: none;
   padding: 10px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  transition: background 0.2s;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transition: background-color 0.2s;
 }
 
 .call-btn:hover {
-  background: #255599;
+  background: var(--brand-blue-hover);
 }
 
 .call-btn svg {
@@ -208,16 +195,7 @@ input:focus-visible {
 /* Responsive */
 
 @media (max-width: 640px) {
-  .main-content {
-    width: 92%;
-    margin: 24px auto 40px;
-  }
-
   .hero-card {
-    padding: 36px 22px;
-  }
-
-  .page-title {
-    font-size: 32px;
+    padding: var(--space-6) var(--space-4);
   }
 }
