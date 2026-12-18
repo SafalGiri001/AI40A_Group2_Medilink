@@ -64,6 +64,22 @@
     /* Layout */
     --container-max: 1200px;
     --container-pad: 24px;
+
+    /* Motion: shared durations and easings used across every page. */
+    --motion-fast: 120ms;
+    --motion-base: 200ms;
+    --motion-slow: 300ms;
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --lift-sm: -1px;
+    --lift-md: -2px;
+    --skeleton-base: #e8eef6;
+    --skeleton-shine: rgba(255, 255, 255, 0.75);
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 body {
@@ -108,6 +124,35 @@ summary:focus-visible,
     border: 0;
 }
 
+/* Shared form motion: zero-specificity defaults so page stylesheets can keep
+   their own sizing and focus colours without fighting these transitions. */
+:where(body) :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select,
+    textarea
+) {
+    transition: border-color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard),
+                background-color var(--motion-base) var(--ease-standard);
+}
+
+:where(input, select, textarea)[aria-invalid="true"] {
+    border-color: var(--danger-red);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+    animation: field-shake 260ms var(--ease-standard);
+}
+
+:where(.error-msg, .form-error, .field-error):not(:empty),
+:where(.alert:not([hidden]), .booking-status:not(:empty)) {
+    animation: message-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes field-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+}
+
 /* Shared select chrome. Pages keep their own height, padding and typography;
    this supplies the custom chevron and keeps every dropdown visually aligned. */
 body select.select-control {
@@ -127,6 +172,36 @@ body select.select-control {
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card);
+    transition: border-color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard),
+                transform var(--motion-base) var(--ease-out);
+}
+
+/* Smooth page-to-page fades where the browser supports cross-document view
+   transitions; pages without support still get the .page-shell entrance. */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root) {
+    animation: view-fade-out var(--motion-fast) var(--ease-in) both;
+}
+
+::view-transition-new(root) {
+    animation: view-fade-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes view-fade-out {
+    to { opacity: 0; }
+}
+
+@keyframes view-fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes message-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
 }
 
 /* PAGE SHELL
@@ -165,7 +240,7 @@ body select.select-control {
     max-width: var(--container-max);
     margin: 0 auto;
     padding: var(--space-6) var(--container-pad) var(--space-7);
-    animation: page-fade-in 0.28s ease both;
+    animation: page-fade-in var(--motion-slow) var(--ease-out) both;
 }
 
 @keyframes page-fade-in {
@@ -379,8 +454,11 @@ body select.select-control {
     justify-content: center;
     gap: var(--space-2);
     cursor: pointer;
-    transition: background-color 0.18s ease, border-color 0.18s ease,
-                color 0.18s ease, box-shadow 0.18s ease;
+    transition: background-color var(--motion-base) var(--ease-standard),
+                border-color var(--motion-base) var(--ease-standard),
+                color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard),
+                transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-primary {
@@ -419,8 +497,11 @@ body select.select-control {
     justify-content: center;
     gap: 6px;
     cursor: pointer;
-    transition: background-color 0.18s ease, border-color 0.18s ease,
-                color 0.18s ease, box-shadow 0.18s ease;
+    transition: background-color var(--motion-base) var(--ease-standard),
+                border-color var(--motion-base) var(--ease-standard),
+                color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard),
+                transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-outline-sm {
@@ -443,6 +524,57 @@ body select.select-control {
 .btn-primary-sm:hover {
     background: var(--brand-blue-hover);
     border-color: var(--brand-blue-hover);
+}
+
+/* Pointer-only hover lift keeps touch taps from sticking in a raised state. */
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-outline-sm:hover,
+    .btn-primary-sm:hover {
+        transform: translateY(var(--lift-sm));
+        box-shadow: 0 4px 12px rgba(22, 34, 56, 0.12);
+    }
+
+    .btn-primary:hover,
+    .btn-primary-sm:hover {
+        box-shadow: 0 4px 12px rgba(47, 104, 184, 0.28);
+    }
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-outline-sm:active,
+.btn-primary-sm:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: none;
+    transition-duration: var(--motion-fast);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-outline-sm:disabled,
+.btn-primary-sm:disabled,
+.is-loading {
+    cursor: progress;
+    transform: none;
+    box-shadow: none;
+}
+
+.is-loading::before {
+    content: "";
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0.85;
+    animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }
 
 .icon-xs {
@@ -477,6 +609,11 @@ body select.select-control {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    animation: flash-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes flash-in {
+    from { opacity: 0; transform: translateY(-6px); }
 }
 
 .flash-close {
@@ -625,6 +762,118 @@ body select.select-control {
     cursor: pointer;
 }
 
+/* SKELETON LOADERS
+   Placeholder shapes for async regions so content never pops in abruptly. */
+
+.skeleton-line {
+    height: 12px;
+    border-radius: var(--radius-pill);
+    background-color: var(--skeleton-base);
+    position: relative;
+    overflow: hidden;
+}
+
+.skeleton-line + .skeleton-line {
+    margin-top: 10px;
+}
+
+.skeleton-line.is-short {
+    width: 45%;
+}
+
+.skeleton-line.is-medium {
+    width: 72%;
+}
+
+.skeleton-card {
+    padding: 18px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-surface);
+}
+
+.skeleton-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--skeleton-shine) 50%,
+        transparent 100%
+    );
+    animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+    to { transform: translateX(100%); }
+}
+
+/* OVERLAYS, MODALS & DROPDOWNS
+   Shared entrance and closing motion; markup keeps its own layout styles. */
+
+.modal-backdrop:not([hidden]),
+.vault-modal-backdrop:not([hidden]) {
+    animation: overlay-in var(--motion-fast) var(--ease-standard) both;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.modal-backdrop.is-closing,
+.vault-modal-backdrop.is-closing {
+    pointer-events: none;
+    animation: overlay-out var(--motion-fast) var(--ease-in) both;
+}
+
+.modal-card,
+.vault-modal {
+    animation: modal-in var(--motion-base) var(--ease-out) both;
+}
+
+.modal-backdrop.is-closing .modal-card,
+.vault-modal-backdrop.is-closing .vault-modal {
+    animation: modal-out var(--motion-fast) var(--ease-in) both;
+}
+
+.search-dropdown:not([hidden]),
+.vault-filter-panel:not([hidden]),
+.suggestions:not([hidden]) {
+    animation: dropdown-in var(--motion-fast) var(--ease-out) both;
+    transform-origin: top center;
+}
+
+.search-dropdown.is-closing,
+.vault-filter-panel.is-closing,
+.suggestions.is-closing {
+    pointer-events: none;
+    animation: dropdown-out var(--motion-fast) var(--ease-in) both;
+}
+
+@keyframes overlay-in {
+    from { opacity: 0; }
+}
+
+@keyframes overlay-out {
+    to { opacity: 0; }
+}
+
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes modal-out {
+    to { opacity: 0; transform: translateY(6px) scale(0.98); }
+}
+
+@keyframes dropdown-in {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
+@keyframes dropdown-out {
+    to { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
@@ -639,5 +888,25 @@ body select.select-control {
     .btn-outline-sm,
     .btn-primary-sm {
         transition: none;
+    }
+
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-outline-sm:hover,
+    .btn-primary-sm:hover,
+    .btn-primary:active,
+    .btn-secondary:active,
+    .btn-outline-sm:active,
+    .btn-primary-sm:active {
+        transform: none;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

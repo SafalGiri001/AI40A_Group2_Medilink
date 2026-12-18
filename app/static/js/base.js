@@ -2,10 +2,203 @@
 (function (global) {
   "use strict";
 
+  const focusableSelector = [
+    "a[href]",
+    "button:not([disabled])",
+    "input:not([disabled]):not([type='hidden'])",
+    "select:not([disabled])",
+    "textarea:not([disabled])",
+    "[tabindex]:not([tabindex='-1'])",
+  ].join(",");
+
+  const hideTimers = new WeakMap();
+  const overlayStates = new WeakMap();
+  const overlayStack = [];
+  let scrollLocks = 0;
+  let previousBodyOverflow = "";
+
+  const prefersReducedMotion = () =>
+    typeof global.matchMedia === "function" &&
+    global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const focusableIn = (container) =>
+    Array.from(container.querySelectorAll(focusableSelector)).filter(
+      (node) =>
+        !node.hidden &&
+        node.getAttribute("aria-hidden") !== "true" &&
+        (node.offsetWidth > 0 || node.offsetHeight > 0)
+    );
+
+  const lockBodyScroll = () => {
+    if (scrollLocks === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    scrollLocks += 1;
+  };
+
+  const unlockBodyScroll = () => {
+    scrollLocks = Math.max(0, scrollLocks - 1);
+    if (scrollLocks === 0) {
+      document.body.style.overflow = previousBodyOverflow;
+    }
+  };
+
   const MediLink = {
     /* Re-run lucide after injecting markup that contains data-lucide icons. */
     initIcons() {
       if (global.lucide) global.lucide.createIcons();
+    },
+
+    prefersReducedMotion,
+
+    /* Toggle a button's busy look while keeping its label and icon markup. */
+    setLoading(element, loading) {
+      if (!element) return;
+      element.classList.toggle("is-loading", Boolean(loading));
+      element.setAttribute("aria-busy", loading ? "true" : "false");
+      if (element.tagName !== "BUTTON") return;
+      if (loading) {
+        if (!("mediLinkWasDisabled" in element.dataset)) {
+          element.dataset.mediLinkWasDisabled = String(element.disabled);
+        }
+        element.disabled = true;
+      } else if (element.dataset.mediLinkWasDisabled === "false") {
+        element.disabled = false;
+      }
+    },
+
+    /* Hide an element after its closing animation, with a small fallback. */
+    hideAnimated(element) {
+      if (!element || element.hidden) return Promise.resolve();
+      const pending = hideTimers.get(element);
+      if (pending) clearTimeout(pending);
+      if (prefersReducedMotion()) {
+        element.hidden = true;
+        element.classList.remove("is-closing");
+        return Promise.resolve();
+      }
+      element.classList.add("is-closing");
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          hideTimers.delete(element);
+          element.removeEventListener("animationend", onEnd);
+          if (!element.classList.contains("is-closing")) {
+            resolve();
+            return;
+          }
+          element.hidden = true;
+          element.classList.remove("is-closing");
+          resolve();
+        };
+        const onEnd = (event) => {
+          if (event.target === element) finish();
+        };
+        element.addEventListener("animationend", onEnd);
+        hideTimers.set(element, setTimeout(finish, 180));
+      });
+    },
+
+    /* Show a dropdown/panel again, cancelling any in-flight closing motion. */
+    showAnimated(element) {
+      if (!element) return;
+      const pending = hideTimers.get(element);
+      if (pending) {
+        clearTimeout(pending);
+        hideTimers.delete(element);
+      }
+      element.classList.remove("is-closing");
+      element.hidden = false;
+    },
+
+    /* Accessible overlay helper: focus entry/trap/restore and closing motion. */
+    openOverlay(overlay, options = {}) {
+      if (!overlay) return;
+      const existing = overlayStates.get(overlay);
+      const pending = hideTimers.get(overlay);
+      if (pending) {
+        clearTimeout(pending);
+        hideTimers.delete(overlay);
+      }
+      if (existing) {
+        overlay.classList.remove("is-closing");
+        overlay.hidden = false;
+        overlay.setAttribute("aria-hidden", "false");
+        const first = focusableIn(existing.dialog)[0] || existing.dialog;
+        first.focus({ preventScroll: true });
+        return;
+      }
+      const dialog =
+        options.dialog ||
+        overlay.querySelector("[role='dialog'], .modal-card, .vault-modal") ||
+        overlay;
+      const trigger = options.returnFocus || document.activeElement;
+      overlay.classList.remove("is-closing");
+      overlay.hidden = false;
+      overlay.setAttribute("aria-hidden", "false");
+      overlayStates.set(overlay, { trigger, dialog, options });
+      if (!overlayStack.includes(overlay)) overlayStack.push(overlay);
+      lockBodyScroll();
+      if (options.initialFocus) {
+        options.initialFocus.focus({ preventScroll: true });
+        return;
+      }
+      const target = focusableIn(dialog)[0] || dialog;
+      if (target === dialog && !dialog.hasAttribute("tabindex")) {
+        dialog.setAttribute("tabindex", "-1");
+      }
+      target.focus({ preventScroll: true });
+    },
+
+    closeOverlay(overlay, options = {}) {
+      const state = overlayStates.get(overlay);
+      if (!state || overlay.hidden || overlay.classList.contains("is-closing")) {
+        return;
+      }
+      const finish = () => {
+        const pending = hideTimers.get(overlay);
+        if (pending) {
+          clearTimeout(pending);
+          hideTimers.delete(overlay);
+        }
+        overlay.removeEventListener("animationend", onEnd);
+        if (!overlay.classList.contains("is-closing")) return;
+        overlay.hidden = true;
+        overlay.classList.remove("is-closing");
+        overlay.setAttribute("aria-hidden", "true");
+        overlayStates.delete(overlay);
+        const index = overlayStack.indexOf(overlay);
+        if (index !== -1) overlayStack.splice(index, 1);
+        unlockBodyScroll();
+        if (options.restoreFocus !== false && state.trigger && state.trigger.focus) {
+          state.trigger.focus({ preventScroll: true });
+        }
+        if (typeof state.options.onClose === "function") state.options.onClose();
+        overlay.dispatchEvent(new CustomEvent("medilink:overlayclosed"));
+      };
+      const onEnd = (event) => {
+        if (event.target === overlay) finish();
+      };
+      if (prefersReducedMotion()) {
+        overlay.classList.add("is-closing");
+        finish();
+        return;
+      }
+      overlay.classList.add("is-closing");
+      overlay.addEventListener("animationend", onEnd);
+      hideTimers.set(overlay, setTimeout(finish, 220));
+    },
+
+    isOverlayOpen(overlay) {
+      return Boolean(
+        overlay &&
+          !overlay.hidden &&
+          !overlay.classList.contains("is-closing") &&
+          overlayStates.has(overlay)
+      );
     },
 
     /* Straight-line distance between two coordinates, in kilometres. */
@@ -79,6 +272,38 @@
 
   global.MediLink = MediLink;
 
+  /* One keyboard handler for every overlay: Escape closes the topmost one and
+     Tab cycles inside its dialog instead of escaping to the page behind it. */
+  document.addEventListener("keydown", (event) => {
+    if (!overlayStack.length) return;
+    const overlay = overlayStack[overlayStack.length - 1];
+    const state = overlayStates.get(overlay);
+    if (!state) return;
+
+    if (event.key === "Escape") {
+      if (state.options.closeOnEscape === false) return;
+      event.preventDefault();
+      MediLink.closeOverlay(overlay);
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+    const focusable = focusableIn(state.dialog);
+    if (!focusable.length) {
+      event.preventDefault();
+      state.dialog.focus({ preventScroll: true });
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || !state.dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !state.dialog.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 
   document.addEventListener("DOMContentLoaded", () => {
     MediLink.initIcons();
