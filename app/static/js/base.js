@@ -114,6 +114,153 @@
       element.hidden = false;
     },
 
+    /* Transient, accessible feedback message that stacks in the corner. */
+    toast(message, options = {}) {
+      const text = String(message ?? "").trim();
+      if (!text) return null;
+
+      let region = document.getElementById("toastRegion");
+      if (!region) {
+        region = document.createElement("div");
+        region.id = "toastRegion";
+        region.className = "toast-region";
+        region.setAttribute("role", "region");
+        region.setAttribute("aria-label", "Notifications");
+        region.setAttribute("aria-live", "polite");
+        document.body.appendChild(region);
+      }
+
+      const types = ["info", "success", "error", "warning"];
+      const type = types.includes(options.type) ? options.type : "info";
+      const requestedDuration = Number(options.duration);
+      const duration = Number.isFinite(requestedDuration)
+        ? Math.max(0, requestedDuration)
+        : 4500;
+      const icons = {
+        success: "check-circle-2",
+        error: "alert-circle",
+        warning: "alert-triangle",
+        info: "info",
+      };
+
+      const active = Array.from(region.querySelectorAll(".toast:not(.is-leaving)"));
+      while (active.length >= 4) active.shift().remove();
+
+      const toast = document.createElement("div");
+      toast.className = `toast toast-${type}`;
+      toast.setAttribute("role", type === "error" ? "alert" : "status");
+
+      const iconWrap = document.createElement("span");
+      iconWrap.className = "toast-icon";
+      iconWrap.setAttribute("aria-hidden", "true");
+      const icon = document.createElement("i");
+      icon.setAttribute("data-lucide", options.icon || icons[type]);
+      iconWrap.appendChild(icon);
+
+      const body = document.createElement("div");
+      body.className = "toast-body";
+      if (options.title) {
+        const heading = document.createElement("strong");
+        heading.className = "toast-title";
+        heading.textContent = String(options.title);
+        body.appendChild(heading);
+      }
+      const copy = document.createElement("p");
+      copy.className = "toast-message";
+      copy.textContent = text;
+      body.appendChild(copy);
+      toast.append(iconWrap, body);
+
+      const progress = document.createElement("span");
+      progress.className = "toast-progress";
+      progress.setAttribute("aria-hidden", "true");
+      progress.hidden = duration === 0;
+      progress.style.setProperty("--toast-duration", `${duration}ms`);
+      toast.appendChild(progress);
+
+      let timer = null;
+      let startedAt = 0;
+      let remaining = duration;
+      let dismissed = false;
+
+      const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        if (timer) clearTimeout(timer);
+        toast.classList.add("is-leaving");
+        const remove = () => toast.remove();
+        if (prefersReducedMotion()) {
+          remove();
+        } else {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            toast.removeEventListener("animationend", onEnd);
+            remove();
+          };
+          const onEnd = (event) => {
+            if (event.target === toast) finish();
+          };
+          toast.addEventListener("animationend", onEnd);
+          setTimeout(finish, 220);
+        }
+        if (typeof options.onDismiss === "function") options.onDismiss();
+      };
+
+      const startTimer = () => {
+        if (dismissed || duration === 0 || timer) return;
+        startedAt = Date.now();
+        timer = setTimeout(dismiss, remaining);
+        toast.classList.remove("is-paused");
+      };
+
+      const pauseTimer = () => {
+        if (dismissed || !timer) return;
+        clearTimeout(timer);
+        timer = null;
+        remaining = Math.max(0, remaining - (Date.now() - startedAt));
+        toast.classList.add("is-paused");
+      };
+
+      toast.addEventListener("mouseenter", pauseTimer);
+      toast.addEventListener("mouseleave", startTimer);
+      toast.addEventListener("focusin", pauseTimer);
+      toast.addEventListener("focusout", (event) => {
+        if (!toast.contains(event.relatedTarget)) startTimer();
+      });
+
+      if (options.action && options.action.label) {
+        const action = document.createElement("button");
+        action.type = "button";
+        action.className = "toast-action";
+        action.textContent = String(options.action.label);
+        action.addEventListener("click", () => {
+          if (typeof options.action.onClick === "function") options.action.onClick();
+          dismiss();
+        });
+        toast.appendChild(action);
+      }
+
+      if (options.dismissible !== false) {
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "toast-close";
+        close.setAttribute("aria-label", "Dismiss notification");
+        const closeIcon = document.createElement("i");
+        closeIcon.setAttribute("data-lucide", "x");
+        closeIcon.setAttribute("aria-hidden", "true");
+        close.appendChild(closeIcon);
+        close.addEventListener("click", dismiss);
+        toast.appendChild(close);
+      }
+
+      region.appendChild(toast);
+      MediLink.initIcons();
+      startTimer();
+      return { element: toast, dismiss };
+    },
+
     /* Accessible overlay helper: focus entry/trap/restore and closing motion. */
     openOverlay(overlay, options = {}) {
       if (!overlay) return;
@@ -309,10 +456,19 @@
     MediLink.initIcons();
 
     const dismissFlash = (flash) => {
+      if (!flash || flash.classList.contains("is-leaving")) return;
       const stack = flash.parentElement;
-      flash.remove();
-      if (stack && !stack.querySelector(".flash")) {
-        stack.remove();
+      const remove = () => {
+        flash.remove();
+        if (stack && stack.isConnected && !stack.querySelector(".flash")) {
+          stack.remove();
+        }
+      };
+      flash.classList.add("is-leaving");
+      if (prefersReducedMotion()) {
+        remove();
+      } else {
+        setTimeout(remove, 180);
       }
     };
 
@@ -321,9 +477,29 @@
       if (closeButton) {
         closeButton.addEventListener("click", () => dismissFlash(flash));
       }
-      setTimeout(() => {
-        if (flash.isConnected) dismissFlash(flash);
-      }, 5000);
+      let timer = null;
+      let startedAt = 0;
+      let remaining = 5000;
+      const start = () => {
+        if (timer || !flash.isConnected) return;
+        startedAt = Date.now();
+        timer = setTimeout(() => {
+          if (flash.isConnected) dismissFlash(flash);
+        }, remaining);
+      };
+      const pause = () => {
+        if (!timer) return;
+        clearTimeout(timer);
+        timer = null;
+        remaining = Math.max(0, remaining - (Date.now() - startedAt));
+      };
+      flash.addEventListener("mouseenter", pause);
+      flash.addEventListener("mouseleave", start);
+      flash.addEventListener("focusin", pause);
+      flash.addEventListener("focusout", (event) => {
+        if (!flash.contains(event.relatedTarget)) start();
+      });
+      start();
     });
 
     /* The sticky header is content-sized and wraps to two rows on narrow

@@ -242,6 +242,14 @@
       else favorites.add(id);
       persistFavorites();
       syncFavorite(button);
+      if (ui && typeof ui.toast === "function") {
+        const name = button.dataset.doctorName || "Doctor";
+        const saved = favorites.has(id);
+        ui.toast(
+          saved ? `${name} saved to your doctors` : `${name} removed from saved doctors`,
+          { type: saved ? "success" : "info", duration: 2600 }
+        );
+      }
       if (!reducedMotion()) {
         button.classList.remove("is-pop");
         void button.offsetWidth;
