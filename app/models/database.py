@@ -241,7 +241,8 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
-                    allergies VARCHAR(255) NULL,
+                    allergies TEXT NULL,
+                    emergency_qr_version INT NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -253,9 +254,17 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
-                    "allergies": "VARCHAR(255) NULL",
+                    "allergies": "TEXT NULL",
+                    "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                 },
             )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM users LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
@@ -351,6 +360,15 @@ class Database:
                         OR u.emergency_updated_at IS NOT NULL
                       )
                 """)
+
+            db.execute("""
+                UPDATE users u
+                JOIN patient_health_profiles h ON h.user_id = u.id
+                SET u.allergies = h.allergies
+                WHERE (u.allergies IS NULL OR u.allergies = '')
+                  AND h.allergies IS NOT NULL
+                  AND h.allergies != ''
+            """)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS emergency_contacts (

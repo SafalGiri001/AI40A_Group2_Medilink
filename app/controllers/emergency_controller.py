@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import re
 import struct
 import zlib
@@ -16,7 +17,7 @@ from flask import (
     request,
     url_for,
 )
-from itsdangerous import BadSignature, URLSafeSerializer
+from itsdangerous import BadData, URLSafeSerializer
 
 from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
@@ -40,27 +41,35 @@ TEXT_LIMITS = {
     "emergency_contact_phone": 30,
 }
 PHONE_PATTERN = re.compile(r"\+?[0-9][0-9\s()-]{6,24}")
+logger = logging.getLogger("medilink.emergency_qr")
 
 
 def _serializer():
     return URLSafeSerializer(current_app.secret_key, salt="medilink-emergency-card")
 
 
-def make_emergency_token(user_id):
-    return _serializer().dumps({"uid": int(user_id)})
+def make_emergency_token(user_id, version):
+    return _serializer().dumps({"uid": int(user_id), "v": int(version)})
 
 
 def read_emergency_token(token):
     try:
         data = _serializer().loads(token)
-    except BadSignature:
+    except BadData:
         return None
     if not isinstance(data, dict):
         return None
     uid = data.get("uid")
+    version = data.get("v")
     if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
         return None
-    return uid
+    if (
+        isinstance(version, bool)
+        or not isinstance(version, int)
+        or version < 0
+    ):
+        return None
+    return uid, version
 
 
 def _emergency_qr_text(profile):
@@ -178,6 +187,7 @@ class EmergencyController(BaseController):
             errors = self._validate_emergency_form(form)
             if not errors:
                 self.user_model.update_emergency_info(user_id, form)
+                self._audit("qr_details_saved", user_id)
                 flash(
                     "Emergency details saved. Your QR card is ready to print.",
                     "success",
@@ -187,11 +197,39 @@ class EmergencyController(BaseController):
 
         return self._render_qr_page(user_id)
 
-    def emergency_qr_image(self, token):
-        if read_emergency_token(token) is None:
-            abort(404)
+    def emergency_qr_rotate(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to regenerate your emergency QR code.",
+                "error",
+                "auth.login",
+            )
+        user_id = self.get_current_user_id()
+        if self.user_model.find_by_id(user_id) is None:
+            return self.flash_and_redirect(
+                "Your account could not be found. Please log in again.",
+                "error",
+                "auth.login",
+            )
 
-        qr = self._qr_for_token(token)
+        self.user_model.rotate_emergency_token(user_id)
+        self._audit("qr_token_rotate", user_id)
+        flash(
+            "Your emergency QR code was regenerated. Old printed copies no longer work.",
+            "success",
+        )
+        return redirect(url_for("emergency.emergency_qr"))
+
+    def emergency_qr_image(self, token):
+        qr, user_id, token_version = self._qr_for_token(token)
+        download = request.args.get("download") == "1"
+        self._audit(
+            "qr_image_fetch",
+            user_id,
+            token_version=token_version,
+            format="svg",
+            download=download,
+        )
         image = qr.make_image(image_factory=qrcode.image.svg.SvgPathFillImage)
         svg = image.to_string()
         if isinstance(svg, bytes):
@@ -205,30 +243,45 @@ class EmergencyController(BaseController):
 
         response = Response(svg, mimetype="image/svg+xml")
         response.headers["Cache-Control"] = "no-store"
-        if request.args.get("download") == "1":
+        if download:
             response.headers["Content-Disposition"] = (
                 'attachment; filename="medilink-emergency-qr.svg"'
             )
         return response
 
     def emergency_qr_png(self, token):
-        if read_emergency_token(token) is None:
-            abort(404)
-
-        qr = self._qr_for_token(token)
+        qr, user_id, token_version = self._qr_for_token(token)
+        download = request.args.get("download") == "1"
+        self._audit(
+            "qr_image_fetch",
+            user_id,
+            token_version=token_version,
+            format="png",
+            download=download,
+        )
         png = _qr_png_bytes(qr.get_matrix(), scale=10)
         response = Response(png, mimetype="image/png")
         response.headers["Cache-Control"] = "no-store"
-        if request.args.get("download") == "1":
+        if download:
             response.headers["Content-Disposition"] = (
                 'attachment; filename="medilink-emergency-qr.png"'
             )
         return response
 
     def _qr_for_token(self, token):
-        user_id = read_emergency_token(token)
+        parsed = read_emergency_token(token)
+        if parsed is None:
+            abort(404)
+        user_id, token_version = parsed
         row = self.user_model.find_emergency_profile(user_id)
-        profile = self._profile_from_row(row) if row else {}
+        if not row:
+            abort(404)
+        stored_version = row.get("emergency_qr_version")
+        if stored_version is None:
+            stored_version = 0
+        if int(stored_version) != token_version:
+            abort(404)
+        profile = self._profile_from_row(row)
         qr = qrcode.QRCode(
             error_correction=qrcode.constants.ERROR_CORRECT_M,
             box_size=10,
@@ -236,13 +289,15 @@ class EmergencyController(BaseController):
         )
         qr.add_data(_emergency_qr_text(profile))
         qr.make(fit=True)
-        return qr
+        return qr, user_id, token_version
 
     def _render_qr_page(self, user_id, form=None, errors=None):
         row = self.user_model.find_emergency_profile(user_id)
         profile = self._profile_from_row(row or {})
-        token = make_emergency_token(user_id)
-        version = hashlib.sha256(
+        token_version = int((row or {}).get("emergency_qr_version") or 0)
+        token = make_emergency_token(user_id, token_version)
+        self._audit("qr_page_render", user_id, token_version=token_version)
+        cache_key = hashlib.sha256(
             _emergency_qr_text(profile).encode("utf-8")
         ).hexdigest()[:10]
         return render_template(
@@ -253,13 +308,29 @@ class EmergencyController(BaseController):
             blood_groups=BLOOD_GROUPS,
             token=token,
             qr_image_url=url_for(
-                "emergency.emergency_qr_image", token=token, v=version
+                "emergency.emergency_qr_image", token=token, v=cache_key
             ),
-            qr_png_url=url_for("emergency.emergency_qr_png", token=token, v=version),
+            qr_png_url=url_for(
+                "emergency.emergency_qr_png", token=token, v=cache_key
+            ),
             qr_download_url=url_for(
-                "emergency.emergency_qr_png", token=token, download=1, v=version
+                "emergency.emergency_qr_png",
+                token=token,
+                download=1,
+                v=cache_key,
             ),
         )
+
+    @staticmethod
+    def _audit(event, user_id, **fields):
+        parts = [
+            f"event={event}",
+            f"user_id={user_id}",
+            f"ip={request.remote_addr or ''}",
+            f"user_agent={request.headers.get('User-Agent', '')}",
+        ]
+        parts.extend(f"{key}={value}" for key, value in fields.items())
+        logger.info(" ".join(parts))
 
     @staticmethod
     def _form_from_request():

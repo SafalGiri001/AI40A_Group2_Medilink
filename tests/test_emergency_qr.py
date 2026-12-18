@@ -1,11 +1,16 @@
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
 from flask import Blueprint, Flask
+from itsdangerous import URLSafeSerializer
 
 from app import add_security_headers
-from app.controllers.emergency_controller import make_emergency_token
+from app.controllers.emergency_controller import (
+    make_emergency_token,
+    read_emergency_token,
+)
 from app.extensions import csrf, limiter
 from app.models.user_model import UserModel
 from app.routes.emergency_routes import EmergencyRoutes
@@ -24,6 +29,7 @@ PROFILE_ROW = {
     "id": 7,
     "name": "Asha Rai",
     "phone": "9800000000",
+    "emergency_qr_version": 0,
     "blood_group": "O+",
     "allergies": "Penicillin",
     "medical_conditions": "Asthma",
@@ -104,6 +110,12 @@ def create_emergency_qr_app():
             [("/prescriptions", "dashboard", "prescriptions")],
         )
     )
+    app.register_blueprint(
+        _stub_blueprint(
+            "health_history",
+            [("/health-history", "index", "health-history")],
+        )
+    )
 
     emergency_routes = EmergencyRoutes()
     emergency_routes.register()
@@ -122,9 +134,15 @@ class EmergencyQRTests(unittest.TestCase):
             session["user_id"] = USER_ROW["id"]
             session["user_name"] = USER_ROW["name"]
 
-    def token_for(self, user_id=7):
+    def token_for(self, user_id=7, version=0):
         with self.app.test_request_context():
-            return make_emergency_token(user_id)
+            return make_emergency_token(user_id, version)
+
+    def signed_token(self, data):
+        with self.app.test_request_context():
+            return URLSafeSerializer(
+                self.app.secret_key, salt="medilink-emergency-card"
+            ).dumps(data)
 
     def test_logged_out_page_redirects_to_login(self):
         response = self.client.get("/emergency-qr")
@@ -156,6 +174,11 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertNotIn("support-sidebar", html)
         self.assertRegex(html, r'<form[^>]*method="post"[^>]*action="/logout"')
         self.assertNotRegex(html, r'<a[^>]*href="/logout"')
+        self.assertIn("These details are encoded in your emergency QR code.", html)
+        self.assertNotIn("public emergency card", html)
+        self.assertIn('action="/emergency-qr/rotate"', html)
+        self.assertIn('name="csrf_token"', html)
+        self.assertIn("Regenerate QR", html)
 
     def test_saving_valid_details_updates_profile_and_redirects(self):
         self.log_in()
@@ -169,12 +192,25 @@ class EmergencyQRTests(unittest.TestCase):
         }
         with patch.object(UserModel, "find_by_id", return_value=USER_ROW), patch.object(
             UserModel, "find_emergency_profile", return_value=PROFILE_ROW
-        ), patch.object(UserModel, "update_emergency_info") as update:
-            response = self.client.post("/emergency-qr", data=payload)
+        ), patch.object(UserModel, "update_emergency_info") as update, self.assertLogs(
+            "medilink.emergency_qr", level="INFO"
+        ) as logs:
+            response = self.client.post(
+                "/emergency-qr",
+                data=payload,
+                headers={"User-Agent": "test-agent/1.0"},
+            )
 
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response.headers["Location"].endswith("/emergency-qr"))
         update.assert_called_once_with(USER_ROW["id"], payload)
+        log_text = "\n".join(logs.output)
+        self.assertIn("event=qr_details_saved", log_text)
+        self.assertIn("user_id=7", log_text)
+        self.assertIn("ip=127.0.0.1", log_text)
+        self.assertIn("user_agent=test-agent/1.0", log_text)
+        for private_value in ("Peanuts", "Type 1 diabetes", "Insulin", "Ram Rai"):
+            self.assertNotIn(private_value, log_text)
 
     def test_invalid_forms_return_errors(self):
         self.log_in()
@@ -289,6 +325,196 @@ class EmergencyQRTests(unittest.TestCase):
             second = self.client.get(f"/emergency-qr/{token}/image.png").data
 
         self.assertNotEqual(first, second)
+
+    def test_token_round_trip_and_invalid_versions(self):
+        token = self.token_for(7, 3)
+        with self.app.test_request_context():
+            self.assertEqual(read_emergency_token(token), (7, 3))
+
+        for data in (
+            {"uid": 7, "v": -1},
+            {"uid": 7, "v": "0"},
+            {"uid": 7, "v": True},
+            {"uid": 7},
+            {"uid": 0, "v": 0},
+        ):
+            with self.subTest(data=data):
+                bad_token = self.signed_token(data)
+                with self.app.test_request_context():
+                    self.assertIsNone(read_emergency_token(bad_token))
+
+    def test_stale_token_version_returns_not_found_for_images(self):
+        token = self.token_for(7, 0)
+        stale_row = {**PROFILE_ROW, "emergency_qr_version": 1}
+        with patch.object(
+            UserModel, "find_emergency_profile", return_value=stale_row
+        ):
+            for suffix in ("image.svg", "image.png"):
+                with self.subTest(suffix=suffix):
+                    response = self.client.get(
+                        f"/emergency-qr/{token}/{suffix}"
+                    )
+                    self.assertEqual(response.status_code, 404)
+
+    def test_deleted_user_returns_not_found_for_images(self):
+        token = self.token_for()
+        with patch.object(UserModel, "find_emergency_profile", return_value=None):
+            for suffix in ("image.svg", "image.png"):
+                with self.subTest(suffix=suffix):
+                    response = self.client.get(
+                        f"/emergency-qr/{token}/{suffix}"
+                    )
+                    self.assertEqual(response.status_code, 404)
+
+    def test_image_fetch_logs_audit_event(self):
+        token = self.token_for()
+        for suffix, expected_format in (("image.svg", "svg"), ("image.png", "png")):
+            with self.subTest(format=expected_format):
+                with patch.object(
+                    UserModel, "find_emergency_profile", return_value=PROFILE_ROW
+                ), self.assertLogs("medilink.emergency_qr", level="INFO") as logs:
+                    response = self.client.get(
+                        f"/emergency-qr/{token}/{suffix}?download=1",
+                        headers={"User-Agent": "test-agent/1.0"},
+                    )
+
+                self.assertEqual(response.status_code, 200)
+                log_text = "\n".join(logs.output)
+                self.assertIn("event=qr_image_fetch", log_text)
+                self.assertIn("user_id=7", log_text)
+                self.assertIn("token_version=0", log_text)
+                self.assertIn(f"format={expected_format}", log_text)
+                self.assertIn("download=True", log_text)
+                self.assertIn("ip=127.0.0.1", log_text)
+                self.assertIn("user_agent=test-agent/1.0", log_text)
+                for private_value in (
+                    "Penicillin",
+                    "Asthma",
+                    "Salbutamol",
+                    "Sita Sharma",
+                ):
+                    self.assertNotIn(private_value, log_text)
+
+    def test_rotate_requires_login_and_post(self):
+        response = self.client.post("/emergency-qr/rotate")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+        self.log_in()
+        response = self.client.get("/emergency-qr/rotate")
+        self.assertEqual(response.status_code, 405)
+
+    def test_rotation_updates_version_flashes_and_logs(self):
+        self.log_in()
+        with patch.object(UserModel, "find_by_id", return_value=USER_ROW), patch.object(
+            UserModel, "find_emergency_profile", return_value=PROFILE_ROW
+        ), patch.object(
+            UserModel, "rotate_emergency_token"
+        ) as rotate, self.assertLogs(
+            "medilink.emergency_qr", level="INFO"
+        ) as logs:
+            response = self.client.post(
+                "/emergency-qr/rotate",
+                follow_redirects=True,
+                headers={"User-Agent": "test-agent/1.0"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            "Your emergency QR code was regenerated. Old printed copies no longer work.",
+            response.get_data(as_text=True),
+        )
+        rotate.assert_called_once_with(7)
+        log_text = "\n".join(logs.output)
+        self.assertIn("event=qr_token_rotate", log_text)
+        self.assertIn("user_id=7", log_text)
+        self.assertIn("ip=127.0.0.1", log_text)
+        self.assertIn("user_agent=test-agent/1.0", log_text)
+
+    def test_update_emergency_info_writes_users_and_qr_table(self):
+        calls = []
+
+        class FakeDatabase:
+            def __init__(self):
+                self.transaction_entered = False
+
+            @contextmanager
+            def transaction(self):
+                self.transaction_entered = True
+                yield self
+
+            def execute(self, query, params=None):
+                calls.append((query, params))
+
+            def close(self):
+                pass
+
+        fake_db = FakeDatabase()
+        info = {
+            "blood_group": "A+",
+            "allergies": "Peanuts",
+            "medical_conditions": "",
+            "medications": "",
+            "emergency_contact_name": "",
+            "emergency_contact_phone": "",
+        }
+        with patch("app.models.user_model.Database", return_value=fake_db):
+            UserModel().update_emergency_info(7, info)
+
+        self.assertTrue(fake_db.transaction_entered)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("INSERT INTO patient_health_profiles", calls[0][0])
+        self.assertIn("Peanuts", calls[0][1])
+        self.assertIn("UPDATE users SET allergies", calls[1][0])
+        self.assertEqual(calls[1][1], ("Peanuts", 7))
+
+    def test_find_emergency_profile_reads_canonical_allergies_and_version(self):
+        captured = {}
+
+        class FakeDatabase:
+            def fetch_one(self, query, params=None):
+                captured["query"] = query
+                captured["params"] = params
+                return {
+                    "id": 7,
+                    "allergies": "Peanuts",
+                    "emergency_qr_version": 2,
+                }
+
+            def close(self):
+                pass
+
+        with patch("app.models.user_model.Database", return_value=FakeDatabase()):
+            row = UserModel().find_emergency_profile(7)
+
+        self.assertEqual(row["allergies"], "Peanuts")
+        self.assertEqual(row["emergency_qr_version"], 2)
+        self.assertIn(
+            "COALESCE(NULLIF(u.allergies, ''), h.allergies)",
+            captured["query"],
+        )
+        self.assertIn("u.emergency_qr_version", captured["query"])
+        self.assertEqual(captured["params"], (7,))
+
+    def test_rotate_emergency_token_increments_version_in_database(self):
+        calls = []
+
+        class FakeDatabase:
+            def execute(self, query, params=None):
+                calls.append((query, params))
+
+            def close(self):
+                pass
+
+        with patch("app.models.user_model.Database", return_value=FakeDatabase()):
+            UserModel().rotate_emergency_token(7)
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn(
+            "emergency_qr_version = emergency_qr_version + 1",
+            " ".join(calls[0][0].split()),
+        )
+        self.assertEqual(calls[0][1], (7,))
 
 
 if __name__ == "__main__":

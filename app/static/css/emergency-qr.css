@@ -225,6 +225,10 @@
   width: 100%;
 }
 
+.qr-regenerate-form {
+  margin: 0;
+}
+
 .qr-btn {
   display: inline-flex;
   align-items: center;

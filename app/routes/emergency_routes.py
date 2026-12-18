@@ -30,6 +30,12 @@ class EmergencyRoutes:
             methods=["GET", "POST"],
         )
         self.bp.add_url_rule(
+            "/emergency-qr/rotate",
+            "emergency_qr_rotate",
+            self.controller.emergency_qr_rotate,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/emergency-qr/<token>/image.svg",
             "emergency_qr_image",
             self.controller.emergency_qr_image,

@@ -107,8 +107,8 @@ class ProfileController(BaseController):
             errors.append("Enter a valid phone number.")
         if len(profile["address"]) > 255:
             errors.append("Address must be 255 characters or fewer.")
-        if len(profile["allergies"]) > 255:
-            errors.append("Known allergies must be 255 characters or fewer.")
+        if len(profile["allergies"]) > 500:
+            errors.append("Known allergies must be 500 characters or fewer.")
 
         if profile["date_of_birth"]:
             try:
