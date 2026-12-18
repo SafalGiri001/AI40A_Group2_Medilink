@@ -1,13 +1,6 @@
 /* Dashboard content styles. The shared page shell, design tokens, sliding menu,
    cards and footer live in base.css and portal.css. */
 
-:root {
-  --success-green: #15803d;
-  --success-bg: #dcfce7;
-  --amber-text: #b45309;
-  --amber-bg: #fef3c7;
-}
-
 /* The menu can squeeze the content column, so nothing may hold it open at its
    natural width. */
 .page-shell > *,
@@ -42,7 +35,7 @@
 }
 
 .btn-outline-sm.need-help:hover {
-  background-color: #f0f7ff;
+  background-color: var(--brand-blue-softer);
   border-color: var(--brand-blue-hover);
   color: var(--brand-blue-hover);
 }
@@ -119,7 +112,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1px solid #e2eaf4;
+  border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-size: 0.825rem;
   font-weight: 600;
@@ -130,7 +123,7 @@
 .quick-chip:hover {
   border-color: var(--brand-blue);
   color: var(--brand-blue);
-  background-color: #f8fbff;
+  background-color: var(--brand-blue-softer);
 }
 
 /* 6. Reminders */
@@ -144,7 +137,7 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background-color: var(--bg-page);
-  border: 1px solid #e3ebf5;
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -156,7 +149,7 @@
   font-size: 0.74rem;
   font-weight: 600;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   margin-bottom: 5px;
 }
 
@@ -166,8 +159,8 @@
 }
 
 .pill-amber {
-  background-color: var(--amber-bg);
-  color: var(--amber-text);
+  background-color: var(--warning-bg);
+  color: var(--warning-amber);
 }
 
 .pill-green {
@@ -274,7 +267,7 @@
 .compact-row {
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid #edf1f7;
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -299,7 +292,7 @@
   background-color: var(--bg-page);
   border: 1px solid var(--border-input);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 /* 8. Health Activity Table */
@@ -330,13 +323,15 @@
   padding: 0 14px 0 34px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
   font-family: inherit;
   font-size: 0.85rem;
-  outline: none;
+  color: var(--text-primary);
 }
 
 .table-search input:focus {
   border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
 }
 
 .table-select {
@@ -373,7 +368,7 @@
 
 .history-table td {
   padding: 13px 12px;
-  border-bottom: 1px solid #f0f4f9;
+  border-bottom: 1px solid var(--border-color);
   color: var(--text-secondary);
 }
 
@@ -382,7 +377,7 @@
 }
 
 .history-table tbody tr:hover {
-  background-color: #f9fbfe;
+  background-color: var(--brand-blue-softer);
 }
 
 .td-strong {
@@ -522,8 +517,8 @@
 }
 
 .slider-arrow:hover {
-  background-color: #f4f7fb;
-  border-color: #c4d1e2;
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
@@ -544,8 +539,8 @@
   height: 9px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background-color: #cbd5e1;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
   cursor: pointer;
   transition: width 220ms ease, background-color 220ms ease;
 }
