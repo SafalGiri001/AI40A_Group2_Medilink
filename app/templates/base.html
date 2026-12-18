@@ -13,26 +13,15 @@
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
-  {% block header %}{% include "partials/site_header.html" %}{% endblock %}
+  {% block layout %}
+    {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-    <div class="flash-stack">
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}" role="alert">
-          <span>{{ message }}</span>
-          <button type="button" class="flash-close" data-dismiss-flash aria-label="Dismiss notification">
-            <i data-lucide="x" aria-hidden="true"></i>
-          </button>
-        </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-  {% endwith %}
+    {% include "partials/flash_messages.html" %}
 
-  {% block content %}{% endblock %}
+    {% block content %}{% endblock %}
 
-  {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
+    {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
+  {% endblock %}
 
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
   {% block scripts %}{% endblock %}

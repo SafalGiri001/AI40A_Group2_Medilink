@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block layout %}
+  <div class="portal-shell">
+    {% include "partials/portal_menu.html" %}
+
+    <div class="portal-body">
+      {% include "partials/site_header.html" %}
+
+      {% include "partials/flash_messages.html" %}
+
+      <main class="page-shell">
+        {% block content %}{% endblock %}
+      </main>
+
+      {% include "partials/site_footer.html" %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}
