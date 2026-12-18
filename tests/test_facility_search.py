@@ -235,6 +235,13 @@ class FacilitySearchMarkupTests(unittest.TestCase):
         self.assertIn('searchParams.set("q"', script)
         self.assertIn('searchParams.set("openNow"', script)
 
+    def test_map_script_filters_by_facility_tags(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        self.assertIn("function facilityMatchesType(facility, type)", script)
+        self.assertIn("facility.tags", script)
+        self.assertIn('capability === "dedicated_trauma_center"', script)
+        self.assertIn('["hospital", "trauma"]', script)
+
     def test_map_script_shows_pharmacy_distance_in_list_and_details(self):
         script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
         for snippet in (
