@@ -342,9 +342,15 @@
     box-shadow: none;
   }
 
-  .portal-menu.is-collapsed .menu-handle {
-    right: -24px;
-    box-shadow: 2px 0 10px rgba(22, 34, 56, 0.16);
+  .menu-handle {
+    width: 18px;
+    height: 44px;
+    right: -18px;
+  }
+
+  .menu-handle .handle-icon {
+    width: 14px;
+    height: 14px;
   }
 }
 

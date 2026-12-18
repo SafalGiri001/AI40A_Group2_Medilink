@@ -355,7 +355,7 @@ class NavigationAssetTests(unittest.TestCase):
         )[0]
         self.assertIn("position: fixed", narrow)
         self.assertIn("transform: translateX(-100%)", narrow)
-        self.assertIn("right: -24px", narrow)
+        self.assertIn("right: -18px", narrow)
         self.assertIn("z-index: 90", narrow)
         self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
 
