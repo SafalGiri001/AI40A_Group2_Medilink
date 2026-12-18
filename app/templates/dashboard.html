@@ -13,8 +13,19 @@
   <main class="page-shell">
     <!-- Greeting Header -->
     <header class="page-header page-header-split" aria-labelledby="greeting-heading">
-      <div>
-        <h1 id="greeting-heading" class="page-title">{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
+      <div class="page-header-copy">
+        <div class="live-status-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Live overview</span>
+          <span class="live-status-divider" aria-hidden="true"></span>
+          <time id="liveClock" class="live-clock" datetime="{{ today_iso }}">{{ current_time }}</time>
+        </div>
+        <h1
+          id="greeting-heading"
+          class="page-title"
+          data-greeting="{{ greeting }}"
+          data-user-name="{{ user_name }}"
+        >{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
         <p class="page-subtitle">{{ today }} · Here is your MediLink overview</p>
       </div>
 
@@ -123,9 +134,15 @@
           </span>
         </div>
         <div class="kpi-bottom">
-          <span class="kpi-value">{{ upcoming_count }}</span>
+          <span class="kpi-value" data-count-to="{{ upcoming_count }}">{{ upcoming_count }}</span>
           <span class="kpi-meta">{{ upcoming_meta }}</span>
         </div>
+        {% if next_appointment_at %}
+          <p class="kpi-live" id="nextAppointmentCountdown" data-next-at="{{ next_appointment_at }}" hidden>
+            <span class="live-dot" aria-hidden="true"></span>
+            <span data-countdown-text>Updating countdown…</span>
+          </p>
+        {% endif %}
       </article>
 
       <article class="card kpi-card">
@@ -136,7 +153,7 @@
           </span>
         </div>
         <div class="kpi-bottom">
-          <span class="kpi-value">{{ active_medicine_count }}</span>
+          <span class="kpi-value" data-count-to="{{ active_medicine_count }}">{{ active_medicine_count }}</span>
           <span class="kpi-meta">{{ active_medicine_meta }}</span>
         </div>
       </article>
@@ -162,7 +179,7 @@
           </span>
         </div>
         <div class="kpi-bottom">
-          <span class="kpi-value">{{ saved_reports_count }}</span>
+          <span class="kpi-value" data-count-to="{{ saved_reports_count }}">{{ saved_reports_count }}</span>
           <span class="kpi-meta">{{ saved_reports_meta }}</span>
         </div>
       </article>
@@ -190,6 +207,29 @@
         <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
         <span>Emergency QR Card</span>
       </a>
+    </section>
+
+    <!-- Daily Health Tip -->
+    <section class="card health-tip-card" id="healthTip" aria-labelledby="healthTipHeading">
+      <span class="health-tip-icon" aria-hidden="true">
+        <i data-lucide="sparkles" class="icon-sm"></i>
+      </span>
+      <div class="health-tip-body">
+        <div class="health-tip-top">
+          <h2 id="healthTipHeading" class="health-tip-heading">Daily health tip</h2>
+          <span class="health-tip-progress" id="healthTipProgress" aria-hidden="true">1 / 5</span>
+        </div>
+        <p class="health-tip-text" id="healthTipText" aria-live="polite">Drink a glass of water before every meal to stay hydrated through the day.</p>
+      </div>
+      <div class="health-tip-controls">
+        <button type="button" class="tip-btn" id="healthTipPrev" aria-label="Previous health tip">
+          <i data-lucide="chevron-left" class="icon-xs" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="tip-btn tip-toggle" id="healthTipPause" aria-pressed="false" aria-label="Pause rotating health tips">Pause</button>
+        <button type="button" class="tip-btn" id="healthTipNext" aria-label="Next health tip">
+          <i data-lucide="chevron-right" class="icon-xs" aria-hidden="true"></i>
+        </button>
+      </div>
     </section>
 
     <!-- Reminders Feed -->
@@ -348,4 +388,5 @@
 
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/dashboard-slider.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard-live.js') }}" defer></script>
 {% endblock %}
