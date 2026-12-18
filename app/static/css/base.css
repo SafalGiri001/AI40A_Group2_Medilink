@@ -415,6 +415,11 @@ summary:focus-visible,
     height: 15px;
 }
 
+.icon-sm {
+    width: 18px;
+    height: 18px;
+}
+
 /* FLASH MESSAGES */
 
 .flash-stack {
