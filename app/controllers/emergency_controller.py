@@ -142,7 +142,47 @@ class EmergencyController(BaseController):
         return render_template("emergency-support.html")
 
     def api_contacts(self):
-        return jsonify(EmergencyContactModel.grouped())
+        groups = [
+            {**group, "kind": "hotline"}
+            for group in EmergencyContactModel.grouped()
+        ]
+        trauma_items = []
+        for facility in FacilityModel().find_all_facilities():
+            if facility.get("type") != "trauma":
+                continue
+            trauma_items.append(
+                {
+                    "title": facility.get("name") or "",
+                    "desc": (
+                        facility.get("specialty")
+                        or facility.get("traumaLevel")
+                        or "24/7 emergency care"
+                    ),
+                    "phone": facility.get("phone") or "",
+                    "city": facility.get("city") or "",
+                    "address": facility.get("address") or "",
+                    "level": facility.get("traumaLevel") or "",
+                    "hours": facility.get("hours") or "",
+                    "emergency247": bool(facility.get("emergency247")),
+                    "lat": facility.get("lat"),
+                    "lng": facility.get("lng"),
+                }
+            )
+        trauma_items.sort(
+            key=lambda item: (
+                item["city"].lower(),
+                item["title"].lower(),
+            )
+        )
+        if trauma_items:
+            groups.append(
+                {
+                    "category": "Trauma Centers & Emergency Hospitals",
+                    "kind": "trauma",
+                    "items": trauma_items,
+                }
+            )
+        return jsonify(groups)
 
     def emergency_finder(self):
         radius = request.args.get("radius", type=int)
