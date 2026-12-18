@@ -185,6 +185,18 @@
   font-size: 0.9rem;
 }
 
+.hospital-link {
+  position: relative;
+  z-index: 1;
+  color: var(--brand-blue);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.hospital-link:hover {
+  text-decoration: underline;
+}
+
 /* Availability badges */
 
 .badge {

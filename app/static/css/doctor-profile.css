@@ -243,6 +243,18 @@
   color: var(--text-secondary);
 }
 
+.doctor-hospital a,
+.clinic-dept a {
+  color: var(--brand-blue);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.doctor-hospital a:hover,
+.clinic-dept a:hover {
+  text-decoration: underline;
+}
+
 .doctor-stats {
   display: flex;
   flex-wrap: wrap;

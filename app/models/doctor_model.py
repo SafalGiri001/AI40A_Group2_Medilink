@@ -39,7 +39,7 @@ class DoctorModel(BaseModel):
                 SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
-                       h.name AS hospital_name
+                       h.id AS hospital_id, h.name AS hospital_name
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 {where}
@@ -75,7 +75,8 @@ class DoctorModel(BaseModel):
         try:
             doctor = db.fetch_one(
                 """
-                SELECT d.*, h.name AS hospital_name, h.address AS hospital_address,
+                SELECT d.*, h.id AS hospital_id, h.name AS hospital_name,
+                       h.address AS hospital_address,
                        h.city AS hospital_city, h.phone AS hospital_phone
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id

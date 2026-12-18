@@ -136,7 +136,11 @@
 
     document.getElementById("doctorFullName").textContent = doc.full_name;
     document.getElementById("doctorSpecialty").textContent = doc.specialty;
-    document.getElementById("doctorHospital").textContent = doc.hospital_name;
+    const hospitalEl = document.getElementById("doctorHospital");
+    hospitalEl.textContent = doc.hospital_name;
+    if (hospitalEl.tagName === "A" && doc.hospital_id) {
+      hospitalEl.href = `/hospitalprofile/${encodeURIComponent(doc.hospital_id)}`;
+    }
     document.getElementById("doctorRating").textContent = Number(doc.rating).toFixed(1);
     document.getElementById("doctorReviewCount").textContent = doc.review_count;
     document.getElementById("doctorExperience").textContent = doc.experience_label;
@@ -172,8 +176,11 @@
       `Follow-up (within ${doc.followup_days} days): $${doc.followup_fee_usd} / Rs. ${formatNumber(doc.followup_fee_npr)}`;
 
     // Clinic Info
+    const hospitalNameHtml = doc.hospital_id
+      ? `<a class="hospital-link" href="/hospitalprofile/${encodeURIComponent(doc.hospital_id)}">${escapeHtml(doc.hospital_name)}</a>`
+      : escapeHtml(doc.hospital_name);
     document.getElementById("clinicDepartment").innerHTML =
-      `${escapeHtml(doc.hospital_name)} -<br>${escapeHtml(doc.clinic_department)}`;
+      `${hospitalNameHtml} -<br>${escapeHtml(doc.clinic_department)}`;
     document.getElementById("clinicPhonePrimary").textContent = doc.clinic_phone_primary;
     document.getElementById("clinicPhoneLocal").textContent = doc.clinic_phone_local;
     document.getElementById("clinicHours").textContent = doc.clinic_hours;

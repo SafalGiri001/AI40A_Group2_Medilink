@@ -51,7 +51,13 @@
         </div>
         <p class="specialty">{{ doctor.specialty }}</p>
         <p class="meta">{{ doctor.qualification or doctor.experience_label }}</p>
-        <p class="meta">{{ doctor.hospital_name }}</p>
+        <p class="meta">
+          {% if doctor.hospital_id %}
+            <a class="hospital-link" href="{{ url_for('hospital.profile_by_id', hospital_id=doctor.hospital_id) }}">{{ doctor.hospital_name }}</a>
+          {% else %}
+            {{ doctor.hospital_name }}
+          {% endif %}
+        </p>
         <p class="meta">{{ doctor.experience_years }} years experience &middot; Rs. {{ doctor.opd_fee_npr }}</p>
       </li>
     {% endfor %}

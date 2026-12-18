@@ -65,7 +65,11 @@
               <div class="doctor-summary">
                 <h1 id="doctorFullName">{{ doc.full_name }}</h1>
                 <p class="doctor-specialty" id="doctorSpecialty">{{ doc.specialty }}</p>
-                <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% if doc.hospital_id %}
+                  <p class="doctor-hospital"><a id="doctorHospital" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a></p>
+                {% else %}
+                  <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% endif %}
 
                 <div class="doctor-stats">
                   <span class="rating-group">
@@ -265,7 +269,7 @@
               <div class="clinic-body">
                 <div class="clinic-details">
                   <p class="clinic-dept" id="clinicDepartment">
-                    {{ doc.hospital_name }} -<br>{{ doc.clinic_department }}
+                    {% if doc.hospital_id %}<a class="hospital-link" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a>{% else %}{{ doc.hospital_name }}{% endif %} -<br>{{ doc.clinic_department }}
                   </p>
 
                   <div class="clinic-row">
