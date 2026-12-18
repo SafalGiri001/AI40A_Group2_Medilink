@@ -15,6 +15,18 @@
   border: 1px solid rgba(214, 226, 242, 0.9);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-elevated);
+  animation: auth-card-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .login-card::before {
@@ -391,4 +403,23 @@
   width: 16px;
   height: 16px;
   color: var(--brand-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card {
+    animation: none;
+  }
+
+  .input-box input,
+  .input-box > svg,
+  .toggle-pwd,
+  .btn-submit {
+    transition: none;
+  }
+
+  .toggle-pwd:active,
+  .btn-submit:hover,
+  .btn-submit:active {
+    transform: none;
+  }
 }

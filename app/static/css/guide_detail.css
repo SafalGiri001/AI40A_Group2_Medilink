@@ -215,3 +215,14 @@
         padding: var(--space-4);
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .back-button {
+    transition: none;
+  }
+
+  .back-button:hover,
+  .back-button:active {
+    transform: none;
+  }
+}

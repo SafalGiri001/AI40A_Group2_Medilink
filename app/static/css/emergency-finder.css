@@ -131,6 +131,15 @@
   transition: border-color var(--motion-base) var(--ease-standard),
     box-shadow var(--motion-base) var(--ease-standard),
     transform var(--motion-base) var(--ease-out);
+  animation: facility-in var(--motion-base) var(--ease-out) backwards;
+  animation-delay: calc(var(--facility-index, 0) * 45ms);
+}
+
+@keyframes facility-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -464,5 +473,25 @@
     position: static;
     grid-column: 2;
     margin-top: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finder-live,
+  .facility,
+  .detail.is-active {
+    animation: none;
+  }
+
+  .facility,
+  .btn-directions {
+    transition: none;
+  }
+
+  .facility:hover,
+  .facility:active,
+  .btn-directions:hover,
+  .btn-directions:active {
+    transform: none;
   }
 }

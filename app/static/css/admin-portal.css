@@ -261,3 +261,10 @@
         flex-direction: column;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-search input,
+  .filter-pill {
+    transition: none;
+  }
+}

@@ -421,3 +421,16 @@ RESPONSIVE DESIGN
 }
 
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .search-box,
+  .pillar-card,
+  .text-button {
+    transition: none;
+  }
+
+  .pillar-card:hover,
+  .pillar-card:active {
+    transform: none;
+  }
+}

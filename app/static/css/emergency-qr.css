@@ -559,3 +559,15 @@
     print-color-adjust: exact;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-btn,
+  .qr-field textarea {
+    transition: none;
+  }
+
+  .qr-btn:hover,
+  .qr-btn:active {
+    transform: none;
+  }
+}

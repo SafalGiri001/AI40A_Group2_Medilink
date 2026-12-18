@@ -245,3 +245,13 @@
     padding: 30px 22px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-card {
+    transition: none;
+  }
+
+  .pillar-card:hover {
+    transform: none;
+  }
+}

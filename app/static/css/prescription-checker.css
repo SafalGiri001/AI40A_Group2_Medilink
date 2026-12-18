@@ -525,3 +525,11 @@
         grid-template-columns: 1fr;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .checker-status.is-loading::before,
+    .checker-status.is-success,
+    .checker-status.is-error {
+        animation: none;
+    }
+}
