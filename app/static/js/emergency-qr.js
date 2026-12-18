@@ -197,7 +197,7 @@
 
     // Scan pill
     ctx.font = pillFont;
-    const pillLabel = "SCAN FOR HELP";
+    const pillLabel = "SCAN FOR INFO";
     const pillTracking = 1.3;
     const labelWidth = trackedWidth(ctx, pillLabel, pillTracking);
     const crossSize = 17;
