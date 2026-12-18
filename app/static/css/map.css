@@ -1,10 +1,5 @@
 /* Map page styles. Global reset, tokens, header, buttons and footer live in base.css. */
 
-/* Leaflet controls sit at z-index 800; keep the sticky header above them. */
-.top-header {
-  z-index: 1100;
-}
-
 .btn-secondary-sm {
   height: 38px;
   padding: 0 14px;
@@ -29,13 +24,6 @@
 }
 
 .icon-md { width: 22px; height: 22px; }
-
-/* Main Content */
-.page-shell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
 
 .page-intro {
   display: flex;
@@ -157,6 +145,7 @@
 
 .map-card {
   position: relative;
+  z-index: 0;
   padding: 14px;
   display: flex;
   flex-direction: column;

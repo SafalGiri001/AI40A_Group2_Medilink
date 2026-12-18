@@ -44,6 +44,7 @@ PORTAL_TEMPLATES = (
     "prescription-checker.html",
     "doctor-search.html",
     "doctor-profile.html",
+    "map.html",
 )
 
 # The hamburger drawer this menu replaced.
@@ -306,6 +307,19 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('id="portalMenuHandle"', html)
         self.assertIn('class="top-header"', html)
         self.assertIn('class="page-footer"', html)
+
+    def test_map_page_renders_the_shared_layout_and_keeps_map_view_id(self):
+        with self.app.test_request_context("/map"):
+            html = render_template("map.html")
+
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertRegex(html, r'<main class="page-shell[^"]*" id="map-view">')
+        self.assertIn('id="facilityMap"', html)
+        self.assertIn("js/map.js", html)
+        self.assertIn(
+            'href="/map" class="menu-link active" aria-current="page"', html
+        )
 
     def test_every_portal_page_uses_the_one_shared_shell(self):
         layout = (ROOT / "app" / "templates" / "portal_base.html").read_text(

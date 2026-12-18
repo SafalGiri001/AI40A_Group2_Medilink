@@ -1,10 +1,11 @@
-{% extends "base.html" %}
-
-{% block title %}Interactive Map — MediLink{% endblock %}
+{% extends "portal_base.html" %}
 
 {% set active_page = 'map' %}
 
+{% block title %}Interactive Map — MediLink{% endblock %}
+
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 {% endblock %}
@@ -13,11 +14,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 {% endblock %}
 
-{% block body_class %}page-wrapper{% endblock %}
+{% block main_attributes %} id="map-view"{% endblock %}
 
 {% block content %}
-    <!-- Main Content -->
-    <main id="map-view" class="page-shell">
       <section class="page-intro">
         <div>
           <div class="pill-badge">
@@ -147,9 +146,8 @@
         </section>
         </div>
       </section>
-    </main>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}
