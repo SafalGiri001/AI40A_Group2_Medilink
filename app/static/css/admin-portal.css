@@ -113,6 +113,11 @@
     min-width: 220px;
 }
 
+.admin-toolbar-search {
+    width: 360px;
+    max-width: 100%;
+}
+
 .admin-toolbar-label {
     color: var(--text-secondary);
     font-size: 12px;

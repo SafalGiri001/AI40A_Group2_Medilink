@@ -392,6 +392,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
                 self.assertIn("css/ap_style.css", text)
                 self.assertIn("css/admin-portal.css", text)
                 self.assertIn("js/admin-portal.js", text)
+                self.assertIn("admin-toolbar-search", text)
                 self.assertIn('class="header-brand"', text)
                 self.assertIn("{% block header %}{% endblock %}", text)
                 self.assertNotIn("{% block footer %}{% endblock %}", text)
@@ -439,6 +440,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
             ".filter-pill",
             ".status-badge",
             ".admin-search",
+            ".admin-toolbar-search",
         ):
             self.assertIn(selector, css)
 
