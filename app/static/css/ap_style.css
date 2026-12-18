@@ -26,9 +26,10 @@ body {
 }
 
 .dashboard {
+    width: 100%;
     padding: 30px;
     max-width: var(--container-max);
-    margin: auto;
+    margin: 0 auto;
 }
 
 .header {

@@ -453,6 +453,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ):
             self.assertIn(token, ap_style)
 
+        self.assertRegex(ap_style, r"\.dashboard\s*\{[^}]*width:\s*100%;")
         self.assertIn("data-filter-input", js)
         self.assertIn("data-category-filter", js)
         self.assertNotIn("showToast", js)
