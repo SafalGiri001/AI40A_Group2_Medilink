@@ -221,7 +221,10 @@
   // browser refuses or cannot provide one.
   function locateForTraumaSearch() {
     return getUserLocation()
-      .then((coords) => ({ coords, fallbackReason: "" }))
+      .then((coords) => {
+        userCoordinates = coords;
+        return { coords, fallbackReason: "" };
+      })
       .catch((error) => ({
         coords: DEFAULT_CITY,
         fallbackReason:
@@ -699,24 +702,19 @@
   }
 
   function facilityDistanceKm(facility) {
-    if (typeof facility.distanceKm === "number") return facility.distanceKm;
+    if (!userCoordinates) return null;
     if (
       typeof facility.lat !== "number" ||
       typeof facility.lng !== "number"
     ) {
       return null;
     }
-    const origin = userCoordinates || traumaOrigin;
-    if (!origin) return null;
-    if (facility.type === "pharmacy" || userCoordinates) {
-      return haversineKm(
-        origin.latitude,
-        origin.longitude,
-        facility.lat,
-        facility.lng
-      );
-    }
-    return null;
+    return haversineKm(
+      userCoordinates.latitude,
+      userCoordinates.longitude,
+      facility.lat,
+      facility.lng
+    );
   }
 
   function detailDistance(facility) {
@@ -748,12 +746,11 @@
         [
           "Last verified",
           detailValue(facility.lastVerified || "Not available"),
-        ],
-        ["Distance", detailDistance(facility)]
+        ]
       );
     }
 
-    if (facility.type === "pharmacy") {
+    if (facilityDistanceKm(facility) !== null) {
       rows.push(["Distance", detailDistance(facility)]);
     }
 
@@ -883,8 +880,6 @@
 
     filtered.forEach((f) => {
       const distanceKm = facilityDistanceKm(f);
-      const showDistance =
-        f.type === "trauma" || f.type === "pharmacy" || proximityEnabled;
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),
@@ -910,7 +905,7 @@
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
         ${
-          showDistance && distanceKm !== null
+          distanceKm !== null
             ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`
             : ""
         }

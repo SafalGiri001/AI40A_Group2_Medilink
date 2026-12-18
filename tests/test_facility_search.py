@@ -242,16 +242,16 @@ class FacilitySearchMarkupTests(unittest.TestCase):
         self.assertIn('capability === "dedicated_trauma_center"', script)
         self.assertIn('["hospital", "trauma"]', script)
 
-    def test_map_script_shows_pharmacy_distance_in_list_and_details(self):
+    def test_map_script_shows_distance_only_when_device_location_shared(self):
         script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
         for snippet in (
             "function facilityDistanceKm(facility)",
-            'f.type === "pharmacy" || proximityEnabled',
-            'facility.type === "pharmacy"',
+            "if (!userCoordinates) return null;",
             'rows.push(["Distance", detailDistance(facility)])',
             "km away",
         ):
             self.assertIn(snippet, script)
+        self.assertNotIn('f.type === "pharmacy" || proximityEnabled', script)
 
 
 if __name__ == "__main__":
