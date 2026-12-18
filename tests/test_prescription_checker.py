@@ -71,7 +71,11 @@ def create_prescription_app(csrf_enabled=False):
     app.register_blueprint(
         _stub_blueprint(
             "emergency",
-            [("/emergency-contact", "emergency_contact", "emergency-contact")],
+            [
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
+            ],
         )
     )
 

@@ -241,7 +241,8 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
-                    allergies VARCHAR(255) NULL,
+                    allergies TEXT NULL,
+                    emergency_qr_version INT NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -253,9 +254,17 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
-                    "allergies": "VARCHAR(255) NULL",
+                    "allergies": "TEXT NULL",
+                    "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                 },
             )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM users LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
@@ -608,6 +617,82 @@ class Database:
                     CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE
                 )
+            """)
+
+            cls._ensure_columns(
+                db,
+                "patient_health_profiles",
+                {
+                    "blood_group": "VARCHAR(20) NULL",
+                    "allergies": "TEXT NULL",
+                    "medical_conditions": "TEXT NULL",
+                    "medications": "TEXT NULL",
+                    "emergency_contact_name": "VARCHAR(120) NULL",
+                    "emergency_contact_phone": "VARCHAR(30) NULL",
+                    "updated_at": "TIMESTAMP NULL DEFAULT NULL",
+                },
+            )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM patient_health_profiles LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute(
+                    "ALTER TABLE patient_health_profiles "
+                    "MODIFY COLUMN allergies TEXT NULL"
+                )
+
+            # Move emergency details saved before the shared health profile table existed.
+            legacy_columns = {
+                row["Field"] for row in db.fetch_all("SHOW COLUMNS FROM users")
+            }
+            legacy_emergency_columns = {
+                "blood_group",
+                "allergies",
+                "medical_conditions",
+                "medications",
+                "emergency_contact_name",
+                "emergency_contact_phone",
+                "emergency_updated_at",
+            }
+            if legacy_emergency_columns <= legacy_columns:
+                db.execute("""
+                    INSERT INTO patient_health_profiles (
+                        user_id, blood_group, allergies, medical_conditions,
+                        medications, emergency_contact_name,
+                        emergency_contact_phone, updated_at
+                    )
+                    SELECT
+                        u.id,
+                        COALESCE(u.blood_group, ''),
+                        COALESCE(u.allergies, ''),
+                        COALESCE(u.medical_conditions, ''),
+                        COALESCE(u.medications, ''),
+                        COALESCE(u.emergency_contact_name, ''),
+                        COALESCE(u.emergency_contact_phone, ''),
+                        u.emergency_updated_at
+                    FROM users u
+                    LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                    WHERE h.id IS NULL
+                      AND (
+                        u.blood_group IS NOT NULL
+                        OR u.allergies IS NOT NULL
+                        OR u.medical_conditions IS NOT NULL
+                        OR u.medications IS NOT NULL
+                        OR u.emergency_contact_name IS NOT NULL
+                        OR u.emergency_contact_phone IS NOT NULL
+                        OR u.emergency_updated_at IS NOT NULL
+                      )
+                """)
+
+            db.execute("""
+                UPDATE users u
+                JOIN patient_health_profiles h ON h.user_id = u.id
+                SET u.allergies = h.allergies
+                WHERE (u.allergies IS NULL OR u.allergies = '')
+                  AND h.allergies IS NOT NULL
+                  AND h.allergies != ''
             """)
 
             db.execute("""

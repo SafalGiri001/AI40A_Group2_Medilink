@@ -224,6 +224,13 @@
   white-space: nowrap;
 }
 
+.heading-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .support-search {
   max-width: none;
   margin: 0 0 28px;

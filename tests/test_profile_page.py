@@ -68,6 +68,7 @@ def create_profile_app():
             [
                 ("/emergency-contact", "emergency_contact"),
                 ("/emergency-support", "emergency_support"),
+                ("/emergency-qr", "emergency_qr"),
             ],
         )
     )
@@ -188,8 +189,8 @@ class ProfilePageTests(unittest.TestCase):
             ("address", "A" * 256, "Address must be 255 characters or fewer."),
             (
                 "allergies",
-                "A" * 256,
-                "Known allergies must be 255 characters or fewer.",
+                "A" * 501,
+                "Known allergies must be 500 characters or fewer.",
             ),
         ]
         for field, value, message in cases:

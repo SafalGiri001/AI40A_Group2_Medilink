@@ -147,6 +147,90 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def find_emergency_profile(self, user_id):
+        """Load the emergency details shared with the medical vault."""
+        db = Database()
+        try:
+            return db.fetch_one(
+                """
+                SELECT
+                    u.id,
+                    u.name,
+                    u.phone,
+                    u.emergency_qr_version,
+                    h.blood_group,
+                    u.allergies AS allergies,
+                    h.medical_conditions,
+                    h.medications,
+                    h.emergency_contact_name,
+                    h.emergency_contact_phone,
+                    h.updated_at AS emergency_updated_at
+                FROM users u
+                LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                WHERE u.id = %s
+                """,
+                (user_id,),
+            )
+        finally:
+            db.close()
+
+    def update_emergency_info(self, user_id, info):
+        """Save the emergency details shown on the QR card and in the vault."""
+        allergies = info.get("allergies") or ""
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute(
+                    """
+                    INSERT INTO patient_health_profiles (
+                        user_id,
+                        blood_group,
+                        allergies,
+                        medical_conditions,
+                        medications,
+                        emergency_contact_name,
+                        emergency_contact_phone,
+                        updated_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                    ON DUPLICATE KEY UPDATE
+                        blood_group=VALUES(blood_group),
+                        allergies=VALUES(allergies),
+                        medical_conditions=VALUES(medical_conditions),
+                        medications=VALUES(medications),
+                        emergency_contact_name=VALUES(emergency_contact_name),
+                        emergency_contact_phone=VALUES(emergency_contact_phone),
+                        updated_at=NOW()
+                    """,
+                    (
+                        user_id,
+                        info.get("blood_group") or "",
+                        allergies,
+                        info.get("medical_conditions") or "",
+                        info.get("medications") or "",
+                        info.get("emergency_contact_name") or "",
+                        info.get("emergency_contact_phone") or "",
+                    ),
+                )
+                db.execute(
+                    "UPDATE users SET allergies=%s WHERE id=%s",
+                    (allergies, user_id),
+                )
+        finally:
+            db.close()
+
+    def rotate_emergency_token(self, user_id):
+        """Invalidate previously issued emergency QR tokens for this user."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET emergency_qr_version = "
+                "emergency_qr_version + 1 WHERE id=%s",
+                (user_id,),
+            )
+        finally:
+            db.close()
+
     @classmethod
     def from_db(cls, data):
         """Build a user object from a database row (dictionary)."""

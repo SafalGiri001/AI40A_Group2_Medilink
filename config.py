@@ -40,6 +40,18 @@ PRESCRIPTION_UPLOAD_DIR = os.getenv(
     ),
 )
 PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))
+PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
+
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_FILE = os.getenv(
+    "LOG_FILE",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "instance",
+        "logs",
+        "medilink.log",
+    ),
+)
 
 # Map directions. Set OPENROUTE_API_KEY to use OpenRouteService; otherwise the
 # app uses the three-profile FOSSGIS OSRM instances for walking, bike and car.

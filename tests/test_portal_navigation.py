@@ -40,6 +40,7 @@ PORTAL_TEMPLATES = (
     "prescription-details.html",
     "emergency-support.html",
     "vault.html",
+    "emergency-qr.html",
 )
 
 # The hamburger drawer this menu replaced.
@@ -134,6 +135,7 @@ def create_portal_nav_app():
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
