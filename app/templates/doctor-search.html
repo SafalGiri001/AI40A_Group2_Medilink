@@ -25,7 +25,7 @@
     </div>
 
     <label class="visually-hidden" for="specialty">Specialty</label>
-    <select id="specialty" name="specialty">
+    <select id="specialty" name="specialty" class="select-control">
       <option value="">All specialties</option>
       {% for specialty in specialties %}
         <option value="{{ specialty }}"{% if specialty == selected_specialty %} selected{% endif %}>{{ specialty }}</option>

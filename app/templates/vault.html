@@ -127,7 +127,7 @@
                 </button>
                 <div class="vault-filter-panel" id="vaultFilterPanel" hidden>
                   <label for="vaultTypeFilter">Record type</label>
-                  <select id="vaultTypeFilter" name="type">
+                  <select id="vaultTypeFilter" name="type" class="select-control">
                     <option value="">All types</option>
                     {% for type in record_types %}
                       <option value="{{ type }}" {% if type == selected_type %}selected{% endif %}>{{ type }}</option>
@@ -305,7 +305,7 @@
           </div>
           <div class="vault-field">
             <label for="recordType">Record type *</label>
-            <select id="recordType" name="record_type" required>
+            <select id="recordType" name="record_type" class="select-control" required>
               {% for type in record_type_options %}
                 <option value="{{ type }}">{{ type }}</option>
               {% endfor %}
@@ -511,7 +511,7 @@
             </div>
             <div class="vault-field">
               <label for="updateRecordType">Record type *</label>
-              <select id="updateRecordType" name="record_type" required>
+              <select id="updateRecordType" name="record_type" class="select-control" required>
                 {% for type in record_type_options %}
                   <option value="{{ type }}">{{ type }}</option>
                 {% endfor %}

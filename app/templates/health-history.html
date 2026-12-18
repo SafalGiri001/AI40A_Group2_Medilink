@@ -43,7 +43,7 @@
             </div>
             <div class="health-field">
               <label for="historyType">Record type</label>
-              <select id="historyType" name="type">
+              <select id="historyType" name="type" class="select-control">
                 <option value="" {% if not selected_type %}selected{% endif %}>All records</option>
                 {% for record_type in record_types %}
                   <option value="{{ record_type }}" {% if selected_type == record_type %}selected{% endif %}>

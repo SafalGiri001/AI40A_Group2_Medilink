@@ -117,7 +117,7 @@
 
               <div class="qr-field">
                 <label for="blood_group">Blood group</label>
-                <select id="blood_group" name="blood_group">
+                <select id="blood_group" name="blood_group" class="select-control">
                   <option value="">Select blood group</option>
                   {% for group in blood_groups %}
                     <option value="{{ group }}"{% if form.get('blood_group', '') == group %} selected{% endif %}>{{ group }}</option>

@@ -42,14 +42,14 @@
           </span>
         </div>
 
-        <select class="filter-select" name="radius" aria-label="Search radius">
+        <select class="filter-select select-control" name="radius" aria-label="Search radius">
           <option value="">Any distance</option>
           <option value="5" {% if radius == 5 %}selected{% endif %}>Within 5 km</option>
           <option value="10" {% if radius == 10 %}selected{% endif %}>Within 10 km</option>
           <option value="20" {% if radius == 20 %}selected{% endif %}>Within 20 km</option>
         </select>
 
-        <select class="filter-select" name="sort" aria-label="Sort order">
+        <select class="filter-select select-control" name="sort" aria-label="Sort order">
           <option value="distance" {% if sort == "distance" %}selected{% endif %}>Nearest first</option>
           <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
         </select>
