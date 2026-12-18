@@ -7,6 +7,7 @@
 
   const menu = document.getElementById("portalMenu");
   const handle = document.getElementById("portalMenuHandle");
+  const shell = document.querySelector(".portal-shell");
 
   if (!menu || !handle) return;
 
@@ -33,6 +34,7 @@
 
   function setOpen(open) {
     menu.classList.toggle("is-collapsed", !open);
+    if (shell) shell.classList.toggle("is-collapsed", !open);
     handle.setAttribute("aria-expanded", String(open));
     handle.setAttribute(
       "aria-label",
