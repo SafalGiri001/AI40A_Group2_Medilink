@@ -1,7 +1,18 @@
+from datetime import date
 from flask import abort, jsonify, render_template, request, session
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
+
+
+def _format_slot_date(value):
+    if not value:
+        return ""
+    try:
+        day = date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return ""
+    return day.strftime("%a, %d %b")
 
 
 class DoctorController(BaseController):
@@ -17,10 +28,16 @@ class DoctorController(BaseController):
     def search(self):
         keyword = request.args.get("q", "").strip()
         specialty = request.args.get("specialty", "").strip()
+        doctors = self.doctor_model.search(keyword, specialty)
+        for doctor in doctors:
+            doctor["slots_today"] = int(doctor.get("slots_today") or 0)
+            doctor["next_slot_label"] = _format_slot_date(
+                doctor.get("next_slot_date")
+            )
 
         return render_template(
             "doctor-search.html",
-            doctors=self.doctor_model.search(keyword, specialty),
+            doctors=doctors,
             specialties=self.doctor_model.specialties(),
             keyword=keyword,
             selected_specialty=specialty,

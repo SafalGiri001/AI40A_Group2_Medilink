@@ -39,7 +39,17 @@ class DoctorModel(BaseModel):
                 SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
-                       h.id AS hospital_id, h.name AS hospital_name
+                       h.id AS hospital_id, h.name AS hospital_name,
+                       COALESCE((
+                           SELECT COUNT(*) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date = CURDATE()
+                             AND s.slot_status = 'available'
+                       ), 0) AS slots_today,
+                       (
+                           SELECT MIN(s.slot_date) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date >= CURDATE()
+                             AND s.slot_status = 'available'
+                       ) AS next_slot_date
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 {where}
@@ -52,6 +62,12 @@ class DoctorModel(BaseModel):
 
         for row in rows:
             row["rating"] = float(row["rating"])
+            row["slots_today"] = int(row.get("slots_today") or 0)
+            row["next_slot_date"] = (
+                str(row["next_slot_date"])[:10]
+                if row.get("next_slot_date")
+                else None
+            )
         return rows
 
     def specialties(self):
