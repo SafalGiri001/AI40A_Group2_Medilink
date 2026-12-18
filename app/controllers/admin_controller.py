@@ -11,7 +11,7 @@ class AdminController(BaseController):
     def __init__(self):
         pass
 
-    def admin(self):
+    def _guard(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(
                 "Please log in first.", "error", "auth.login"
@@ -20,6 +20,12 @@ class AdminController(BaseController):
             return self.flash_and_redirect(
                 "You do not have access to that page.", "error", "dashboard.dashboard"
             )
+        return None
+
+    def admin(self):
+        guard = self._guard()
+        if guard:
+            return guard
 
         user_model = UserModel()
         facilities = FacilityModel().find_all_facilities()
