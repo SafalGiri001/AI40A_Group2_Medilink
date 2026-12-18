@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% set active_page = "admin" %}
+
+{% block title %}Admin — Users &amp; Records — MediLink{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ap_style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-portal.css') }}">
+{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+    <div class="dashboard">
+
+        <header class="header">
+            <a href="{{ url_for('pages.home') }}" class="header-brand" aria-label="Back to MediLink home">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="logo-img">
+                <div>
+                    <h1 class="page-title">Admin Management Portal</h1>
+                    <p class="page-subtitle">MediLink Healthcare Administration System</p>
+                </div>
+            </a>
+
+            <div class="admin">
+                <div class="admin-icon" aria-hidden="true">{{ admin_initials }}</div>
+                <span>{{ admin_name }}</span>
+            </div>
+        </header>
+
+        {% include "partials/admin_nav.html" %}
+
+        <section class="welcome">
+            <div>
+                <h2>Users &amp; Records Oversight</h2>
+                <p>Review registered MediLink accounts and roles. Health-record audit logs and sync health are not tracked yet.</p>
+            </div>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card">
+                <div class="card-icon">
+                    <i data-lucide="users"></i>
+                </div>
+                <p>Total Users</p>
+                <h2>{{ stats.total_users }}</h2>
+                <small>Registered accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="card-icon">
+                    <i data-lucide="shield-check"></i>
+                </div>
+                <p>Administrators</p>
+                <h2>{{ stats.admins }}</h2>
+                <small>Admin role accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="card-icon">
+                    <i data-lucide="user"></i>
+                </div>
+                <p>Regular Users</p>
+                <h2>{{ stats.regular_users }}</h2>
+                <small>User role accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="card-icon">
+                    <i data-lucide="file-text"></i>
+                </div>
+                <p>Health Records</p>
+                <h2>—</h2>
+                <small>Not tracked yet</small>
+            </div>
+        </section>
+
+        <section class="content-box portal-section">
+            <div class="section-head">
+                <div>
+                    <h3>Registered Users</h3>
+                    <p class="description">Live accounts from the users table, newest first.</p>
+                </div>
+            </div>
+
+            <div class="admin-toolbar">
+                <div class="admin-toolbar-group">
+                    <label class="admin-toolbar-label" for="userSearch">Search</label>
+                    <div class="admin-search">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            id="userSearch"
+                            placeholder="Search by name, email or role..."
+                            aria-label="Search registered users"
+                            data-filter-input
+                            data-filter-target="usersBody"
+                            data-filter-count="usersCount"
+                        >
+                    </div>
+                </div>
+                <span class="result-count" id="usersCount">{{ users|length }} users</span>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Registered</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        {% for user in users %}
+                        <tr data-filter-row data-search="{{ user.name }} {{ user.email }} {{ user.role }}">
+                            <td>{{ user.name or "—" }}</td>
+                            <td>{{ user.email or "—" }}</td>
+                            <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
+                            <td class="cell-nowrap">{{ user.created_at }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-note">No registered users yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <p class="readonly-note">
+            <i data-lucide="shield-check" aria-hidden="true"></i>
+            <span>Read-only view. Editing accounts, health-record audit logs and sync status are not available yet.</span>
+        </p>
+
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/admin-portal.js') }}"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
+{% endblock %}
