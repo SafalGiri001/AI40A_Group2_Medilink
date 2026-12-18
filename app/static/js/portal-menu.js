@@ -7,6 +7,7 @@
 
   const menu = document.getElementById("portalMenu");
   const handle = document.getElementById("portalMenuHandle");
+  const backdrop = document.getElementById("portalBackdrop");
 
   if (!menu || !handle) return;
 
@@ -45,6 +46,10 @@
     menuSections.forEach((section) => {
       section.inert = hidden;
     });
+    if (backdrop) {
+      backdrop.hidden = !(narrow.matches && open);
+    }
+    document.body.classList.toggle("portal-drawer-open", narrow.matches && open);
   }
 
   handle.addEventListener("click", () => {
@@ -52,6 +57,13 @@
     setOpen(open);
     store(open);
   });
+
+  if (backdrop) {
+    backdrop.addEventListener("click", () => {
+      setOpen(false);
+      store(false);
+    });
+  }
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !narrow.matches) return;
