@@ -23,6 +23,7 @@
 
     <div class="header-actions">
       {% if session.get('user_id') %}
+        {% include "partials/notification_center.html" %}
         <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
           <span class="user-avatar">{{ current_initials or 'ML' }}</span>
           <span class="user-name">{{ current_name or 'User' }}</span>

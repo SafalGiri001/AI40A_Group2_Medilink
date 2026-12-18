@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>{% block title %}MediLink{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}MediLink — find hospitals, pharmacies and trauma centers, manage health records, and get emergency support in one place.{% endblock %}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/notifications.css') }}">
   {% block styles %}{% endblock %}
   {% block head_scripts %}{% endblock %}
 </head>
@@ -35,6 +37,7 @@
   {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
 
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

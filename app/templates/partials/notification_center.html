@@ -1,0 +1,93 @@
+{% if session.get('user_id') %}
+<div class="notification-center" id="notificationCenter" data-notification-center>
+  <button
+    type="button"
+    class="notification-bell"
+    id="notificationBell"
+    aria-label="Open notifications"
+    aria-haspopup="true"
+    aria-expanded="false"
+    aria-controls="notificationPanel"
+  >
+    <i data-lucide="bell" class="notification-bell-icon" aria-hidden="true"></i>
+    <span class="notification-badge" id="notificationBadge" hidden>0</span>
+  </button>
+
+  <section
+    class="notification-panel"
+    id="notificationPanel"
+    aria-label="Notifications"
+    hidden
+  >
+    <header class="notification-panel-head">
+      <div>
+        <h2 class="notification-title">Notifications</h2>
+        <p class="notification-subtitle" id="notificationSummary">Loading updates…</p>
+      </div>
+      <button
+        type="button"
+        class="notification-read-all"
+        id="notificationReadAll"
+        disabled
+      >
+        <i data-lucide="check-check" aria-hidden="true"></i>
+        <span>Mark all as read</span>
+      </button>
+    </header>
+
+    <div class="notification-toolbar">
+      <div class="notification-tabs" role="tablist" aria-label="Notification categories">
+        <button
+          type="button"
+          class="notification-tab active"
+          id="notificationTabDirect"
+          role="tab"
+          aria-selected="true"
+          aria-controls="notificationList"
+          data-notification-tab="direct"
+        >
+          Direct
+          <span class="notification-tab-count" id="notificationDirectCount">0</span>
+        </button>
+        <button
+          type="button"
+          class="notification-tab"
+          id="notificationTabWatching"
+          role="tab"
+          aria-selected="false"
+          aria-controls="notificationList"
+          data-notification-tab="watching"
+        >
+          Watching
+          <span class="notification-tab-count" id="notificationWatchingCount">0</span>
+        </button>
+      </div>
+
+      <label class="notification-alert-toggle" for="notificationAlertsToggle">
+        <span class="notification-alert-label" id="notificationAlertsLabel">Alerts on</span>
+        <span class="notification-switch">
+          <input type="checkbox" id="notificationAlertsToggle" checked>
+          <span class="notification-switch-track" aria-hidden="true"></span>
+        </span>
+      </label>
+    </div>
+
+    <div class="notification-permission-note" id="notificationPermissionNote" hidden></div>
+
+    <div
+      class="notification-list"
+      id="notificationList"
+      role="tabpanel"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div class="notification-state">Loading notifications…</div>
+    </div>
+
+    <footer class="notification-panel-foot">
+      <span class="notification-foot-pulse" aria-hidden="true"></span>
+      <span id="notificationLiveLabel">Live updates from MediLink</span>
+    </footer>
+  </section>
+</div>
+{% endif %}
