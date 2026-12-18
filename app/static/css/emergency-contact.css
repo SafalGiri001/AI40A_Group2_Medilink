@@ -10,8 +10,8 @@
 
 .hero-card {
   padding: var(--space-6) var(--space-7);
-  background: linear-gradient(120deg, var(--bg-subtle), #dceafa);
-  border: 1px solid #dceafa;
+  background: linear-gradient(120deg, var(--bg-subtle), var(--brand-blue-softer));
+  border: 1px solid var(--border-color);
   text-align: center;
 }
 
