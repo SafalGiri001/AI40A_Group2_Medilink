@@ -498,6 +498,17 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertIn('params.set("lng"', self.script)
         self.assertIn('params.set("q"', self.script)
 
+    def test_directory_is_linked_from_shared_navigation_and_shortcuts(self):
+        for relative in (
+            "app/templates/partials/portal_menu.html",
+            "app/templates/partials/site_header.html",
+            "app/templates/homepage.html",
+            "app/templates/dashboard.html",
+        ):
+            with self.subTest(template=relative):
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn("map.hospital_search", text)
+
     def test_styles_include_directory_layout_and_responsive_rules(self):
         for marker in (
             ".search-bar",
