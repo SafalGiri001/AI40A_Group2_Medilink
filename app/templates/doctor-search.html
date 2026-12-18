@@ -44,7 +44,7 @@
     {% for doctor in doctors %}
       <li class="doctor-card" id="doctor-{{ doctor.id }}" data-name="{{ (doctor.full_name ~ ' ' ~ doctor.short_name)|lower }}" data-specialty="{{ doctor.specialty }}">
         <div class="card-top">
-          <h2><a href="{{ url_for('doctors.doctor_detail', doctor_id=doctor.id) }}">{{ doctor.short_name }}</a></h2>
+          <h2 class="doctor-name"><a class="doctor-card-link" href="{{ url_for('doctors.doctor_detail', doctor_id=doctor.id) }}">{{ doctor.short_name }}</a></h2>
           <span class="badge {{ 'badge-available' if doctor.available else 'badge-unavailable' }}">
             {{ 'Available' if doctor.available else 'Unavailable' }}
           </span>
