@@ -19,7 +19,7 @@ EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
     ("doctors.search", "Find a Doctor"),
     ("map.hospital_search", "Find Hospitals"),
-    ("map.facility_map", "Interactive Map"),
+    ("map.facility_map", "Facility Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
     ("health_history.index", "Health History"),
@@ -229,7 +229,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("dashboard", "Dashboard"),
             ("doctors", "Find a Doctor"),
             ("hospitals", "Find Hospitals"),
-            ("map", "Interactive Map"),
+            ("map", "Facility Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
             ("health_history", "Health History"),
@@ -312,6 +312,25 @@ class PortalNavigationTests(unittest.TestCase):
         for relative in RETIRED_CHROME:
             with self.subTest(path=relative):
                 self.assertFalse((ROOT / relative).exists(), relative)
+
+    def test_map_page_uses_facility_map_label(self):
+        html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
+        self.assertIn("Facility Map — MediLink", html)
+        self.assertIn('aria-label="Facility Map and Facility Details"', html)
+        self.assertNotIn("Interactive Map", html)
+
+        header = (
+            ROOT / "app" / "templates" / "partials" / "site_header.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn(">Facility Map</a>", header)
+        self.assertNotIn("Interactive Map", header)
+
+        menu = (
+            ROOT / "app" / "templates" / "partials" / "portal_menu.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn('title="Facility Map"', menu)
+        self.assertIn(">Facility Map</span>", menu)
+        self.assertNotIn("Interactive Map", menu)
 
 
 class NavigationAssetTests(unittest.TestCase):

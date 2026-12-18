@@ -25,9 +25,9 @@
       <i data-lucide="hospital" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Find Hospitals</span>
     </a>
-    <a href="{{ url_for('map.facility_map') }}" class="menu-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %} title="Interactive Map">
+    <a href="{{ url_for('map.facility_map') }}" class="menu-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %} title="Facility Map">
       <i data-lucide="map-pin" class="menu-icon" aria-hidden="true"></i>
-      <span class="menu-label">Interactive Map</span>
+      <span class="menu-label">Facility Map</span>
     </a>
     <a href="{{ url_for('prescription_records.dashboard') }}" class="menu-link{% if active_page == 'prescriptions' %} active{% endif %}"{% if active_page == 'prescriptions' %} aria-current="page"{% endif %} title="Prescription Records">
       <i data-lucide="file-text" class="menu-icon" aria-hidden="true"></i>
