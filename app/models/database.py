@@ -542,7 +542,7 @@ class Database:
                     file_mime VARCHAR(100) DEFAULT NULL,
                     file_data LONGBLOB DEFAULT NULL,
                     file_path VARCHAR(255) DEFAULT NULL,
-                    ocr_status VARCHAR(20) NOT NULL DEFAULT 'indexed',
+                    ocr_status VARCHAR(20) NOT NULL DEFAULT 'stored',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_vault_records_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
@@ -559,6 +559,24 @@ class Database:
                     "file_data": "LONGBLOB DEFAULT NULL",
                 },
             )
+            db.execute(
+                "ALTER TABLE vault_records MODIFY COLUMN ocr_status "
+                "VARCHAR(20) NOT NULL DEFAULT 'stored'"
+            )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS vault_audit_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    action VARCHAR(40) NOT NULL,
+                    detail VARCHAR(500) DEFAULT NULL,
+                    record_count INT NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_vault_audit_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_vault_audit_user (user_id, created_at)
+                )
+            """)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS vault_share_links (
