@@ -249,14 +249,24 @@
                     {% endif %}
                     <button
                       type="button"
-                      class="time-slot-btn{% if loop.first and not slot.is_booked %} active{% endif %}{% if slot.is_booked %} booked{% endif %}"
+                      class="time-slot-btn {{ slot.status }}{% if loop.first and slot.status == 'available' %} active{% endif %}"
                       data-slot-id="{{ slot.id }}"
-                      {% if slot.is_booked %}disabled{% endif %}
+                      data-status="{{ slot.status }}"
+                      data-consultation-type="{{ slot.consultation_type }}"
+                      {% if slot.status != 'available' %}disabled{% endif %}
                     >
-                      {{ slot.slot_time }}{% if slot.is_booked %} (Booked){% endif %}
+                      <span class="slot-time">{{ slot.slot_time }}</span>
+                      <span class="slot-type">{{ slot.consultation_type }}</span>
+                      <span class="slot-status">{{ slot.status|capitalize }}</span>
                     </button>
                   {% endfor %}
                 {% endif %}
+              </div>
+
+              <div class="slot-legend" aria-label="Availability legend">
+                <span class="legend-item available">Available</span>
+                <span class="legend-item booked">Booked</span>
+                <span class="legend-item unavailable">Unavailable</span>
               </div>
 
               <button type="button" class="btn-book" id="bookAppointmentBtn">
