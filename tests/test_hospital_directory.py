@@ -251,6 +251,7 @@ class HospitalDirectorySearchTests(unittest.TestCase):
         by_name = {item["name"]: item for item in results}
         self.assertEqual(by_name["Bir Hospital"]["category"], "trauma")
         self.assertIs(by_name["Bir Hospital"]["open_24_7"], True)
+        self.assertEqual(by_name["Bir Hospital"]["services_summary"], "")
         self.assertEqual(by_name["Seven To Seven Pharmacy"]["category"], "pharmacy")
         self.assertEqual(by_name["Seven To Seven Pharmacy"]["categoryLabel"], "Pharmacy")
         self.assertIs(by_name["Seven To Seven Pharmacy"]["open_24_7"], True)
