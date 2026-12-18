@@ -83,6 +83,7 @@ class UserModel(BaseModel):
         """Update profile details and keep the emergency health profile in sync."""
         db = Database()
         try:
+            allergies = self.allergies or ""
             with db.transaction():
                 if update_password:
                     db.execute(
@@ -99,7 +100,7 @@ class UserModel(BaseModel):
                             self.date_of_birth,
                             self.phone,
                             self.address,
-                            self.allergies,
+                            allergies,
                             user_id,
                         ),
                     )
@@ -117,14 +118,14 @@ class UserModel(BaseModel):
                             self.date_of_birth,
                             self.phone,
                             self.address,
-                            self.allergies,
+                            allergies,
                             user_id,
                         ),
                     )
                 db.execute(
                     "INSERT INTO patient_health_profiles (user_id, allergies) "
                     "VALUES (%s, %s) ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
-                    (user_id, self.allergies or "None recorded"),
+                    (user_id, allergies),
                 )
         finally:
             db.close()

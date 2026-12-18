@@ -598,9 +598,13 @@ class Database:
                 CREATE TABLE IF NOT EXISTS patient_health_profiles (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT NOT NULL UNIQUE,
-                    blood_group VARCHAR(20) NOT NULL DEFAULT 'Not recorded',
-                    allergies VARCHAR(255) NOT NULL DEFAULT 'None recorded',
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    blood_group VARCHAR(20) NULL,
+                    allergies TEXT NULL,
+                    medical_conditions TEXT NULL,
+                    medications TEXT NULL,
+                    emergency_contact_name VARCHAR(120) NULL,
+                    emergency_contact_phone VARCHAR(30) NULL,
+                    updated_at TIMESTAMP NULL DEFAULT NULL,
                     CONSTRAINT fk_health_profile_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE
                 )
