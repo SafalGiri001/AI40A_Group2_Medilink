@@ -98,3 +98,31 @@ class AdminController(BaseController):
             stats=stats,
             **self._admin_context(),
         )
+
+    def hospitals(self):
+        guard = self._guard()
+        if guard:
+            return guard
+
+        facilities = FacilityModel().find_all_facilities()
+        hospitals = [item for item in facilities if item["type"] == "hospital"]
+        pharmacies = [item for item in facilities if item["type"] == "pharmacy"]
+        trauma = [item for item in facilities if item["type"] == "trauma"]
+
+        doctors = DoctorModel().search("", "")
+
+        stats = {
+            "hospitals": len(hospitals),
+            "pharmacies": len(pharmacies),
+            "trauma_centers": len(trauma),
+            "doctors": len(doctors),
+        }
+        return render_template(
+            "admin-hospitals.html",
+            hospitals=hospitals,
+            pharmacies=pharmacies,
+            trauma=trauma,
+            doctors=doctors,
+            stats=stats,
+            **self._admin_context(),
+        )
