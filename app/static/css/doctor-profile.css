@@ -446,6 +446,11 @@
 .link-icon {
   width: 14px;
   height: 14px;
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.link-btn:hover .link-icon {
+  transform: translateX(3px);
 }
 
 .reviews-list {
@@ -565,6 +570,8 @@
   color: var(--text-primary);
   background: var(--bg-surface);
   resize: vertical;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .review-form textarea:focus {
@@ -604,11 +611,18 @@
   cursor: pointer;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .carousel-arrow:hover {
   background: var(--brand-blue-softer);
   color: var(--brand-blue);
+}
+
+.carousel-arrow:active {
+  transform: scale(0.92);
 }
 
 .date-cards {
@@ -633,11 +647,25 @@
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .date-card:hover {
   border-color: var(--brand-blue);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .date-card:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 10px rgba(22, 34, 56, 0.08);
+  }
+}
+
+.date-card:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .date-card.active {
@@ -690,12 +718,19 @@
   gap: 1px;
   line-height: 1.2;
   text-align: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .time-slot-btn:hover:not(:disabled) {
   border-color: var(--brand-blue);
   background: var(--brand-blue-softer);
+}
+
+.time-slot-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .time-slot-btn.active {
@@ -804,12 +839,27 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-book:hover {
   background: var(--brand-blue-hover);
   border-color: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-book:hover:not(:disabled) {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 6px 14px rgba(47, 104, 184, 0.24);
+  }
+}
+
+.btn-book:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 .btn-book:disabled {

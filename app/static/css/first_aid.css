@@ -118,12 +118,24 @@ gap: 22px;
 
 .pillar-card {
 padding: var(--space-5);
-transition: border-color 0.2s ease, box-shadow 0.2s ease;
+transition: border-color var(--motion-base) var(--ease-standard),
+  box-shadow var(--motion-base) var(--ease-standard),
+  transform var(--motion-base) var(--ease-out);
 }
 
 .pillar-card:hover {
 border-color: var(--border-input);
 box-shadow: var(--shadow-card-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pillar-card:hover {
+    transform: translateY(var(--lift-sm));
+  }
+}
+
+.pillar-card:active {
+  transform: translateY(0);
 }
 
 /* ICONS */

@@ -142,6 +142,21 @@ summary:focus-visible,
     animation: field-shake 260ms var(--ease-standard);
 }
 
+/* Shared button motion: zero-specificity so page button styles keep their
+   colours and radii while still gaining smooth state changes. */
+:where(body) :where(button, a.btn, .btn) {
+    transition: background-color var(--motion-base) var(--ease-standard),
+                border-color var(--motion-base) var(--ease-standard),
+                color var(--motion-base) var(--ease-standard),
+                box-shadow var(--motion-base) var(--ease-standard),
+                transform var(--motion-fast) var(--ease-standard),
+                opacity var(--motion-base) var(--ease-standard);
+}
+
+:where(button, a.btn, .btn):not(:disabled):active {
+    filter: brightness(0.96);
+}
+
 :where(.error-msg, .form-error, .field-error):not(:empty),
 :where(.alert:not([hidden]), .booking-status:not(:empty)) {
     animation: message-in var(--motion-base) var(--ease-out) both;

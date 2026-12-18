@@ -113,12 +113,24 @@
   text-decoration: none;
   flex-direction: column;
   align-items: center;
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  transition: box-shadow var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 a.feature-card:hover {
   box-shadow: var(--shadow-card-hover);
   border-color: var(--border-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.feature-card:hover {
+    transform: translateY(var(--lift-md));
+  }
+}
+
+a.feature-card:active {
+  transform: translateY(0) scale(0.99);
 }
 
 .feature-icon-badge {
@@ -206,11 +218,25 @@ a.feature-card:hover {
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-white:hover {
   background-color: var(--bg-page);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-white:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 6px 16px rgba(22, 34, 56, 0.16);
+  }
+}
+
+.btn-white:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 @media (max-width: 1024px) {

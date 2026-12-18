@@ -246,11 +246,25 @@
   font-weight: 600;
   color: #ffffff;
   text-decoration: none;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-directions:hover {
   background: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-directions:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 6px 14px rgba(47, 104, 184, 0.24);
+  }
+}
+
+.btn-directions:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 .btn-directions .lucide {
