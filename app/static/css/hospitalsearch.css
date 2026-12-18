@@ -382,6 +382,21 @@
 }
 
 @media (max-width: 640px) {
+  .search-bar {
+    padding: 14px;
+  }
+
+  .search-wrap,
+  .search-bar .field,
+  .check {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .search-bar .btn-primary-sm {
+    width: 100%;
+  }
+
   .detail-actions {
     flex-direction: column;
   }
