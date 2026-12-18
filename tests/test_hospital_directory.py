@@ -509,6 +509,14 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.styles)
 
+    def test_homepage_find_hospitals_links_to_directory(self):
+        homepage = (
+            ROOT / "app" / "templates" / "homepage.html"
+        ).read_text(encoding="utf-8")
+
+        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 2)
+        self.assertNotIn("url_for('map.facility_map')", homepage)
+
 
 if __name__ == "__main__":
     unittest.main()
