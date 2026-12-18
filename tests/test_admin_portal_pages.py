@@ -372,5 +372,102 @@ class AdminPortalPageTests(unittest.TestCase):
         self.assertEqual(self.client.get("/admin/medibot").status_code, 404)
 
 
+class AdminPortalTemplateHygieneTests(unittest.TestCase):
+    TEMPLATE_DIR = ROOT / "app" / "templates"
+    NEW_TEMPLATES = (
+        "admin-users.html",
+        "admin-hospitals.html",
+        "admin-emergency.html",
+    )
+
+    def test_new_templates_use_base_layout_and_shared_assets(self):
+        for template_name in self.NEW_TEMPLATES:
+            with self.subTest(template=template_name):
+                text = (self.TEMPLATE_DIR / template_name).read_text(
+                    encoding="utf-8"
+                )
+
+                self.assertTrue(text.startswith('{% extends "base.html" %}'))
+                self.assertIn('{% include "partials/admin_nav.html" %}', text)
+                self.assertIn("css/ap_style.css", text)
+                self.assertIn("css/admin-portal.css", text)
+                self.assertIn("js/admin-portal.js", text)
+                self.assertIn('class="header-brand"', text)
+                self.assertIn("{% block header %}{% endblock %}", text)
+                self.assertNotIn("{% block footer %}{% endblock %}", text)
+                self.assertNotIn("js/style.js", text)
+                self.assertNotIn("href=\"#\"", text)
+                for old_link in (
+                    'href="overview.html"',
+                    'href="users.html"',
+                    'href="hospital.html"',
+                    'href="emergency.html"',
+                    'href="medibot.html"',
+                ):
+                    self.assertNotIn(old_link, text)
+                for retired in (
+                    "<style",
+                    "onclick=",
+                    "showToast",
+                    "swapLogo",
+                    "renderFallbackCrest",
+                    "openModal",
+                    "saveProvider",
+                    "addProvider",
+                    "logoInput",
+                    "medibot",
+                ):
+                    self.assertNotIn(retired, text)
+
+    def test_shared_admin_assets_contain_no_prototype_handlers(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        js = (ROOT / "app" / "static" / "js" / "admin-portal.js").read_text(
+            encoding="utf-8"
+        )
+        ap_style = (ROOT / "app" / "static" / "css" / "ap_style.css").read_text(
+            encoding="utf-8"
+        )
+        nav = (
+            self.TEMPLATE_DIR / "partials" / "admin_nav.html"
+        ).read_text(encoding="utf-8")
+
+        for selector in (
+            ".nav-links",
+            ".admin-table",
+            ".filter-pill",
+            ".status-badge",
+            ".admin-search",
+        ):
+            self.assertIn(selector, css)
+
+        for token in (
+            "var(--bg-page)",
+            "var(--text-primary)",
+            "var(--brand-blue)",
+            "var(--bg-surface)",
+            "var(--radius-md)",
+            "var(--shadow-card)",
+            ".header-brand",
+        ):
+            self.assertIn(token, ap_style)
+
+        self.assertIn("data-filter-input", js)
+        self.assertIn("data-category-filter", js)
+        self.assertNotIn("showToast", js)
+        self.assertNotIn("openModal", js)
+        self.assertNotIn("swapLogo", js)
+
+        for endpoint in (
+            "admin.admin",
+            "admin.hospitals",
+            "admin.users",
+            "admin.emergency",
+        ):
+            self.assertIn(f"url_for('{endpoint}')", nav)
+        self.assertNotIn("medibot", nav)
+
+
 if __name__ == "__main__":
     unittest.main()
