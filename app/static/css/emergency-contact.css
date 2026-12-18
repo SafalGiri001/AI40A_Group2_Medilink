@@ -509,6 +509,24 @@
 
 .contacts-error {
   color: var(--danger-red);
+  animation: message-in var(--motion-base) var(--ease-out) both;
+}
+
+.ec-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ec-skeleton-card {
+  min-height: 164px;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.ec-skeleton-card:hover {
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-card);
 }
 
 .ec-no-match {
@@ -612,5 +630,9 @@
   .ec-reset-btn,
   .ec-search input {
     transition: none;
+  }
+
+  .contacts-error {
+    animation: none;
   }
 }

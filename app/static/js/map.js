@@ -875,6 +875,7 @@
     markerLayers = [];
 
     const filtered = getVisibleFacilities();
+    facilityList.setAttribute("aria-busy", "false");
     facilityCount.textContent = `${filtered.length} ${
       filtered.length === 1 ? "facility" : "facilities"
     } shown`;
