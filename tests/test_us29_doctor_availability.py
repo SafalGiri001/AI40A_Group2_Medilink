@@ -216,6 +216,7 @@ class DoctorPageTests(unittest.TestCase):
             with self.subTest(old=old):
                 self.assertNotIn(old, html)
 
+        self.assertIn('placeholder="Search doctors or clinics"', html)
         self.assertIn("time-slot-btn available active", html)
         self.assertIn("time-slot-btn booked", html)
         self.assertIn("time-slot-btn unavailable", html)
