@@ -112,6 +112,29 @@
   text-decoration: underline;
 }
 
+/* Mobile drawer backdrop: sits between the page and the off-canvas menu. */
+
+.portal-backdrop {
+  display: none;
+}
+
+.portal-backdrop:not([hidden]) {
+  display: block;
+  position: fixed;
+  inset: var(--site-header-h, 65px) 0 0 0;
+  z-index: 85;
+  background-color: rgba(22, 34, 56, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: portal-backdrop-in var(--motion-fast, 120ms) ease both;
+}
+
+@keyframes portal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Menu */
 
 .portal-menu {
@@ -183,9 +206,27 @@
     gap var(--menu-speed) ease, padding var(--menu-speed) ease;
 }
 
+.menu-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue);
+  opacity: 0;
+  transform: scaleY(0.35);
+  transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .menu-link:hover {
   background-color: var(--surface-hover);
   color: var(--text-primary);
+}
+
+.menu-link:active {
+  background-color: var(--brand-blue-soft);
 }
 
 .menu-link.active {
@@ -203,6 +244,8 @@
   width: 3px;
   border-radius: var(--radius-pill);
   background-color: var(--brand-blue);
+  opacity: 1;
+  transform: scaleY(1);
 }
 
 .menu-link-emergency,
@@ -220,12 +263,24 @@
   height: 18px;
   flex-shrink: 0;
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .menu-link:hover .menu-icon,
 .menu-link.active .menu-icon {
   color: currentColor;
+}
+
+.menu-link:hover .menu-icon {
+  transform: scale(1.08);
+}
+
+.menu-link.active .menu-icon {
+  transform: scale(1.06);
+}
+
+.menu-link:active .menu-icon {
+  transform: scale(0.94);
 }
 
 .menu-label {
@@ -286,14 +341,20 @@
   box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease,
-    border-color 0.2s ease, box-shadow 0.2s ease;
+    border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .menu-handle:hover {
   background-color: var(--surface-hover);
   border-color: #c8d3e2;
   color: var(--brand-blue);
+  transform: translateY(-50%) scale(1.05);
   box-shadow: 0 2px 4px rgba(22, 34, 56, 0.1), 0 6px 16px rgba(22, 34, 56, 0.18);
+}
+
+.menu-handle:active {
+  transform: translateY(-50%) scale(0.95);
+  box-shadow: 0 1px 3px rgba(22, 34, 56, 0.12);
 }
 
 .menu-handle:focus-visible {
@@ -308,8 +369,16 @@
   transition: transform var(--menu-speed) ease;
 }
 
+.menu-handle:hover .handle-icon {
+  transform: rotate(-10deg);
+}
+
 .portal-menu.is-collapsed .handle-icon {
   transform: rotate(180deg);
+}
+
+.portal-menu.is-collapsed .menu-handle:hover .handle-icon {
+  transform: rotate(180deg) scale(1.08);
 }
 
 .icon-sm {
@@ -324,6 +393,15 @@
 @media (max-width: 820px) {
   :root {
     --menu-open-w: min(248px, 82vw);
+  }
+
+  body.portal-drawer-open {
+    overflow: hidden;
+  }
+
+  .portal-backdrop:not([hidden]) {
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
 
   .portal-menu {
@@ -402,10 +480,26 @@
 
   .portal-menu,
   .menu-link,
+  .menu-link::before,
   .menu-label,
   .menu-group-label,
+  .menu-icon,
   .menu-handle,
-  .handle-icon {
+  .handle-icon,
+  .portal-backdrop:not([hidden]) {
+    animation: none;
     transition-duration: 0.01ms !important;
+  }
+
+  .menu-handle:hover,
+  .menu-handle:active,
+  .menu-link:hover .menu-icon,
+  .menu-link.active .menu-icon,
+  .menu-link:active .menu-icon {
+    transform: none;
+  }
+
+  .menu-handle:hover {
+    transform: translateY(-50%);
   }
 }
