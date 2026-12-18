@@ -141,12 +141,6 @@
 }
 
 /* Map & Details Layout */
-.card {
-  background-color: var(--bg-surface);
-  border: 1px solid #e8eef5;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
 
 .map-layout {
   display: grid;
@@ -182,7 +176,7 @@
   gap: 8px;
   padding: 10px 14px;
   border-radius: 16px;
-  background: #1e3a8a;
+  background: var(--brand-blue-hover);
   color: #ffffff;
   font-size: 0.875rem;
   font-weight: 600;
@@ -261,7 +255,7 @@
 .route-mode-chip.active {
   background: #ffffff;
   border-color: #ffffff;
-  color: #1e3a8a;
+  color: var(--brand-blue-hover);
 }
 
 .route-mode-time {
@@ -310,12 +304,12 @@
   stroke-width: 2.5;
 }
 
-.legend-hospital { color: #2f68b8; }
-.legend-pharmacy { color: #15803d; }
+.legend-hospital { color: var(--brand-blue); }
+.legend-pharmacy { color: var(--success-green); }
 
 .legend-trauma {
-  color: #dc2626;
-  background: #dc2626;
+  color: var(--danger-red);
+  background: var(--danger-red);
 }
 
 .legend-trauma svg {
@@ -326,7 +320,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #1a73e8;
+  background: var(--brand-blue);
   border: 2px solid #ffffff;
   box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.3);
 }
@@ -355,13 +349,13 @@
   stroke-width: 2.4;
 }
 
-.facility-marker-hospital { color: #2f68b8; }
-.facility-marker-pharmacy { color: #15803d; }
+.facility-marker-hospital { color: var(--brand-blue); }
+.facility-marker-pharmacy { color: var(--success-green); }
 
 /* Trauma centers are the only solid markers so they stand out at a glance. */
 .facility-marker-trauma {
-  color: #dc2626;
-  background: #dc2626;
+  color: var(--danger-red);
+  background: var(--danger-red);
 }
 
 .facility-marker-trauma svg {
@@ -383,7 +377,7 @@
   position: absolute;
   inset: 3px;
   border-radius: 50%;
-  background: #1a73e8;
+  background: var(--brand-blue);
   border: 3px solid #ffffff;
   box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.22), 0 2px 8px rgba(15, 23, 42, 0.35);
 }
@@ -418,7 +412,7 @@
   width: 28px;
   height: 28px;
   transform: translateX(-50%) rotate(-45deg);
-  background: #1a73e8;
+  background: var(--brand-blue);
   border: 3px solid #ffffff;
   border-radius: 50% 50% 50% 0;
   box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
@@ -486,8 +480,8 @@
 }
 
 .badge-hospital { background-color: var(--bg-subtle); color: var(--brand-blue); }
-.badge-trauma { background-color: #fef2f2; color: #dc2626; }
-.badge-pharmacy { background-color: #dcfce7; color: #15803d; }
+.badge-trauma { background-color: #fef2f2; color: var(--danger-red); }
+.badge-pharmacy { background-color: #dcfce7; color: var(--success-green); }
 
 .detail-title {
   font-size: 1.3rem;
@@ -543,9 +537,9 @@
   margin-bottom: 14px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1e3a8a;
+  background-color: var(--brand-blue-softer);
+  border: 1px solid var(--border-input);
+  color: var(--brand-blue-hover);
   font-size: 0.85rem;
   display: flex;
   flex-direction: column;
@@ -561,18 +555,18 @@
 }
 
 .detail-route-summary .route-mode-chip {
-  border-color: #bfdbfe;
+  border-color: var(--border-input);
   background: #ffffff;
-  color: #1e3a8a;
+  color: var(--brand-blue-hover);
 }
 
 .detail-route-summary .route-mode-chip:hover {
-  background: #dbeafe;
+  background: var(--bg-subtle);
 }
 
 .detail-route-summary .route-mode-chip.active {
-  background: #1e3a8a;
-  border-color: #1e3a8a;
+  background: var(--brand-blue-hover);
+  border-color: var(--brand-blue-hover);
   color: #ffffff;
 }
 
@@ -596,14 +590,14 @@
   justify-content: center;
   gap: 6px;
   color: #ffffff;
-  background-color: #dc2626;
-  border: 1px solid #dc2626;
+  background-color: var(--danger-red);
+  border: 1px solid var(--danger-red);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-emergency-sm:hover {
-  background-color: #b91c1c;
-  border-color: #b91c1c;
+  background-color: var(--danger-red-hover);
+  border-color: var(--danger-red-hover);
 }
 
 /* Facility List in the map sidebar */
@@ -761,7 +755,7 @@
 }
 
 .proximity-toggle input:focus-visible + .toggle-track {
-  outline: 3px solid #b9d0f5;
+  outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
 }
 
