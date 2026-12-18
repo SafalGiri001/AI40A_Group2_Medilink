@@ -899,101 +899,19 @@ class Database:
 
     @staticmethod
     def _seed_hospitals(db):
+        db.execute(
+            "DELETE FROM hospitals "
+            "WHERE name IN (%s, %s, %s) AND phone IN (%s, %s, %s)",
+            (
+                "City General Hospital",
+                "Kathmandu Trauma Center",
+                "Lalitpur Community Hospital",
+                "+977 1-555-0100",
+                "+977 1-555-0200",
+                "+977 1-555-0300",
+            ),
+        )
         hospitals = (
-            {
-                "name": "City General Hospital",
-                "facility_type": "hospital",
-                "address": "Baneshwor, Kathmandu",
-                "phone": "+977 1-555-0100",
-                "emergency_phone": "+977 1-555-0911",
-                "overview": "A multidisciplinary hospital providing emergency, outpatient, diagnostic, and inpatient care.",
-                "city": "Kathmandu",
-                "latitude": 27.6942,
-                "longitude": 85.3373,
-                "hours_badge": "Open 24 hours",
-                "opd_hours": "Sunday-Friday, 8:00 AM-8:00 PM",
-                "er_hours": "Open 24 hours",
-                "entrance": "Emergency entrance on the east side.",
-                "tags": "Emergency · Trauma · ICU",
-                "services": ["Emergency & trauma", "ICU", "Diagnostic imaging", "Pharmacy"],
-                "departments": [
-                    {
-                        "name": "Emergency & Trauma",
-                        "tags": "24/7 triage · Acute care",
-                        "doctor": "Duty Medical Officer",
-                        "role": "Emergency Department",
-                    },
-                    {
-                        "name": "General Medicine",
-                        "tags": "Outpatient · Consultations",
-                        "doctor": "Attending Physician",
-                        "role": "Internal Medicine",
-                    },
-                ],
-                "facilities": [
-                    {"name": "24/7 Emergency", "desc": "Rapid triage and urgent stabilization"},
-                    {"name": "Diagnostic Lab & Imaging", "desc": "On-site blood work and scans"},
-                    {"name": "Pharmacy", "desc": "Prescription medications available"},
-                ],
-            },
-            {
-                "name": "Kathmandu Trauma Center",
-                "facility_type": "hospital",
-                "address": "Kalanki, Kathmandu",
-                "phone": "+977 1-555-0200",
-                "emergency_phone": "+977 1-555-0922",
-                "overview": "A specialist trauma center with rapid surgical and critical-care support.",
-                "city": "Kathmandu",
-                "latitude": 27.6938,
-                "longitude": 85.2807,
-                "hours_badge": "Open 24 hours",
-                "opd_hours": "Sunday-Friday, 9:00 AM-5:00 PM",
-                "er_hours": "Open 24 hours",
-                "entrance": "Ambulance bay at the main entrance.",
-                "tags": "Trauma · Surgery · Ambulance",
-                "services": ["Trauma surgery", "Ambulance", "Critical care", "Radiology"],
-                "departments": [
-                    {
-                        "name": "Trauma Surgery",
-                        "tags": "Emergency surgery · Orthopedics",
-                        "doctor": "Trauma Surgeon",
-                        "role": "Trauma Department",
-                    }
-                ],
-                "facilities": [
-                    {"name": "Ambulance Bay", "desc": "Direct emergency ambulance access"},
-                    {"name": "Operating Theatres", "desc": "Emergency surgical suites"},
-                ],
-            },
-            {
-                "name": "Lalitpur Community Hospital",
-                "facility_type": "hospital",
-                "address": "Patan, Lalitpur",
-                "phone": "+977 1-555-0300",
-                "emergency_phone": "+977 1-555-0933",
-                "overview": "Community-focused acute care with outpatient and pediatric services.",
-                "city": "Lalitpur",
-                "latitude": 27.6710,
-                "longitude": 85.3240,
-                "hours_badge": "Emergency open 24 hours",
-                "opd_hours": "Sunday-Friday, 8:00 AM-6:00 PM",
-                "er_hours": "Open 24 hours",
-                "entrance": "Emergency entrance beside the parking area.",
-                "tags": "Emergency · Pediatrics · Pharmacy",
-                "services": ["Emergency care", "Pediatrics", "Laboratory", "Pharmacy"],
-                "departments": [
-                    {
-                        "name": "Pediatrics",
-                        "tags": "Children's care · Acute visits",
-                        "doctor": "Pediatrician",
-                        "role": "Pediatrics Department",
-                    }
-                ],
-                "facilities": [
-                    {"name": "Emergency Care", "desc": "Urgent assessment and stabilization"},
-                    {"name": "Pediatric Clinic", "desc": "Care for infants and children"},
-                ],
-            },
             {
                 'name': 'Seven To Seven Pharmacy',
                 'facility_type': 'pharmacy',
