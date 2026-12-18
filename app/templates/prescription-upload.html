@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = 'prescriptions' %}
 
 {% block title %}Upload Prescription — MediLink{% endblock %}
@@ -13,11 +13,6 @@
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <div class="portal-body">
-      <main class="page-shell">
         <section class="greeting-bar">
           <div>
             <h1 class="page-title">Upload Prescription</h1>
@@ -199,12 +194,8 @@
             </button>
           </div>
         </form>
-      </main>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/prescription-records.js') }}"></script>
 {% endblock %}
