@@ -168,7 +168,7 @@ class DoctorModel(BaseModel):
             db.close()
 
     def book_appointment(self, patient_id, doctor_id, slot_id, consultation_type):
-        """Book a free slot. Returns (appointment, error)."""
+        """Reserve a demo slot. Returns (appointment, error)."""
         db = Database()
         try:
             slot = db.fetch_one(
@@ -191,8 +191,8 @@ class DoctorModel(BaseModel):
                 """
                 INSERT INTO appointments
                     (patient_id, doctor_id, slot_id, appointment_date,
-                     appointment_time, consultation_type, fee_label)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                     appointment_time, consultation_type, fee_label, status)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, 'Demo Reserved')
                 """,
                 (
                     patient_id,
@@ -214,7 +214,7 @@ class DoctorModel(BaseModel):
                 "date": slot["slot_date"],
                 "time": slot["slot_time"],
                 "fee_label": fee_label,
-                "status": "Confirmed",
+                "status": "Demo Reserved",
             }, None
         finally:
             db.close()

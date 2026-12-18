@@ -206,11 +206,15 @@
           </div>
 
           <!-- ===== Right Column: Booking, Clinic Info, Insurances ===== -->
-          <aside class="right-col" aria-label="Appointment Booking and Clinic Details">
+          <aside class="right-col" aria-label="Demo Appointment Reservation and Clinic Details">
 
-            <!-- Book an appointment card -->
+            <!-- Demo appointment reservation card -->
             <section class="card booking-card" aria-labelledby="bookingHeading">
-              <h2 id="bookingHeading">Book an appointment</h2>
+              <h2 id="bookingHeading">Book a demo appointment (Demo)</h2>
+              <p class="muted-note">
+                Demo only: these are sample availability slots stored in MediLink's
+                database. No hospital or doctor is notified or confirms this booking.
+              </p>
 
               <div class="date-strip-label">Time</div>
               <div class="date-carousel">
@@ -256,7 +260,7 @@
               </div>
 
               <button type="button" class="btn-book" id="bookAppointmentBtn">
-                Book Appointment
+                Reserve Demo Slot
               </button>
 
               <div id="bookingStatusMsg" class="booking-status" role="status" aria-live="polite" hidden></div>
@@ -339,7 +343,7 @@
   <div id="appointmentsModal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="appointmentsModalTitle">
       <div class="modal-head">
-        <h2 id="appointmentsModalTitle">My Booked Appointments</h2>
+        <h2 id="appointmentsModalTitle">My Demo Appointments</h2>
         <button type="button" class="modal-close" id="closeAppointmentsModal" aria-label="Close modal">
           <i data-lucide="x"></i>
         </button>

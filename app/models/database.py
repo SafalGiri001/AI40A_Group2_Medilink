@@ -433,7 +433,7 @@ class Database:
                     appointment_time VARCHAR(20) NOT NULL,
                     consultation_type VARCHAR(60) NOT NULL DEFAULT 'OPD Consultation',
                     fee_label VARCHAR(60) NOT NULL,
-                    status VARCHAR(30) NOT NULL DEFAULT 'Confirmed',
+                    status VARCHAR(30) NOT NULL DEFAULT 'Demo Reserved',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_appointments_patient FOREIGN KEY (patient_id)
                         REFERENCES patients (id) ON DELETE CASCADE,

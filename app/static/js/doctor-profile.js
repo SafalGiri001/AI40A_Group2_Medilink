@@ -386,7 +386,7 @@
     bookingStatusMsg.hidden = false;
   }
 
-  // ---------- 4. Book Appointment (POST to Database) ----------
+  // ---------- 4. Reserve Demo Appointment Slot (local DB only) ----------
   async function handleBookAppointment() {
     if (!activeProfile || !activeProfile.doctor) return;
     if (!selectedSlotId) {
@@ -395,7 +395,7 @@
     }
 
     bookBtn.disabled = true;
-    bookBtn.textContent = "Booking...";
+    bookBtn.textContent = "Reserving...";
 
     try {
       const res = await fetch("/api/appointments", {
@@ -410,10 +410,10 @@
           consultation_type: "OPD Consultation"
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        showBookingMessage(data.error || "Could not book appointment.", "error");
+        showBookingMessage(data.error || "Could not reserve demo slot.", "error");
         return;
       }
 
@@ -431,14 +431,14 @@
 
       const appt = data.appointment;
       showBookingMessage(
-        `Appointment confirmed with ${appt.doctor_name} on ${appt.date} at ${appt.time} (${appt.fee_label}).`,
+        `Demo slot reserved with ${appt.doctor_name} on ${appt.date} at ${appt.time} (${appt.consultation_type || appt.fee_label}). No hospital has been notified.`,
         "success"
       );
     } catch (err) {
-      showBookingMessage("Network error while booking appointment.", "error");
+      showBookingMessage("Network error while reserving demo slot.", "error");
     } finally {
       bookBtn.disabled = false;
-      bookBtn.textContent = "Book Appointment";
+      bookBtn.textContent = "Reserve Demo Slot";
     }
   }
 
@@ -454,7 +454,7 @@
 
       if (!appts.length) {
         appointmentsModalBody.innerHTML =
-          '<p class="muted-note">You have no booked appointments yet. Select a date and time slot to book one.</p>';
+          '<p class="muted-note">You have no demo appointments yet. Select a date and time slot to reserve a demo slot.</p>';
         return;
       }
 
