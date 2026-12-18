@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/command-palette.css') }}">
   {% if has_portal_sidebar %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   {% endif %}
@@ -54,11 +55,13 @@
     </div>
   </div>
 
+  {% include "partials/command_palette.html" %}
   <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
     <i data-lucide="arrow-up" aria-hidden="true"></i>
   </button>
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/command-palette.js') }}" defer></script>
   {% if has_portal_sidebar %}
     <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   {% endif %}
