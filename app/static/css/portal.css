@@ -1,5 +1,5 @@
 /* Shared portal layout: the sliding menu and the content area it resizes.
-   Used by the dashboard and the profile page. */
+   Used by every page that extends portal_base.html. */
 
 :root {
   --emergency-red: #dc2626;

@@ -100,20 +100,5 @@
         if (flash.isConnected) dismissFlash(flash);
       }, 5000);
     });
-
-    /* The sticky header is content-sized and wraps to two rows on narrow
-       screens, so anything that docks beneath it reads the real height. */
-    const header = document.querySelector(".top-header");
-    if (!header) return;
-
-    const syncHeaderHeight = () => {
-      document.documentElement.style.setProperty(
-        "--site-header-h",
-        `${header.offsetHeight}px`
-      );
-    };
-
-    syncHeaderHeight();
-    new ResizeObserver(syncHeaderHeight).observe(header);
   });
 })(window);

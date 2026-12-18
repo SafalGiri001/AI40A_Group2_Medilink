@@ -300,19 +300,17 @@ class PortalNavigationTests(unittest.TestCase):
                 source = (ROOT / "app" / "templates" / template).read_text(
                     encoding="utf-8"
                 )
+                self.assertIn("{% extends \"portal_base.html\" %}", source)
+                self.assertNotIn("partials/portal_menu.html", source)
+                self.assertNotIn("js/portal-menu.js", source)
+                self.assertNotIn("portal-shell", source)
+                self.assertNotIn("portal-body", source)
                 self.assertNotIn("portal_sidebar", source)
                 self.assertNotIn("portal_topbar", source)
                 self.assertNotIn("portal_footer", source)
                 # Pages inherit the layout's header and footer.
                 self.assertNotIn("{% block header %}", source)
                 self.assertNotIn("{% block footer %}", source)
-                if "portal_base.html" in source:
-                    self.assertNotIn("partials/portal_menu.html", source)
-                    self.assertNotIn("portal-shell", source)
-                    self.assertNotIn("portal-body", source)
-                else:
-                    self.assertIn("partials/portal_menu.html", source)
-                    self.assertIn("js/portal-menu.js", source)
 
     def test_retired_hamburger_chrome_is_gone(self):
         for relative in RETIRED_CHROME:
