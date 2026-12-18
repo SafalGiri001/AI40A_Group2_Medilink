@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -99,6 +100,47 @@ class AdminPortalPageTests(unittest.TestCase):
 
                 with self.client.session_transaction() as session:
                     session.clear()
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_users_page_renders_live_accounts(self, user_model_class):
+        user_model_class.return_value.count_all.return_value = 3
+        user_model_class.return_value.find_all.return_value = [
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": datetime(2026, 12, 16, 10, 0),
+            },
+            {
+                "name": "Bikash Thapa",
+                "email": "bikash@example.com",
+                "role": "user",
+                "created_at": None,
+            },
+            {
+                "name": "Sita Gurung",
+                "email": "sita@example.com",
+                "role": "user",
+                "created_at": None,
+            },
+        ]
+        self._login_as_admin()
+
+        response = self.client.get("/admin/users")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Total Users</p>\s*<h2>3</h2>")
+        self.assertRegex(html, r"Administrators</p>\s*<h2>1</h2>")
+        self.assertRegex(html, r"Regular Users</p>\s*<h2>2</h2>")
+        self.assertIn("Asha Rai", html)
+        self.assertIn("asha@example.com", html)
+        self.assertIn("Bikash Thapa", html)
+        self.assertIn("Sita Gurung", html)
+        self.assertIn("16 Dec 2026", html)
+        for fake in ("12,480", "8,620", "42,150", "99.98%", "Aarav Sharma"):
+            self.assertNotIn(fake, html)
+        self.assertNotIn("Health Records System Health", html)
 
 
 if __name__ == "__main__":
