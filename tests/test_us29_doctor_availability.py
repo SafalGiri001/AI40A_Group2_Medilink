@@ -83,6 +83,9 @@ def create_doctor_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "dashboard",
             [("/dashboard", "dashboard", "dashboard")],
