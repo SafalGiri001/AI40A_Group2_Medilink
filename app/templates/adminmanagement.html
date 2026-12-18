@@ -4,6 +4,7 @@
 
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ap_style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-portal.css') }}">
 {% endblock %}
 
 {% block header %}{% endblock %}
@@ -26,6 +27,8 @@
                 <span>Admin</span>
             </div>
         </header>
+
+        {% include "partials/admin_nav.html" %}
 
         <section class="welcome">
             <div>
