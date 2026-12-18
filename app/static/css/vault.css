@@ -1127,18 +1127,6 @@
   text-align: right;
 }
 
-.vault-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 .vault-status-attached {
   background: var(--success-bg);
   color: var(--success-green);
