@@ -83,7 +83,7 @@
     </div>
 
     {% for h in hospitals %}
-      <label class="facility">
+      <label class="facility" style="--facility-index: {{ loop.index0 }}">
         <input
           type="radio"
           name="facility"

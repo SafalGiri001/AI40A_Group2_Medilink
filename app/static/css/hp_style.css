@@ -334,3 +334,14 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-directions {
+    transition: none;
+  }
+
+  .btn-directions:hover,
+  .btn-directions:active {
+    transform: none;
+  }
+}

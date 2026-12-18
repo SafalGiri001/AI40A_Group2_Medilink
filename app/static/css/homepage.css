@@ -359,3 +359,17 @@ a.feature-card:active {
     font-size: var(--text-2xl);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-card,
+  .btn-white {
+    transition: none;
+  }
+
+  a.feature-card:hover,
+  a.feature-card:active,
+  .btn-white:hover,
+  .btn-white:active {
+    transform: none;
+  }
+}

@@ -1127,3 +1127,30 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .search-result-item,
+  .link-icon,
+  .star-choice span,
+  .review-form textarea,
+  .carousel-arrow,
+  .date-card,
+  .time-slot-btn,
+  .btn-book {
+    transition: none;
+  }
+
+  .appt-item {
+    animation: none;
+  }
+
+  .link-btn:hover .link-icon,
+  .carousel-arrow:active,
+  .date-card:hover,
+  .date-card:active,
+  .time-slot-btn:active:not(:disabled),
+  .btn-book:hover:not(:disabled),
+  .btn-book:active:not(:disabled) {
+    transform: none;
+  }
+}

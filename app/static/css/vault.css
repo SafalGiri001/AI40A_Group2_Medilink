@@ -1306,3 +1306,15 @@
     justify-content: center;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .vault-upload-btn,
+  .vault-search-box input,
+  .vault-record-row {
+    transition: none;
+  }
+
+  .vault-upload-btn:hover {
+    transform: none;
+  }
+}

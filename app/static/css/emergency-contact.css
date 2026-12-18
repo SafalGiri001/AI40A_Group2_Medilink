@@ -760,4 +760,14 @@
   .emergency-live {
     animation: none;
   }
+
+  .ec-city-pill:hover,
+  .ec-city-pill:active,
+  .ec-card:hover,
+  .ec-call-btn:hover,
+  .ec-call-btn:active,
+  .ec-direction-btn:hover,
+  .ec-direction-btn:active {
+    transform: none;
+  }
 }

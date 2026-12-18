@@ -207,3 +207,9 @@
     justify-content: flex-end;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .field input {
+    transition: none;
+  }
+}

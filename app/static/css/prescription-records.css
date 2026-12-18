@@ -338,3 +338,10 @@
     align-items: stretch;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-item,
+  .rx-field textarea {
+    transition: none;
+  }
+}
