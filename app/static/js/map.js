@@ -685,6 +685,34 @@
     return `https://www.google.com/maps/dir/?${params}`;
   }
 
+  function facilityDistanceKm(facility) {
+    if (typeof facility.distanceKm === "number") return facility.distanceKm;
+    if (
+      typeof facility.lat !== "number" ||
+      typeof facility.lng !== "number"
+    ) {
+      return null;
+    }
+    const origin = userCoordinates || traumaOrigin;
+    if (!origin) return null;
+    if (facility.type === "pharmacy" || userCoordinates) {
+      return haversineKm(
+        origin.latitude,
+        origin.longitude,
+        facility.lat,
+        facility.lng
+      );
+    }
+    return null;
+  }
+
+  function detailDistance(facility) {
+    const distance = facilityDistanceKm(facility);
+    return typeof distance === "number"
+      ? `${distance.toFixed(1)} km`
+      : "Not available";
+  }
+
   function detailRows(facility) {
     const rows = [
       ["Address", detailValue(facility.address)],
@@ -708,13 +736,12 @@
           "Last verified",
           detailValue(facility.lastVerified || "Not available"),
         ],
-        [
-          "Distance",
-          typeof facility.distanceKm === "number"
-            ? `${facility.distanceKm.toFixed(1)} km`
-            : "Not available",
-        ]
+        ["Distance", detailDistance(facility)]
       );
+    }
+
+    if (facility.type === "pharmacy") {
+      rows.push(["Distance", detailDistance(facility)]);
     }
 
     return rows
@@ -842,13 +869,9 @@
     }
 
     filtered.forEach((f) => {
-      const distanceKm =
-        typeof f.distanceKm === "number"
-          ? f.distanceKm
-          : userCoordinates
-          ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-          : null;
-      const showDistance = f.type === "trauma" || proximityEnabled;
+      const distanceKm = facilityDistanceKm(f);
+      const showDistance =
+        f.type === "trauma" || f.type === "pharmacy" || proximityEnabled;
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),

@@ -217,6 +217,17 @@ class FacilitySearchMarkupTests(unittest.TestCase):
         self.assertIn('searchParams.set("q"', script)
         self.assertIn('searchParams.set("openNow"', script)
 
+    def test_map_script_shows_pharmacy_distance_in_list_and_details(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function facilityDistanceKm(facility)",
+            'f.type === "pharmacy" || proximityEnabled',
+            'facility.type === "pharmacy"',
+            'rows.push(["Distance", detailDistance(facility)])',
+            "km away",
+        ):
+            self.assertIn(snippet, script)
+
 
 if __name__ == "__main__":
     unittest.main()
