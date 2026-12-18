@@ -142,6 +142,105 @@ class AdminPortalPageTests(unittest.TestCase):
             self.assertNotIn(fake, html)
         self.assertNotIn("Health Records System Health", html)
 
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    def test_admin_hospitals_page_renders_live_facilities_and_doctors(
+        self, doctor_model_class, facility_model_class
+    ):
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {
+                "type": "hospital",
+                "typeLabel": "Hospital",
+                "name": "Bir Hospital",
+                "address": "Kantipath",
+                "city": "Kathmandu",
+                "phone": "01-4221119",
+                "hours": "Open 24 hours",
+            },
+            {
+                "type": "hospital",
+                "typeLabel": "Hospital",
+                "name": "Patan Hospital",
+                "address": "Lagankhel",
+                "city": "Lalitpur",
+                "phone": "01-5522299",
+                "hours": "Open 24 hours",
+            },
+            {
+                "type": "trauma",
+                "typeLabel": "Trauma Center",
+                "name": "Bhaktapur Trauma Unit",
+                "address": "Durban Square",
+                "city": "Bhaktapur",
+                "phone": "01-6613000",
+                "hours": "Emergency hours",
+            },
+            {
+                "type": "pharmacy",
+                "typeLabel": "Pharmacy",
+                "name": "Everest Pharmacy",
+                "address": "Baneshwor",
+                "city": "Kathmandu",
+                "phone": "01-4111000",
+                "hours": "Open daily, 7 AM - 9 PM",
+            },
+        ]
+        doctor_model_class.return_value.search.return_value = [
+            {
+                "full_name": "Dr. Anita Sharma",
+                "short_name": "A. Sharma",
+                "specialty": "Cardiology",
+                "hospital_name": "Bir Hospital",
+                "qualification": "MD, DM",
+                "rating": 4.8,
+                "review_count": 12,
+                "experience_years": 10,
+                "opd_fee_usd": 15,
+                "opd_fee_npr": 2000,
+                "available": True,
+            },
+            {
+                "full_name": "Dr. Rajesh Karki",
+                "short_name": "R. Karki",
+                "specialty": "Orthopedics",
+                "hospital_name": "Patan Hospital",
+                "qualification": "MS",
+                "rating": 4.5,
+                "review_count": 8,
+                "experience_years": 7,
+                "opd_fee_usd": 12,
+                "opd_fee_npr": 1600,
+                "available": False,
+            },
+        ]
+        self._login_as_admin()
+
+        response = self.client.get("/admin/hospitals")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Pharmacies</p>\s*<h2>1</h2>")
+        self.assertRegex(html, r"Trauma Centers</p>\s*<h2>1</h2>")
+        self.assertRegex(html, r"Registered Doctors</p>\s*<h2>2</h2>")
+        self.assertIn("Bir Hospital", html)
+        self.assertIn("Patan Hospital", html)
+        self.assertIn("Bhaktapur Trauma Unit", html)
+        self.assertIn("Everest Pharmacy", html)
+        self.assertIn("Dr. Anita Sharma", html)
+        self.assertIn("Cardiology", html)
+        self.assertIn("Dr. Rajesh Karki", html)
+        self.assertIn("Unavailable", html)
+        doctor_model_class.return_value.search.assert_called_once_with("", "")
+        for fake in (
+            "114 Hospitals",
+            "22 Trauma Centers",
+            "12 Community Clinics",
+            "348 Registered Doctors",
+            "Tribhuvan University Teaching Hospital",
+        ):
+            self.assertNotIn(fake, html)
+
 
 if __name__ == "__main__":
     unittest.main()
