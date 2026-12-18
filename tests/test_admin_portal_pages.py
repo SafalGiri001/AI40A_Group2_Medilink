@@ -294,6 +294,83 @@ class AdminPortalPageTests(unittest.TestCase):
         ):
             self.assertNotIn(fake, html)
 
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_pages_share_chrome_navigation_and_active_state(
+        self,
+        user_model_class,
+        doctor_model_class,
+        contact_model_class,
+        facility_model_class,
+    ):
+        user_model_class.return_value.count_all.return_value = 1
+        user_model_class.return_value.find_all.return_value = []
+        doctor_model_class.return_value.count_all.return_value = 0
+        doctor_model_class.return_value.search.return_value = []
+        contact_model_class.return_value.count_all.return_value = 0
+        contact_model_class.return_value.find_all.return_value = []
+        facility_model_class.return_value.find_all_facilities.return_value = []
+        self._login_as_admin("Safal Giri")
+
+        active_labels = {
+            "/admin": "Overview",
+            "/admin/hospitals": "Hospitals &amp; Doctors",
+            "/admin/users": "Users &amp; Records",
+            "/admin/emergency": "Emergency &amp; QR",
+        }
+        for path, active_label in active_labels.items():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertEqual(response.status_code, 200)
+                html = response.data.decode()
+                self.assertIn('class="header-brand"', html)
+                self.assertIn('aria-label="Back to MediLink home"', html)
+                self.assertIn('<div class="admin-icon" aria-hidden="true">SG</div>', html)
+                self.assertIn("<span>Safal Giri</span>", html)
+                self.assertIn(
+                    f'class="nav-link active">{active_label}</a>', html
+                )
+                for link in (
+                    "/admin",
+                    "/admin/hospitals",
+                    "/admin/users",
+                    "/admin/emergency",
+                ):
+                    self.assertIn(f'href="{link}"', html)
+                self.assertIn('class="page-footer"', html)
+                self.assertIn("&copy; 2026 MediLink. All rights reserved.", html)
+                self.assertIn("css/ap_style.css", html)
+                self.assertIn("css/admin-portal.css", html)
+                if path == "/admin":
+                    self.assertIn("js/style.js", html)
+                    self.assertNotIn("js/admin-portal.js", html)
+                else:
+                    self.assertIn("js/admin-portal.js", html)
+                    self.assertNotIn("js/style.js", html)
+                for retired in (
+                    "medibot.html",
+                    "MediBot Logs",
+                    "users.html",
+                    "hospital.html",
+                    "overview.html",
+                    "emergency.html",
+                    "showToast",
+                    "swapLogo",
+                    "renderFallbackCrest",
+                    "openModal",
+                    "saveProvider",
+                    "addProvider",
+                    "logoInput",
+                    "onclick=",
+                    "<style",
+                ):
+                    self.assertNotIn(retired, html)
+
+        self.assertEqual(self.client.get("/admin/medibot").status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
