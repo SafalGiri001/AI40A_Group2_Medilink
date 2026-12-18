@@ -241,6 +241,59 @@ class AdminPortalPageTests(unittest.TestCase):
         ):
             self.assertNotIn(fake, html)
 
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    def test_admin_emergency_page_renders_live_contacts_and_counts(
+        self, contact_model_class, facility_model_class
+    ):
+        contact_model_class.return_value.find_all.return_value = [
+            {
+                "category": "Ambulance",
+                "title": "Nepal Ambulance Service",
+                "description": "24/7 emergency ambulance dispatch",
+                "phone": "102",
+            },
+            {
+                "category": "Police",
+                "title": "Police Emergency",
+                "description": "National police emergency line",
+                "phone": "100",
+            },
+        ]
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {"type": "hospital"},
+            {"type": "hospital"},
+            {"type": "trauma"},
+            {"type": "pharmacy"},
+        ]
+        self._login_as_admin()
+
+        response = self.client.get("/admin/emergency")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Emergency Contacts</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Trauma Centers</p>\s*<h2>1</h2>")
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Pharmacies</p>\s*<h2>1</h2>")
+        self.assertIn("Nepal Ambulance Service", html)
+        self.assertIn("24/7 emergency ambulance dispatch", html)
+        self.assertIn("Police Emergency", html)
+        self.assertIn("Not enabled yet", html)
+        for fake in (
+            "4,820",
+            "99.4%",
+            "1.2s",
+            "showToast",
+            "Ambulance dispatch (102)",
+            "Average response time: 14 mins",
+            "Active emergency ambulances connected: 42",
+            "Emergency First-Aid Guides Content Manager",
+            "Generate Test QR Profile",
+            "Audit QR Access Tokens",
+        ):
+            self.assertNotIn(fake, html)
+
 
 if __name__ == "__main__":
     unittest.main()
