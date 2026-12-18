@@ -747,7 +747,7 @@
           <div class="detail-route-summary">
             <div class="detail-route-head">
               <span id="detailRouteMeta" class="detail-route-meta"></span>
-              <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+              <button type="button" class="btn-outline-sm" id="clearRouteDetailBtn">Clear Route</button>
             </div>
             <div id="detailRouteModes" class="route-mode-chips" role="group" aria-label="Travel mode"></div>
           </div>
@@ -764,10 +764,10 @@
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
           ${
             facility.phone
-              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>`
+              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-outline-sm">Call Facility</a>`
               : ""
           }
-          <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
+          <button type="button" class="btn-outline-sm" id="centerPinBtn">Center on Pin</button>
         </div>
       </div>
     `;
