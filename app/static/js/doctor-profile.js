@@ -7,6 +7,7 @@
   let selectedConsultationType = "In-person OPD";
   let showAllReviews = false;
   let searchDebounce = null;
+  let searchSequence = 0;
 
   const searchInput = document.getElementById("doctorSearchInput");
   const searchDropdown = document.getElementById("doctorSearchDropdown");
@@ -45,22 +46,67 @@
   }
 
   // ---------- 1. Live Database Doctor Search ----------
-  async function fetchSearchResults(query) {
-    try {
-      const res = await fetch(`/api/doctors/search?q=${encodeURIComponent(query)}`);
-      if (!res.ok) throw new Error("Search failed");
-      const data = await res.json();
-      renderSearchDropdown(data.doctors || []);
-    } catch (err) {
-      searchDropdown.innerHTML = '<div class="search-empty">Unable to load doctors right now.</div>';
+  function showDropdown() {
+    if (!searchDropdown) return;
+    if (window.MediLink) {
+      window.MediLink.showAnimated(searchDropdown);
+    } else {
       searchDropdown.hidden = false;
     }
   }
 
+  function hideDropdown() {
+    if (!searchDropdown || searchDropdown.hidden) return;
+    if (window.MediLink) {
+      window.MediLink.hideAnimated(searchDropdown);
+    } else {
+      searchDropdown.hidden = true;
+    }
+  }
+
+  function showSearchLoading() {
+    if (!searchDropdown) return;
+    const rows = Array.from({ length: 3 })
+      .map(
+        () => `
+          <div class="search-skeleton-item" aria-hidden="true">
+            <span class="search-skeleton-thumb"></span>
+            <span class="search-skeleton-lines">
+              <span class="skeleton-line is-medium"></span>
+              <span class="skeleton-line is-short"></span>
+            </span>
+          </div>`
+      )
+      .join("");
+    searchDropdown.innerHTML = `
+      <div class="search-loading" role="status" aria-live="polite">
+        <span class="visually-hidden">Searching doctors…</span>
+        ${rows}
+      </div>`;
+    showDropdown();
+  }
+
+  async function fetchSearchResults(query) {
+    const sequence = ++searchSequence;
+    showSearchLoading();
+    try {
+      const res = await fetch(`/api/doctors/search?q=${encodeURIComponent(query)}`);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      if (sequence !== searchSequence) return;
+      renderSearchDropdown(data.doctors || []);
+    } catch (err) {
+      if (sequence !== searchSequence) return;
+      searchDropdown.innerHTML = '<div class="search-empty">Unable to load doctors right now.</div>';
+      showDropdown();
+    }
+  }
+
   function renderSearchDropdown(doctors) {
+    if (!searchDropdown) return;
     if (!doctors.length) {
       searchDropdown.innerHTML = '<div class="search-empty">No matching doctors, specialties, or clinics found.</div>';
-      searchDropdown.hidden = false;
+      showDropdown();
       return;
     }
 
@@ -90,12 +136,12 @@
       )
       .join("");
 
-    searchDropdown.hidden = false;
+    showDropdown();
 
     searchDropdown.querySelectorAll(".search-result-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const doctorId = Number(btn.dataset.doctorId);
-        searchDropdown.hidden = true;
+        hideDropdown();
         loadDoctorFromDatabase(doctorId);
       });
     });
@@ -276,6 +322,7 @@
 
     submitReviewBtn.disabled = true;
     submitReviewBtn.textContent = "Submitting...";
+    window.MediLink?.setLoading(submitReviewBtn, true);
 
     try {
       const res = await fetch(`/api/doctors/${activeProfile.doctor.id}/reviews`, {
@@ -312,6 +359,7 @@
     } catch (err) {
       showReviewMessage("Network error while saving your review.", "error");
     } finally {
+      window.MediLink?.setLoading(submitReviewBtn, false);
       submitReviewBtn.disabled = false;
       submitReviewBtn.textContent = "Submit review";
     }
@@ -424,6 +472,7 @@
 
     bookBtn.disabled = true;
     bookBtn.textContent = "Reserving...";
+    window.MediLink?.setLoading(bookBtn, true);
 
     try {
       const res = await fetch("/api/appointments", {
@@ -465,20 +514,56 @@
     } catch (err) {
       showBookingMessage("Network error while reserving demo slot.", "error");
     } finally {
+      window.MediLink?.setLoading(bookBtn, false);
       bookBtn.disabled = false;
       bookBtn.textContent = "Reserve Demo Slot";
     }
   }
 
   // ---------- 5. Appointments Modal ----------
+  function appointmentsSkeleton() {
+    return `
+      <div class="appointments-skeleton" role="status" aria-live="polite">
+        <span class="visually-hidden">Loading appointments...</span>
+        ${Array.from({ length: 2 })
+          .map(
+            () => `
+              <div class="appt-item appt-skeleton" aria-hidden="true">
+                <div class="skeleton-line is-short"></div>
+                <div class="skeleton-line is-medium"></div>
+                <div class="skeleton-line"></div>
+              </div>`
+          )
+          .join("")}
+      </div>`;
+  }
+
+  function closeAppointments() {
+    if (!appointmentsModal) return;
+    if (window.MediLink) {
+      window.MediLink.closeOverlay(appointmentsModal);
+    } else {
+      appointmentsModal.hidden = true;
+    }
+  }
+
   async function openAppointmentsModal() {
-    appointmentsModal.hidden = false;
-    appointmentsModalBody.innerHTML = '<p class="muted-note">Loading appointments...</p>';
+    if (!appointmentsModal) return;
+    if (window.MediLink) {
+      window.MediLink.openOverlay(appointmentsModal, {
+        returnFocus: openAppointmentsBtn,
+      });
+    } else {
+      appointmentsModal.hidden = false;
+    }
+    appointmentsModalBody.setAttribute("aria-busy", "true");
+    appointmentsModalBody.innerHTML = appointmentsSkeleton();
 
     try {
       const res = await fetch("/api/appointments");
       const data = await res.json();
       const appts = data.appointments || [];
+      appointmentsModalBody.setAttribute("aria-busy", "false");
 
       if (!appts.length) {
         appointmentsModalBody.innerHTML =
@@ -499,6 +584,7 @@
         )
         .join("");
     } catch (err) {
+      appointmentsModalBody.setAttribute("aria-busy", "false");
       appointmentsModalBody.innerHTML = '<p class="muted-note">Unable to load appointments.</p>';
     }
   }
@@ -520,17 +606,17 @@
       if (e.key === "Enter") {
         e.preventDefault();
         const firstOption = searchDropdown.querySelector(".search-result-item");
-        if (firstOption) {
+        if (firstOption && !searchDropdown.classList.contains("is-closing")) {
           firstOption.click();
         }
       } else if (e.key === "Escape") {
-        searchDropdown.hidden = true;
+        hideDropdown();
       }
     });
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".search-wrapper")) {
-        searchDropdown.hidden = true;
+        hideDropdown();
       }
     });
   }
@@ -569,13 +655,11 @@
     openAppointmentsModal();
   });
 
-  closeAppointmentsModal?.addEventListener("click", () => {
-    appointmentsModal.hidden = true;
-  });
+  closeAppointmentsModal?.addEventListener("click", closeAppointments);
 
   appointmentsModal?.addEventListener("click", (e) => {
     if (e.target === appointmentsModal) {
-      appointmentsModal.hidden = true;
+      closeAppointments();
     }
   });
 

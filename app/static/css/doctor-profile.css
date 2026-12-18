@@ -172,6 +172,36 @@
   text-align: center;
 }
 
+.search-loading {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-skeleton-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  background-color: var(--skeleton-base);
+}
+
+.search-skeleton-lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-skeleton-lines .skeleton-line + .skeleton-line {
+  margin-top: 7px;
+}
+
 .appointments-btn span {
   white-space: nowrap;
 }
@@ -952,11 +982,30 @@
   gap: var(--space-3);
 }
 
+.appointments-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .appt-item {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--brand-blue-softer);
+  animation: message-in var(--motion-base) var(--ease-out) both;
+}
+
+.appt-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: none;
+  pointer-events: none;
+}
+
+.appt-skeleton .skeleton-line + .skeleton-line {
+  margin-top: 0;
 }
 
 .appt-item strong {

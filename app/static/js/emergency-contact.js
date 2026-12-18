@@ -324,17 +324,38 @@
     if (window.MediLink) window.MediLink.initIcons();
   }
 
+  function renderLoadingSkeleton() {
+    const cards = Array.from({ length: 3 })
+      .map(
+        () => `
+          <div class="ec-card ec-skeleton-card" aria-hidden="true">
+            <div class="skeleton-line is-short"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line is-medium"></div>
+            <div class="skeleton-line is-short"></div>
+          </div>`
+      )
+      .join("");
+    container.innerHTML = `
+      <div class="ec-skeleton" role="status" aria-live="polite">
+        <span class="visually-hidden">Loading emergency contacts…</span>
+        <div class="ec-grid">${cards}</div>
+      </div>`;
+  }
+
   async function loadContacts() {
-    container.innerHTML =
-      '<p class="contacts-loading">Loading emergency contacts…</p>';
+    container.setAttribute("aria-busy", "true");
+    renderLoadingSkeleton();
     if (meta) meta.innerHTML = "";
 
     try {
       const res = await fetch("/api/emergency-contacts");
       if (!res.ok) throw new Error(`Request failed: ${res.status}`);
       emergencyGroups = await res.json();
+      container.setAttribute("aria-busy", "false");
       render();
     } catch (err) {
+      container.setAttribute("aria-busy", "false");
       container.innerHTML =
         '<p class="contacts-error">Could not load emergency contacts. Please try again.</p>';
     }

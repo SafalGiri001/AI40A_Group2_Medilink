@@ -186,10 +186,28 @@
 
 .checker-status.is-loading {
     color: var(--brand-blue);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checker-status.is-loading::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 700ms linear infinite;
 }
 
 .checker-status.is-success {
     color: var(--success-green);
+    animation: message-in var(--motion-base) var(--ease-out) both;
+}
+
+.checker-status.is-error {
+    animation: message-in var(--motion-base) var(--ease-out) both;
 }
 
 .override-form {

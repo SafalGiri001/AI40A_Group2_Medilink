@@ -423,8 +423,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .user-location-pulse {
+  .user-location-pulse,
+  .facility-item {
     animation: none;
+  }
+
+  .facility-item {
+    transition: none;
   }
 }
 
@@ -627,6 +632,14 @@
   padding-right: 4px;
 }
 
+.facility-skeleton-card {
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background-color: var(--bg-page);
+  border-color: var(--border-color);
+  pointer-events: none;
+}
+
 .facility-item {
   text-align: left;
   background-color: var(--bg-page);
@@ -635,13 +648,29 @@
   padding: 14px 16px;
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  animation: facility-item-in var(--motion-base) var(--ease-out) both;
+  transition: border-color 0.15s ease, background-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 .facility-item:hover,
 .facility-item.selected {
   border-color: var(--brand-blue);
   background-color: var(--brand-blue-softer);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .facility-item:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.08);
+  }
+}
+
+@keyframes facility-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .facility-item-top {
