@@ -58,7 +58,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px 18px;
-  border: 1px solid #edf1f7;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
 }
@@ -150,8 +150,7 @@
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--text-primary);
-  outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .rx-field textarea {
@@ -161,10 +160,11 @@
 .rx-field input:focus,
 .rx-field textarea:focus {
   border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
 }
 
 .rx-required {
-  color: var(--emergency-red);
+  color: var(--danger-red);
 }
 
 .rx-hint {
@@ -194,9 +194,9 @@
   align-items: end;
   gap: 12px;
   padding: 14px;
-  border: 1px solid #edf1f7;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  background-color: var(--bg-page);
+  background-color: var(--brand-blue-softer);
 }
 
 .rx-remove-row[disabled] {
@@ -209,9 +209,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px;
-  border: 1px solid #dbe7f7;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  background-color: #f7fbff;
+  background-color: var(--brand-blue-softer);
 }
 
 .rx-safety-head {
@@ -250,14 +250,14 @@
 }
 
 .rx-btn-danger {
-  border-color: #fecaca;
-  color: var(--emergency-red);
+  border-color: var(--danger-border);
+  color: var(--danger-red);
 }
 
 .rx-btn-danger:hover {
-  background-color: var(--emergency-bg);
-  border-color: var(--emergency-red);
-  color: var(--emergency-red);
+  background-color: var(--danger-bg);
+  border-color: var(--danger-red);
+  color: var(--danger-red);
 }
 
 /* Details page */
@@ -287,8 +287,8 @@
   margin-top: 20px;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  background-color: var(--bg-page);
-  border: 1px solid #e3ebf5;
+  background-color: var(--brand-blue-softer);
+  border: 1px solid var(--border-color);
 }
 
 .rx-notes-title {
