@@ -16,8 +16,8 @@ HERO SECTION
 
 .first-aid-hero {
 padding: var(--space-6) var(--space-7);
-background: linear-gradient(120deg, var(--bg-subtle), #dceafa);
-border: 1px solid #dceafa;
+background: linear-gradient(120deg, var(--bg-subtle), var(--brand-blue-softer));
+border: 1px solid var(--border-color);
 text-align: center;
 }
 
@@ -233,28 +233,28 @@ margin-bottom: 25px;
 }
 
 .warning-card {
-background: #fff1f2;
-border: 1px solid #ffd5d9;
-border-left: 5px solid #ef4659;
-border-radius: 10px;
+background: var(--danger-bg);
+border: 1px solid var(--danger-border);
+border-left: 5px solid var(--danger-red);
+border-radius: var(--radius-md);
 padding: 22px;
 margin: 25px 0;
 }
 
 .warning-card .icon-badge {
-background: #ffe0e3;
-color: #e33e50;
+background: var(--danger-border);
+color: var(--danger-red);
 }
 
 .warning-card h3 {
-color: #d92f43;
-font-size: 17px;
+color: var(--danger-red);
+font-size: var(--text-lg);
 margin-bottom: 10px;
 }
 
 .warning-card p {
-color: #7d4650;
-font-size: 14px;
+color: var(--danger-red-hover);
+font-size: var(--text-sm);
 line-height: 1.7;
 }
 
@@ -285,7 +285,7 @@ padding: 30px 35px;
 display: flex;
 align-items: center;
 gap: 25px;
-background: linear-gradient(120deg, #ef4659, #d93249);
+background: linear-gradient(120deg, var(--danger-red), var(--danger-red-hover));
 border: none;
 color: #ffffff;
 }
@@ -298,7 +298,7 @@ display: flex;
 align-items: center;
 justify-content: center;
 background: rgba(255, 255, 255, 0.18);
-border-radius: 15px;
+border-radius: var(--radius-md);
 }
 
 .scope-icon i {
@@ -311,27 +311,27 @@ flex: 1;
 }
 
 .scope-title {
-font-size: 22px;
+font-size: var(--text-xl);
 color: #ffffff;
 margin-bottom: 12px;
 }
 
 .scope-text {
-font-size: 14px;
-color: #ffe9ec;
+font-size: var(--text-sm);
+color: rgba(255, 255, 255, 0.88);
 line-height: 1.8;
 margin-bottom: 20px;
 }
 
 .emergency-button {
 display: inline-flex;
-background: #ffffff;
-color: #df344a;
+background: var(--bg-surface);
+color: var(--danger-red);
 }
 
 .emergency-button:hover {
-background: #fff0f2;
-color: #c52239;
+background: var(--danger-bg);
+color: var(--danger-red-hover);
 }
 
 /* =========================================
@@ -344,8 +344,8 @@ padding: 25px;
 display: flex;
 align-items: flex-start;
 gap: 20px;
-background: #f0f7ff;
-border: 1px solid #dceafa;
+background: var(--brand-blue-softer);
+border: 1px solid var(--border-color);
 }
 
 .disclaimer-card .icon-badge {
@@ -400,7 +400,7 @@ RESPONSIVE DESIGN
     gap: 15px;
 }
 .section-title {
-    font-size: 22px;
+    font-size: var(--text-xl);
 }
 .emergency-card {
     flex-direction: column;
@@ -408,7 +408,7 @@ RESPONSIVE DESIGN
     padding: 25px;
 }
 .scope-title {
-    font-size: 19px;
+    font-size: var(--text-lg);
 }
 .disclaimer-card {
     padding: 20px;
