@@ -197,6 +197,26 @@ class _FakeModelDB:
         self.closed = True
 
 
+class _QueryAwareFacilityDB:
+    def __init__(self, hospitals=None, trauma=None):
+        self.hospitals = hospitals or []
+        self.trauma = trauma or []
+        self.queries = []
+        self.closed = False
+
+    def fetch_all(self, query, params=None):
+        self.queries.append((query, params))
+        if "FROM hospitals" in query:
+            rows = [dict(row) for row in self.hospitals]
+            if "facility_type = %s" in query and params:
+                rows = [row for row in rows if row.get("facility_type") == params[0]]
+            return rows
+        return [dict(row) for row in self.trauma]
+
+    def close(self):
+        self.closed = True
+
+
 def _trauma_db_row(**overrides):
     row = {
         "id": 24,
@@ -247,6 +267,99 @@ class TraumaModelTests(unittest.TestCase):
         self.assertIn("facility_type", centers[0])
         self.assertIn("source_url", centers[0])
         self.assertIn("last_verified", centers[0])
+        self.assertEqual(centers[0]["tags"], ["hospital", "trauma"])
+
+    def test_dedicated_trauma_center_only_gets_the_trauma_tag(self):
+        general = _trauma_db_row()
+        dedicated = _trauma_db_row(
+            id=1,
+            name="National Trauma Center",
+            trauma_capability="dedicated_trauma_center",
+        )
+        fake_db = _FakeModelDB([general, dedicated])
+        with patch("app.models.trauma_center_model.Database", return_value=fake_db):
+            centers = TraumaCenterModel().nearby(27.673737, 85.438984)
+
+        by_name = {center["name"]: center for center in centers}
+        self.assertEqual(by_name["Khwopa Hospital"]["tags"], ["hospital", "trauma"])
+        self.assertEqual(by_name["National Trauma Center"]["tags"], ["trauma"])
+
+    def test_hospital_filter_includes_general_trauma_centers_only(self):
+        pharmacy = {
+            "id": 1,
+            "name": "Everest Pharmacy",
+            "facility_type": "pharmacy",
+            "address": "Baneshwor, Kathmandu",
+            "city": "Kathmandu",
+            "phone": "+977-01-1111111",
+            "specialty": "Pharmacy",
+            "hours_badge": "Open 24 hours",
+            "latitude": 27.689,
+            "longitude": 85.343,
+        }
+        hospital = {
+            "id": 2,
+            "name": "Norvic International Hospital",
+            "facility_type": "hospital",
+            "address": "Thapathali, Kathmandu",
+            "city": "Kathmandu",
+            "phone": "+977-01-4258554",
+            "specialty": "Multi-specialty hospital",
+            "hours_badge": "Open 24 hours",
+            "latitude": 27.693,
+            "longitude": 85.316,
+        }
+        general = _trauma_db_row()
+        dedicated = _trauma_db_row(
+            id=25,
+            name="National Trauma Center",
+            trauma_capability="dedicated_trauma_center",
+        )
+        fake_db = _QueryAwareFacilityDB(
+            hospitals=[pharmacy, hospital], trauma=[general, dedicated]
+        )
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().find_all_facilities("hospital")
+
+        by_name = {facility["name"]: facility for facility in results}
+        self.assertIn("Norvic International Hospital", by_name)
+        self.assertIn("Khwopa Hospital", by_name)
+        self.assertNotIn("National Trauma Center", by_name)
+        self.assertNotIn("Everest Pharmacy", by_name)
+        self.assertEqual(by_name["Khwopa Hospital"]["tags"], ["hospital", "trauma"])
+        self.assertEqual(by_name["Norvic International Hospital"]["tags"], ["hospital"])
+
+    def test_trauma_filter_keeps_dedicated_and_general_trauma_centers(self):
+        general = _trauma_db_row()
+        dedicated = _trauma_db_row(
+            id=25,
+            name="National Trauma Center",
+            trauma_capability="dedicated_trauma_center",
+        )
+        fake_db = _QueryAwareFacilityDB(trauma=[general, dedicated])
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().find_all_facilities("trauma")
+
+        self.assertEqual(
+            {facility["name"] for facility in results},
+            {"Khwopa Hospital", "National Trauma Center"},
+        )
+
+    def test_directory_hospital_category_includes_general_trauma_centers_only(self):
+        general = _trauma_db_row()
+        dedicated = _trauma_db_row(
+            id=25,
+            name="National Trauma Center",
+            trauma_capability="dedicated_trauma_center",
+        )
+        fake_db = _QueryAwareFacilityDB(trauma=[general, dedicated])
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().search_hospitals(category="hospital")
+
+        by_name = {facility["name"]: facility for facility in results}
+        self.assertIn("Khwopa Hospital", by_name)
+        self.assertNotIn("National Trauma Center", by_name)
+        self.assertEqual(by_name["Khwopa Hospital"]["tags"], ["hospital", "trauma"])
 
     def test_facility_map_rows_expose_city_capability_and_verification(self):
         fake_db = _FakeModelDB([_trauma_db_row()])
@@ -272,6 +385,7 @@ class TraumaModelTests(unittest.TestCase):
         self.assertEqual(facility["verificationLabel"], "Partially Verified")
         self.assertTrue(facility["sourceUrl"].startswith("https://"))
         self.assertEqual(facility["lastVerified"], "2026-12-16")
+        self.assertEqual(facility["tags"], ["hospital", "trauma"])
 
     def test_trauma_search_supports_specialty_query_city_and_open24(self):
         fake_db = _FakeModelDB([_trauma_db_row()])
@@ -296,6 +410,7 @@ class TraumaModelTests(unittest.TestCase):
         self.assertEqual(result["trauma_capability"], "general_emergency_trauma")
         self.assertEqual(result["trauma_capability_label"], "General Emergency Trauma")
         self.assertEqual(result["last_verified"], "2026-12-16")
+        self.assertEqual(result["tags"], ["hospital", "trauma"])
 
 
 if __name__ == "__main__":
