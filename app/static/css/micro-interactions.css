@@ -272,3 +272,33 @@
     transition: none;
   }
 }
+
+/* Dropdowns: panels slide down and fade in instead of snapping open. */
+
+:is(.search-dropdown, .suggestions) {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transform-origin: top center;
+  transition: opacity var(--micro-base) var(--micro-ease),
+    transform var(--micro-base) var(--micro-ease),
+    display var(--micro-base) allow-discrete;
+}
+
+:is(.search-dropdown, .suggestions)[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+}
+
+@starting-style {
+  :is(.search-dropdown, .suggestions):not([hidden]) {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.search-dropdown, .suggestions) {
+    transition: none;
+  }
+}
