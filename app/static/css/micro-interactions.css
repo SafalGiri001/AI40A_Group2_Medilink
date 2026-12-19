@@ -102,3 +102,119 @@
     }
   }
 }
+
+/* Search bars: a soft expanding ring and an underline that draws in on focus. */
+
+:is(
+  .search-box,
+  .search-field,
+  .table-search,
+  .facility-search-control,
+  .vault-search-box,
+  .admin-search
+) {
+  position: relative;
+}
+
+:is(
+  .search-box,
+  .search-field,
+  .table-search,
+  .facility-search-control,
+  .vault-search-box,
+  .admin-search
+)::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--brand-blue);
+  pointer-events: none;
+  z-index: 3;
+  transform: scaleX(0);
+  transform-origin: center;
+}
+
+:is(
+  .search-box,
+  .search-field,
+  .table-search,
+  .facility-search-control,
+  .vault-search-box,
+  .admin-search
+):focus-within::after {
+  transform: scaleX(1);
+}
+
+.search-box:focus-within {
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 4px var(--micro-ring);
+}
+
+:is(
+  .search-box,
+  .search-field,
+  .table-search,
+  .facility-search-control,
+  .vault-search-box,
+  .admin-search
+):focus-within :is(i, svg) {
+  color: var(--brand-blue);
+}
+
+:is(
+  .search-field input,
+  .table-search input,
+  .facility-search,
+  .vault-search-box input,
+  .admin-search input,
+  .health-field input,
+  .rx-filter-search input,
+  .search-input
+):focus {
+  outline: none;
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 4px var(--micro-ring);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .search-box,
+    .search-field,
+    .table-search,
+    .facility-search-control,
+    .vault-search-box,
+    .admin-search
+  )::after {
+    transition: transform var(--micro-base) var(--micro-ease);
+  }
+
+  :is(
+    .search-box,
+    .search-field,
+    .table-search,
+    .facility-search-control,
+    .vault-search-box,
+    .admin-search
+  ) :is(i, svg) {
+    transition: color var(--micro-fast) var(--micro-ease);
+  }
+
+  :is(
+    .search-field input,
+    .table-search input,
+    .facility-search,
+    .vault-search-box input,
+    .admin-search input,
+    .health-field input,
+    .rx-filter-search input,
+    .search-input
+  ) {
+    transition: border-color var(--micro-fast) var(--micro-ease),
+      box-shadow var(--micro-base) var(--micro-ease),
+      background-color var(--micro-fast) var(--micro-ease);
+  }
+}
