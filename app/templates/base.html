@@ -55,6 +55,10 @@
     </div>
   </div>
 
+  {% if has_portal_sidebar %}
+    {% include "partials/portal_bottom_nav.html" %}
+  {% endif %}
+
   {% include "partials/command_palette.html" %}
   <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>

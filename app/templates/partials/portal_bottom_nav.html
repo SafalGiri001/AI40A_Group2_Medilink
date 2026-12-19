@@ -1,0 +1,24 @@
+{# Primary portal destinations for the mobile bottom navigation bar. #}
+<nav class="portal-bottom-nav" id="portalBottomNav" aria-label="Mobile portal navigation">
+  <span class="bottom-nav-indicator" id="portalBottomIndicator" aria-hidden="true"></span>
+  <a href="{{ url_for('dashboard.dashboard') }}" class="bottom-nav-link{% if active_page == 'dashboard' %} active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}>
+    <i data-lucide="layout-dashboard" class="bottom-nav-icon" aria-hidden="true"></i>
+    <span class="bottom-nav-label">Dashboard</span>
+  </a>
+  <a href="{{ url_for('doctors.search') }}" class="bottom-nav-link{% if active_page == 'doctors' %} active{% endif %}"{% if active_page == 'doctors' %} aria-current="page"{% endif %}>
+    <i data-lucide="stethoscope" class="bottom-nav-icon" aria-hidden="true"></i>
+    <span class="bottom-nav-label">Doctors</span>
+  </a>
+  <a href="{{ url_for('map.hospital_search') }}" class="bottom-nav-link{% if active_page in ['hospitals', 'map'] %} active{% endif %}"{% if active_page in ['hospitals', 'map'] %} aria-current="page"{% endif %}>
+    <i data-lucide="hospital" class="bottom-nav-icon" aria-hidden="true"></i>
+    <span class="bottom-nav-label">Hospitals</span>
+  </a>
+  <a href="{{ url_for('prescription_records.dashboard') }}" class="bottom-nav-link{% if active_page in ['prescriptions', 'checker'] %} active{% endif %}"{% if active_page in ['prescriptions', 'checker'] %} aria-current="page"{% endif %}>
+    <i data-lucide="file-text" class="bottom-nav-icon" aria-hidden="true"></i>
+    <span class="bottom-nav-label">Records</span>
+  </a>
+  <a href="{{ url_for('vault.vault') }}" class="bottom-nav-link{% if active_page in ['vault', 'health_history'] %} active{% endif %}"{% if active_page in ['vault', 'health_history'] %} aria-current="page"{% endif %}>
+    <i data-lucide="folder-heart" class="bottom-nav-icon" aria-hidden="true"></i>
+    <span class="bottom-nav-label">Health</span>
+  </a>
+</nav>
