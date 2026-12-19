@@ -16,6 +16,15 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   {% endif %}
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem("medilink.theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (e) {}
+  </script>
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -65,6 +74,7 @@
   {% if has_portal_sidebar %}
     <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   {% endif %}
+  <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
