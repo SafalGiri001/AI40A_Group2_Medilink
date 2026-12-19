@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
   {% block head_scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}{% if has_portal_sidebar %} has-portal-nav{% endif %}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 

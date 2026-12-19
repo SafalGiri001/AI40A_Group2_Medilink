@@ -1116,6 +1116,11 @@ body select.select-control {
         padding-right: 18px;
     }
 
+    .top-header {
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
     .page-footer {
         flex-direction: column;
         gap: 8px;
@@ -1145,6 +1150,78 @@ body select.select-control {
 
     .header-actions {
         gap: 6px;
+    }
+
+    .brand-logo {
+        width: 34px;
+        height: 34px;
+    }
+
+    .brand-name {
+        font-size: 1.15rem;
+    }
+
+    .user-chip {
+        max-width: none;
+        padding: 3px;
+        gap: 0;
+    }
+
+    .user-name {
+        display: none;
+    }
+
+    .header-actions .btn-outline-sm,
+    .header-actions .btn-primary-sm {
+        height: 36px;
+        padding: 0 10px;
+        gap: 4px;
+        font-size: 0.78rem;
+    }
+
+    .header-actions .btn-outline-sm .icon-xs,
+    .header-actions .btn-primary-sm .icon-xs {
+        display: none;
+    }
+}
+
+@media (max-width: 380px) {
+    .top-header {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .header-container {
+        gap: 8px;
+    }
+
+    .header-start {
+        gap: 6px;
+    }
+
+    .header-actions {
+        gap: 5px;
+    }
+
+    .brand {
+        gap: 7px;
+    }
+
+    .brand-logo {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+    }
+
+    .brand-name {
+        font-size: 1rem;
+    }
+
+    .header-actions .btn-outline-sm,
+    .header-actions .btn-primary-sm {
+        height: 34px;
+        padding: 0 9px;
+        font-size: 0.76rem;
     }
 }
 

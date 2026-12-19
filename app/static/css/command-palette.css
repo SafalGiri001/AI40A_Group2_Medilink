@@ -292,9 +292,16 @@
     padding: 0;
   }
 
-  .command-trigger-label,
-  .command-trigger-kbd {
+  .command-trigger .command-trigger-label,
+  .command-trigger .command-trigger-kbd {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .command-trigger {
+    width: 34px;
+    height: 34px;
   }
 }
 
