@@ -10,6 +10,7 @@
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/micro-interactions.css') }}">
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">

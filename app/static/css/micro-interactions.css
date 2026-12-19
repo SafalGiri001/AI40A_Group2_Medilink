@@ -1,0 +1,49 @@
+/* Shared micro-interactions layer. Loaded last so it can refine motion
+   without changing page-specific layout rules. */
+
+:root {
+  --micro-fast: 180ms;
+  --micro-base: 280ms;
+  --micro-slow: 460ms;
+  --micro-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --micro-ring: rgba(47, 104, 184, 0.16);
+  --micro-danger: #dc2626;
+  --micro-danger-soft: rgba(220, 38, 38, 0.14);
+}
+
+/* Logo: a short, quiet entrance for every header and auth screen. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-logo {
+    animation: micro-logo-in var(--micro-slow) var(--micro-ease) both;
+  }
+
+  .brand-name {
+    animation: micro-brand-in var(--micro-slow) var(--micro-ease) both;
+    animation-delay: 60ms;
+  }
+
+  @keyframes micro-logo-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.9) rotate(-5deg);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+    }
+  }
+
+  @keyframes micro-brand-in {
+    from {
+      opacity: 0;
+      transform: translateX(-6px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
