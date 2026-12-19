@@ -352,3 +352,74 @@
     animation: none;
   }
 }
+
+/* Forms: invalid controls shake once and show a soft red ring; inline error
+   messages ease in instead of popping into the layout. */
+
+.micro-invalid :is(input, select, textarea),
+.micro-invalid:is(input, select, textarea),
+.micro-invalid :is(input, select, textarea):focus,
+.micro-invalid:is(input, select, textarea):focus {
+  border-color: var(--micro-danger);
+  box-shadow: 0 0 0 4px var(--micro-danger-soft);
+}
+
+.micro-invalid input[type="checkbox"],
+.micro-invalid input[type="radio"] {
+  outline: 2px solid var(--micro-danger);
+  outline-offset: 3px;
+}
+
+.micro-invalid :is(.input-box, input, select, textarea) {
+  transition: border-color var(--micro-fast) var(--micro-ease),
+    box-shadow var(--micro-fast) var(--micro-ease);
+}
+
+:is(.error-msg, .field-error, .form-error, .qr-errors):not(:empty) {
+  animation: micro-error-in var(--micro-base) var(--micro-ease) both;
+}
+
+.micro-shake {
+  animation: micro-shake 320ms var(--micro-ease);
+}
+
+@keyframes micro-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes micro-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.error-msg, .field-error, .form-error, .qr-errors):not(:empty),
+  .micro-shake {
+    animation: none;
+  }
+
+  .micro-invalid :is(.input-box, input, select, textarea) {
+    transition: none;
+  }
+}

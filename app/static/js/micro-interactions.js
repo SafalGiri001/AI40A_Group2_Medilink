@@ -118,3 +118,108 @@
     document.documentElement.classList.remove("micro-page-leaving");
   });
 })();
+
+/* Forms: shake a control the first time the browser reports it invalid, and
+   mirror inline server/client errors onto their wrapping field. */
+(function () {
+  "use strict";
+
+  const FIELD_GROUP_SELECTOR = [
+    ".field",
+    ".form-field",
+    ".checker-field",
+    ".qr-field",
+    ".health-field",
+    ".rx-field",
+    ".vault-field",
+    ".terms",
+  ].join(",");
+  const CONTROL_SELECTOR = "input:not([type='hidden']), select, textarea";
+
+  function findWrapper(control) {
+    return (
+      control.closest(FIELD_GROUP_SELECTOR) ||
+      control.closest(".input-box") ||
+      control
+    );
+  }
+
+  function markInvalid(control) {
+    if (!(control instanceof HTMLElement)) return;
+    const wrapper = findWrapper(control);
+    control.setAttribute("aria-invalid", "true");
+    wrapper.classList.add("micro-invalid");
+    wrapper.classList.remove("micro-shake");
+    void wrapper.offsetWidth;
+    wrapper.classList.add("micro-shake");
+  }
+
+  function clearInvalid(control) {
+    if (!(control instanceof HTMLElement)) return;
+    const wrapper = findWrapper(control);
+    wrapper.classList.remove("micro-invalid", "micro-shake");
+    if (control.getAttribute("aria-invalid") === "true") {
+      control.removeAttribute("aria-invalid");
+    }
+  }
+
+  document.addEventListener(
+    "invalid",
+    (event) => {
+      if (event.target instanceof HTMLElement) markInvalid(event.target);
+    },
+    true
+  );
+
+  function handleEdit(event) {
+    const control = event.target;
+    if (!(control instanceof HTMLElement) || !control.matches(CONTROL_SELECTOR)) {
+      return;
+    }
+    clearInvalid(control);
+  }
+
+  document.addEventListener("input", handleEdit, true);
+  document.addEventListener("change", handleEdit, true);
+
+  function markInlineErrors(root) {
+    root.querySelectorAll(".error-msg, .field-error").forEach((error) => {
+      if (error.classList.contains("form-error") || !error.textContent.trim()) return;
+      const wrapper =
+        error.closest(FIELD_GROUP_SELECTOR) || error.closest(".input-box");
+      if (!wrapper) return;
+      const control = wrapper.querySelector(CONTROL_SELECTOR);
+      if (!control) return;
+      control.setAttribute("aria-invalid", "true");
+      wrapper.classList.add("micro-invalid");
+    });
+  }
+
+  document.addEventListener(
+    "submit",
+    (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      window.setTimeout(() => {
+        markInlineErrors(form);
+        const invalidControls = form.querySelectorAll("[aria-invalid='true']");
+        if (invalidControls.length > 0) {
+          invalidControls.forEach((control) => {
+            const wrapper = findWrapper(control);
+            wrapper.classList.remove("micro-shake");
+            void wrapper.offsetWidth;
+            wrapper.classList.add("micro-shake");
+          });
+        }
+      }, 0);
+    },
+    true
+  );
+
+  const init = () => markInlineErrors(document);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
