@@ -13,6 +13,7 @@
   </button>
 
   <nav class="menu-nav">
+    <span class="menu-indicator" id="portalMenuIndicator" aria-hidden="true"></span>
     <span class="menu-group-label">MENU</span>
     <a href="{{ url_for('dashboard.dashboard') }}" class="menu-link{% if active_page == 'dashboard' %} active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %} title="Dashboard">
       <i data-lucide="layout-dashboard" class="menu-icon" aria-hidden="true"></i>
