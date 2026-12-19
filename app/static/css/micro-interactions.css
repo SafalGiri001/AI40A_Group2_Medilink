@@ -328,3 +328,27 @@
     transform: none;
   }
 }
+
+/* Page changes: cross-document view transitions when supported, with a
+   short outgoing fade fallback for other browsers. */
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    transition: opacity var(--micro-fast) var(--micro-ease);
+  }
+
+  html.micro-page-leaving body {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

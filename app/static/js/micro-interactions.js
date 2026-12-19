@@ -67,4 +67,54 @@
   }
 
   document.addEventListener("pointerdown", addRipple, { passive: true });
+
+  /* Page changes: fade the current page out before following a same-origin
+     link. Browsers with cross-document View Transitions still crossfade the
+     incoming page via the CSS at-rule. */
+  const PAGE_FADE_MS = 180;
+  let pageLeaving = false;
+
+  function shouldFadeLink(link, event) {
+    if (reducedMotion.matches) return false;
+    if (event.defaultPrevented) return false;
+    if (event.button !== 0) return false;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+    if (link.target && link.target !== "_self") return false;
+    if (link.hasAttribute("download")) return false;
+    if (link.dataset.noPageTransition !== undefined) return false;
+
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("#")) return false;
+    if (/^(mailto:|tel:|javascript:)/i.test(href)) return false;
+
+    const url = new URL(link.href, window.location.href);
+    if (url.origin !== window.location.origin) return false;
+    if (
+      url.pathname === window.location.pathname &&
+      url.search === window.location.search &&
+      url.hash
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  document.addEventListener("click", (event) => {
+    if (pageLeaving || !(event.target instanceof Element)) return;
+
+    const link = event.target.closest("a[href]");
+    if (!link || !shouldFadeLink(link, event)) return;
+
+    pageLeaving = true;
+    event.preventDefault();
+    document.documentElement.classList.add("micro-page-leaving");
+    window.setTimeout(() => {
+      window.location.assign(link.href);
+    }, PAGE_FADE_MS);
+  });
+
+  window.addEventListener("pageshow", () => {
+    pageLeaving = false;
+    document.documentElement.classList.remove("micro-page-leaving");
+  });
 })();
