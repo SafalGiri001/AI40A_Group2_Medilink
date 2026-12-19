@@ -84,11 +84,28 @@
     MediLink.initIcons();
 
     const dismissFlash = (flash) => {
+      if (!flash.isConnected || flash.classList.contains("is-leaving")) return;
       const stack = flash.parentElement;
-      flash.remove();
-      if (stack && !stack.querySelector(".flash")) {
-        stack.remove();
-      }
+      let removed = false;
+      const finish = () => {
+        if (removed) return;
+        removed = true;
+        flash.remove();
+        if (stack && !stack.querySelector(".flash")) {
+          stack.remove();
+        }
+      };
+      const onAnimationEnd = (event) => {
+        if (event.target !== flash) return;
+        flash.removeEventListener("animationend", onAnimationEnd);
+        finish();
+      };
+      flash.classList.add("is-leaving");
+      flash.addEventListener("animationend", onAnimationEnd);
+      window.setTimeout(() => {
+        flash.removeEventListener("animationend", onAnimationEnd);
+        finish();
+      }, 280);
     };
 
     document.querySelectorAll(".flash").forEach((flash) => {
