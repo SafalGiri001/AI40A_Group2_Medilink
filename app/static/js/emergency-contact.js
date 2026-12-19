@@ -3,8 +3,28 @@ const searchInput = document.getElementById("searchInput");
 const escapeHtml = window.MediLink.escapeHtml;
 let emergencyData = [];
 
+function renderSkeleton() {
+  const cards = Array.from({ length: 3 }, () => `
+    <div class="card skeleton-card" aria-hidden="true">
+      <div class="skeleton skeleton-line skeleton-line-lg"></div>
+      <div class="skeleton skeleton-line"></div>
+      <div class="skeleton skeleton-line skeleton-line-sm"></div>
+      <div class="skeleton skeleton-pill"></div>
+    </div>
+  `).join("");
+
+  container.setAttribute("aria-busy", "true");
+  container.innerHTML = Array.from({ length: 2 }, () => `
+    <section class="section skeleton-section" aria-hidden="true">
+      <div class="skeleton skeleton-title"></div>
+      <div class="grid">${cards}</div>
+    </section>
+  `).join("");
+}
+
 function renderContacts(filter = "") {
   const query = filter.toLowerCase();
+  container.removeAttribute("aria-busy");
   container.innerHTML = "";
 
   emergencyData.forEach(group => {
@@ -45,12 +65,13 @@ function renderContacts(filter = "") {
 }
 
 function showLoadError() {
+  container.removeAttribute("aria-busy");
   container.innerHTML =
     '<p class="contacts-error">Could not load emergency contacts. Please try again.</p>';
 }
 
 async function loadContacts() {
-  container.innerHTML = '<p class="contacts-loading">Loading emergency contacts…</p>';
+  renderSkeleton();
 
   try {
     const res = await fetch("/api/emergency-contacts");

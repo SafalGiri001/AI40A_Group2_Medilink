@@ -459,9 +459,25 @@
   }
 
   // ---------- 5. Appointments Modal ----------
+  function appointmentsSkeleton() {
+    const items = Array.from(
+      { length: 3 },
+      () => `
+        <div class="appt-item skeleton-appt" aria-hidden="true">
+          <div class="skeleton skeleton-line skeleton-line-lg"></div>
+          <div class="skeleton skeleton-line skeleton-line-sm"></div>
+          <div class="skeleton skeleton-line"></div>
+          <div class="skeleton skeleton-pill skeleton-pill-sm"></div>
+        </div>
+      `
+    ).join("");
+    return `<div class="skeleton-appt-list" aria-hidden="true">${items}</div>`;
+  }
+
   async function openAppointmentsModal() {
     appointmentsModal.hidden = false;
-    appointmentsModalBody.innerHTML = '<p class="muted-note">Loading appointments...</p>';
+    appointmentsModalBody.setAttribute("aria-busy", "true");
+    appointmentsModalBody.innerHTML = appointmentsSkeleton();
 
     try {
       const res = await fetch("/api/appointments");
@@ -488,6 +504,8 @@
         .join("");
     } catch (err) {
       appointmentsModalBody.innerHTML = '<p class="muted-note">Unable to load appointments.</p>';
+    } finally {
+      appointmentsModalBody.removeAttribute("aria-busy");
     }
   }
 
