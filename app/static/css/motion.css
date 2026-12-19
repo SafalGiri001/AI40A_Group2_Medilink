@@ -7,9 +7,30 @@
     --motion-duration: 250ms;
     --motion-duration-slow: 500ms;
     --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
-    --motion-stagger-step: 50ms;
+    --motion-stagger-step: 35ms;
     --motion-lift: -2px;
     --motion-card-scale: 1.01;
+}
+
+/* Stable names keep persistent chrome fixed while page content transitions. */
+html {
+    background-color: #f3f7fd;
+}
+
+html[data-theme="dark"] {
+    background-color: #08111f;
+}
+
+.top-header {
+    view-transition-name: site-header;
+}
+
+.portal-menu {
+    view-transition-name: portal-sidebar;
+}
+
+.main-content {
+    view-transition-name: page-content;
 }
 
 /* DARK / LIGHT THEME
@@ -269,6 +290,22 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
     opacity: 0.85;
 }
 
+/* Thin top bar shown during link navigation; transform-only animation. */
+.motion-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 3000;
+    background: var(--brand-blue);
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.45);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+}
+
 /* Utility shimmer for new loading placeholders. */
 .motion-skeleton {
     position: relative;
@@ -295,6 +332,11 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
         animation: mt-page-in 400ms var(--motion-ease) backwards;
     }
 
+    html.motion-no-entrance .main-content > .page-shell,
+    html.motion-no-entrance .main-content > .dashboard {
+        animation: none;
+    }
+
     @keyframes mt-page-in {
         from {
             opacity: 0;
@@ -314,12 +356,27 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
         }
     }
 
-    /* 2. Page transitions: View Transitions API + fade fallback. */
-    ::view-transition-old(root) {
+    /* 2. Page transitions: cross-document View Transitions animate content only. */
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header),
+    ::view-transition-old(portal-sidebar),
+    ::view-transition-new(portal-sidebar) {
+        animation: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-old(site-header),
+    ::view-transition-old(portal-sidebar) {
+        opacity: 0;
+    }
+
+    ::view-transition-old(page-content) {
         animation: mt-view-out 150ms var(--motion-ease) both;
     }
 
-    ::view-transition-new(root) {
+    ::view-transition-new(page-content) {
         animation: mt-view-in 250ms var(--motion-ease) both;
     }
 
@@ -336,7 +393,8 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
         }
     }
 
-    html.motion-page-leaving body {
+    /* JS fallback for browsers without cross-document view transitions. */
+    html.motion-page-leaving .main-content {
         animation: mt-page-out 150ms var(--motion-ease) both;
     }
 
@@ -344,6 +402,20 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
         to {
             opacity: 0;
             transform: translateY(4px);
+        }
+    }
+
+    .motion-nav-progress.is-active {
+        opacity: 1;
+        animation: mt-nav-progress 450ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-nav-progress {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(0.92);
         }
     }
 
@@ -679,5 +751,22 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
             opacity: 0;
             transform: translateY(20px);
         }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(page-content),
+    ::view-transition-new(page-content),
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header),
+    ::view-transition-old(portal-sidebar),
+    ::view-transition-new(portal-sidebar) {
+        animation: none !important;
+    }
+
+    .motion-nav-progress {
+        display: none;
     }
 }

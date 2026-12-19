@@ -75,64 +75,106 @@
 
   /* ---------- Page transitions ---------- */
 
+  const crossDocumentViewTransitions = (() => {
+    if (typeof CSSStyleSheet !== "function") return false;
+    try {
+      const probe = new CSSStyleSheet();
+      probe.replaceSync("@view-transition { navigation: auto; }");
+      return Array.from(probe.cssRules).some((rule) =>
+        /view-transition/i.test(rule.cssText || "")
+      );
+    } catch (error) {
+      return false;
+    }
+  })();
+
+  let navProgress = null;
+  let navProgressTimer = null;
+
+  function showNavProgress() {
+    if (reducedMotion()) return;
+    if (!navProgress) {
+      navProgress = document.createElement("div");
+      navProgress.className = "motion-nav-progress";
+      navProgress.setAttribute("aria-hidden", "true");
+      document.body.appendChild(navProgress);
+    }
+    navProgress.classList.remove("is-active");
+    void navProgress.offsetWidth;
+    navProgress.classList.add("is-active");
+    if (navProgressTimer) clearTimeout(navProgressTimer);
+    navProgressTimer = setTimeout(() => {
+      if (navProgress) navProgress.classList.remove("is-active");
+    }, 4000);
+  }
+
+  function hideNavProgress() {
+    if (navProgressTimer) {
+      clearTimeout(navProgressTimer);
+      navProgressTimer = null;
+    }
+    if (navProgress) navProgress.classList.remove("is-active");
+  }
+
+  function eligibleNavigationUrl(event) {
+    if (event.defaultPrevented || event.button !== 0) return null;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+
+    const link = event.target.closest && event.target.closest("a[href]");
+    if (!link) return null;
+    if (link.target && link.target !== "_self") return null;
+    if (link.hasAttribute("download") || link.dataset.noMotion !== undefined) return null;
+    if (link.getAttribute("aria-disabled") === "true") return null;
+
+    const href = link.getAttribute("href");
+    if (
+      !href ||
+      href.startsWith("#") ||
+      href.startsWith("javascript:") ||
+      href.startsWith("mailto:") ||
+      href.startsWith("tel:")
+    ) {
+      return null;
+    }
+
+    let url;
+    try {
+      url = new URL(link.href, window.location.href);
+    } catch (error) {
+      return null;
+    }
+    if (url.origin !== window.location.origin) return null;
+    if (url.href === window.location.href) return null;
+    if (
+      url.pathname === window.location.pathname &&
+      url.search === window.location.search &&
+      url.hash
+    ) {
+      return null;
+    }
+    return url;
+  }
+
   function initPageTransitions() {
     document.addEventListener("click", (event) => {
-      if (reducedMotion() || event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (reducedMotion()) return;
+      const url = eligibleNavigationUrl(event);
+      if (!url) return;
 
-      const link = event.target.closest && event.target.closest("a[href]");
-      if (!link) return;
-      if (link.target && link.target !== "_self") return;
-      if (link.hasAttribute("download") || link.dataset.noMotion !== undefined) return;
-      if (link.getAttribute("aria-disabled") === "true") return;
-
-      const href = link.getAttribute("href");
-      if (
-        !href ||
-        href.startsWith("#") ||
-        href.startsWith("javascript:") ||
-        href.startsWith("mailto:") ||
-        href.startsWith("tel:")
-      ) {
-        return;
-      }
-
-      let url;
-      try {
-        url = new URL(link.href, window.location.href);
-      } catch (error) {
-        return;
-      }
-      if (url.origin !== window.location.origin) return;
-      if (url.href === window.location.href) return;
-      if (
-        url.pathname === window.location.pathname &&
-        url.search === window.location.search &&
-        url.hash
-      ) {
-        return;
-      }
+      showNavProgress();
+      if (crossDocumentViewTransitions) return;
 
       event.preventDefault();
-      const go = () => {
-        window.location.href = url.href;
-      };
-
-      if (typeof document.startViewTransition === "function") {
-        try {
-          document.startViewTransition(go);
-          return;
-        } catch (error) {
-          /* fall through to the fade fallback */
-        }
-      }
-
       root.classList.add("motion-page-leaving");
-      setTimeout(go, 150);
+      setTimeout(() => {
+        window.location.href = url.href;
+      }, 150);
     });
 
-    window.addEventListener("pageshow", () => {
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) root.classList.add("motion-no-entrance");
       root.classList.remove("motion-page-leaving");
+      hideNavProgress();
       document.querySelectorAll(".motion-loading").forEach((button) => {
         button.classList.remove("motion-loading");
         button.removeAttribute("aria-busy");
@@ -221,26 +263,32 @@
   }
 
   function initStagger() {
+    if (root.classList.contains("motion-no-entrance")) return;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
     const seen = new Set();
     document.querySelectorAll(STAGGER_GROUPS).forEach((group) => {
       if (seen.has(group)) return;
       seen.add(group);
       if (group.closest(".doctor-list, .doctor-skeleton")) return;
 
-      const items = Array.from(group.children).filter((item) => {
-        if (item.matches("script, style, .filter-empty-row, .skeleton-card")) return false;
-        return (
-          item.matches(
-            "tr, li, article, .card, .facility, .kpi-card, .stat-card, .vault-kpi-card, .health-record, .feature-card, .pillar-card, .checker-card, .vault-card"
-          ) || item.children.length > 0
-        );
-      });
-      if (items.length < 2) return;
+      const visibleItems = Array.from(group.children)
+        .filter((item) => {
+          if (item.matches("script, style, .filter-empty-row, .skeleton-card")) return false;
+          if (item.closest("[hidden]")) return false;
+          const rect = item.getBoundingClientRect();
+          const isItem =
+            item.matches(
+              "tr, li, article, .card, .facility, .kpi-card, .stat-card, .vault-kpi-card, .health-record, .feature-card, .pillar-card, .checker-card, .vault-card"
+            ) || item.children.length > 0;
+          return isItem && rect.height > 0 && rect.width > 0 && rect.top < viewportHeight && rect.bottom > 0;
+        })
+        .slice(0, 6);
+      if (!visibleItems.length) return;
 
-      group.classList.add("motion-stagger");
-      items.forEach((item, index) => {
+      if (visibleItems.length >= 2) group.classList.add("motion-stagger");
+      visibleItems.forEach((item, index) => {
         item.classList.add("motion-stagger-item");
-        item.style.setProperty("--i", String(Math.min(index, 12)));
+        item.style.setProperty("--i", String(index));
       });
     });
   }
@@ -498,7 +546,13 @@
   /* ---------- Scroll reveal ---------- */
 
   function initScrollReveal() {
-    if (reducedMotion() || typeof IntersectionObserver !== "function") return;
+    if (
+      reducedMotion() ||
+      root.classList.contains("motion-no-entrance") ||
+      typeof IntersectionObserver !== "function"
+    ) {
+      return;
+    }
     const selectors = [
       ".page-shell > section",
       ".page-shell > .card",
@@ -552,7 +606,7 @@
   /* ---------- Count-up ---------- */
 
   function initCountUp() {
-    if (reducedMotion()) return;
+    if (reducedMotion() || root.classList.contains("motion-no-entrance")) return;
     const selector =
       ".vault-kpi-value, .kpi-value:not([data-count-to]), .stat-card h2, .overview-bar-row strong, .metric-value";
     document.querySelectorAll(selector).forEach((element) => {
@@ -588,6 +642,7 @@
   /* ---------- Init ---------- */
 
   function init() {
+    root.style.removeProperty("background-color");
     initTheme();
     initPageTransitions();
     initButtonMotion();

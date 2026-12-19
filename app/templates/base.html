@@ -1,13 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background-color: #f3f7fd;">
 {% set has_portal_sidebar = (portal_layout|default(false)) and session.get('user_id') %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}MediLink{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}MediLink — find hospitals, pharmacies and trauma centers, manage health records, and get emergency support in one place.{% endblock %}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
   <meta name="theme-color" content="#2563eb">
+  <script>
+    try {
+      var rootEl = document.documentElement;
+      var savedTheme = localStorage.getItem("medilink.theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        rootEl.dataset.theme = savedTheme;
+      }
+      rootEl.style.backgroundColor = savedTheme === "dark" ? "#08111f" : "#f3f7fd";
+      var navEntry = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if ((navEntry && navEntry.type === "back_forward") || window.location.hash) {
+        rootEl.classList.add("motion-no-entrance");
+      }
+    } catch (e) {}
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
@@ -17,14 +32,6 @@
   {% endif %}
   {% block styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
-  <script>
-    try {
-      var savedTheme = localStorage.getItem("medilink.theme");
-      if (savedTheme === "dark" || savedTheme === "light") {
-        document.documentElement.dataset.theme = savedTheme;
-      }
-    } catch (e) {}
-  </script>
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
