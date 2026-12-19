@@ -302,3 +302,29 @@
     transition: none;
   }
 }
+
+/* Cards: a slight elevation on hover for pointer devices. */
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card {
+    transition: transform var(--micro-base) var(--micro-ease),
+      box-shadow var(--micro-base) var(--micro-ease),
+      border-color var(--micro-fast) var(--micro-ease);
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 38px -18px rgba(22, 34, 56, 0.22),
+      0 8px 18px -12px rgba(47, 104, 184, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}
