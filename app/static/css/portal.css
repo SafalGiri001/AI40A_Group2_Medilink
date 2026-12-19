@@ -552,6 +552,14 @@ html[data-theme="dark"] .portal-nav-toggle {
 
 /* Responsive */
 
+/* Desktop keeps the sidebar's own edge handle, so the header hamburger is
+   only needed below the drawer breakpoint. */
+@media (min-width: 821px) {
+  .has-portal-nav .portal-nav-toggle {
+    display: none;
+  }
+}
+
 /* Tablet and below: the sidebar already carries the destinations, so keep
    the header on one line instead of wrapping the duplicate top nav. */
 @media (max-width: 960px) {
