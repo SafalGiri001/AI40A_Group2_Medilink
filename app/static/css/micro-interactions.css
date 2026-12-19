@@ -218,3 +218,57 @@
       background-color var(--micro-fast) var(--micro-ease);
   }
 }
+
+/* Profile avatar: a small tilt and colour lift on hover. */
+
+:is(.user-avatar, .account-avatar) {
+  transition: transform var(--micro-base) var(--micro-ease),
+    background-color var(--micro-base) var(--micro-ease),
+    color var(--micro-base) var(--micro-ease),
+    box-shadow var(--micro-base) var(--micro-ease);
+}
+
+.user-chip {
+  transition: background-color var(--micro-fast) var(--micro-ease),
+    border-color var(--micro-fast) var(--micro-ease),
+    box-shadow var(--micro-base) var(--micro-ease),
+    transform var(--micro-base) var(--micro-ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .user-chip:hover,
+  .user-chip:focus-visible {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -12px rgba(22, 34, 56, 0.38);
+  }
+
+  .user-chip:hover .user-avatar,
+  .user-chip:focus-visible .user-avatar,
+  .account-avatar:hover {
+    transform: scale(1.08) rotate(-4deg);
+    background-color: var(--brand-blue);
+    color: #ffffff;
+    box-shadow: 0 6px 14px -6px rgba(47, 104, 184, 0.6);
+  }
+
+  .account-avatar:hover {
+    transform: scale(1.06) rotate(-3deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .user-chip:active {
+    transform: scale(0.97);
+  }
+
+  .user-chip:active .user-avatar {
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.user-avatar, .account-avatar),
+  .user-chip {
+    transition: none;
+  }
+}
