@@ -1300,6 +1300,88 @@
   }
 }
 
+@media (max-width: 560px) {
+  .vault-table-wrap {
+    overflow-x: visible;
+  }
+
+  .vault-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .vault-table thead {
+    display: none;
+  }
+
+  .vault-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .vault-table tbody tr {
+    display: block;
+  }
+
+  .vault-table tbody tr.vault-record-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "main open"
+      "date open"
+      "status open";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+  }
+
+  .vault-record-row td {
+    padding: 0;
+    border: 0;
+  }
+
+  .vault-record-row td:nth-child(1) {
+    grid-area: main;
+    min-width: 0;
+  }
+
+  .vault-record-row td:nth-child(2) {
+    grid-area: date;
+    padding-left: 47px;
+    font-size: 0.75rem;
+  }
+
+  .vault-record-row td:nth-child(3) {
+    grid-area: status;
+    justify-self: start;
+    padding-left: 47px;
+  }
+
+  .vault-record-row td:nth-child(4) {
+    grid-area: open;
+    align-self: center;
+    width: auto;
+  }
+
+  .vault-record-main {
+    min-width: 0;
+  }
+
+  .vault-record-title,
+  .vault-record-sub {
+    overflow-wrap: anywhere;
+  }
+
+  .vault-empty-cell {
+    display: block;
+    width: 100%;
+  }
+}
+
 @media (max-width: 520px) {
   .vault-upload-btn {
     width: 100%;
