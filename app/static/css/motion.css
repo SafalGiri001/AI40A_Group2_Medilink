@@ -661,7 +661,7 @@ html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden)
     }
 
     .motion-skeleton::after {
-        animation: mt-shimmer 1300ms linear infinite;
+        animation: mt-shimmer 500ms linear infinite;
     }
 
     @keyframes mt-shimmer {
