@@ -47,3 +47,58 @@
     }
   }
 }
+
+/* Buttons: ripple from the pointer position plus a subtle press scale. */
+
+.micro-ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .micro-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.24;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0);
+    animation: micro-ripple var(--micro-slow) var(--micro-ease) forwards;
+  }
+
+  :is(
+    .btn-primary,
+    .btn-primary-sm,
+    .btn-outline-sm,
+    .btn-secondary,
+    .btn-secondary-sm,
+    .btn-white,
+    .btn-submit,
+    .btn-book,
+    .btn-directions,
+    .quick-chip,
+    .slider-arrow,
+    .time-slot-btn,
+    .filter-btn,
+    .btn-chip-primary,
+    .btn-chip-ghost,
+    .btn-chip-outline,
+    .vault-btn-primary,
+    .vault-btn-secondary,
+    .vault-btn-danger,
+    .rx-btn-danger,
+    .qr-btn,
+    .qr-btn-primary,
+    .qr-btn-outline,
+    .checker-active-button
+  ):active {
+    transform: scale(0.97);
+  }
+
+  @keyframes micro-ripple {
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+}
