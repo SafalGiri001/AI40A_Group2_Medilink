@@ -1,11 +1,89 @@
 from datetime import datetime, timedelta
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+
 import click
-from flask import Flask, render_template
+from flask import Flask, jsonify, render_template, request
 from pymysql.err import ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
 from app.models.database import close_request_connection
+
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://unpkg.com; "
+    "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com data:; "
+    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
+    "connect-src 'self' https://router.project-osrm.org "
+    "https://*.tile.openstreetmap.org; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+)
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+}
+
+
+def add_security_headers(response):
+    for header, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(header, value)
+    return response
+
+
+def too_many_requests(error):
+    """Keep the login page for browser form posts, return JSON for API clients."""
+    wants_json = (
+        request.path.startswith("/api/")
+        or request.accept_mimetypes.best == "application/json"
+    )
+    if wants_json:
+        return jsonify(
+            {
+                "errors": {
+                    "rate_limit": "Too many requests. Please wait a minute and try again."
+                }
+            }
+        ), 429
+    return render_template(
+        "login-page.html",
+        error="Too many login attempts. Please wait a minute and try again.",
+    ), 429
+
+
+def configure_logging(app):
+    level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
+    level = getattr(logging, level_name, logging.INFO)
+    logger = logging.getLogger("medilink.emergency_qr")
+    logger.setLevel(level)
+
+    log_file = app.config.get("LOG_FILE")
+    if not log_file:
+        return logger
+
+    log_path = os.path.abspath(log_file)
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    already_configured = any(
+        isinstance(handler, RotatingFileHandler)
+        and getattr(handler, "baseFilename", None) == log_path
+        for handler in logger.handlers
+    )
+    if not already_configured:
+        handler = RotatingFileHandler(
+            log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        )
+        handler.setLevel(level)
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        )
+        logger.addHandler(handler)
+    return logger
 
 
 def create_app():
@@ -15,6 +93,12 @@ def create_app():
         days=config.REMEMBER_SESSION_DAYS
     )
     app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+    app.config["LOG_LEVEL"] = config.LOG_LEVEL
+    app.config["LOG_FILE"] = config.LOG_FILE
+    app.after_request(add_security_headers)
 
     app.teardown_appcontext(close_request_connection)
 
@@ -25,16 +109,12 @@ def create_app():
     def inject_current_year():
         return {"current_year": datetime.now().year}
 
-    @app.errorhandler(429)
-    def too_many_requests(error):
-        return render_template(
-            "login-page.html",
-            error="Too many login attempts. Please wait a minute and try again.",
-        ), 429
+    app.register_error_handler(429, too_many_requests)
 
     @app.errorhandler(ProgrammingError)
-    def missing_table(error):
-        if error.args[0] != 1146:
+    def setup_required(error):
+        code = error.args[0] if error.args else None
+        if code not in (1146, 1054):
             raise error
 
         return render_template("setup-required.html"), 503
@@ -69,6 +149,11 @@ def create_app():
     hospital_routes.register()
     app.register_blueprint(hospital_routes.bp)
 
+    from app.routes.health_history_routes import HealthHistoryRoutes
+    health_history_routes = HealthHistoryRoutes()
+    health_history_routes.register()
+    app.register_blueprint(health_history_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()
@@ -84,10 +169,20 @@ def create_app():
     prescription_routes.register()
     app.register_blueprint(prescription_routes.bp)
 
+    from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
+    prescription_records_routes = PrescriptionRecordsRoutes()
+    prescription_records_routes.register()
+    app.register_blueprint(prescription_records_routes.bp)
+
     from app.routes.profile_routes import ProfileRoutes
     profile_routes = ProfileRoutes()
     profile_routes.register()
     app.register_blueprint(profile_routes.bp)
+
+    from app.routes.vault_routes import VaultRoutes
+    vault_routes = VaultRoutes()
+    vault_routes.register()
+    app.register_blueprint(vault_routes.bp)
 
     @app.cli.command("seed")
     @click.option(
@@ -100,5 +195,15 @@ def create_app():
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    configure_logging(app)
+
+    if config.SYNC_SEED_ON_START:
+        from seed import sync_seed_data
+
+        try:
+            sync_seed_data()
+        except Exception:
+            app.logger.exception("Seed sync failed; starting without it.")
 
     return app

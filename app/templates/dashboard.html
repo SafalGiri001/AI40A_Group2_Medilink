@@ -1,96 +1,14 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
+{% set active_page = "dashboard" %}
 
 {% block title %}Dashboard — MediLink{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
 {% endblock %}
 
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
-
 {% block content %}
-  <div class="portal-shell">
-    <!-- Left Sidebar Navigation -->
-    <aside class="sidebar" aria-label="Portal Navigation">
-      <div class="sidebar-top">
-        <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
-          <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
-          <span class="brand-name">MediLink</span>
-        </a>
-      </div>
-
-      <nav class="sidebar-nav">
-        <span class="nav-group-label">MENU</span>
-        <a href="{{ url_for('dashboard.dashboard') }}" class="sidebar-link active" aria-current="page">
-          <i data-lucide="layout-dashboard" class="nav-icon" aria-hidden="true"></i>
-          <span>Dashboard</span>
-        </a>
-        <a href="{{ url_for('doctors.search') }}" class="sidebar-link">
-          <i data-lucide="stethoscope" class="nav-icon" aria-hidden="true"></i>
-          <span>Find a Doctor</span>
-        </a>
-        <a href="{{ url_for('map.facility_map') }}" class="sidebar-link">
-          <i data-lucide="hospital" class="nav-icon" aria-hidden="true"></i>
-          <span>Interactive Map</span>
-        </a>
-        <a href="{{ url_for('prescriptions.checker') }}" class="sidebar-link">
-          <i data-lucide="shield-check" class="nav-icon" aria-hidden="true"></i>
-          <span>Prescription Checker</span>
-        </a>
-        <a href="{{ url_for('emergency.emergency_support') }}" class="sidebar-link sidebar-link-emergency">
-          <i data-lucide="siren" class="nav-icon" aria-hidden="true"></i>
-          <span>Emergency Support</span>
-        </a>
-
-        <span class="nav-group-label">ACCOUNT</span>
-        <a href="{{ url_for('profile.profile') }}" class="sidebar-link">
-          <i data-lucide="user-cog" class="nav-icon" aria-hidden="true"></i>
-          <span>Profile Settings</span>
-        </a>
-        <a href="{{ url_for('pages.about') }}" class="sidebar-link">
-          <i data-lucide="info" class="nav-icon" aria-hidden="true"></i>
-          <span>About MediLink</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-footer">
-        <a href="{{ url_for('auth.logout') }}" class="sidebar-link logout-link">
-          <i data-lucide="log-out" class="nav-icon" aria-hidden="true"></i>
-          <span>Log out</span>
-        </a>
-      </div>
-    </aside>
-
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <!-- Top Bar -->
-      <header class="topbar">
-        <form class="topbar-search" method="get" action="{{ url_for('doctors.search') }}">
-          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
-          <input
-            type="search"
-            name="q"
-            placeholder="Search doctors..."
-            aria-label="Search doctors"
-          />
-        </form>
-
-        <div class="topbar-actions">
-          <a href="{{ url_for('emergency.emergency_support') }}" class="btn-emergency-pill">
-            <i data-lucide="phone-call" class="icon-xs" aria-hidden="true"></i>
-            <span>Emergency</span>
-          </a>
-
-          <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
-            <span class="user-avatar">{{ initials }}</span>
-            <span class="user-name">{{ user_name or "Guest" }}</span>
-          </a>
-        </div>
-      </header>
-
-      <!-- Dashboard Main Content -->
-      <main class="page-shell">
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
           <div>
@@ -110,7 +28,90 @@
           </div>
         </section>
 
-        <!-- Health Summary Strip (personal tracking features are not available yet) -->
+        <!-- Highlights Slider -->
+        <section
+          class="slider"
+          id="dashboardSlider"
+          aria-roledescription="carousel"
+          aria-label="Getting started with MediLink"
+        >
+          <div class="slider-viewport">
+            <div class="slider-track">
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="1 of 4">
+                <span class="slider-icon-badge">
+                  <i data-lucide="stethoscope" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Find a doctor</h2>
+                  <p class="slider-text">Search by name, specialty or location and see who is available near you.</p>
+                  <a href="{{ url_for('doctors.search') }}" class="btn-primary-sm">
+                    <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
+                    <span>Browse doctors</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="2 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="hospital" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Explore nearby facilities</h2>
+                  <p class="slider-text">See hospitals, trauma centres and pharmacies around you on the interactive map.</p>
+                  <a href="{{ url_for('map.facility_map') }}" class="btn-primary-sm">
+                    <i data-lucide="map-pin" class="icon-xs" aria-hidden="true"></i>
+                    <span>Open the map</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="3 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="clipboard-list" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Keep prescriptions on record</h2>
+                  <p class="slider-text">Store every prescription with its medicines, dosage and doctor's notes in one place.</p>
+                  <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-primary-sm">
+                    <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+                    <span>View records</span>
+                  </a>
+                </div>
+              </div>
+
+              <div class="slider-slide" role="group" aria-roledescription="slide" aria-label="4 of 4" inert>
+                <span class="slider-icon-badge">
+                  <i data-lucide="shield-check" class="icon-sm" aria-hidden="true"></i>
+                </span>
+                <div class="slider-copy">
+                  <h2 class="slider-title">Check a new medicine</h2>
+                  <p class="slider-text">See whether a new medicine conflicts with the prescriptions you already have.</p>
+                  <a href="{{ url_for('prescriptions.checker') }}" class="btn-primary-sm">
+                    <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
+                    <span>Open the checker</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-controls">
+            <button type="button" class="slider-arrow" data-slider-prev aria-label="Previous slide">
+              <i data-lucide="chevron-left" class="icon-xs" aria-hidden="true"></i>
+            </button>
+            <div class="slider-dots" role="group" aria-label="Choose a slide">
+              <button type="button" class="slider-dot" data-slider-dot="0" aria-label="Slide 1" aria-current="true"></button>
+              <button type="button" class="slider-dot" data-slider-dot="1" aria-label="Slide 2"></button>
+              <button type="button" class="slider-dot" data-slider-dot="2" aria-label="Slide 3"></button>
+              <button type="button" class="slider-dot" data-slider-dot="3" aria-label="Slide 4"></button>
+            </div>
+            <button type="button" class="slider-arrow" data-slider-next aria-label="Next slide">
+              <i data-lucide="chevron-right" class="icon-xs" aria-hidden="true"></i>
+            </button>
+          </div>
+        </section>
+
+        <!-- Health Summary Strip -->
         <section class="kpi-grid" aria-label="Health Summary">
           <article class="card kpi-card">
             <div class="kpi-top">
@@ -120,8 +121,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not tracked yet</span>
+              <span class="kpi-value">{{ upcoming_count }}</span>
+              <span class="kpi-meta">{{ upcoming_meta }}</span>
             </div>
           </article>
 
@@ -133,8 +134,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not tracked yet</span>
+              <span class="kpi-value">{{ active_medicine_count }}</span>
+              <span class="kpi-meta">{{ active_medicine_meta }}</span>
             </div>
           </article>
 
@@ -159,8 +160,8 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">—</span>
-              <span class="kpi-meta">Not stored yet</span>
+              <span class="kpi-value">{{ saved_reports_count }}</span>
+              <span class="kpi-meta">{{ saved_reports_meta }}</span>
             </div>
           </article>
         </section>
@@ -183,6 +184,10 @@
             <i data-lucide="heart-handshake" class="icon-xs" aria-hidden="true"></i>
             <span>First-Aid Guidelines</span>
           </a>
+          <a href="{{ url_for('emergency.emergency_qr') }}" class="quick-chip">
+            <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+            <span>Emergency QR Card</span>
+          </a>
         </section>
 
         <!-- Reminders Feed -->
@@ -199,7 +204,21 @@
             </div>
           </div>
 
-          <p class="empty-state">Medicine and appointment reminders are not available yet.</p>
+          {% if reminders %}
+            <div class="reminder-list">
+              {% for item in reminders %}
+                <article class="reminder-item">
+                  <div>
+                    <span class="status-pill {{ item.pill_class }}">{{ item.badge }}</span>
+                    <div class="reminder-title">{{ item.title }}</div>
+                    <div class="reminder-meta">{{ item.meta }}</div>
+                  </div>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="empty-state">No reminders right now. Book an appointment or add prescriptions to see them here.</p>
+          {% endif %}
         </section>
 
         <!-- 2-Column Overview Cards: Recent Records & Active Prescriptions -->
@@ -212,9 +231,30 @@
                 </span>
                 <h2 class="card-title">Recent Medical Reports</h2>
               </div>
+              <a href="{{ vault_url }}" class="text-link">View vault</a>
             </div>
 
-            <p class="empty-state">No medical reports have been stored yet.</p>
+            {% if recent_reports %}
+              <div class="compact-list">
+                {% for record in recent_reports %}
+                  <div class="compact-row">
+                    <div>
+                      <div class="compact-title">{{ record.title }}</div>
+                      <div class="compact-sub">{{ record.record_type }}{% if record.facility %} · {{ record.facility }}{% endif %}</div>
+                    </div>
+                    <span class="tag-pill">{{ record.display_date }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty-state">No medical reports have been stored yet.</p>
+              <div class="greeting-actions">
+                <a href="{{ vault_url }}" class="btn-outline-sm">
+                  <i data-lucide="upload" class="icon-xs" aria-hidden="true"></i>
+                  <span>Open My Health</span>
+                </a>
+              </div>
+            {% endif %}
           </article>
 
           <article class="card section-card">
@@ -225,10 +265,29 @@
                 </span>
                 <h2 class="card-title">Active Prescriptions</h2>
               </div>
+              <a href="{{ url_for('prescriptions.checker') }}" class="text-link">Checker</a>
             </div>
 
-            <p class="empty-state">No prescriptions have been recorded yet.</p>
+            {% if active_prescriptions %}
+              <div class="compact-list">
+                {% for prescription in active_prescriptions %}
+                  <div class="compact-row">
+                    <div>
+                      <div class="compact-title">{{ prescription.medicine_name }} · {{ prescription.dosage }}</div>
+                      <div class="compact-sub">{{ prescription.frequency }}{% if prescription.prescribed_by %} · {{ prescription.prescribed_by }}{% endif %}</div>
+                    </div>
+                    <span class="tag-pill">{{ prescription.status|capitalize }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="empty-state">No prescriptions have been recorded yet.</p>
+            {% endif %}
             <div class="greeting-actions">
+              <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-primary-sm">
+                <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
+                <span>Prescription Records</span>
+              </a>
               <a href="{{ url_for('prescriptions.checker') }}" class="btn-outline-sm">
                 <i data-lucide="shield-check" class="icon-xs" aria-hidden="true"></i>
                 <span>Open Conflict Checker</span>
@@ -263,30 +322,27 @@
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td colspan="5" class="empty-cell">No health activity recorded yet.</td>
-                </tr>
+                {% if activity %}
+                  {% for item in activity %}
+                    <tr>
+                      <td>{{ loop.index }}</td>
+                      <td class="td-strong">{{ item.title }}</td>
+                      <td>{{ item.provider }}</td>
+                      <td>{{ item.date }}</td>
+                      <td>{{ item.category }}</td>
+                    </tr>
+                  {% endfor %}
+                {% else %}
+                  <tr>
+                    <td colspan="5" class="empty-cell">No health activity recorded yet.</td>
+                  </tr>
+                {% endif %}
               </tbody>
             </table>
           </div>
         </section>
-      </main>
-
-      <!-- Footer -->
-      <footer class="page-footer">
-        <p class="copyright">© {{ current_year }} MediLink. All rights reserved.</p>
-        <nav class="footer-links" aria-label="Legal">
-          <a href="{{ url_for('pages.privacy') }}">Privacy policy</a>
-          <span class="dot" aria-hidden="true">·</span>
-          <a href="{{ url_for('pages.terms') }}">Terms of use</a>
-        </nav>
-      </footer>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script>
-    if (window.lucide) lucide.createIcons();
-  </script>
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='js/dashboard-slider.js') }}" defer></script>
 {% endblock %}

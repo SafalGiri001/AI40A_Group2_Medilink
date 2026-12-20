@@ -4,6 +4,7 @@
   let activeProfile = window.INITIAL_DOCTOR_PROFILE || null;
   let selectedDate = null;
   let selectedSlotId = null;
+  let selectedConsultationType = "In-person OPD";
   let showAllReviews = false;
   let searchDebounce = null;
 
@@ -311,6 +312,7 @@
       timeSlotsContainer.innerHTML = "";
       selectedDate = null;
       selectedSlotId = null;
+      selectedConsultationType = "In-person OPD";
       return;
     }
 
@@ -348,23 +350,36 @@
   }
 
   function renderTimeSlots(slots) {
-    const firstAvailable = slots.find((s) => !s.is_booked);
+    const firstAvailable = slots.find((s) => s.status === "available");
     selectedSlotId = firstAvailable ? firstAvailable.id : null;
+    selectedConsultationType = firstAvailable
+      ? firstAvailable.consultation_type || "In-person OPD"
+      : "In-person OPD";
 
     let html = "";
     slots.forEach((slot, idx) => {
       if (idx % 2 === 0) {
         html += '<div class="time-row-label">Time</div>';
       }
+      const status = ["available", "booked", "unavailable"].includes(slot.status)
+        ? slot.status
+        : "available";
       const isSelected = selectedSlotId === slot.id;
+      const disabled = status === "available" ? "" : "disabled";
+      const label = status.charAt(0).toUpperCase() + status.slice(1);
+      const consultationType = slot.consultation_type || "In-person OPD";
       html += `
         <button
           type="button"
-          class="time-slot-btn${isSelected ? " active" : ""}${slot.is_booked ? " booked" : ""}"
-          data-slot-id="${slot.id}"
-          ${slot.is_booked ? "disabled" : ""}
+          class="time-slot-btn${isSelected ? " active" : ""} ${status}"
+          data-slot-id="${escapeHtml(String(slot.id))}"
+          data-status="${status}"
+          data-consultation-type="${escapeHtml(consultationType)}"
+          ${disabled}
         >
-          ${escapeHtml(slot.slot_time)}${slot.is_booked ? " (Booked)" : ""}
+          <span class="slot-time">${escapeHtml(slot.slot_time)}</span>
+          <span class="slot-type">${escapeHtml(consultationType)}</span>
+          <span class="slot-status">${escapeHtml(label)}</span>
         </button>
       `;
     });
@@ -376,6 +391,7 @@
         timeSlotsContainer.querySelectorAll(".time-slot-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedSlotId = Number(btn.dataset.slotId);
+        selectedConsultationType = btn.dataset.consultationType || "In-person OPD";
       });
     });
   }
@@ -386,7 +402,7 @@
     bookingStatusMsg.hidden = false;
   }
 
-  // ---------- 4. Book Appointment (POST to Database) ----------
+  // ---------- 4. Reserve Demo Appointment Slot (local DB only) ----------
   async function handleBookAppointment() {
     if (!activeProfile || !activeProfile.doctor) return;
     if (!selectedSlotId) {
@@ -395,7 +411,7 @@
     }
 
     bookBtn.disabled = true;
-    bookBtn.textContent = "Booking...";
+    bookBtn.textContent = "Reserving...";
 
     try {
       const res = await fetch("/api/appointments", {
@@ -407,20 +423,20 @@
         body: JSON.stringify({
           doctor_id: activeProfile.doctor.id,
           slot_id: selectedSlotId,
-          consultation_type: "OPD Consultation"
+          consultation_type: selectedConsultationType
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        showBookingMessage(data.error || "Could not book appointment.", "error");
+        showBookingMessage(data.error || "Could not reserve demo slot.", "error");
         return;
       }
 
       // Mark slot as booked locally & re-render slots
       (activeProfile.dates || []).forEach((d) => {
         (d.slots || []).forEach((s) => {
-          if (s.id === selectedSlotId) s.is_booked = true;
+          if (s.id === selectedSlotId) s.status = "booked";
         });
       });
 
@@ -431,14 +447,14 @@
 
       const appt = data.appointment;
       showBookingMessage(
-        `Appointment confirmed with ${appt.doctor_name} on ${appt.date} at ${appt.time} (${appt.fee_label}).`,
+        `Demo slot reserved with ${appt.doctor_name} on ${appt.date} at ${appt.time} (${appt.consultation_type || appt.fee_label}). No hospital has been notified.`,
         "success"
       );
     } catch (err) {
-      showBookingMessage("Network error while booking appointment.", "error");
+      showBookingMessage("Network error while reserving demo slot.", "error");
     } finally {
       bookBtn.disabled = false;
-      bookBtn.textContent = "Book Appointment";
+      bookBtn.textContent = "Reserve Demo Slot";
     }
   }
 
@@ -454,7 +470,7 @@
 
       if (!appts.length) {
         appointmentsModalBody.innerHTML =
-          '<p class="muted-note">You have no booked appointments yet. Select a date and time slot to book one.</p>';
+          '<p class="muted-note">You have no demo appointments yet. Select a date and time slot to reserve a demo slot.</p>';
         return;
       }
 
@@ -464,7 +480,7 @@
             <div class="appt-item">
               <strong>${escapeHtml(a.doctor_name)}</strong>
               <p>${escapeHtml(a.specialty)} &middot; ${escapeHtml(a.hospital_name)}</p>
-              <p>${escapeHtml(a.appointment_date)} at ${escapeHtml(a.appointment_time)} &middot; ${escapeHtml(a.fee_label)}</p>
+              <p>${escapeHtml(a.appointment_date)} at ${escapeHtml(a.appointment_time)} &middot; ${escapeHtml(a.consultation_type)} &middot; ${escapeHtml(a.fee_label)}</p>
               <span class="appt-badge">${escapeHtml(a.status)}</span>
             </div>
           `
@@ -554,15 +570,25 @@
   // Initialize date/slot handlers for initial server-rendered doctor
   if (activeProfile && activeProfile.dates && activeProfile.dates.length) {
     attachDateHandlers(activeProfile.dates);
-    const activeSlot = activeProfile.dates[0].slots.find((s) => !s.is_booked);
+    const activeSlot = activeProfile.dates[0].slots.find((s) => s.status === "available");
     selectedDate = activeProfile.dates[0].slot_date;
     selectedSlotId = activeSlot ? activeSlot.id : null;
+    selectedConsultationType = activeSlot
+      ? activeSlot.consultation_type || "In-person OPD"
+      : "In-person OPD";
+    if (activeSlot) {
+      const activeBtn = timeSlotsContainer.querySelector(
+        `.time-slot-btn[data-slot-id="${activeSlot.id}"]`
+      );
+      if (activeBtn) activeBtn.classList.add("active");
+    }
 
     timeSlotsContainer.querySelectorAll(".time-slot-btn:not(:disabled)").forEach((btn) => {
       btn.addEventListener("click", () => {
         timeSlotsContainer.querySelectorAll(".time-slot-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         selectedSlotId = Number(btn.dataset.slotId);
+        selectedConsultationType = btn.dataset.consultationType || "In-person OPD";
       });
     });
   }

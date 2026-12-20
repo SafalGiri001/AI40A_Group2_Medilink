@@ -1,0 +1,164 @@
+{% extends "portal_base.html" %}
+{% set active_page = 'prescriptions' %}
+
+{% block title %}My Prescriptions — MediLink{% endblock %}
+
+{% block meta_description %}Store, search and download your medical prescriptions securely.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-records.css') }}" />
+{% endblock %}
+
+{% block content %}
+        <section class="greeting-bar">
+          <div>
+            <h1 class="page-title">My Prescriptions</h1>
+            <p class="page-subtitle">Manage and access your medical prescriptions securely.</p>
+          </div>
+
+          <div class="greeting-actions">
+            <a href="{{ url_for('prescription_records.upload') }}" class="btn-primary-sm">
+              <i data-lucide="upload" class="icon-xs" aria-hidden="true"></i>
+              <span>Upload Prescription</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="kpi-grid rx-kpi-grid" aria-label="Prescription summary">
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Prescriptions</span>
+              <span class="kpi-icon-badge">
+                <i data-lucide="file-text" class="icon-xs" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value">{{ summary.total_prescriptions }}</span>
+              <span class="kpi-meta">Stored</span>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Medicines</span>
+              <span class="kpi-icon-badge">
+                <i data-lucide="pill" class="icon-xs" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value">{{ summary.total_medicines }}</span>
+              <span class="kpi-meta">Across all prescriptions</span>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Most Recent Prescription</span>
+              <span class="kpi-icon-badge">
+                <i data-lucide="calendar-check" class="icon-xs" aria-hidden="true"></i>
+              </span>
+            </div>
+            <div class="kpi-bottom">
+              <span class="kpi-value rx-kpi-date">{{ summary.latest_date or "—" }}</span>
+              <span class="kpi-meta">Prescription date</span>
+            </div>
+          </article>
+        </section>
+
+        <section class="card section-card" aria-labelledby="rx-history-heading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="clipboard-list" class="icon-sm"></i>
+              </span>
+              <div>
+                <h2 id="rx-history-heading" class="card-title">Prescription History</h2>
+                <p class="card-subtitle">Newest first</p>
+              </div>
+            </div>
+          </div>
+
+          <form class="rx-filters" method="get" action="{{ url_for('prescription_records.dashboard') }}">
+            <div class="table-search rx-filter-search">
+              <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
+              <input
+                type="search"
+                name="q"
+                value="{{ search }}"
+                placeholder="Search doctor, hospital or medicine"
+                aria-label="Search prescriptions"
+              />
+            </div>
+
+            <label class="rx-filter-date">
+              <span>From</span>
+              <input type="date" name="from" value="{{ date_from }}" />
+            </label>
+
+            <label class="rx-filter-date">
+              <span>To</span>
+              <input type="date" name="to" value="{{ date_to }}" />
+            </label>
+
+            <button type="submit" class="btn-outline-sm">Apply</button>
+            {% if search or date_from or date_to %}
+              <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-outline-sm">Clear</a>
+            {% endif %}
+          </form>
+
+          {% if prescriptions %}
+            <ul class="rx-list">
+              {% for prescription in prescriptions %}
+                <li class="rx-item">
+                  <div class="rx-item-main">
+                    <span class="section-icon-badge" aria-hidden="true">
+                      <i data-lucide="file-text" class="icon-sm"></i>
+                    </span>
+                    <div>
+                      <h3 class="rx-item-title">{{ prescription.doctor_name }}</h3>
+                      <p class="rx-item-meta">
+                        <i data-lucide="building-2" class="icon-xs" aria-hidden="true"></i>
+                        <span>{{ prescription.hospital_name }}</span>
+                        <span class="rx-dot" aria-hidden="true">&middot;</span>
+                        <i data-lucide="calendar" class="icon-xs" aria-hidden="true"></i>
+                        <span>{{ prescription.prescription_date }}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="rx-item-side">
+                    <span class="tag-pill">
+                      {{ prescription.medicine_count }} medicine{{ "" if prescription.medicine_count == 1 else "s" }}
+                    </span>
+                    <a href="{{ url_for('prescription_records.details', prescription_id=prescription.id) }}" class="btn-outline-sm">
+                      <i data-lucide="eye" class="icon-xs" aria-hidden="true"></i>
+                      <span>View Details</span>
+                    </a>
+                    {% if prescription.file_path %}
+                      <a href="{{ url_for('prescription_records.document', prescription_id=prescription.id) }}" class="btn-primary-sm">
+                        <i data-lucide="download" class="icon-xs" aria-hidden="true"></i>
+                        <span>Download</span>
+                      </a>
+                    {% endif %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% elif summary.total_prescriptions %}
+            <p class="empty-state">No prescriptions match your search or date range.</p>
+          {% else %}
+            <div class="rx-empty">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="clipboard-list" class="icon-sm"></i>
+              </span>
+              <p>You have not uploaded any prescriptions yet.</p>
+              <a href="{{ url_for('prescription_records.upload') }}" class="btn-primary-sm">
+                <i data-lucide="upload" class="icon-xs" aria-hidden="true"></i>
+                <span>Upload Prescription</span>
+              </a>
+            </div>
+          {% endif %}
+        </section>
+{% endblock %}

@@ -33,3 +33,46 @@ SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
 RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
+# Leave off for local HTTP development; set to 1 when the app is served over HTTPS.
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+
+# Uploaded prescriptions stay outside the static folder so they are never
+# served without an ownership check.
+PRESCRIPTION_UPLOAD_DIR = os.getenv(
+    "PRESCRIPTION_UPLOAD_DIR",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "instance", "prescriptions"
+    ),
+)
+PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))
+
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_FILE = os.getenv(
+    "LOG_FILE",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "instance",
+        "logs",
+        "medilink.log",
+    ),
+)
+
+# Map directions. Set OPENROUTE_API_KEY to use OpenRouteService; otherwise the
+# app uses the three-profile FOSSGIS OSRM instances for walking, bike and car.
+OPENROUTE_API_KEY = os.getenv("OPENROUTE_API_KEY", "")
+OPENROUTE_DIRECTIONS_URL = os.getenv(
+    "OPENROUTE_DIRECTIONS_URL", "https://api.openrouteservice.org/v2/directions"
+).rstrip("/")
+OSRM_WALK_URL = os.getenv(
+    "OSRM_WALK_URL",
+    "https://routing.openstreetmap.de/routed-foot/route/v1/driving",
+).rstrip("/")
+OSRM_BIKE_URL = os.getenv(
+    "OSRM_BIKE_URL",
+    "https://routing.openstreetmap.de/routed-bike/route/v1/driving",
+).rstrip("/")
+OSRM_CAR_URL = os.getenv(
+    "OSRM_CAR_URL",
+    "https://routing.openstreetmap.de/routed-car/route/v1/driving",
+).rstrip("/")
+ROUTE_REQUEST_TIMEOUT = float(os.getenv("ROUTE_REQUEST_TIMEOUT", "10"))

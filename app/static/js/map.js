@@ -17,9 +17,34 @@
   // US16 pharmacy entries use type "pharmacy"; US17 trauma entries use "trauma".
   // ---------------------------------------------------------------------------
   const FACILITY_TYPES = ["hospital", "trauma", "pharmacy"];
+  const CITIES = ["Kathmandu", "Bhaktapur", "Lalitpur"];
+  const TRAUMA_CAPABILITY_LABELS = {
+    dedicated_trauma_center: "Dedicated Trauma Center",
+    specialized_trauma_services: "Specialized Trauma Services",
+    general_emergency_trauma: "General Emergency Trauma",
+    orthopedic_trauma: "Orthopedic Trauma",
+    burn_trauma: "Burn Trauma",
+    unverified: "Unverified",
+  };
+  const VERIFICATION_LABELS = {
+    verified: "Verified",
+    partially_verified: "Partially Verified",
+    unverified: "Unverified",
+  };
+
+  function capabilityLabel(value) {
+    return TRAUMA_CAPABILITY_LABELS[value] || "Unverified";
+  }
+
+  function verificationLabel(value) {
+    return VERIFICATION_LABELS[value] || "Unverified";
+  }
 
   let facilities = [];
   let facilitiesLoadFailed = false;
+  let activeCity = "";
+  let searchQuery = "";
+  let openNowEnabled = false;
 
   function setActiveFilter(type, updateUrl) {
     activeFilter = type;
@@ -38,9 +63,72 @@
     }
   }
 
+  function normalizeCity(value) {
+    const clean = String(value || "").trim().toLowerCase();
+    return CITIES.find((city) => city.toLowerCase() === clean) || "";
+  }
+
+  function setActiveCity(city, updateUrl) {
+    activeCity = normalizeCity(city);
+    const cityFilter = document.getElementById("cityFilter");
+    if (cityFilter) cityFilter.value = activeCity;
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (activeCity) {
+        url.searchParams.set("city", activeCity);
+      } else {
+        url.searchParams.delete("city");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  function setSearchQuery(query, updateUrl) {
+    searchQuery = String(query || "").trim();
+    const searchInput = document.getElementById("facilitySearch");
+    if (searchInput && searchInput.value !== searchQuery) {
+      searchInput.value = searchQuery;
+    }
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (searchQuery) {
+        url.searchParams.set("q", searchQuery);
+      } else {
+        url.searchParams.delete("q");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  function setOpenNow(enabled, updateUrl) {
+    openNowEnabled = Boolean(enabled);
+    const toggle = document.getElementById("openNowToggle");
+    if (toggle) toggle.checked = openNowEnabled;
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (openNowEnabled) {
+        url.searchParams.set("openNow", "1");
+      } else {
+        url.searchParams.delete("openNow");
+      }
+      window.history.replaceState(null, "", url);
+    }
+  }
+
   async function loadFacilities() {
-    const requested = new URLSearchParams(window.location.search).get("type");
-    setActiveFilter(FACILITY_TYPES.includes(requested) ? requested : "all", false);
+    const params = new URLSearchParams(window.location.search);
+    const requestedType = params.get("type");
+    const requestedCity = params.get("city");
+    setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
+    setActiveCity(requestedCity, false);
+    setSearchQuery(params.get("q") || "", false);
+    setOpenNow(
+      ["1", "true", "yes"].includes((params.get("openNow") || "").toLowerCase()),
+      false
+    );
 
     try {
       const response = await fetch("/api/facilities", {
@@ -68,19 +156,39 @@
   let traumaSearched = false;
 
   function toFacility(center) {
+    const capability = center.trauma_capability || "unverified";
+    const verification = center.verification_status || "unverified";
+    const hours =
+      center.hours_badge ||
+      (center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7");
     return {
       id: `trauma-${center.id}`,
       name: center.name,
+      facilityType: center.facility_type || "hospital",
       type: "trauma",
       typeLabel: "Trauma Center",
       address: center.address,
+      city: center.city || "",
       phone: center.phone,
-      hours: center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7",
-      specialty: "Trauma & Emergency Care",
+      hours: hours,
+      specialty:
+        center.specialty ||
+        center.trauma_level ||
+        "Trauma & Emergency Care",
       lat: center.latitude,
       lng: center.longitude,
-      traumaLevel: center.trauma_level,
+      traumaLevel: center.trauma_level || capabilityLabel(capability),
+      traumaCapability: capability,
+      traumaCapabilityLabel:
+        center.trauma_capability_label || capabilityLabel(capability),
       emergency247: Boolean(center.emergency_24_7),
+      emergencyAvailable: Boolean(center.emergency_available),
+      openNow: Boolean(center.open_now) || Boolean(center.emergency_24_7),
+      verificationStatus: verification,
+      verificationLabel:
+        center.verification_label || verificationLabel(verification),
+      sourceUrl: center.source_url || "",
+      lastVerified: center.last_verified || "",
       distanceKm: center.distance_km,
     };
   }
@@ -161,13 +269,26 @@
     attribution: "&copy; OpenStreetMap contributors",
   }).addTo(map);
 
+  const TRAVEL_MODES = [
+    { id: "walking", label: "Walking", icon: "🚶" },
+    { id: "bike", label: "Bike", icon: "🏍️" },
+    { id: "car", label: "Car", icon: "🚗" },
+  ];
+  const DEFAULT_TRAVEL_MODE = "car";
+
   let activeFilter = "all";
   let markerLayers = [];
   let userMarker = null;
   let userCoordinates = null;
   let proximityEnabled = false;
-  let routingControl = null;
-  let activeRouteInfo = null;
+  let routeLine = null;
+  let routeFacility = null;
+  let routeSession = 0;
+  let routeRequestSeq = 0;
+  let routeRequests = {};
+  let routeControllers = {};
+  let routeResults = {};
+  let activeTravelMode = DEFAULT_TRAVEL_MODE;
   let selectedFacilityId = null;
 
   const detailCard = document.getElementById("facilityDetailCard");
@@ -184,20 +305,186 @@
   const routeBadge = document.getElementById("routeBadge");
   const routeBadgeMeta = document.getElementById("routeBadgeMeta");
   const routeBadgeDest = document.getElementById("routeBadgeDest");
+  const routeBadgeModes = document.getElementById("routeBadgeModes");
   const clearRouteBadgeBtn = document.getElementById("clearRouteBadgeBtn");
 
   // ---------------------------------------------------------------------------
-  // US15 — Navigation: route drawing between the user and a facility.
+  // US15 — Navigation: routed road paths with per-mode time and distance.
   // ---------------------------------------------------------------------------
-  function clearRoute() {
-    if (routingControl) {
-      map.removeControl(routingControl);
-      routingControl = null;
+  function removeRouteLine() {
+    if (routeLine) {
+      map.removeLayer(routeLine);
+      routeLine = null;
     }
-    activeRouteInfo = null;
-    routeBadge.hidden = true;
-    routeBadgeMeta.textContent = "";
-    routeBadgeDest.textContent = "";
+  }
+
+  function abortRouteRequests() {
+    Object.values(routeControllers).forEach((controller) => controller.abort());
+    routeControllers = {};
+    routeRequests = {};
+  }
+
+  function modeResult(modeId) {
+    return routeResults[modeId] || { status: "loading" };
+  }
+
+  function modeSummaryText(modeId) {
+    const result = modeResult(modeId);
+    if (result.status === "ready") return formatEta(result.durationS);
+    if (result.status === "unavailable") return "Not available";
+    return "Loading…";
+  }
+
+  function modeChipTitle(modeId) {
+    const result = modeResult(modeId);
+    if (result.status === "ready") {
+      return `${formatEta(result.durationS)} · ${formatKm(result.distanceM)}`;
+    }
+    if (result.status === "unavailable") return "Not available";
+    return "Loading route…";
+  }
+
+  function modeChipsMarkup() {
+    return TRAVEL_MODES.map((mode) => {
+      const active = mode.id === activeTravelMode;
+      return `
+        <button type="button" class="route-mode-chip${active ? " active" : ""}" data-mode="${mode.id}" aria-pressed="${active}" title="${escapeHtml(modeChipTitle(mode.id))}">
+          <span class="route-mode-icon" aria-hidden="true">${mode.icon}</span>
+          <span class="route-mode-label">${mode.label}</span>
+          <span class="route-mode-time">${escapeHtml(modeSummaryText(mode.id))}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  function renderRouteUI() {
+    if (!routeFacility) {
+      routeBadge.hidden = true;
+      routeBadgeMeta.textContent = "";
+      routeBadgeDest.textContent = "";
+      routeBadgeModes.innerHTML = "";
+      document.getElementById("detailRouteModes")?.replaceChildren();
+      return;
+    }
+
+    const activeResult = modeResult(activeTravelMode);
+    let summary;
+    if (activeResult.status === "ready") {
+      summary = `${formatEta(activeResult.durationS)} · ${formatKm(activeResult.distanceM)}`;
+    } else if (activeResult.status === "unavailable") {
+      summary = "Not available";
+    } else {
+      summary = "Calculating route…";
+    }
+
+    routeBadge.hidden = false;
+    routeBadgeMeta.textContent = summary;
+    routeBadgeDest.textContent = `→ ${routeFacility.name}`;
+    routeBadgeModes.innerHTML = modeChipsMarkup();
+
+    const detailRouteMeta = document.getElementById("detailRouteMeta");
+    const detailRouteModes = document.getElementById("detailRouteModes");
+    if (detailRouteMeta) detailRouteMeta.textContent = summary;
+    if (detailRouteModes) detailRouteModes.innerHTML = modeChipsMarkup();
+  }
+
+  function drawActiveRoute(coordinates) {
+    removeRouteLine();
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+
+    const points = coordinates.map((point) => [Number(point[0]), Number(point[1])]);
+    if (points.some(([lat, lng]) => !Number.isFinite(lat) || !Number.isFinite(lng))) return;
+
+    routeLine = L.polyline(points, {
+      color: "#1d4ed8",
+      opacity: 0.9,
+      weight: 6,
+      lineCap: "round",
+      lineJoin: "round",
+    }).addTo(map);
+    map.fitBounds(routeLine.getBounds(), { padding: [36, 36] });
+  }
+
+  function fetchRouteForMode(modeId) {
+    if (!routeFacility || !userCoordinates) return;
+    const session = routeSession;
+
+    routeControllers[modeId]?.abort();
+    const requestId = ++routeRequestSeq;
+    routeRequests[modeId] = requestId;
+    routeResults[modeId] = { status: "loading" };
+    if (activeTravelMode === modeId) removeRouteLine();
+    renderRouteUI();
+
+    const controller = new AbortController();
+    routeControllers[modeId] = controller;
+
+    const params = new URLSearchParams({
+      from: `${userCoordinates.latitude},${userCoordinates.longitude}`,
+      to: `${routeFacility.lat},${routeFacility.lng}`,
+      mode: modeId,
+    });
+
+    fetch(`/api/directions?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload.error || "Not available");
+        }
+        return payload;
+      })
+      .then((payload) => {
+        if (session !== routeSession || routeRequests[modeId] !== requestId) return;
+
+        routeResults[modeId] = {
+          status: "ready",
+          distanceM: Number(payload.distance_m),
+          durationS: Number(payload.duration_s),
+          raw: payload.raw,
+          provider: payload.provider,
+        };
+
+        console.log("[MediLink directions] raw routing API response", {
+          mode: modeId,
+          provider: payload.provider,
+          distance_m: payload.raw ? payload.raw.distance : payload.distance_m,
+          duration_s: payload.raw ? payload.raw.duration : payload.base_duration_s,
+          adjusted_duration_s: payload.duration_s,
+          traffic_factor: payload.traffic_factor,
+        });
+
+        if (activeTravelMode === modeId) drawActiveRoute(payload.coordinates);
+        renderRouteUI();
+      })
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        if (session !== routeSession || routeRequests[modeId] !== requestId) return;
+
+        routeResults[modeId] = { status: "unavailable" };
+        if (activeTravelMode === modeId) removeRouteLine();
+        renderRouteUI();
+      });
+  }
+
+  function selectTravelMode(modeId) {
+    if (!routeFacility) return;
+    if (!TRAVEL_MODES.some((mode) => mode.id === modeId)) return;
+    activeTravelMode = modeId;
+    removeRouteLine();
+    fetchRouteForMode(modeId);
+  }
+
+  function clearRoute() {
+    routeSession += 1;
+    abortRouteRequests();
+    removeRouteLine();
+    routeFacility = null;
+    routeResults = {};
+    activeTravelMode = DEFAULT_TRAVEL_MODE;
+    renderRouteUI();
 
     if (selectedFacilityId !== null) {
       const current = facilities.find((f) => f.id === selectedFacilityId);
@@ -210,65 +497,25 @@
       if (!userCoordinates) return;
       selectedFacilityId = facility.id;
 
-      if (routingControl) {
-        map.removeControl(routingControl);
-        routingControl = null;
-      }
-
-      activeRouteInfo = null;
-      routeBadge.hidden = false;
-      routeBadgeMeta.textContent = "Calculating route…";
-      routeBadgeDest.textContent = `→ ${facility.name}`;
+      routeSession += 1;
+      abortRouteRequests();
+      removeRouteLine();
+      routeFacility = {
+        id: facility.id,
+        name: facility.name,
+        lat: facility.lat,
+        lng: facility.lng,
+      };
+      routeResults = {};
+      TRAVEL_MODES.forEach((mode) => {
+        routeResults[mode.id] = { status: "loading" };
+      });
+      activeTravelMode = DEFAULT_TRAVEL_MODE;
 
       const currentFacility = facilities.find((f) => f.id === facility.id) || facility;
       renderDetails(currentFacility);
-
-      routingControl = L.Routing.control({
-        waypoints: [
-          L.latLng(userCoordinates.latitude, userCoordinates.longitude),
-          L.latLng(facility.lat, facility.lng),
-        ],
-        router: L.Routing.osrmv1({
-          serviceUrl: "https://router.project-osrm.org/route/v1",
-        }),
-        lineOptions: {
-          styles: [
-            { color: "#1d4ed8", opacity: 0.9, weight: 6 },
-            { color: "#93c5fd", opacity: 0.45, weight: 10 },
-          ],
-          addWaypoints: false,
-        },
-        createMarker: () => null,
-        addWaypoints: false,
-        draggableWaypoints: false,
-        fitSelectedRoutes: true,
-        show: false,
-      })
-        .on("routesfound", (e) => {
-          const summary = e.routes?.[0]?.summary;
-          if (!summary) return;
-          const etaText = formatEta(summary.totalTime);
-          const kmText = formatKm(summary.totalDistance);
-
-          activeRouteInfo = {
-            facilityId: facility.id,
-            facilityName: facility.name,
-            etaText,
-            kmText,
-          };
-
-          routeBadgeMeta.textContent = `${etaText} · ${kmText}`;
-          routeBadgeDest.textContent = `→ ${facility.name}`;
-
-          if (selectedFacilityId === facility.id) {
-            renderDetails(currentFacility);
-          }
-        })
-        .on("routingerror", () => {
-          routeBadgeMeta.textContent = "Route unavailable";
-          routeBadgeDest.textContent = `→ ${facility.name}`;
-        })
-        .addTo(map);
+      renderRouteUI();
+      TRAVEL_MODES.forEach((mode) => fetchRouteForMode(mode.id));
     };
 
     if (!userCoordinates) {
@@ -286,6 +533,27 @@
       activeFilter === "all"
         ? [...facilities]
         : facilities.filter((facility) => facility.type === activeFilter);
+
+    if (activeCity) {
+      visible = visible.filter(
+        (facility) =>
+          (facility.city || "").trim().toLowerCase() === activeCity.toLowerCase()
+      );
+    }
+
+    if (openNowEnabled) {
+      visible = visible.filter((facility) => facility.openNow === true);
+    }
+
+    if (searchQuery) {
+      const needle = searchQuery.toLowerCase();
+      visible = visible.filter((facility) =>
+        [facility.name, facility.address, facility.city, facility.specialty, facility.typeLabel]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle)
+      );
+    }
 
     if (proximityEnabled && userCoordinates) {
       const radius = Number(radiusSlider.value);
@@ -425,9 +693,21 @@
     ];
 
     if (facility.type === "trauma") {
+      const verification =
+        facility.verificationLabel ||
+        verificationLabel(facility.verificationStatus);
+      const capability =
+        facility.traumaCapabilityLabel ||
+        facility.traumaLevel ||
+        capabilityLabel(facility.traumaCapability);
       rows.push(
-        ["Trauma level", detailValue(facility.traumaLevel)],
+        ["Trauma capability", detailValue(capability)],
         ["24/7 emergency", facility.emergency247 ? "Yes" : "No"],
+        ["Verification", detailValue(verification)],
+        [
+          "Last verified",
+          detailValue(facility.lastVerified || "Not available"),
+        ],
         [
           "Distance",
           typeof facility.distanceKm === "number"
@@ -450,7 +730,8 @@
   }
 
   function renderDetails(facility) {
-    const hasActiveRoute = activeRouteInfo && activeRouteInfo.facilityId === facility.id;
+    const hasActiveRoute =
+      routeFacility && String(routeFacility.id) === String(facility.id);
 
     detailContent.innerHTML = `
       <div class="detail-content">
@@ -464,8 +745,11 @@
           hasActiveRoute
             ? `
           <div class="detail-route-summary">
-            <span><strong>${activeRouteInfo.etaText}</strong> (${activeRouteInfo.kmText})</span>
-            <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+            <div class="detail-route-head">
+              <span id="detailRouteMeta" class="detail-route-meta"></span>
+              <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+            </div>
+            <div id="detailRouteModes" class="route-mode-chips" role="group" aria-label="Travel mode"></div>
           </div>
         `
             : ""
@@ -499,11 +783,16 @@
     document.getElementById("centerPinBtn")?.addEventListener("click", () => {
       focusFacility(facility.id);
     });
+
+    renderRouteUI();
   }
 
   function focusFacility(id) {
     const target = facilities.find((f) => String(f.id) === String(id));
     if (!target) return;
+    if (routeFacility && String(routeFacility.id) !== String(target.id)) {
+      clearRoute();
+    }
     selectedFacilityId = target.id;
     map.setView([target.lat, target.lng], 15, { animate: true });
     renderDetails(target);
@@ -547,7 +836,7 @@
         : `
         <div class="no-facilities-message">
           <strong>No facilities found in this area.</strong>
-          <span>Try increasing the radius or choosing another facility type.</span>
+          <span>Try increasing the radius or choosing another facility type or city.</span>
         </div>
       `;
     }
@@ -614,6 +903,24 @@
     });
   });
 
+  document.getElementById("cityFilter").addEventListener("change", (event) => {
+    setActiveCity(event.target.value, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
+  document.getElementById("facilitySearch").addEventListener("input", (event) => {
+    setSearchQuery(event.target.value, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
+  document.getElementById("openNowToggle").addEventListener("change", (event) => {
+    setOpenNow(event.target.checked, true);
+    clearRoute();
+    renderMapAndList();
+  });
+
   // US13 — Proximity filter controls.
   proximityToggle.addEventListener("change", () => {
     proximityEnabled = proximityToggle.checked;
@@ -637,7 +944,10 @@
     radiusSlider.value = 5;
     radiusValue.textContent = "5 km";
     radiusText.textContent = "5 km";
+    setActiveCity("", true);
     setActiveFilter("all", true);
+    setSearchQuery("", true);
+    setOpenNow(false, true);
     clearRoute();
     renderMapAndList();
   });
@@ -649,6 +959,14 @@
   map.on("moveend zoomend", updateUserMarkerFocus);
 
   clearRouteBadgeBtn.addEventListener("click", clearRoute);
+
+  function handleModeChipClick(event) {
+    const chip = event.target.closest("[data-mode]");
+    if (chip) selectTravelMode(chip.dataset.mode);
+  }
+
+  routeBadgeModes.addEventListener("click", handleModeChipClick);
+  detailContent.addEventListener("click", handleModeChipClick);
 
   loadFacilities();
 })();

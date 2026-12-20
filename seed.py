@@ -1,11 +1,14 @@
 """Seed the MediLink database with demo accounts, doctors, and emergency contacts.
 
-Run with: python seed.py
+Run with: python seed.py [--reset]
 """
 
+import argparse
+import json
 from datetime import date, timedelta
 
 from app.models.database import Database
+from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
 from app.models.user_model import UserModel
 
 DEMO_USERS = [
@@ -13,26 +16,546 @@ DEMO_USERS = [
     ("Test Patient", "test@medilink.com", "Test1234", "user"),
 ]
 
-TRAUMA_CENTERS = [
+HEALTH_HISTORY_SAMPLES = [
     (
-        "National Trauma Center",
-        "Mahankal, Kathmandu 44600",
-        27.7056,
-        85.3156,
-        "+977-1-4219608",
-        "Level I",
-        1,
+        "diagnosis",
+        "Hypertension",
+        "Stage 1 hypertension diagnosed during an annual check-up.",
+        "Dr. Maya Shrestha",
+        "2024-03-12",
     ),
     (
-        "Kirtipur Hospital Trauma Unit",
-        "Kirtipur, Kathmandu 44618",
-        27.6795,
-        85.279,
-        "+977-1-4331030",
-        "Level II",
-        1,
+        "treatment",
+        "Amlodipine 5 mg",
+        "Once daily in the morning. Blood pressure reviewed after four weeks.",
+        "Dr. Maya Shrestha",
+        "2024-03-15",
+    ),
+    (
+        "report",
+        "Lipid profile",
+        "Total cholesterol 210 mg/dL, LDL 130 mg/dL. Advised diet and exercise.",
+        "MediLink Diagnostics",
+        "2024-06-02",
+    ),
+    (
+        "report",
+        "Chest X-ray",
+        "Clear lungs, normal heart size.",
+        "MediLink Diagnostics",
+        "2024-11-18",
+    ),
+    (
+        "diagnosis",
+        "Seasonal allergic rhinitis",
+        "Mild symptoms during pollen season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
+    ),
+    (
+        "treatment",
+        "Cetirizine 10 mg",
+        "As needed during allergy season.",
+        "Dr. Anil Karki",
+        "2025-04-08",
     ),
 ]
+
+VERIFIED_DATE = "2026-12-16"
+
+TRAUMA_HOSPITALS = [
+    {
+        "name": "National Trauma Center",
+        "facility_type": "hospital",
+        "address": "Mahankal, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5326863",
+        "specialty": "Dedicated trauma center with emergency, neurosurgery, orthopedics & critical care",
+        "latitude": 27.7042973,
+        "longitude": 85.3133088,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "dedicated_trauma_center",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nationaltraumacenter.gov.np/en/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Tribhuvan University Teaching Hospital (TUTH)",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4512505",
+        "specialty": "Tertiary referral teaching hospital with 24/7 emergency medicine, orthopedics & trauma surgery, neurosurgery",
+        "latitude": 27.7349995,
+        "longitude": 85.3309597,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://tuth.org.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bir Hospital",
+        "facility_type": "hospital",
+        "address": "Mahaboudha, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5321119",
+        "specialty": "Tertiary public hospital with 24/7 emergency services & specialist care",
+        "latitude": 27.7056125,
+        "longitude": 85.3137698,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.birhospital.gov.np/en/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Grande International Hospital",
+        "facility_type": "hospital",
+        "address": "Dhapasi, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5159266",
+        "specialty": "24/7 emergency with stand-by trauma team & critical care",
+        "latitude": 27.752876,
+        "longitude": 85.325889,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.grandehospital.com/en/contact-us",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "HAMS Hospital",
+        "facility_type": "hospital",
+        "address": "Mandikhatar Road, Dhumbarahi, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4377404",
+        "specialty": "24/7 emergency & ambulance, orthopedics & trauma, neurosurgery",
+        "latitude": 27.7333877,
+        "longitude": 85.3463387,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://hamshospital.com/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Orthopaedic Hospital",
+        "facility_type": "hospital",
+        "address": "Gokarneshwor-06, Jorpati, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4911725",
+        "specialty": "Orthopedic trauma, bone & joint emergency care",
+        "latitude": 27.720166,
+        "longitude": 85.381191,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "orthopedic_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://noh.com.np/services/emergency-services",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Civil Service Hospital of Nepal",
+        "facility_type": "hospital",
+        "address": "Min Bhawan, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4107000",
+        "specialty": "Government hospital with 24/7 emergency services & specialist care",
+        "latitude": 27.6863031,
+        "longitude": 85.3388038,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://csh.gov.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Norvic International Hospital",
+        "facility_type": "hospital",
+        "address": "Thapathali, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5970032",
+        "specialty": "Multi-specialty hospital with 24/7 emergency services",
+        "latitude": 27.68994,
+        "longitude": 85.3189355,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.norvichospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Kathmandu Medical College Teaching Hospital",
+        "facility_type": "hospital",
+        "address": "Sinamangal, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4576152",
+        "specialty": "Teaching hospital with 24x7 emergency services",
+        "latitude": 27.6958593,
+        "longitude": 85.3533626,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://kmc.edu.np/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Shree Birendra Hospital",
+        "facility_type": "hospital",
+        "address": "Chhauni, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5371940",
+        "specialty": "Army tertiary referral hospital with 24/7 accident & emergency, surgery & orthopedics",
+        "latitude": 27.7112877,
+        "longitude": 85.2912673,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://birendrahospital.nepalarmy.mil.np/page/emergency",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal National Hospital",
+        "facility_type": "hospital",
+        "address": "Kalanki, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5225101",
+        "specialty": "24/7 emergency, modular ICU/OT, orthopedics & general surgery",
+        "latitude": 27.6946762,
+        "longitude": 85.2819814,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nepalnationalhospital.com.np/contact/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Sushma Koirala Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Salambutar, Shankharapur, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4450826",
+        "specialty": "Specialized burn, plastic & reconstructive trauma surgery",
+        "latitude": 27.7238475,
+        "longitude": 85.4532245,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "burn_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://skmh.org.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Patan Hospital",
+        "facility_type": "hospital",
+        "address": "Lagankhel, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5422278",
+        "specialty": "Academic hospital with emergency medicine & orthopedic surgery/trauma department",
+        "latitude": 27.668302,
+        "longitude": 85.3205683,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://web.pahs.edu.np/contact-us/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "B&B Hospital",
+        "facility_type": "hospital",
+        "address": "Gwarko, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5970999",
+        "specialty": "Emergency & trauma care, critical care & surgical services",
+        "latitude": 27.6651235,
+        "longitude": 85.3295918,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.bbhospital.com.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Mediciti Hospital",
+        "facility_type": "hospital",
+        "address": "Bhaisepati, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-4217766",
+        "specialty": "Tertiary multi-specialty hospital with 24/7 emergency, ICU & air/ground ambulance",
+        "latitude": 27.6619586,
+        "longitude": 85.3026612,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.nepalmediciti.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "KIST Medical College Teaching Hospital",
+        "facility_type": "hospital",
+        "address": "Mahalaxmi Municipality, Ward No. 1, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5201496",
+        "specialty": "Teaching hospital with 24/7 emergency services",
+        "latitude": 27.6628241,
+        "longitude": 85.3347172,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.kistmcth.edu.np/contact-us",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Alka Hospital",
+        "facility_type": "hospital",
+        "address": "Jawalakhel, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5970795",
+        "specialty": "24/7 emergency, ICU, neurosurgery & orthopedics",
+        "latitude": 27.674594,
+        "longitude": 85.315102,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.alkahospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Star Hospital",
+        "facility_type": "hospital",
+        "address": "Sanepa Height-2, Ring Road, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5450198",
+        "specialty": "100-bed multi-specialty hospital with 24/7 emergency services & ambulance",
+        "latitude": 27.6811965,
+        "longitude": 85.3028007,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.starhospitallimited.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bhaktapur Hospital",
+        "facility_type": "hospital",
+        "address": "Dudhpati, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6610798",
+        "specialty": "Government hospital with 24-hour emergency, laboratory & pharmacy services",
+        "latitude": 27.6719188,
+        "longitude": 85.4220317,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapurhospital.gov.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Madhyapur Hospital",
+        "facility_type": "hospital",
+        "address": "Madhyapur Thimi, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-5093372",
+        "specialty": "24/7 emergency, ICU, neurosurgery & orthopedics",
+        "latitude": 27.6723706,
+        "longitude": 85.3879631,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://madhyapurhospital.com.np/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Dr. Iwamura Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Sallaghari, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6612695",
+        "specialty": "24/7 emergency & ambulance, orthopedic trauma & joint reconstruction, ICU/CCU",
+        "latitude": 27.6725807,
+        "longitude": 85.4119034,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "orthopedic_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://www.iwamurahospital.com/contact-us/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Korea Friendship Municipality Hospital",
+        "facility_type": "hospital",
+        "address": "Madhyapur Thimi-5, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6633442",
+        "specialty": "Municipal hospital with 24/7 emergency, emergency orthopedic & general surgery, ICU",
+        "latitude": 27.6786129,
+        "longitude": 85.3837607,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nkfmh.org.np/services/24-hours-services/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "KMC Hospital - Duwakot",
+        "facility_type": "hospital",
+        "address": "Duwakot, Changunarayan, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6618007",
+        "specialty": "KMC hospital campus with 24-hour emergency services",
+        "latitude": 27.6842668,
+        "longitude": 85.4110059,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapur.com/directory/kmc-hospital/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Khwopa Hospital",
+        "facility_type": "hospital",
+        "address": "Chyamasingh-9, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6610317",
+        "specialty": "Municipal hospital with 24/7 emergency casualty care",
+        "latitude": 27.673737,
+        "longitude": 85.438984,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "general_emergency_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "partially_verified",
+        "source_url": "https://www.bhaktapur.com/directory/khwopa-hospital/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Kirtipur Hospital",
+        "facility_type": "hospital",
+        "address": "Kirtipur Ward No. 2, Dev Dhoka, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-4331390",
+        "specialty": "24/7 emergency, burn care & plastic surgery; national burn referral center",
+        "latitude": 27.6825156,
+        "longitude": 85.273287,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "burn_trauma",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://kirtipurhospital.org.np/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Bhaktapur International Hospital",
+        "facility_type": "hospital",
+        "address": "Kaushaltar, Bhaktapur",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6637171",
+        "specialty": "24/7 emergency, orthopedics & trauma care, multi-specialty services",
+        "latitude": 27.6746139,
+        "longitude": 85.3664214,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://bhaktapurinternationalhospital.com/",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Lalitpur Metro City Hospital",
+        "facility_type": "hospital",
+        "address": "Kusunti Height, Damodar Marg, Lalitpur",
+        "city": "Lalitpur",
+        "phone": "+977-01-5407172",
+        "specialty": "24/7 emergency & trauma, ICU, surgery (OT) & orthopedics",
+        "latitude": 27.6634769,
+        "longitude": 85.3147745,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://lmch.com.np/contact",
+        "last_verified": VERIFIED_DATE,
+    },
+    {
+        "name": "Nepal Police Hospital",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu",
+        "city": "Kathmandu",
+        "phone": "+977-01-5971940",
+        "specialty": "24-hour emergency with triage & trauma care, orthopedics & traumatology, surgery",
+        "latitude": 27.7307478,
+        "longitude": 85.3231066,
+        "hours_badge": "Open 24 hours",
+        "trauma_capability": "specialized_trauma_services",
+        "emergency_available": True,
+        "emergency_24_7": True,
+        "verification_status": "verified",
+        "source_url": "https://nph.nepalpolice.gov.np/departments/emergency/",
+        "last_verified": VERIFIED_DATE,
+    },
+]
+
+LEGACY_TRAUMA_CENTER_NAMES = (
+    "National Trauma Center",
+    "Kirtipur Hospital Trauma Unit",
+    "Bir Hospital Trauma Unit",
+    "TU Teaching Hospital Emergency",
+    "Patan Hospital Emergency",
+    "Civil Service Hospital",
+    "Bhaktapur Hospital",
+    "Nepal Medical College",
+    "KIST Medical College",
+    "Dhulikhel Hospital",
+    "Nepal Army Hospital",
+    "Police Hospital",
+)
 
 EMERGENCY_CONTACTS = [
     (
@@ -82,17 +605,366 @@ DRUG_INTERACTIONS = [
     ("Clopidogrel", "Omeprazole", "moderate", "Omeprazole may reduce clopidogrel's ability to prevent blood clots."),
     ("Digoxin", "Amiodarone", "high", "Amiodarone can raise digoxin levels and cause heart rhythm problems."),
     ("Levothyroxine", "Calcium Carbonate", "moderate", "Calcium can reduce how well levothyroxine is absorbed."),
+    ("Sildenafil", "Nitroglycerin", "high", "Taking sildenafil with nitrates such as nitroglycerin can cause a dangerous drop in blood pressure."),
+    ("Tadalafil", "Nitroglycerin", "high", "Combining tadalafil with nitrates can cause a severe drop in blood pressure."),
+    ("Warfarin", "Fluconazole", "high", "Fluconazole can increase warfarin levels and the risk of serious bleeding."),
+    ("Warfarin", "Amiodarone", "high", "Amiodarone can increase warfarin levels and the risk of bleeding."),
+    ("Warfarin", "Amoxicillin", "moderate", "Antibiotics like amoxicillin can increase the effect of warfarin; INR monitoring may be needed."),
+    ("Warfarin", "Erythromycin", "high", "Erythromycin can increase warfarin levels and the risk of bleeding."),
+    ("Clarithromycin", "Warfarin", "high", "Clarithromycin can increase warfarin levels and the risk of bleeding."),
+    ("Sertraline", "Warfarin", "high", "Sertraline can increase the bleeding risk when taken with warfarin."),
+    ("Aspirin", "Clopidogrel", "moderate", "Using aspirin with clopidogrel increases the risk of bleeding."),
+    ("Ibuprofen", "Lisinopril", "moderate", "NSAIDs like ibuprofen may reduce the blood pressure effect of lisinopril and strain the kidneys."),
+    ("Ibuprofen", "Losartan", "moderate", "NSAIDs like ibuprofen may reduce the blood pressure effect of losartan and strain the kidneys."),
+    ("Ibuprofen", "Furosemide", "moderate", "Ibuprofen may reduce the diuretic effect of furosemide and increase the risk of kidney problems."),
+    ("Naproxen", "Lisinopril", "moderate", "Naproxen may reduce the blood pressure effect of lisinopril and strain the kidneys."),
+    ("Metformin", "Alcohol", "moderate", "Drinking alcohol while taking metformin raises the risk of low blood sugar and lactic acidosis."),
+    ("Metronidazole", "Alcohol", "moderate", "Drinking alcohol with metronidazole can cause nausea, flushing and a rapid heartbeat."),
+    ("Ciprofloxacin", "Theophylline", "high", "Ciprofloxacin can raise theophylline levels and cause serious heart or seizure side effects."),
+    ("Clarithromycin", "Digoxin", "high", "Clarithromycin can raise digoxin levels and cause heart rhythm problems."),
+    ("Amiodarone", "Simvastatin", "high", "Amiodarone can raise simvastatin levels and increase the risk of severe muscle injury."),
+    ("Sertraline", "Ibuprofen", "moderate", "SSRIs like sertraline with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Fluoxetine", "Ibuprofen", "moderate", "SSRIs like fluoxetine with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Tramadol", "Amitriptyline", "moderate", "Combining tramadol with amitriptyline can raise the risk of serotonin syndrome and seizures."),
+    ("Sertraline", "Amitriptyline", "moderate", "Combining two serotonergic antidepressants can raise the risk of serotonin syndrome."),
+    ("Losartan", "Potassium Chloride", "high", "Losartan with potassium supplements can cause dangerously high potassium levels."),
+    ("Lisinopril", "Ramipril", "high", "Combining two ACE inhibitors increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Losartan", "Ramipril", "high", "Combining an ARB with an ACE inhibitor increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Enalapril", "Spironolactone", "high", "Combining enalapril with spironolactone can cause dangerously high potassium levels."),
+    ("Enalapril", "Potassium Chloride", "high", "Enalapril with potassium supplements can cause dangerously high potassium levels."),
+    ("Enalapril", "Losartan", "high", "Combining an ACE inhibitor with an ARB increases the risk of low blood pressure, kidney problems and high potassium."),
+    ("Ramipril", "Spironolactone", "high", "Combining ramipril with spironolactone can cause dangerously high potassium levels."),
+    ("Ramipril", "Potassium Chloride", "high", "Ramipril with potassium supplements can cause dangerously high potassium levels."),
+    ("Spironolactone", "Potassium Chloride", "high", "Spironolactone with potassium supplements can cause dangerously high potassium levels."),
+    ("Metoprolol", "Verapamil", "moderate", "Metoprolol with verapamil can slow the heart rate and lower blood pressure too much."),
+    ("Atenolol", "Verapamil", "moderate", "Atenolol with verapamil can slow the heart rate and lower blood pressure too much."),
+    ("Digoxin", "Verapamil", "moderate", "Verapamil can raise digoxin levels; digoxin levels may need monitoring."),
+    ("Levothyroxine", "Ferrous Sulfate", "moderate", "Iron supplements can reduce how well levothyroxine is absorbed; separate doses by several hours."),
+    ("Levothyroxine", "Omeprazole", "moderate", "Omeprazole may reduce levothyroxine absorption; your doctor may monitor thyroid levels."),
+    ("Clopidogrel", "Esomeprazole", "moderate", "Esomeprazole may reduce clopidogrel's ability to prevent blood clots."),
+    ("Prednisolone", "Ibuprofen", "moderate", "Corticosteroids like prednisolone with NSAIDs like ibuprofen increase the risk of stomach bleeding."),
+    ("Prednisolone", "Aspirin", "moderate", "Corticosteroids like prednisolone with aspirin increase the risk of stomach bleeding."),
+    ("Methotrexate", "Ibuprofen", "high", "NSAIDs like ibuprofen can reduce methotrexate clearance and increase toxic side effects."),
+    ("Methotrexate", "Aspirin", "high", "Aspirin can reduce methotrexate clearance and increase toxic side effects."),
+    ("Lithium", "Ibuprofen", "high", "NSAIDs like ibuprofen can raise lithium levels and cause toxicity."),
+    ("Simvastatin", "Erythromycin", "high", "Erythromycin can raise simvastatin levels and increase the risk of severe muscle injury."),
+    ("Atorvastatin", "Erythromycin", "high", "Erythromycin can raise atorvastatin levels and increase the risk of muscle injury."),
 ]
 
+# first aid guidelines
+FIRST_AID_GUIDES = [
+    {
+        "slug": "bleeding",
+        "title": "Cuts and Bleeding",
+        "category": "Injuries",
+        "icon": "bandage",
+        "description": "Learn how to clean minor wounds and control bleeding.",
+        "introduction": "Cuts and wounds can happen unexpectedly. Knowing how to control bleeding and protect an injured area can help prevent further complications.",
+        "warning": "Seek immediate medical assistance for heavy bleeding, deep wounds, embedded objects or bleeding that does not stop with direct pressure.",
+        "steps": [
+            "Wash your hands and use disposable gloves if available.",
+            "Apply firm, direct pressure to the wound using clean gauze or cloth.",
+            "Maintain pressure until the bleeding stops.",
+            "Once bleeding is controlled, rinse minor wounds with clean running water.",
+            "Cover the wound with a sterile dressing or clean bandage.",
+            "Seek medical assistance if bleeding continues or the wound is deep.",
+        ],
+        "avoid": [
+            "Do not remove deeply embedded objects.",
+            "Do not repeatedly lift the dressing to check the wound.",
+            "Do not ignore signs of infection.",
+        ],
+    },
+    {
+        "slug": "burns",
+        "title": "Burns",
+        "category": "Injuries",
+        "icon": "flame",
+        "description": "Learn how to provide immediate first aid for burns.",
+        "introduction": "Burns can occur through heat, hot liquids, chemicals or electricity. Immediate and appropriate care can help reduce further skin damage.",
+        "warning": "Seek urgent medical assistance for large, deep, chemical, electrical or facial burns, and burns affecting children.",
+        "steps": [
+            "Move the person away from the heat source if it is safe to do so.",
+            "Cool the burn under cool or lukewarm running water for 20 minutes.",
+            "Remove jewellery or loose clothing near the burned area before swelling develops.",
+            "Do not remove clothing that is stuck to the burned skin.",
+            "Cover the burn loosely with a sterile, non-fluffy dressing or clean cling film.",
+            "Seek medical assistance for serious, large, deep or concerning burns.",
+        ],
+        "avoid": [
+            "Do not apply ice or iced water directly to the burn.",
+            "Do not apply butter, toothpaste, oil or creams to the burn.",
+            "Do not burst blisters.",
+            "Do not remove clothing stuck to the burned skin.",
+        ],
+    },
+    {
+        "slug": "cpr",
+        "title": "CPR (Cardiopulmonary Resuscitation)",
+        "category": "Emergency Situations",
+        "icon": "heart-pulse",
+        "description": "Understand the basic steps of cardiopulmonary resuscitation.",
+        "introduction": "CPR is an emergency procedure used when someone is unresponsive and not breathing normally. Immediate action and emergency assistance are essential.",
+        "warning": "An unresponsive person who is not breathing normally needs immediate emergency assistance.",
+        "steps": [
+            "Check the surrounding area to make sure it is safe.",
+            "Check whether the person responds when you speak loudly and gently tap their shoulders.",
+            "Check whether the person is breathing normally. If they are unresponsive and not breathing normally, act immediately.",
+            "Call emergency services and ask someone to bring an Automated External Defibrillator (AED).",
+            "Place the person on their back on a firm, flat surface.",
+            "Place the heel of one hand in the centre of the chest and your other hand on top.",
+            "Push hard and fast at a rate of 100–120 chest compressions per minute, approximately 5–6 cm deep for an adult.",
+            "If trained, give 2 rescue breaths after every 30 chest compressions.",
+            "Continue CPR until emergency professionals take over or the person shows signs of life.",
+            "Follow the AED voice instructions when it becomes available.",
+        ],
+        "avoid": [
+            "Do not delay CPR while waiting for an AED.",
+            "Do not stop chest compressions unnecessarily.",
+            "Do not perform CPR on a person who is responsive and breathing normally.",
+        ],
+    },
+    {
+        "slug": "choking",
+        "title": "Choking",
+        "category": "Emergency Situations",
+        "icon": "wind",
+        "description": "Learn what to do when someone is choking.",
+        "introduction": "Choking happens when an object blocks the airway and prevents normal breathing. Severe choking is a life-threatening emergency.",
+        "warning": "Severe choking requires immediate emergency assistance.",
+        "steps": [
+            "Ask the person whether they are choking and encourage them to cough if they can cough effectively.",
+            "If coughing is ineffective, lean the person forward and give up to 5 firm back blows between the shoulder blades.",
+            "If back blows do not clear the blockage, give up to 5 abdominal thrusts for an adult who is not pregnant.",
+            "Alternate between 5 back blows and 5 abdominal thrusts until the blockage is cleared or emergency help arrives.",
+            "Ask someone to call emergency services if the blockage does not clear.",
+            "If the person becomes unresponsive, carefully lower them to the ground and begin CPR.",
+            "For infants and pregnant people, use age-appropriate or medically appropriate choking first aid instead of abdominal thrusts.",
+        ],
+        "avoid": [
+            "Do not leave a choking person alone.",
+            "Do not give food or water while the person is choking.",
+            "Do not perform a blind finger sweep inside the mouth.",
+            "Do not give back blows to someone who is coughing effectively.",
+        ],
+    },
+    {
+        "slug": "fever",
+        "title": "Fever",
+        "category": "Medical Conditions",
+        "icon": "thermometer",
+        "description": "Learn how to manage fever and recognise warning signs.",
+        "introduction": "Fever is an increase in body temperature that commonly occurs when the body is fighting an infection.",
+        "warning": "Seek medical advice for fever in babies under three months, difficulty breathing, confusion, stiff neck, seizures, dehydration or worsening symptoms.",
+        "steps": [
+            "Check the person's temperature using a digital thermometer.",
+            "Encourage the person to drink plenty of fluids to prevent dehydration.",
+            "Allow the person to get enough rest and sleep.",
+            "Keep the person comfortable by wearing lightweight clothing.",
+            "Keep the room comfortably cool and well ventilated.",
+            "Use appropriate fever medication according to medical advice or the product instructions.",
+            "Seek medical advice if the fever persists, worsens or is accompanied by concerning symptoms.",
+            "Seek urgent medical attention for a baby younger than 3 months with a temperature of 38°C or higher.",
+        ],
+        "avoid": [
+            "Do not wrap the person in too many blankets.",
+            "Do not use ice baths or cold-water baths to reduce fever.",
+            "Do not ignore signs of dehydration.",
+            "Do not give aspirin to children unless specifically directed by a doctor.",
+        ],
+    },
+    {
+        "slug": "seizures",
+        "title": "Seizures",
+        "category": "Medical Conditions",
+        "icon": "brain",
+        "description": "Learn how to keep someone safe during a seizure.",
+        "introduction": "A seizure can cause sudden changes in movement, awareness and behaviour. Keeping the person safe during the episode is essential.",
+        "warning": "Call emergency services if the seizure lasts more than five minutes, repeats without recovery, is the person's first seizure, causes serious injury or affects breathing.",
+        "steps": [
+            "Stay calm and remain with the person throughout the seizure.",
+            "Move nearby dangerous objects and furniture away to prevent injuries.",
+            "Place something soft and flat under the person's head for protection.",
+            "Loosen tight clothing around the neck.",
+            "Note the time when the seizure starts and monitor how long it lasts.",
+            "When the seizure stops, check the person's breathing.",
+            "If the person is breathing normally, place them in the recovery position when safe to do so.",
+            "Stay with the person until they are fully recovered and seek medical assistance when needed.",
+            "Call emergency services if the seizure lasts 5 minutes or longer, repeats without recovery, causes injury or affects breathing.",
+        ],
+        "avoid": [
+            "Do not restrain the person's movements during a seizure.",
+            "Do not put fingers, spoons or any objects inside their mouth.",
+            "Do not give food, water or medication by mouth during a seizure.",
+            "Do not leave the person alone until they have recovered.",
+        ],
+    },
+]
 HOSPITALS = [
     ("Norvic International Hospital", "Thapathali, Kathmandu 44600", "Kathmandu", "+977-1-5970032", 27.690400, 85.319600),
     ("Grande International Hospital", "Dhapasi, Kathmandu 44600", "Kathmandu", "+977-1-5159266", 27.752400, 85.325900),
-    ("Bir Hospital", "Tundikhel, Kathmandu 44600", "Kathmandu", "+977-1-4221988", 27.704000, 85.313000),
+    ("Bir Hospital", "Mahaboudha, Kathmandu 44600", "Kathmandu", "+977-01-5321119", 27.7056125, 85.3137698),
     ("Teaching Hospital, Maharajgunj", "Maharajgunj, Kathmandu 44600", "Kathmandu", "+977-1-4412303", 27.744000, 85.330000),
     ("Patan Academy of Health Sciences", "Lagankhel, Lalitpur 44700", "Lalitpur", "+977-1-5522295", 27.668100, 85.320600),
     ("KIST Medical College", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5201680", 27.667000, 85.332000),
     ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", "Kathmandu", "+977-1-4107000", 27.686000, 85.339000),
     ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
+]
+
+# Hospitals verified on 2026-12-17 that are not part of the trauma center list.
+# These live in the canonical hospitals table and are kept separate from the
+# verified pharmacy dataset in Database._seed_hospitals().
+DIRECTORY_HOSPITALS = [
+    {
+        "name": "Kathmandu Model Hospital",
+        "facility_type": "hospital",
+        "address": "Red Cross Marg, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5340806",
+        "specialty": "General & emergency care",
+        "latitude": 27.7055,
+        "longitude": 85.3168,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Emergency · Surgery · Maternity",
+        "services": ["Emergency", "Surgery", "Maternity", "Dental"],
+    },
+    {
+        "name": "Om Hospital & Research Centre",
+        "facility_type": "hospital",
+        "address": "Chabahil, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4566178",
+        "specialty": "Multi-specialty & cardiac care",
+        "latitude": 27.7175,
+        "longitude": 85.3455,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Cardiology · Emergency · ICU",
+        "services": ["Cardiology", "Emergency", "Orthopedics", "ICU"],
+    },
+    {
+        "name": "Vayodha Hospital",
+        "facility_type": "hospital",
+        "address": "Balkhu, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5385013",
+        "specialty": "Multi-specialty & trauma care",
+        "latitude": 27.6845,
+        "longitude": 85.2982,
+        "hours_badge": "Emergency 24h",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Emergency · Trauma · Orthopedics",
+        "services": ["Emergency", "Trauma", "Orthopedics", "ICU"],
+    },
+    {
+        "name": "Sukraraj Tropical & Infectious Disease Hospital",
+        "facility_type": "hospital",
+        "address": "Teku, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5353395",
+        "specialty": "Tropical & infectious disease care",
+        "latitude": 27.6948,
+        "longitude": 85.3062,
+        "hours_badge": "OPD Mon–Fri 9:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Mon–Fri, 9:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Infectious disease · Emergency · Diagnostics",
+        "services": ["Infectious disease", "Emergency", "Diagnostics", "Vaccination"],
+    },
+    {
+        "name": "Paropakar Maternity & Women's Hospital",
+        "facility_type": "hospital",
+        "address": "Maternity Hospital Road, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5353276",
+        "specialty": "Maternity & women's health",
+        "latitude": 27.6922,
+        "longitude": 85.3168,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Maternity · Gynecology · Neonatal care",
+        "services": ["Maternity", "Gynecology", "Neonatal care", "Emergency"],
+    },
+    {
+        "name": "Nepal Cancer Hospital & Research Centre",
+        "facility_type": "hospital",
+        "address": "Harisiddhi, Lalitpur 44700",
+        "city": "Lalitpur",
+        "phone": "+977-980-3001333",
+        "specialty": "Cancer specialty hospital",
+        "latitude": 27.6362,
+        "longitude": 85.3448,
+        "hours_badge": "OPD 9:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Daily, 9:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Oncology · Radiation therapy · Chemotherapy",
+        "services": ["Oncology", "Radiation therapy", "Chemotherapy", "Diagnostics"],
+    },
+    {
+        "name": "Bhaktapur Cancer Hospital",
+        "facility_type": "hospital",
+        "address": "Dudhpati, Bhaktapur 44800",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6611532",
+        "specialty": "Cancer specialty hospital",
+        "latitude": 27.6731739,
+        "longitude": 85.4197464,
+        "hours_badge": "OPD Mon–Fri 8:30 AM–4:00 PM · ER 24h",
+        "opd_hours": "Mon–Fri, 8:30 AM–4:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Oncology · Surgery · Chemotherapy",
+        "services": ["Oncology", "Surgery", "Chemotherapy", "Palliative care"],
+    },
+    {
+        "name": "Siddhi Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Bhimsenthan, Adarsha Bus Stop, Bhaktapur 44800",
+        "city": "Bhaktapur",
+        "phone": "+977-01-5971442",
+        "specialty": "Women's & children's hospital",
+        "latitude": 27.6715,
+        "longitude": 85.4243,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Maternity · Pediatrics · Diagnostics",
+        "services": ["Maternity", "Pediatrics", "General medicine", "Diagnostics"],
+    },
+    {
+        "name": "Kanti Children's Hospital",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4511550",
+        "specialty": "Pediatric hospital & child emergency care",
+        "latitude": 27.73472,
+        "longitude": 85.32861,
+        "hours_badge": "OPD 9:00 AM–3:00 PM · ER 24h",
+        "opd_hours": "Daily, 9:00 AM–3:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Pediatrics · Child emergency · Neonatal care",
+        "services": ["Pediatrics", "Pediatric emergency", "Neonatal care", "Pediatric surgery", "Diagnostics"],
+    },
+    {
+        "name": "Shahid Gangalal National Heart Centre",
+        "facility_type": "hospital",
+        "address": "Bansbari, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4371322",
+        "specialty": "Cardiac specialty hospital",
+        "latitude": 27.7342,
+        "longitude": 85.3338,
+        "hours_badge": "OPD Sun–Fri 8:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Cardiology · Cardiac surgery · ICU",
+        "services": ["Cardiology", "Cardiac surgery", "ICU", "Diagnostics"],
+    },
 ]
 
 DOCTOR_IMAGE = "/static/images/doctors/default-doctor.svg"
@@ -163,7 +1035,19 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
 
 DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
+SPECIALTIES = (
+    "Cardiology",
+    "Neurology",
+    "Pediatrics",
+    "Orthopedics",
+    "Dermatology",
+    "General Medicine",
+    "ENT",
+)
+
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
+SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
+SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
 
 
 def seed_users():
@@ -242,9 +1126,11 @@ def seed_emergency_contacts(verbose=True):
         db.close()
 
 
-def seed_doctors():
-    """Seed hospitals, doctors, profile content, and upcoming appointment slots."""
-    db = Database()
+def seed_doctors(db=None, verbose=True):
+    """Insert or update hospitals, doctors, profile content and upcoming slots."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
         for name, address, city, phone, lat, lng in HOSPITALS:
             if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
@@ -263,6 +1149,9 @@ def seed_doctors():
             "followup_fee_npr, followup_days, clinic_department, "
             "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
         )
+        update_columns = ", ".join(
+            f"{column.strip()} = %s" for column in doctor_columns.split(",")[1:]
+        )
 
         added_doctors = 0
         added_slots = 0
@@ -272,8 +1161,36 @@ def seed_doctors():
             hospital = db.fetch_one(
                 "SELECT id FROM hospitals WHERE name = %s", (doc["hospital"],)
             )
+
             if not hospital:
                 continue
+
+            values = (
+                hospital["id"],
+                doc["full_name"],
+                doc["short_name"],
+                doc["specialty"],
+                doc["qualification"],
+                doc["rating"],
+                doc["review_count"],
+                doc["experience_years"],
+                doc["experience_label"],
+                doc["nmc_reg_no"],
+                doc["license_no"],
+                doc["languages"],
+                doc["bio"],
+                doc.get("image_url", DOCTOR_IMAGE),
+                doc["opd_fee_usd"],
+                doc["opd_fee_npr"],
+                doc["followup_fee_usd"],
+                doc["followup_fee_npr"],
+                doc["followup_days"],
+                doc["clinic_department"],
+                doc["clinic_phone_primary"],
+                doc["clinic_phone_local"],
+                doc["clinic_hours"],
+                doc["available"],
+            )
 
             existing = db.fetch_one(
                 "SELECT id FROM doctors WHERE full_name = %s", (doc["full_name"],)
@@ -281,40 +1198,15 @@ def seed_doctors():
             if existing:
                 doctor_id = existing["id"]
                 db.execute(
-                    "UPDATE doctors SET image_url = %s WHERE id = %s",
-                    (doc.get("image_url", DOCTOR_IMAGE), doctor_id),
+                    f"UPDATE doctors SET {update_columns} WHERE id = %s",
+                    values[1:] + (doctor_id,),
                 )
             else:
                 doctor_id = db.execute(
                     f"INSERT INTO doctors ({doctor_columns}) "
                     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
                     "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        hospital["id"],
-                        doc["full_name"],
-                        doc["short_name"],
-                        doc["specialty"],
-                        doc["qualification"],
-                        doc["rating"],
-                        doc["review_count"],
-                        doc["experience_years"],
-                        doc["experience_label"],
-                        doc["nmc_reg_no"],
-                        doc["license_no"],
-                        doc["languages"],
-                        doc["bio"],
-                        doc.get("image_url", DOCTOR_IMAGE),
-                        doc["opd_fee_usd"],
-                        doc["opd_fee_npr"],
-                        doc["followup_fee_usd"],
-                        doc["followup_fee_npr"],
-                        doc["followup_days"],
-                        doc["clinic_department"],
-                        doc["clinic_phone_primary"],
-                        doc["clinic_phone_local"],
-                        doc["clinic_hours"],
-                        doc["available"],
-                    ),
+                    values,
                 )
                 added_doctors += 1
 
@@ -366,13 +1258,17 @@ def seed_doctors():
                 (doctor_id, today),
             )
             if not has_future_slots:
+                slot_index = 0
                 for offset in range(1, 5):
                     day = date.today() + timedelta(days=offset)
                     for slot_time in SLOT_TIMES:
+                        slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
+                        slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
                         db.execute(
                             "INSERT INTO doctor_slots "
-                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, slot_time) "
-                            "VALUES (%s, %s, %s, %s, %s, %s)",
+                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
+                            " slot_time, slot_status, consultation_type) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                             (
                                 doctor_id,
                                 day.strftime("%B"),
@@ -380,43 +1276,230 @@ def seed_doctors():
                                 day.strftime("%b"),
                                 day.isoformat(),
                                 slot_time,
+                                slot_status,
+                                slot_type,
                             ),
                         )
+                        slot_index += 1
                         added_slots += 1
 
-        print(
-            f"doctors: {len(DOCTORS)} available "
-            f"({added_doctors} added, {added_slots} slots added)"
-        )
+        if verbose:
+            print(
+                f"doctors: {len(DOCTORS)} available "
+                f"({added_doctors} added, {added_slots} slots added)"
+            )
     finally:
-        db.close()
+        if owns_connection:
+            db.close()
 
 
-def seed_trauma_centers():
-    """Seed the sample trauma centers shown on the facility map."""
-    db = Database()
+def seed_trauma_centers(db=None, verbose=True):
+    """Insert or update the verified trauma facilities shown on the facility map."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
     try:
-        added = 0
-        for name, address, lat, lng, phone, level, is_24_7 in TRAUMA_CENTERS:
-            if db.fetch_one(
-                "SELECT id FROM trauma_centers WHERE name = %s", (name,)
-            ):
-                continue
+        Database.ensure_trauma_centers_schema(db)
+        current_names = {item["name"] for item in TRAUMA_HOSPITALS}
+        legacy_to_remove = [
+            name for name in LEGACY_TRAUMA_CENTER_NAMES if name not in current_names
+        ]
+        if legacy_to_remove:
+            placeholders = ", ".join(["%s"] * len(legacy_to_remove))
+            db.execute(
+                f"DELETE FROM trauma_centers WHERE name IN ({placeholders})",
+                tuple(legacy_to_remove),
+            )
+
+        for item in TRAUMA_HOSPITALS:
+            capability = item["trauma_capability"]
+            capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
             db.execute(
                 "INSERT INTO trauma_centers "
-                "(name, address, latitude, longitude, phone, trauma_level, emergency_24_7) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (name, address, lat, lng, phone, level, is_24_7),
+                "(name, facility_type, address, city, latitude, longitude, phone, "
+                "specialty, trauma_level, trauma_capability, hours_badge, "
+                "emergency_available, emergency_24_7, verification_status, "
+                "source_url, last_verified) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "facility_type = new.facility_type, address = new.address, city = new.city, "
+                "latitude = new.latitude, longitude = new.longitude, phone = new.phone, "
+                "specialty = new.specialty, trauma_level = new.trauma_level, "
+                "trauma_capability = new.trauma_capability, hours_badge = new.hours_badge, "
+                "emergency_available = new.emergency_available, "
+                "emergency_24_7 = new.emergency_24_7, "
+                "verification_status = new.verification_status, "
+                "source_url = new.source_url, last_verified = new.last_verified",
+                (
+                    item["name"],
+                    item["facility_type"],
+                    item["address"],
+                    item["city"],
+                    item["latitude"],
+                    item["longitude"],
+                    item["phone"],
+                    item["specialty"],
+                    capability_label,
+                    capability,
+                    item["hours_badge"],
+                    1 if item["emergency_available"] else 0,
+                    1 if item["emergency_24_7"] else 0,
+                    item["verification_status"],
+                    item["source_url"],
+                    item["last_verified"],
+                ),
             )
-            added += 1
 
-        if added:
-            print(f"added {added} trauma centers")
-        else:
-            print("trauma centers already seeded")
+        if verbose:
+            print(f"synced {len(TRAUMA_HOSPITALS)} trauma centers")
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def seed_directory_hospitals(db=None, verbose=True):
+    """Insert or update the verified hospital listings in the hospitals table."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        for item in DIRECTORY_HOSPITALS:
+            db.execute(
+                "INSERT INTO hospitals "
+                "(name, facility_type, address, city, phone, specialty, latitude, longitude, "
+                "hours_badge, opd_hours, er_hours, tags, services) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "facility_type = new.facility_type, address = new.address, city = new.city, "
+                "phone = new.phone, specialty = new.specialty, latitude = new.latitude, "
+                "longitude = new.longitude, hours_badge = new.hours_badge, "
+                "opd_hours = new.opd_hours, er_hours = new.er_hours, "
+                "tags = new.tags, services = new.services",
+                (
+                    item["name"],
+                    item["facility_type"],
+                    item["address"],
+                    item["city"],
+                    item["phone"],
+                    item["specialty"],
+                    item["latitude"],
+                    item["longitude"],
+                    item["hours_badge"],
+                    item["opd_hours"],
+                    item["er_hours"],
+                    item["tags"],
+                    json.dumps(item["services"]),
+                ),
+            )
+
+        if verbose:
+            print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def seed_specialties(db=None):
+    """Insert or update the sample specialty names."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        for name in SPECIALTIES:
+            db.execute(
+                "INSERT INTO specialties (name) VALUES (%s) AS new "
+                "ON DUPLICATE KEY UPDATE name = new.name",
+                (name,),
+            )
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def _delete_missing_rows(db, table, column, names):
+    placeholders = ", ".join(["%s"] * len(names))
+    db.execute(
+        f"DELETE FROM {table} WHERE {column} NOT IN ({placeholders})",
+        tuple(names),
+    )
+
+
+def _remove_non_sample_rows(db):
+    """Delete seeded rows that are not part of the sample data."""
+    _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
+    _delete_missing_rows(
+        db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
+    )
+    _delete_missing_rows(
+        db, "trauma_centers", "name", [item["name"] for item in TRAUMA_HOSPITALS]
+    )
+
+
+def sync_seed_data(reset=False):
+    """Insert or update the sample specialties, doctors and trauma centers.
+
+    Rows that are not part of the sample data are removed only when reset is True.
+    """
+    db = Database()
+    try:
+        with db.transaction():
+            if reset:
+                _remove_non_sample_rows(db)
+            seed_specialties(db)
+            seed_doctors(db, verbose=False)
+            seed_trauma_centers(db, verbose=False)
+            seed_directory_hospitals(db, verbose=False)
     finally:
         db.close()
+def seed_first_aid_guides():
+    """Insert missing first aid guides and their steps."""
+    db = Database()
+    try:
+        for guide in FIRST_AID_GUIDES:
+            row = db.fetch_one(
+                "SELECT guide_id FROM first_aid_guides WHERE slug = %s",
+                (guide["slug"],),
+            )
+            if row:
+                guide_id = row["guide_id"]
+            else:
+                guide_id = db.execute(
+                    "INSERT INTO first_aid_guides "
+                    "(slug, title, category, icon, description, introduction, warning) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                    (
+                        guide["slug"],
+                        guide["title"],
+                        guide["category"],
+                        guide["icon"],
+                        guide["description"],
+                        guide["introduction"],
+                        guide["warning"],
+                    ),
+                )
 
+            if db.fetch_one(
+                "SELECT item_id FROM first_aid_guide_items WHERE guide_id = %s LIMIT 1",
+                (guide_id,),
+            ):
+                continue
+
+            for order, content in enumerate(guide["steps"], start=1):
+                db.execute(
+                    "INSERT INTO first_aid_guide_items "
+                    "(guide_id, item_type, item_order, content) VALUES (%s, 'step', %s, %s)",
+                    (guide_id, order, content),
+                )
+            for order, content in enumerate(guide["avoid"], start=1):
+                db.execute(
+                    "INSERT INTO first_aid_guide_items "
+                    "(guide_id, item_type, item_order, content) VALUES (%s, 'avoid', %s, %s)",
+                    (guide_id, order, content),
+                )
+
+        print("first aid guides are seeded")
+    finally:
+        db.close()
 
 def seed_drug_interactions():
     """Seed the reference interaction rules used by the conflict checker."""
@@ -444,14 +1527,67 @@ def seed_drug_interactions():
         db.close()
 
 
-def main():
+def seed_health_history():
+    """Insert sample health history records for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping health history")
+            return
+
+        added = 0
+        for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
+            if db.fetch_one(
+                "SELECT id FROM health_history "
+                "WHERE user_id = %s AND title = %s AND record_date = %s",
+                (user["id"], title, record_date),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO health_history "
+                "(user_id, record_type, title, description, provider, record_date) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (user["id"], record_type, title, description, provider, record_date),
+            )
+            added += 1
+
+        print(
+            f"added {added} health history records"
+            if added
+            else "health history already seeded"
+        )
+    finally:
+        db.close()
+
+def seed_database(reset=False):
+    """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
+    sync_seed_data(reset=reset)
     seed_users()
     link_missing_patients()
-    seed_doctors()
-    seed_trauma_centers()
     seed_emergency_contacts()
     seed_drug_interactions()
+    seed_first_aid_guides()
+    seed_health_history()
+
+    print(
+        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties, "
+        f"{len(TRAUMA_HOSPITALS)} trauma centers and "
+        f"{len(DIRECTORY_HOSPITALS)} directory hospitals."
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reset",
+        action="store_true",
+        help="Delete doctors, specialties and trauma centers that are not sample data.",
+    )
+    seed_database(reset=parser.parse_args().reset)
 
     print("\nDemo logins:")
     for name, email, password, role in DEMO_USERS:

@@ -22,18 +22,26 @@
       return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     },
 
-    /* Route distance in metres -> "1.2 km". */
-    formatKm(meters) {
-      return `${(meters / 1000).toFixed(1)} km`;
+    /* Route distance in metres -> "850 m" under 1 km, otherwise "1.2 km". */
+    formatDistance(meters) {
+      const value = Number(meters);
+      if (!Number.isFinite(value)) return "Not available";
+      if (value < 1000) return `${Math.round(value)} m`;
+      return `${(value / 1000).toFixed(1)} km`;
     },
 
-    /* Route duration in seconds -> "5 min" or "1 hr 20 min". */
+    /* Route distance in metres. Kept as the shared name used by the map. */
+    formatKm(meters) {
+      return MediLink.formatDistance(meters);
+    },
+
+    /* Route duration in seconds -> "45 min" or "2 h 10 min". */
     formatEta(seconds) {
       const mins = Math.max(1, Math.round(seconds / 60));
       if (mins < 60) return `${mins} min`;
       const hours = Math.floor(mins / 60);
       const remMins = mins % 60;
-      return remMins ? `${hours} hr ${remMins} min` : `${hours} hr`;
+      return remMins ? `${hours} h ${remMins} min` : `${hours} h`;
     },
 
     /* Promise wrapper around the geolocation callback API. */
@@ -71,42 +79,26 @@
 
   global.MediLink = MediLink;
 
-  /* Slide the sidebar in and out from the hamburger button. */
-  function initSidebar() {
-    const button = document.getElementById("hamburgerBtn");
-    const sidebar = document.getElementById("siteSidebar");
-    const overlay = document.getElementById("sidebarOverlay");
-
-    if (!button || !sidebar || !overlay) return;
-
-    function setOpen(isOpen) {
-      button.classList.toggle("is-open", isOpen);
-      sidebar.classList.toggle("is-open", isOpen);
-      overlay.classList.toggle("is-open", isOpen);
-      button.setAttribute("aria-expanded", String(isOpen));
-      button.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
-      sidebar.setAttribute("aria-hidden", String(!isOpen));
-    }
-
-    button.addEventListener("click", () => {
-      setOpen(!sidebar.classList.contains("is-open"));
-    });
-
-    document.addEventListener("click", (event) => {
-      if (!sidebar.classList.contains("is-open")) return;
-      if (sidebar.contains(event.target) || button.contains(event.target)) return;
-      setOpen(false);
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
-        setOpen(false);
-      }
-    });
-  }
 
   document.addEventListener("DOMContentLoaded", () => {
     MediLink.initIcons();
-    initSidebar();
+
+    const dismissFlash = (flash) => {
+      const stack = flash.parentElement;
+      flash.remove();
+      if (stack && !stack.querySelector(".flash")) {
+        stack.remove();
+      }
+    };
+
+    document.querySelectorAll(".flash").forEach((flash) => {
+      const closeButton = flash.querySelector("[data-dismiss-flash]");
+      if (closeButton) {
+        closeButton.addEventListener("click", () => dismissFlash(flash));
+      }
+      setTimeout(() => {
+        if (flash.isConnected) dismissFlash(flash);
+      }, 5000);
+    });
   });
 })(window);

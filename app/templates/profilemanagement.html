@@ -1,129 +1,51 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
+{% set active_page = "profile" %}
 
 {% block title %}My Profile — MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/pm_style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pm_style.css') }}" />
 {% endblock %}
-
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
 
 {% block content %}
   {% set profile = profile or {} %}
-  {% set locations = ["Kathmandu", "Lalitpur", "Bhaktapur", "Pokhara", "Chitwan"] %}
-  {% set full_name = profile.get("full_name", "") %}
+  {% set full_name = profile.get("full_name") or profile.get("name", "") %}
   {% set email = profile.get("email", "") %}
+  {% set date_of_birth = profile.get("date_of_birth") or "" %}
+  {% set phone = profile.get("phone", "") %}
+  {% set address = profile.get("address", "") %}
+  {% set allergies = profile.get("allergies", "") %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
 
-  <div class="app">
-
-    <!-- ===== Sidebar ===== -->
-    <aside class="sidebar">
-      <a href="{{ url_for('pages.home') }}" class="brand">
-        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink logo" class="brand-logo">
-        <span class="brand-name">MediLink</span>
-      </a>
-
-      <nav class="nav" aria-label="Main navigation">
-        <a href="#" class="nav-item">
-          <i data-lucide="house"></i>
-          <span>Home</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i data-lucide="hospital"></i>
-          <span>Find Hospital</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i data-lucide="map-pin"></i>
-          <span>Nearby Services</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i data-lucide="file-heart"></i>
-          <span>My Health Records</span>
-        </a>
-        <a href="#" class="nav-item">
-          <i data-lucide="calendar-check"></i>
-          <span>Appointments</span>
-        </a>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="help-card">
-          <i data-lucide="life-buoy" class="help-icon"></i>
-          <h4>Here to help</h4>
-          <p>Support for your care journey.</p>
-          <a href="#" class="link">
-            Contact support <i data-lucide="arrow-right" class="link-icon"></i>
-          </a>
-        </div>
-
-        <a href="#" class="nav-item active">
-          <i data-lucide="user"></i>
-          <span>Profile</span>
-        </a>
-        <a href="{{ url_for('auth.logout') }}" class="nav-item muted">
-          <i data-lucide="log-out"></i>
-          <span>Logout</span>
-        </a>
-      </div>
-    </aside>
-
-    <!-- ===== Main area ===== -->
-    <div class="main">
-
-      <!-- Top bar -->
-      <header class="topbar">
-        <label class="location">
-          <i data-lucide="map-pin" class="location-icon"></i>
-          <select name="city" aria-label="Select location">
-            {% for loc in locations %}
-              <option value="{{ loc }}">{{ loc }}</option>
-            {% endfor %}
-          </select>
-        </label>
-
-        <div class="topbar-right">
-          <button type="button" class="icon-btn" aria-label="Notifications">
-            <i data-lucide="bell"></i>
-          </button>
-
-          <div class="user">
-            <span class="avatar" id="topbar-avatar">{{ avatar_text }}</span>
-            <span class="user-name" id="topbar-username">{{ full_name or "Your Account" }}</span>
-            <i data-lucide="chevron-down" class="chevron"></i>
-          </div>
-        </div>
-      </header>
-
-      <!-- Page content -->
-      <main class="content">
-
-        <div class="page-head">
+        <section class="page-head">
           <div>
             <h1 class="page-title">My Profile</h1>
             <p class="page-subtitle">Manage your personal information and keep your contact details up to date.</p>
           </div>
-          <span class="pill pill-secure">Private &amp; secure</span>
-        </div>
+          <span class="pill">
+            <i data-lucide="lock" class="icon-xs" aria-hidden="true"></i>
+            <span>Private &amp; secure</span>
+          </span>
+        </section>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for category, message in messages %}
-            <div class="notice" role="status">
-              <i data-lucide="info" class="notice-icon"></i>
-              <div>{{ message }}</div>
-            </div>
-          {% endfor %}
-        {% endwith %}
-
-        <div class="grid">
+        <div class="profile-grid">
 
           <!-- Profile form -->
-          <form class="card form-card" action="{{ url_for('profile.profile') }}" method="post">
+          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <h2>Personal information</h2>
-            <p class="hint-top">Fields marked * are required.</p>
-            <hr>
+
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <i data-lucide="user-round" class="icon-sm"></i>
+                </span>
+                <div>
+                  <h2 class="card-title">Personal information</h2>
+                  <p class="card-subtitle">Fields marked * are required.</p>
+                </div>
+              </div>
+            </div>
 
             <div class="form-grid">
               <div class="field">
@@ -133,7 +55,7 @@
 
               <div class="field">
                 <label for="dob">Date of birth</label>
-                <input type="date" id="dob" name="dob" value="{{ profile.get('date_of_birth', '') }}">
+                <input type="date" id="dob" name="dob" value="{{ date_of_birth }}">
                 <small>Optional</small>
               </div>
 
@@ -145,59 +67,68 @@
 
               <div class="field">
                 <label for="phone">Phone number *</label>
-                <input type="tel" id="phone" name="phone" value="{{ profile.get('phone', '') }}" placeholder="+977 98XXXXXXXX" required>
+                <input type="tel" id="phone" name="phone" value="{{ phone }}" placeholder="+977 98XXXXXXXX" required>
                 <small>Nepal (+977) · 10-digit mobile number</small>
               </div>
 
               <div class="field full">
                 <label for="address">Address</label>
-                <input type="text" id="address" name="address" value="{{ profile.get('address', '') }}" placeholder="Street, city, country">
+                <input type="text" id="address" name="address" value="{{ address }}" placeholder="Street, city, country">
                 <small>Optional · Helps us show services near you.</small>
+              </div>
+
+              <div class="field full">
+                <label for="allergies">Known allergies</label>
+                <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="500" placeholder="e.g. Penicillin, Aspirin">
+                <small>Optional · Comma-separated; used to warn when a medicine matches a recorded allergy.</small>
               </div>
             </div>
 
-            <hr class="bottom-rule">
-
             <div class="form-actions">
-              <span class="validation-note">Changes are saved after validation.</span>
-              <span class="validation-note">Your details are stored securely in your account.</span>
+              <div class="form-notes">
+                <span class="validation-note">Changes are saved after validation.</span>
+                <span class="validation-note">Your details are stored securely in your account.</span>
+              </div>
               <div class="buttons">
-                <button type="reset" class="btn btn-secondary">Cancel</button>
-                <button type="submit" class="btn btn-primary">Save changes</button>
+                <button type="reset" class="btn-outline-sm">Cancel</button>
+                <button type="submit" class="btn-primary-sm">Save changes</button>
               </div>
             </div>
           </form>
 
           <!-- Side column -->
-          <div class="side">
-            <section class="card account-card">
-              <h2>Your account</h2>
-              <h3 class="acc-name" id="card-name">{{ full_name or "Not set yet" }}</h3>
-              <p class="acc-email" id="card-email">{{ email or "No email connected yet" }}</p>
-              <span class="pill pill-account">Personal account</span>
-              <hr>
-              <h4>Keep your details current</h4>
+          <div class="profile-side">
+            <section class="card section-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="section-icon-badge" aria-hidden="true">
+                    <i data-lucide="badge-check" class="icon-sm"></i>
+                  </span>
+                  <h2 class="card-title">Your account</h2>
+                </div>
+              </div>
+
+              <div class="account-summary">
+                <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+                <div>
+                  <p class="account-name" id="card-name">{{ full_name or "Not set yet" }}</p>
+                  <p class="account-email" id="card-email">{{ email or "No email connected yet" }}</p>
+                </div>
+              </div>
+
+              <span class="pill">Personal account</span>
               <p class="muted-text">Accurate contact details help you receive appointment reminders and important health updates.</p>
             </section>
 
-            <section class="card privacy-card">
-              <i data-lucide="shield-check" class="shield"></i>
-              <h3>Only you can edit your profile</h3>
+            <section class="card section-card privacy-card">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="shield-check" class="icon-sm"></i>
+              </span>
+              <h2 class="card-title">Only you can edit your profile</h2>
               <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
-              <a href="#" class="link">
-                Need help? Contact support <i data-lucide="arrow-right" class="link-icon"></i>
-              </a>
+              <a href="{{ url_for('pages.about') }}#contact" class="text-link">Need help? Contact support</a>
             </section>
           </div>
 
         </div>
-      </main>
-    </div>
-  </div>
-{% endblock %}
-
-{% block scripts %}
-  <script>
-    lucide.createIcons();
-  </script>
 {% endblock %}

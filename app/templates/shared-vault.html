@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Shared vault records — MediLink{% endblock %}
+
+{% block meta_description %}View medical records shared securely through a MediLink vault link.{% endblock %}
+
+{% block body_class %}vault-page{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/vault.css') }}" />
+{% endblock %}
+
+{% block content %}
+  <main class="page-shell shared-vault-page">
+    <section class="vault-card shared-vault-card">
+      <span class="vault-hero-eyebrow">
+        <i data-lucide="link" aria-hidden="true"></i>
+        <span>Shared health records</span>
+      </span>
+
+      {% if expired %}
+        <h1>This share link has expired</h1>
+        <p>Ask the record owner to create a new share link if you still need access.</p>
+      {% else %}
+        <h1>{{ owner.name or 'Patient' }} shared medical records with {{ link.recipient }}</h1>
+        <p class="shared-vault-meta">
+          Scope: {{ link.scope }}
+          {% if link.expires_at %} &middot; Expires {{ link.expires_at }}{% endif %}
+        </p>
+
+        {% if records %}
+          <div class="vault-table-wrap">
+            <table class="vault-table">
+              <thead>
+                <tr>
+                  <th scope="col">Record</th>
+                  <th scope="col">Record date</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="vault-sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for record in records %}
+                  <tr class="vault-record-row">
+                    <td>
+                      <div class="vault-record-main">
+                        <span class="vault-record-icon vault-tone-{{ record.tone }}">
+                          <i data-lucide="{{ record.icon }}" aria-hidden="true"></i>
+                        </span>
+                        <div>
+                          <div class="vault-record-title">{{ record.title }}</div>
+                          <div class="vault-record-sub">
+                            {{ record.record_type }}{% if record.facility %} &middot; {{ record.facility }}{% endif %}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="vault-record-date">{{ record.display_date }}</td>
+                    <td>
+                      <span class="vault-status-badge vault-status-{{ record.status_class }}">
+                        {{ record.status_label }}
+                      </span>
+                    </td>
+                    <td class="vault-record-open">
+                      {% if record.has_file %}
+                        <a class="vault-foot-link" href="{{ record.preview_url }}" target="_blank" rel="noopener">Preview</a>
+                        <a class="vault-foot-link" href="{{ record.file_url }}">Download</a>
+                      {% else %}
+                        No file attached
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="vault-modal-empty">No records are available under this share scope.</p>
+        {% endif %}
+      {% endif %}
+
+      <p class="vault-modal-hint">
+        This page is accessible only through the private share link. Contact the record owner if access should be revoked.
+      </p>
+    </section>
+  </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}

@@ -1,25 +1,22 @@
-{% extends "base.html" %}
-
-{% block title %}Interactive Map — MediLink{% endblock %}
+{% extends "portal_base.html" %}
 
 {% set active_page = 'map' %}
 
+{% block title %}Interactive Map — MediLink{% endblock %}
+
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" crossorigin="" />
 {% endblock %}
 
 {% block head_scripts %}
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js" crossorigin=""></script>
 {% endblock %}
 
-{% block body_class %}page-wrapper{% endblock %}
+{% block main_attributes %} id="map-view"{% endblock %}
 
 {% block content %}
-    <!-- Main Content -->
-    <main id="map-view" class="page-shell">
       <section class="page-intro">
         <div>
           <div class="pill-badge">
@@ -39,6 +36,28 @@
             <button type="button" class="filter-btn" data-type="hospital">Hospitals</button>
             <button type="button" class="filter-btn" data-type="trauma">Trauma Centers</button>
             <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
+          </div>
+
+          <select id="cityFilter" class="city-filter" aria-label="Filter by city">
+            <option value="">All cities</option>
+            <option value="Kathmandu">Kathmandu</option>
+            <option value="Bhaktapur">Bhaktapur</option>
+            <option value="Lalitpur">Lalitpur</option>
+          </select>
+
+          <!-- US16: text search across facility names, addresses and specialties -->
+          <div class="facility-search-control">
+            <i data-lucide="search" class="facility-search-icon" aria-hidden="true"></i>
+            <input type="search" id="facilitySearch" class="facility-search" placeholder="Search facilities…" aria-label="Search facilities by name, address or specialty">
+          </div>
+
+          <!-- US16: show only facilities open at the current Nepal time -->
+          <div class="proximity-control">
+            <label class="proximity-toggle" for="openNowToggle">
+              <input type="checkbox" id="openNowToggle">
+              <span class="toggle-track" aria-hidden="true"></span>
+              <span class="proximity-label">Open now</span>
+            </label>
           </div>
 
           <!-- US13: proximity filter toggle -->
@@ -64,9 +83,12 @@
       <section class="map-layout" aria-label="Interactive Map and Facility Details">
         <div class="card map-card">
           <div id="routeBadge" class="route-badge" role="status" aria-live="polite" hidden>
-            <span id="routeBadgeMeta" class="route-badge-meta">Calculating route…</span>
-            <span id="routeBadgeDest" class="route-badge-dest"></span>
-            <button type="button" id="clearRouteBadgeBtn" class="route-badge-clear" aria-label="Clear route">✕</button>
+            <div class="route-badge-row">
+              <span id="routeBadgeMeta" class="route-badge-meta">Calculating route…</span>
+              <span id="routeBadgeDest" class="route-badge-dest"></span>
+              <button type="button" id="clearRouteBadgeBtn" class="route-badge-clear" aria-label="Clear route">✕</button>
+            </div>
+            <div id="routeBadgeModes" class="route-mode-chips" role="group" aria-label="Travel mode"></div>
           </div>
           <div id="facilityMap" class="map-canvas" role="region" aria-label="Interactive healthcare facility map"></div>
           <div class="map-legend">
@@ -124,9 +146,8 @@
         </section>
         </div>
       </section>
-    </main>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}

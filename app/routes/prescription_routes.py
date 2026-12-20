@@ -20,3 +20,9 @@ class PrescriptionRoutes:
             self.controller.api_check,
             methods=["POST"],
         )
+        self.bp.add_url_rule(
+            "/api/prescriptions/check/override",
+            "override",
+            self.controller.api_override,
+            methods=["POST"],
+        )
