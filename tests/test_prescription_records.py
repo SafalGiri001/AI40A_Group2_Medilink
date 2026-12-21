@@ -100,6 +100,9 @@ def create_prescription_records_app():
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],

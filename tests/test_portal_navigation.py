@@ -25,6 +25,7 @@ EXPECTED_DESTINATIONS = [
     ("vault.vault", "My Health"),
     ("emergency.emergency_support", "Emergency Support"),
     ("profile.profile", "Profile"),
+    ("feedback.index", "Feedback"),
     ("pages.about", "About MediLink"),
     ("auth.logout", "Log out"),
 ]
@@ -34,6 +35,7 @@ PORTAL_TEMPLATES = (
     "dashboard.html",
     "health-history.html",
     "profilemanagement.html",
+    "feedback.html",
     "prescription-records.html",
     "prescription-upload.html",
     "prescription-edit.html",
@@ -118,6 +120,9 @@ def create_portal_nav_app():
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -237,6 +242,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("vault", "My Health"),
             ("emergency", "Emergency Support"),
             ("profile", "Profile"),
+            ("feedback", "Feedback"),
             ("about", "About MediLink"),
         ):
             with self.subTest(active_page=active_page):
@@ -276,6 +282,20 @@ class PortalNavigationTests(unittest.TestCase):
         )
         self.assertIsNotNone(match)
         self.assertIn("Find a Doctor", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_feedback_route(self):
+        with self.app.test_request_context("/feedback"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Feedback", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 

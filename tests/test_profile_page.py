@@ -59,6 +59,7 @@ def create_profile_app():
         )
     )
     app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault")]))
+    app.register_blueprint(_stub_blueprint("feedback", [("/feedback", "index")]))
     app.register_blueprint(
         _stub_blueprint("health_history", [("/health-history", "index")])
     )
