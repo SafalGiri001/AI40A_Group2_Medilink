@@ -1,10 +1,9 @@
-/* Interactive calendar prototype.
-   Month, week and day views over a browser-local schedule. Sample events are
-   generated around today so past and upcoming styling is visible immediately. */
+/* Interactive calendar backed by database records.
+   Booked appointments and saved events/reminders are provided by the server. */
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "medilink.calendar.events.v1";
+  const EVENTS_ENDPOINT = "/api/calendar/events";
   const HOUR_HEIGHT = 56;
   const MAX_MONTH_EVENTS = 3;
 
@@ -66,7 +65,6 @@
     nextBtn: document.getElementById("nextBtn"),
     todayBtn: document.getElementById("todayBtn"),
     addEventBtn: document.getElementById("addEventBtn"),
-    resetDemoBtn: document.getElementById("resetDemoBtn"),
     nextUp: document.getElementById("nextUpCard"),
     comingUp: document.getElementById("comingUpCard"),
     detailModal: document.getElementById("detailModal"),
@@ -324,8 +322,15 @@
     let end = normalizeTime(raw.end) || "";
     if (end && (parseTime(end) || 0) <= (parseTime(start) || 0)) end = "";
 
+    const recordId =
+      raw.record_id === null || raw.record_id === undefined
+        ? null
+        : Number(raw.record_id);
+    const source = raw.source === "appointment" ? "appointment" : "custom";
+
     return {
       id: String(raw.id || generateId()),
+      recordId: Number.isFinite(recordId) ? recordId : null,
       type,
       title: title.slice(0, 80),
       category:
@@ -340,203 +345,54 @@
       notes: String(raw.notes || "").trim().slice(0, 600),
       status:
         String(raw.status || "").trim().slice(0, 30) || defaultStatus(type),
+      source,
+      editable:
+        source !== "appointment" &&
+        raw.editable !== false &&
+        Number.isFinite(recordId),
     };
   }
 
-  /* ---------- Sample data and browser storage ---------- */
+  /* ---------- Database-backed events ---------- */
 
-  function sampleEvents(now) {
-    const today = startOfDay(now);
-    const dateAt = (offset) => toISODate(addDays(today, offset));
-    const roundedStart =
-      Math.ceil((now.getHours() * 60 + now.getMinutes() + 90) / 15) * 15;
-    const todaySlot =
-      roundedStart <= 19 * 60
-        ? {
-            date: dateAt(0),
-            start: minutesToTime(roundedStart),
-            end: minutesToTime(roundedStart + 45),
-          }
-        : { date: dateAt(1), start: "09:30", end: "10:15" };
-
-    return [
-      {
-        id: "seed-past-checkup",
-        type: "appointment",
-        title: "Annual health check-up",
-        category: "Check-up",
-        date: dateAt(-12),
-        start: "09:00",
-        end: "09:45",
-        provider: "Dr. Sunita Maharjan",
-        location: "City Care Hospital, Kathmandu",
-        status: "Completed",
-        reminder: "1 day before",
-        notes:
-          "Routine annual screening. Blood pressure and BMI were within the normal range.",
-      },
-      {
-        id: "seed-past-vitamin-d",
-        type: "reminder",
-        title: "Take Vitamin D 1000 IU",
-        category: "Medicine",
-        date: dateAt(-5),
-        start: "08:00",
-        end: "08:15",
-        provider: "Self-administered",
-        location: "Home",
-        status: "Completed",
-        reminder: "At time",
-        notes: "Take after breakfast with a glass of water.",
-      },
-      {
-        id: "seed-past-blood-pressure",
-        type: "reminder",
-        title: "Log evening blood pressure",
-        category: "Monitoring",
-        date: dateAt(-2),
-        start: "18:30",
-        end: "18:45",
-        provider: "Self-monitoring",
-        location: "Home",
-        status: "Completed",
-        reminder: "15 minutes before",
-        notes:
-          "Reading was 122/80 mmHg. Continue logging twice a week and bring the record to your next visit.",
-      },
-      {
-        id: "seed-today-followup",
-        type: "appointment",
-        title: "Follow-up consultation",
-        category: "Follow-up",
-        date: todaySlot.date,
-        start: todaySlot.start,
-        end: todaySlot.end,
-        provider: "Dr. Aarav Shrestha",
-        location: "Patan Hospital, Lalitpur",
-        status: "Confirmed",
-        reminder: "1 hour before",
-        notes:
-          "Bring your recent ECG report, blood pressure log and current medicine list.",
-      },
-      {
-        id: "seed-plus2-cardiology",
-        type: "appointment",
-        title: "Cardiology OPD consultation",
-        category: "Consultation",
-        date: dateAt(2),
-        start: "10:30",
-        end: "11:15",
-        provider: "Dr. Sunita Maharjan",
-        location: "Shahid Gangalal National Heart Centre, Bansbari",
-        status: "Confirmed",
-        reminder: "1 hour before",
-        notes:
-          "Discuss occasional palpitations and review the latest lipid profile.",
-      },
-      {
-        id: "seed-plus3-metformin",
-        type: "reminder",
-        title: "Take Metformin 500 mg",
-        category: "Medicine",
-        date: dateAt(3),
-        start: "08:00",
-        end: "08:15",
-        provider: "Self-administered",
-        location: "Home",
-        status: "Active",
-        reminder: "At time",
-        notes: "Take with breakfast. Do not skip the evening dose.",
-      },
-      {
-        id: "seed-plus5-physiotherapy",
-        type: "appointment",
-        title: "Physiotherapy session",
-        category: "Therapy",
-        date: dateAt(5),
-        start: "16:00",
-        end: "16:45",
-        provider: "Dr. Nisha Karki",
-        location: "Kathmandu Physio Clinic, Lazimpat",
-        status: "Confirmed",
-        reminder: "30 minutes before",
-        notes:
-          "Lower-back mobility session. Wear comfortable clothing and arrive 10 minutes early.",
-      },
-      {
-        id: "seed-plus7-refill",
-        type: "reminder",
-        title: "Refill blood pressure prescription",
-        category: "Refill",
-        date: dateAt(7),
-        start: "18:00",
-        end: "18:20",
-        provider: "MediLink Pharmacy",
-        location: "New Baneshwor, Kathmandu",
-        status: "Pending",
-        reminder: "1 day before",
-        notes:
-          "Request a 30-day refill of Amlodipine 5 mg. Carry your prescription record.",
-      },
-      {
-        id: "seed-plus9-dental",
-        type: "appointment",
-        title: "Dental cleaning",
-        category: "Dental",
-        date: dateAt(9),
-        start: "11:00",
-        end: "11:40",
-        provider: "Dr. Rohan Shakya",
-        location: "Smile Dental Care, Jhamsikhel",
-        status: "Pending",
-        reminder: "2 hours before",
-        notes: "Six-month routine cleaning. Confirm insurance details at reception.",
-      },
-      {
-        id: "seed-plus12-lipid",
-        type: "appointment",
-        title: "Lipid profile blood test",
-        category: "Lab test",
-        date: dateAt(12),
-        start: "07:30",
-        end: "08:00",
-        provider: "City Diagnostics",
-        location: "City Diagnostics, Putalisadak",
-        status: "Confirmed",
-        reminder: "1 day before",
-        notes:
-          "Fast for 10–12 hours before the test. Water is allowed; take regular medicines only after consulting the lab.",
-      },
-    ];
+  function loadInitialEvents() {
+    const initial = Array.isArray(window.INITIAL_CALENDAR_EVENTS)
+      ? window.INITIAL_CALENDAR_EVENTS
+      : [];
+    return initial.map(normalizeEvent).filter(Boolean);
   }
 
-  function loadEvents() {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          return parsed.map(normalizeEvent).filter(Boolean);
-        }
-      }
-    } catch (error) {
-      /* Storage may be unavailable or hold stale data; fall back to samples. */
+  async function apiRequest(url, options) {
+    const config = Object.assign({ headers: {} }, options || {});
+    config.headers = Object.assign({ Accept: "application/json" }, config.headers);
+    if (config.body !== undefined) {
+      config.headers["Content-Type"] = "application/json";
     }
-    return sampleEvents(new Date());
-  }
+    if (window.CSRF_TOKEN) {
+      config.headers["X-CSRFToken"] = window.CSRF_TOKEN;
+    }
 
-  function persistEvents() {
+    const response = await window.fetch(url, config);
+    let payload = null;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+      payload = await response.json();
     } catch (error) {
-      /* The calendar still works for this visit if storage is unavailable. */
+      payload = null;
     }
+    if (!response.ok) {
+      const message =
+        payload && (payload.error || payload.message)
+          ? payload.error || payload.message
+          : "The calendar could not be updated. Please try again.";
+      throw new Error(message);
+    }
+    return payload || {};
   }
 
   const state = {
     view: "month",
     cursor: startOfDay(new Date()),
-    events: loadEvents(),
+    events: loadInitialEvents(),
     activeEventId: null,
     editingId: null,
   };
@@ -1162,13 +1018,16 @@
           `<p>${notes}</p>` +
         "</div>" +
         '<div class="detail-actions">' +
-          '<button type="button" class="btn-outline-sm detail-delete" data-detail-action="delete">' +
-            '<i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i><span>Delete</span>' +
-          "</button>" +
-          '<span class="detail-actions-spacer"></span>' +
-          '<button type="button" class="btn-outline-sm" data-detail-action="edit">' +
-            '<i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i><span>Edit event</span>' +
-          "</button>" +
+          (event.editable
+            ? '<button type="button" class="btn-outline-sm detail-delete" data-detail-action="delete">' +
+                '<i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i><span>Delete</span>' +
+              "</button>" +
+              '<span class="detail-actions-spacer"></span>' +
+              '<button type="button" class="btn-outline-sm" data-detail-action="edit">' +
+                '<i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i><span>Edit event</span>' +
+              "</button>"
+            : '<span class="detail-actions-note">Booked appointment · manage in Find a Doctor</span>' +
+              '<span class="detail-actions-spacer"></span>') +
           '<button type="button" class="btn-primary-sm" data-close-modal><span>Close</span></button>' +
         "</div>" +
       "</div>"
@@ -1183,20 +1042,35 @@
     openModal(els.detailModal);
   }
 
-  function handleDetailAction(action) {
+  async function handleDetailAction(action) {
     const event = state.events.find((item) => item.id === state.activeEventId);
     if (!event) return;
     if (action === "edit") {
+      if (!event.editable) {
+        showToast("Booked appointments are managed in Find a Doctor.");
+        return;
+      }
       fillForm(event);
       return;
     }
     if (action === "delete") {
+      if (!event.editable) {
+        showToast("Booked appointments are managed in Find a Doctor.");
+        return;
+      }
       const confirmed = window.confirm(
         `Delete "${event.title}" from your calendar?`
       );
       if (!confirmed) return;
+      try {
+        await apiRequest(`${EVENTS_ENDPOINT}/${event.recordId}`, {
+          method: "DELETE",
+        });
+      } catch (error) {
+        showToast(error.message || "Could not delete this event.");
+        return;
+      }
       state.events = state.events.filter((item) => item.id !== event.id);
-      persistEvents();
       closeModals();
       render();
       showToast("Event deleted.");
@@ -1279,7 +1153,7 @@
     }
   });
 
-  els.form.addEventListener("submit", (event) => {
+  els.form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearFormError();
 
@@ -1322,39 +1196,65 @@
     const existing = state.editingId
       ? state.events.find((item) => item.id === state.editingId)
       : null;
-    const saved = normalizeEvent({
-      id: existing ? existing.id : generateId(),
+    if (existing && !existing.editable) {
+      showFormError("Booked appointments are managed in Find a Doctor.");
+      return;
+    }
+
+    const payload = {
       type,
       title,
       category,
       date,
       start: minutesToTime(startMinutes),
       end: normalizedEnd,
-      provider: data.get("provider"),
-      location: data.get("location"),
-      reminder: data.get("reminder"),
-      notes: data.get("notes"),
+      provider: String(data.get("provider") || ""),
+      location: String(data.get("location") || ""),
+      reminder: String(data.get("reminder") || ""),
+      notes: String(data.get("notes") || ""),
       status: existing ? existing.status : "",
-    });
+    };
 
-    if (!saved) {
-      showFormError("Could not save this event. Check the details and try again.");
-      return;
-    }
+    els.saveBtn.disabled = true;
+    els.saveBtn.querySelector("span").textContent = "Saving...";
 
-    if (existing) {
-      state.events = state.events.map((item) =>
-        item.id === existing.id ? saved : item
+    try {
+      const result = existing
+        ? await apiRequest(`${EVENTS_ENDPOINT}/${existing.recordId}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          })
+        : await apiRequest(EVENTS_ENDPOINT, {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+      const saved = normalizeEvent(result.event);
+      if (!saved) {
+        throw new Error("Could not save this event. Check the details and try again.");
+      }
+
+      if (existing) {
+        state.events = state.events.map((item) =>
+          item.id === existing.id ? saved : item
+        );
+      } else {
+        state.events.push(saved);
+      }
+
+      state.cursor = parseISODate(saved.date);
+      closeModals();
+      render();
+      showToast(existing ? "Event updated." : "Event added to your calendar.");
+    } catch (error) {
+      showFormError(
+        error.message || "Could not save this event. Check the details and try again."
       );
-    } else {
-      state.events.push(saved);
+    } finally {
+      els.saveBtn.disabled = false;
+      els.saveBtn.querySelector("span").textContent = state.editingId
+        ? "Save changes"
+        : "Save event";
     }
-
-    persistEvents();
-    state.cursor = parseISODate(saved.date);
-    closeModals();
-    render();
-    showToast(existing ? "Event updated." : "Event added to your calendar.");
   });
 
   /* ---------- Delegated clicks inside the calendar view ---------- */
@@ -1422,23 +1322,6 @@
 
     const eventTrigger = target.closest("[data-event-id]");
     if (eventTrigger) openDetail(eventTrigger.dataset.eventId);
-  });
-
-  els.resetDemoBtn.addEventListener("click", () => {
-    const confirmed = window.confirm(
-      "Reset the calendar to the sample schedule? Your added or edited events will be removed."
-    );
-    if (!confirmed) return;
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } catch (error) {
-      /* Nothing to clear if storage is unavailable. */
-    }
-    state.events = sampleEvents(new Date());
-    state.cursor = startOfDay(new Date());
-    closeModals();
-    render();
-    showToast("Sample schedule restored.");
   });
 
   function showToast(message) {

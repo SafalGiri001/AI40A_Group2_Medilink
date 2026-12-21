@@ -127,7 +127,7 @@
   gap: 10px;
 }
 
-.cal-prototype-badge {
+.cal-sync-badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -141,7 +141,7 @@
   white-space: nowrap;
 }
 
-.cal-prototype-dot {
+.cal-sync-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -1313,30 +1313,6 @@
   color: var(--text-secondary);
 }
 
-.cal-reset-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--brand-blue);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cal-reset-btn:hover {
-  text-decoration: underline;
-}
-
-.cal-reset-btn svg {
-  width: 13px;
-  height: 13px;
-}
-
 /* MODALS */
 
 body.cal-modal-open {
@@ -1612,6 +1588,12 @@ body.cal-modal-open {
 .detail-delete:hover {
   border-color: #fca5a5;
   background: #fef2f2;
+}
+
+.detail-actions-note {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /* Add / edit event form */

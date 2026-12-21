@@ -61,6 +61,100 @@ HEALTH_HISTORY_SAMPLES = [
     ),
 ]
 
+CALENDAR_EVENT_SAMPLES = [
+    {
+        "day_offset": -12,
+        "type": "appointment",
+        "title": "Annual health check-up",
+        "category": "Check-up",
+        "start": "09:00",
+        "end": "09:45",
+        "provider": "Dr. Sunita Maharjan",
+        "location": "City General Hospital, Kathmandu",
+        "reminder": "1 day before",
+        "status": "Completed",
+        "notes": "Routine annual screening. Blood pressure and BMI were within the normal range.",
+    },
+    {
+        "day_offset": -4,
+        "type": "reminder",
+        "title": "Take Vitamin D 1000 IU",
+        "category": "Medicine",
+        "start": "08:00",
+        "end": "08:15",
+        "provider": "Self-administered",
+        "location": "Home",
+        "reminder": "At time",
+        "status": "Completed",
+        "notes": "Take after breakfast with a glass of water.",
+    },
+    {
+        "day_offset": 0,
+        "type": "appointment",
+        "title": "Follow-up consultation",
+        "category": "Follow-up",
+        "start": "10:30",
+        "end": "11:15",
+        "provider": "Dr. Aarav Shrestha",
+        "location": "Patan Hospital, Lalitpur",
+        "reminder": "1 hour before",
+        "status": "Confirmed",
+        "notes": "Bring your recent reports, blood pressure log and current medicine list.",
+    },
+    {
+        "day_offset": 3,
+        "type": "appointment",
+        "title": "Cardiology OPD consultation",
+        "category": "Consultation",
+        "start": "10:30",
+        "end": "11:15",
+        "provider": "Dr. Sunita Maharjan",
+        "location": "Shahid Gangalal National Heart Centre, Bansbari",
+        "reminder": "1 hour before",
+        "status": "Confirmed",
+        "notes": "Discuss occasional palpitations and review the latest lipid profile.",
+    },
+    {
+        "day_offset": 4,
+        "type": "reminder",
+        "title": "Take Metformin 500 mg",
+        "category": "Medicine",
+        "start": "08:00",
+        "end": "08:15",
+        "provider": "Self-administered",
+        "location": "Home",
+        "reminder": "At time",
+        "status": "Active",
+        "notes": "Take with breakfast. Do not skip the evening dose.",
+    },
+    {
+        "day_offset": 6,
+        "type": "appointment",
+        "title": "Physiotherapy session",
+        "category": "Therapy",
+        "start": "16:00",
+        "end": "16:45",
+        "provider": "Dr. Nisha Karki",
+        "location": "Kathmandu Physio Clinic, Lazimpat",
+        "reminder": "30 minutes before",
+        "status": "Confirmed",
+        "notes": "Lower-back mobility session. Wear comfortable clothing and arrive 10 minutes early.",
+    },
+    {
+        "day_offset": 8,
+        "type": "reminder",
+        "title": "Refill blood pressure prescription",
+        "category": "Refill",
+        "start": "18:00",
+        "end": "18:20",
+        "provider": "MediLink Pharmacy",
+        "location": "New Baneshwor, Kathmandu",
+        "reminder": "1 day before",
+        "status": "Pending",
+        "notes": "Request a 30-day refill of Amlodipine 5 mg. Carry your prescription record.",
+    },
+]
+
 VERIFIED_DATE = "2026-12-16"
 
 TRAUMA_HOSPITALS = [
@@ -1562,6 +1656,58 @@ def seed_health_history():
     finally:
         db.close()
 
+def seed_calendar_events():
+    """Insert sample calendar events and reminders for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping calendar events")
+            return
+
+        today = date.today()
+        added = 0
+        for item in CALENDAR_EVENT_SAMPLES:
+            event_date = (today + timedelta(days=item["day_offset"])).isoformat()
+            if db.fetch_one(
+                "SELECT id FROM calendar_events "
+                "WHERE user_id = %s AND title = %s AND event_date = %s",
+                (user["id"], item["title"], event_date),
+            ):
+                continue
+            db.execute(
+                "INSERT INTO calendar_events "
+                "(user_id, event_type, title, category, event_date, start_time, "
+                " end_time, provider, location, reminder, notes, status) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    user["id"],
+                    item["type"],
+                    item["title"],
+                    item["category"],
+                    event_date,
+                    item["start"],
+                    item["end"],
+                    item["provider"],
+                    item["location"],
+                    item["reminder"],
+                    item["notes"],
+                    item["status"],
+                ),
+            )
+            added += 1
+
+        print(
+            f"added {added} calendar events"
+            if added
+            else "calendar events already seeded"
+        )
+    finally:
+        db.close()
+
+
 def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
@@ -1572,6 +1718,7 @@ def seed_database(reset=False):
     seed_drug_interactions()
     seed_first_aid_guides()
     seed_health_history()
+    seed_calendar_events()
 
     print(
         f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties, "

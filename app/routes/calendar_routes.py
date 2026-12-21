@@ -10,3 +10,27 @@ class CalendarRoutes:
 
     def register(self):
         self.bp.add_url_rule("/calendar", "index", self.controller.index)
+        self.bp.add_url_rule(
+            "/api/calendar/events",
+            "list_events",
+            self.controller.list_events,
+            methods=["GET"],
+        )
+        self.bp.add_url_rule(
+            "/api/calendar/events",
+            "create_event",
+            self.controller.create_event,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/api/calendar/events/<int:event_id>",
+            "update_event",
+            self.controller.update_event,
+            methods=["PUT", "PATCH"],
+        )
+        self.bp.add_url_rule(
+            "/api/calendar/events/<int:event_id>",
+            "delete_event",
+            self.controller.delete_event,
+            methods=["DELETE"],
+        )

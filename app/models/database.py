@@ -469,6 +469,29 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS calendar_events (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    event_type VARCHAR(20) NOT NULL DEFAULT 'appointment',
+                    title VARCHAR(120) NOT NULL,
+                    category VARCHAR(60) NOT NULL DEFAULT '',
+                    event_date DATE NOT NULL,
+                    start_time VARCHAR(10) NOT NULL DEFAULT '09:00',
+                    end_time VARCHAR(10) DEFAULT NULL,
+                    provider VARCHAR(120) NOT NULL DEFAULT '',
+                    location VARCHAR(180) NOT NULL DEFAULT '',
+                    reminder VARCHAR(60) NOT NULL DEFAULT '',
+                    notes TEXT,
+                    status VARCHAR(30) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_calendar_events_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_calendar_events_user_date (user_id, event_date)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS specialties (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     name VARCHAR(80) NOT NULL UNIQUE

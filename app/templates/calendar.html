@@ -26,9 +26,9 @@
           </div>
 
           <div class="cal-head-actions">
-            <span class="cal-prototype-badge">
-              <span class="cal-prototype-dot" aria-hidden="true"></span>
-              Prototype · sample schedule
+            <span class="cal-sync-badge">
+              <span class="cal-sync-dot" aria-hidden="true"></span>
+              Saved to your account
             </span>
             <button type="button" class="btn-primary-sm" id="addEventBtn">
               <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
@@ -92,12 +92,8 @@
                 </li>
               </ul>
               <p class="cal-legend-note">
-                Click any event to see its full details. Use <strong>Add event</strong> to organise a new appointment or reminder.
+                Click any event to see its full details. Booked appointments appear automatically; use <strong>Add event</strong> to save a new appointment or reminder to your account.
               </p>
-              <button type="button" class="cal-reset-btn" id="resetDemoBtn">
-                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
-                <span>Reset sample schedule</span>
-              </button>
             </section>
           </aside>
         </div>
@@ -207,5 +203,9 @@
 {% endblock %}
 
 {% block page_scripts %}
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
+    window.INITIAL_CALENDAR_EVENTS = {{ events | tojson }};
+  </script>
   <script src="{{ url_for('static', filename='js/calendar.js') }}" defer></script>
 {% endblock %}

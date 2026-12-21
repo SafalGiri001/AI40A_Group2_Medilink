@@ -1,9 +1,12 @@
 import unittest
+from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
+from app.models.calendar_model import CalendarModel
 from app.routes.calendar_routes import CalendarRoutes
 
 
@@ -43,7 +46,7 @@ def create_calendar_app():
                 ("/about", "about", "about"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
-                ("/first-aid", "first_aid", "first_aid"),
+                ("/first-aid", "first_aid", "first-aid"),
             ],
         )
     )
@@ -126,11 +129,54 @@ class CalendarPageTests(unittest.TestCase):
     def setUp(self):
         self.app = create_calendar_app()
         self.client = self.app.test_client()
+        appointments_patch = patch(
+            "app.controllers.calendar_controller.DoctorModel.appointments_for",
+            return_value=[],
+        )
+        events_patch = patch(
+            "app.controllers.calendar_controller.CalendarModel.events_for_user",
+            return_value=[],
+        )
+        self.appointments = appointments_patch.start()
+        self.events = events_patch.start()
+        self.addCleanup(appointments_patch.stop)
+        self.addCleanup(events_patch.stop)
 
     def _login(self):
         with self.client.session_transaction() as session:
             session["user_id"] = 1
             session["user_name"] = "Asha Rai"
+
+    def _sample_appointment(self):
+        return {
+            "id": 11,
+            "appointment_date": "2026-12-24",
+            "appointment_time": "10:30 AM",
+            "consultation_type": "In-person OPD",
+            "fee_label": "$50 / Rs. 1,500",
+            "status": "Demo Reserved",
+            "doctor_name": "Dr. Aarav Shrestha",
+            "specialty": "General Medicine",
+            "hospital_name": "Patan Hospital",
+        }
+
+    def _sample_event(self):
+        return {
+            "id": 5,
+            "user_id": 1,
+            "event_type": "reminder",
+            "title": "Take Metformin 500 mg",
+            "category": "Medicine",
+            "event_date": date(2026, 12, 25),
+            "start_time": "08:00",
+            "end_time": "08:15",
+            "provider": "Self-administered",
+            "location": "Home",
+            "reminder": "At time",
+            "notes": "Take with breakfast.",
+            "status": "Active",
+            "created_at": None,
+        }
 
     def test_calendar_requires_login(self):
         response = self.client.get("/calendar")
@@ -157,6 +203,27 @@ class CalendarPageTests(unittest.TestCase):
             'href="/calendar" class="menu-link active" aria-current="page"', html
         )
         self.assertNotIn('href="#"', html)
+        self.assertNotIn("resetDemoBtn", html)
+        self.assertNotIn("Prototype · sample schedule", html)
+
+    def test_calendar_loads_appointments_and_events_from_the_database(self):
+        self._login()
+        self.appointments.return_value = [self._sample_appointment()]
+        self.events.return_value = [self._sample_event()]
+
+        response = self.client.get("/calendar")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("window.INITIAL_CALENDAR_EVENTS", html)
+        self.assertIn("window.CSRF_TOKEN", html)
+        self.assertIn("In-person OPD with Dr. Aarav Shrestha", html)
+        self.assertIn("Take Metformin 500 mg", html)
+        self.assertIn("appointment-11", html)
+        self.assertIn("custom-5", html)
+        self.assertIn("2026-12-24", html)
+        self.assertEqual(self.appointments.call_args.args, (1,))
+        self.assertEqual(self.events.call_args.args, (1,))
 
     def test_markup_contains_the_view_switcher_and_toolbar(self):
         self._login()
@@ -177,7 +244,6 @@ class CalendarPageTests(unittest.TestCase):
             'id="calendarView"',
             'role="tabpanel"',
             'id="addEventBtn"',
-            'id="resetDemoBtn"',
             'id="nextUpCard"',
             'id="comingUpCard"',
         ):
@@ -212,6 +278,259 @@ class CalendarPageTests(unittest.TestCase):
                 self.assertIn(expected, html)
 
 
+class CalendarApiTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_calendar_app()
+        self.client = self.app.test_client()
+
+    def _login(self, user_id=7):
+        with self.client.session_transaction() as session:
+            session["user_id"] = user_id
+            session["user_name"] = "Asha Rai"
+
+    def _valid_payload(self, **overrides):
+        payload = {
+            "type": "reminder",
+            "title": "Take medicine",
+            "category": "Medicine",
+            "date": "2026-12-25",
+            "start": "8:00",
+            "end": "",
+            "provider": "",
+            "location": "Home",
+            "reminder": "At time",
+            "notes": "",
+            "status": "",
+        }
+        payload.update(overrides)
+        return payload
+
+    def _row(self, **overrides):
+        row = {
+            "id": 12,
+            "user_id": 7,
+            "event_type": "reminder",
+            "title": "Take medicine",
+            "category": "Medicine",
+            "event_date": date(2026, 12, 25),
+            "start_time": "08:00",
+            "end_time": None,
+            "provider": "",
+            "location": "Home",
+            "reminder": "At time",
+            "notes": "",
+            "status": "Active",
+            "created_at": None,
+        }
+        row.update(overrides)
+        return row
+
+    def test_calendar_api_requires_login(self):
+        for method, path in (
+            ("GET", "/api/calendar/events"),
+            ("POST", "/api/calendar/events"),
+            ("PUT", "/api/calendar/events/12"),
+            ("DELETE", "/api/calendar/events/12"),
+        ):
+            with self.subTest(method=method, path=path):
+                response = self.client.open(path, method=method, json={})
+                self.assertEqual(response.status_code, 401)
+                self.assertIn("error", response.get_json())
+
+    @patch("app.controllers.calendar_controller.DoctorModel.appointments_for")
+    @patch("app.controllers.calendar_controller.CalendarModel.events_for_user")
+    def test_list_events_merges_appointments_and_saved_events(
+        self, events_for_user, appointments_for
+    ):
+        self._login()
+        appointments_for.return_value = [
+            {
+                "id": 11,
+                "appointment_date": "2026-12-24",
+                "appointment_time": "10:30 AM",
+                "consultation_type": "In-person OPD",
+                "fee_label": "$50 / Rs. 1,500",
+                "status": "Demo Reserved",
+                "doctor_name": "Dr. Aarav Shrestha",
+                "specialty": "General Medicine",
+                "hospital_name": "Patan Hospital",
+            }
+        ]
+        events_for_user.return_value = [self._row()]
+
+        response = self.client.get("/api/calendar/events")
+
+        self.assertEqual(response.status_code, 200)
+        events = response.get_json()["events"]
+        self.assertEqual([event["id"] for event in events], ["appointment-11", "custom-12"])
+        appointment = events[0]
+        self.assertEqual(appointment["date"], "2026-12-24")
+        self.assertEqual(appointment["start"], "10:30")
+        self.assertEqual(appointment["provider"], "Dr. Aarav Shrestha")
+        self.assertEqual(appointment["location"], "Patan Hospital")
+        self.assertFalse(appointment["editable"])
+        self.assertEqual(appointment["source"], "appointment")
+        self.assertTrue(events[1]["editable"])
+        self.assertEqual(events[1]["source"], "custom")
+
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_create_event_normalizes_and_scopes_to_the_logged_in_user(self, create):
+        self._login(user_id=7)
+        create.return_value = self._row()
+
+        response = self.client.post(
+            "/api/calendar/events",
+            json=self._valid_payload(),
+        )
+
+        self.assertEqual(response.status_code, 201)
+        create.assert_called_once_with(
+            7,
+            {
+                "type": "reminder",
+                "title": "Take medicine",
+                "category": "Medicine",
+                "date": "2026-12-25",
+                "start": "08:00",
+                "end": "",
+                "provider": "",
+                "location": "Home",
+                "reminder": "At time",
+                "notes": "",
+                "status": "Active",
+            },
+        )
+        event = response.get_json()["event"]
+        self.assertEqual(event["id"], "custom-12")
+        self.assertEqual(event["date"], "2026-12-25")
+        self.assertEqual(event["record_id"], 12)
+
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_create_event_rejects_invalid_payloads(self, create):
+        self._login()
+        cases = (
+            ("missing title", {"title": ""}),
+            ("bad type", {"type": "meeting"}),
+            ("bad date", {"date": "2026-02-31"}),
+            ("bad start", {"start": "25:00"}),
+            ("end before start", {"start": "10:00", "end": "09:00"}),
+            ("bad end", {"end": "noon"}),
+            ("title too long", {"title": "a" * 81}),
+        )
+        for label, overrides in cases:
+            with self.subTest(case=label):
+                response = self.client.post(
+                    "/api/calendar/events",
+                    json=self._valid_payload(**overrides),
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
+        create.assert_not_called()
+
+    @patch("app.controllers.calendar_controller.CalendarModel.update_event")
+    def test_update_event_updates_the_users_record(self, update):
+        self._login(user_id=7)
+        update.return_value = self._row(title="Updated reminder")
+
+        payload = self._valid_payload(title="Updated reminder", status="Completed")
+        response = self.client.put("/api/calendar/events/12", json=payload)
+
+        self.assertEqual(response.status_code, 200)
+        args = update.call_args.args
+        self.assertEqual(args[0], 12)
+        self.assertEqual(args[1], 7)
+        self.assertEqual(args[2]["title"], "Updated reminder")
+        self.assertEqual(args[2]["status"], "Completed")
+        self.assertEqual(response.get_json()["event"]["title"], "Updated reminder")
+
+    @patch("app.controllers.calendar_controller.CalendarModel.update_event")
+    def test_update_event_returns_404_when_not_owned(self, update):
+        self._login()
+        update.return_value = None
+
+        response = self.client.patch(
+            "/api/calendar/events/99",
+            json=self._valid_payload(),
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    @patch("app.controllers.calendar_controller.CalendarModel.delete_event")
+    def test_delete_event_scopes_to_the_logged_in_user(self, delete):
+        self._login(user_id=7)
+        delete.return_value = True
+
+        response = self.client.delete("/api/calendar/events/12")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json(), {"deleted": True})
+        delete.assert_called_once_with(12, 7)
+
+    @patch("app.controllers.calendar_controller.CalendarModel.delete_event")
+    def test_delete_event_returns_404_when_not_owned(self, delete):
+        self._login()
+        delete.return_value = False
+
+        response = self.client.delete("/api/calendar/events/99")
+
+        self.assertEqual(response.status_code, 404)
+
+
+class CalendarModelTests(unittest.TestCase):
+    def test_queries_scope_events_to_the_user(self):
+        calls = []
+
+        class FakeDatabase:
+            def fetch_all(self, query, params=None):
+                calls.append((query, params))
+                return []
+
+            def fetch_one(self, query, params=None):
+                calls.append((query, params))
+                if "SELECT id FROM calendar_events" in query:
+                    return {"id": 5}
+                if "SELECT id, user_id" in query:
+                    return {"id": 5}
+                return None
+
+            def execute(self, query, params=None):
+                calls.append((query, params))
+                return 1
+
+            def close(self):
+                pass
+
+        with patch("app.models.calendar_model.Database", return_value=FakeDatabase()):
+            model = CalendarModel()
+            model.events_for_user(42)
+            model.find_for_user(5, 42)
+            model.update_event(5, 42, {
+                "type": "appointment",
+                "title": "Check-up",
+                "category": "Check-up",
+                "date": "2026-12-28",
+                "start": "09:00",
+                "end": "",
+                "provider": "",
+                "location": "",
+                "reminder": "",
+                "notes": "",
+                "status": "Confirmed",
+            })
+            model.delete_event(5, 42)
+
+        self.assertIn("WHERE user_id = %s", calls[0][0])
+        self.assertEqual(calls[0][1], (42,))
+        self.assertIn("WHERE id = %s AND user_id = %s", calls[1][0])
+        self.assertEqual(calls[1][1], (5, 42))
+        updates = [call for call in calls if call[0].lstrip().startswith("UPDATE")]
+        deletes = [call for call in calls if call[0].lstrip().startswith("DELETE")]
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(updates[0][1][-2:], (5, 42))
+        self.assertEqual(len(deletes), 1)
+        self.assertEqual(deletes[0][1], (5, 42))
+
+
 class CalendarAssetTests(unittest.TestCase):
     """The suite has no browser, so the acceptance criteria are asserted
     against the shipped template, script and stylesheet."""
@@ -234,11 +553,22 @@ class CalendarAssetTests(unittest.TestCase):
         self.assertIn('"week"', self.script)
         self.assertIn('"day"', self.script)
 
+    def test_script_loads_database_events_instead_of_samples(self):
+        self.assertIn("window.INITIAL_CALENDAR_EVENTS", self.script)
+        self.assertIn("/api/calendar/events", self.script)
+        self.assertIn("function loadInitialEvents(", self.script)
+        self.assertIn("function apiRequest(", self.script)
+        self.assertIn("X-CSRFToken", self.script)
+        self.assertIn("method: \"POST\"", self.script)
+        self.assertIn("method: \"PUT\"", self.script)
+        self.assertIn("method: \"DELETE\"", self.script)
+        self.assertNotIn("sampleEvents", self.script)
+        self.assertNotIn("localStorage", self.script)
+        self.assertNotIn("seed-past", self.script)
+
     def test_script_displays_appointments_and_reminders_on_dates(self):
-        self.assertIn("medilink.calendar.events.v1", self.script)
-        self.assertIn("function sampleEvents(", self.script)
-        self.assertIn('type: "appointment"', self.script)
-        self.assertIn('type: "reminder"', self.script)
+        self.assertIn('raw.type === "reminder"', self.script)
+        self.assertIn('"appointment"', self.script)
         self.assertIn("function eventsForDate(", self.script)
         self.assertIn("data-event-id=", self.script)
 
@@ -248,6 +578,8 @@ class CalendarAssetTests(unittest.TestCase):
         self.assertIn('data-event-id', self.script)
         self.assertIn("detailModal", self.script)
         self.assertIn("detailBody", self.script)
+        self.assertIn("event.editable", self.script)
+        self.assertIn("Booked appointment", self.script)
 
     def test_past_events_are_marked_both_in_script_and_styles(self):
         self.assertIn("function isEventPast(", self.script)
@@ -264,12 +596,12 @@ class CalendarAssetTests(unittest.TestCase):
         self.assertIn("escapeHtml(event.title)", self.script)
 
     def test_script_handles_forms_modals_and_persistence(self):
-        self.assertIn("function loadEvents(", self.script)
-        self.assertIn("function persistEvents(", self.script)
+        self.assertIn("function fillForm(", self.script)
         self.assertIn("function openModal(", self.script)
         self.assertIn("function closeModals(", self.script)
         self.assertIn('addEventListener("submit"', self.script)
         self.assertIn("Escape", self.script)
+        self.assertIn("const payload = {", self.script)
 
     def test_styles_cover_responsive_and_reduced_motion(self):
         self.assertIn("@media (max-width: 1240px)", self.styles)
