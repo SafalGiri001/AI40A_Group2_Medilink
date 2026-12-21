@@ -24,6 +24,7 @@
   {% if has_portal_sidebar %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/medibot.css') }}">
   {% block styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   {% block head_scripts %}{% endblock %}
@@ -64,6 +65,8 @@
       {% endblock %}
     </div>
   </div>
+
+  {% include "partials/medibot_widget.html" %}
 
   <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
