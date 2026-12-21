@@ -78,17 +78,17 @@
 .ec-search > i,
 .ec-search > svg {
   position: absolute;
-  left: 14px;
-  width: 18px;
-  height: 18px;
+  left: 13px;
+  width: 16px;
+  height: 16px;
   color: var(--text-muted);
   pointer-events: none;
 }
 
 .ec-search input {
   width: 100%;
-  height: 42px;
-  padding: 0 42px;
+  height: 40px;
+  padding: 0 40px 0 38px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
@@ -138,14 +138,17 @@
 }
 
 .ec-reset-btn {
-  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
   padding: 0 14px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -337,14 +340,16 @@
 .ec-city-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-pill);
   background-color: var(--bg-surface);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color var(--motion-base) var(--ease-standard),
@@ -561,10 +566,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 14px;
   border-radius: var(--radius-md);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
   transition: background-color var(--motion-base) var(--ease-standard),
