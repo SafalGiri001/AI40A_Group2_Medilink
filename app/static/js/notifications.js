@@ -478,20 +478,6 @@
     });
     actions.appendChild(clearButton);
 
-    if (link) {
-      var openLink = el("a", "notification-open");
-      openLink.href = link;
-      openLink.appendChild(document.createTextNode("Open"));
-      openLink.appendChild(icon("arrow-up-right"));
-      openLink.addEventListener("click", function (event) {
-        event.preventDefault();
-        event.stopPropagation();
-        markRead(item.id, { silent: true }).then(function () {
-          window.location.href = link;
-        });
-      });
-      actions.appendChild(openLink);
-    }
     meta.appendChild(actions);
     card.appendChild(meta);
 

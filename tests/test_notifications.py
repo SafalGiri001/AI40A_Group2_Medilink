@@ -942,12 +942,13 @@ class NotificationAssetTests(unittest.TestCase):
             'card.setAttribute("role", "link")',
             'card.setAttribute("tabindex", "0")',
             'event.key === "Enter" || event.key === " "',
-            'el("a", "notification-open")',
+            'card.addEventListener("click", function (event)',
             "window.location.href = link",
             "desktopAlert.onclick = function (event)",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.script)
+        self.assertNotIn("notification-open", self.script)
 
     def test_client_rejects_external_notification_links(self):
         self.assertIn(

@@ -35,7 +35,6 @@
 .notification-group-toggle:focus-visible,
 .notification-mark-read:focus-visible,
 .notification-clear:focus-visible,
-.notification-open:focus-visible,
 .notification-permission-note button:focus-visible {
     outline: 2px solid var(--brand-blue);
     outline-offset: 2px;
@@ -524,8 +523,7 @@
 }
 
 .notification-mark-read,
-.notification-clear,
-.notification-open {
+.notification-clear {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -576,24 +574,6 @@
     border-color: #f4c0ba;
     background: #fef3f2;
     color: #b42318;
-}
-
-.notification-open {
-    padding: 0 8px;
-    border: 1px solid #dce6f2;
-    background: #ffffff;
-    color: var(--brand-blue);
-    text-decoration: none;
-}
-
-.notification-open svg {
-    width: 12px;
-    height: 12px;
-}
-
-.notification-open:hover {
-    border-color: #bfd4ee;
-    background: #eef5ff;
 }
 
 .notification-group-toggle {
