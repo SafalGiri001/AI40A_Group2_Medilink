@@ -35,7 +35,12 @@ class NotificationController(BaseController):
 
     def _request_value(self, key):
         body = request.get_json(silent=True) or {}
-        return request.form.get(key) or body.get(key)
+        value = request.form.get(key)
+        if value is None:
+            value = body.get(key)
+        if value is None:
+            return ""
+        return str(value)
 
     def list_notifications(self):
         if not self.is_logged_in():
