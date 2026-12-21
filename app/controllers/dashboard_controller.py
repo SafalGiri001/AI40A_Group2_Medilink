@@ -3,9 +3,11 @@ from datetime import date, datetime
 from flask import current_app, render_template, session, url_for
 
 from app.controllers.base_controller import BaseController
+from app.controllers.calendar_controller import CalendarController
 from app.models.doctor_model import DoctorModel
 from app.models.prescription_model import PrescriptionModel
 from app.models.vault_model import VaultModel
+from app.utils.follow_up_reminders import format_clock
 
 
 def _parse_date(value):
@@ -33,6 +35,40 @@ class DashboardController(BaseController):
         self.vault_model = VaultModel()
         self.prescription_model = PrescriptionModel()
         self.doctor_model = DoctorModel()
+        self.calendar_controller = CalendarController()
+
+    def _follow_up_cards(self, reminders):
+        cards = []
+        for item in reminders:
+            when = _format_date(item.get("date"))
+            clock = format_clock(item.get("start"))
+            if clock:
+                when = f"{when} at {clock}"
+            if item.get("due"):
+                badge, pill_class = "Due now", "pill-amber"
+            elif item.get("is_snoozed"):
+                badge, pill_class = "Snoozed", "pill-blue"
+            else:
+                badge, pill_class = "Active", "pill-blue"
+            snoozed_meta = ""
+            if item.get("is_snoozed") and item.get("snoozed_label"):
+                snoozed_meta = f"Snoozed until {item['snoozed_label']}"
+            cards.append(
+                {
+                    "record_id": item.get("record_id"),
+                    "title": item.get("title") or "Follow-up reminder",
+                    "doctor": item.get("provider") or "Doctor",
+                    "meta": _join(
+                        [item.get("provider"), item.get("location"), when]
+                    ),
+                    "when": when,
+                    "badge": badge,
+                    "pill_class": pill_class,
+                    "snoozed_meta": snoozed_meta,
+                    "due": bool(item.get("due")),
+                }
+            )
+        return cards
 
     def dashboard(self):
         if not self.is_logged_in():
@@ -46,6 +82,19 @@ class DashboardController(BaseController):
         appointments = self.doctor_model.appointments_for(user_id) or []
 
         today_date = date.today()
+        now = datetime.now()
+        try:
+            follow_up_reminders = self.calendar_controller.active_follow_ups_for(
+                user_id, now
+            )
+        except Exception:
+            current_app.logger.warning(
+                "Unable to load follow-up reminders for the dashboard",
+                exc_info=True,
+            )
+            follow_up_reminders = []
+        active_follow_ups = self._follow_up_cards(follow_up_reminders)
+
         upcoming = []
         for appointment in appointments:
             appointment_day = _parse_date(appointment.get("appointment_date"))
@@ -171,7 +220,6 @@ class DashboardController(BaseController):
 
         user_name = session.get("user_name", "")
         initials = "".join(part[0] for part in user_name.split()[:2]).upper()
-        now = datetime.now()
         if now.hour < 12:
             greeting = "Good morning"
         elif now.hour < 17:
@@ -202,5 +250,6 @@ class DashboardController(BaseController):
             saved_reports_count=len(records),
             saved_reports_meta=saved_reports_meta,
             reminders=reminders,
+            active_follow_up_reminders=active_follow_ups,
             activity=activity[:6],
         )
