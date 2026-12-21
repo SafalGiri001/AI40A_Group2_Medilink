@@ -150,6 +150,90 @@ class NotificationTestCase(unittest.TestCase):
         self.assertEqual(response.get_json()["unread"], 0)
         self.assertEqual(response.get_json()["notifications"], [])
 
+    def test_create_notification_requires_login(self):
+        response = self.client.post(
+            "/api/notifications/test",
+            json={"message": "Please log in first."},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.model.create.assert_not_called()
+
+    def test_create_notification_applies_defaults(self):
+        login(self.client)
+        self.model.list_for_user.return_value = [notification_row(id=10)]
+
+        response = self.client.post(
+            "/api/notifications/test",
+            json={"message": "Medication reminder"},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.model.create.assert_called_once_with(
+            7,
+            group_code="ML-01",
+            category="direct",
+            status="In progress",
+            message="Medication reminder",
+            link="/dashboard",
+        )
+        self.assertEqual(response.get_json()["unread"], 1)
+
+    def test_create_notification_uses_bounded_custom_values(self):
+        login(self.client)
+        self.model.list_for_user.return_value = []
+
+        response = self.client.post(
+            "/api/notifications/test",
+            data={
+                "group_code": "RX-01",
+                "category": "watching",
+                "status": "Action needed",
+                "message": "  Review your prescription records.  ",
+                "link": "/prescriptions?filter=active",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.model.create.assert_called_once_with(
+            7,
+            group_code="RX-01",
+            category="watching",
+            status="Action needed",
+            message="Review your prescription records.",
+            link="/prescriptions?filter=active",
+        )
+
+    def test_create_notification_sanitizes_category_and_link(self):
+        login(self.client)
+        self.model.list_for_user.return_value = []
+
+        response = self.client.post(
+            "/api/notifications/test",
+            json={
+                "category": "unexpected",
+                "message": "Open a safe page.",
+                "link": "https://evil.example/phish",
+            },
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.model.create.assert_called_once_with(
+            7,
+            group_code="ML-01",
+            category="direct",
+            status="In progress",
+            message="Open a safe page.",
+            link="",
+        )
+
+        self.model.create.reset_mock()
+        self.client.post(
+            "/api/notifications/test",
+            json={"message": "Protocol-relative link.", "link": "//evil.example"},
+        )
+        self.assertEqual(self.model.create.call_args.kwargs["link"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
