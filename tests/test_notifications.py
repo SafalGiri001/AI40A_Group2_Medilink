@@ -234,6 +234,45 @@ class NotificationTestCase(unittest.TestCase):
         )
         self.assertEqual(self.model.create.call_args.kwargs["link"], "")
 
+    def test_clear_endpoints_require_login(self):
+        self.assertEqual(
+            self.client.post("/api/notifications/9/clear").status_code, 401
+        )
+        self.assertEqual(
+            self.client.post("/api/notifications/clear-all").status_code, 401
+        )
+        self.model.clear.assert_not_called()
+        self.model.clear_all.assert_not_called()
+
+    def test_clear_notification_removes_one_item_for_current_user(self):
+        login(self.client, user_id=11)
+        self.model.list_for_user.return_value = [
+            notification_row(id=10, message="Still here.")
+        ]
+
+        response = self.client.post("/api/notifications/9/clear")
+
+        self.assertEqual(response.status_code, 200)
+        self.model.clear.assert_called_once_with(9, 11)
+        payload = response.get_json()
+        self.assertEqual(
+            [item["id"] for item in payload["notifications"]], [10]
+        )
+        self.assertEqual(payload["unread"], 1)
+
+    def test_clear_all_notifications_returns_empty_state(self):
+        login(self.client, user_id=11)
+        self.model.list_for_user.return_value = []
+
+        response = self.client.post("/api/notifications/clear-all")
+
+        self.assertEqual(response.status_code, 200)
+        self.model.clear_all.assert_called_once_with(11)
+        payload = response.get_json()
+        self.assertEqual(payload["notifications"], [])
+        self.assertEqual(payload["unread"], 0)
+        self.assertEqual(payload["counts"], {"direct": 0, "watching": 0})
+
 
 if __name__ == "__main__":
     unittest.main()
