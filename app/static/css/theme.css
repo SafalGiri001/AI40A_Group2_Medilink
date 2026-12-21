@@ -356,11 +356,6 @@ html[data-theme="dark"] .detail-rows {
   border-color: var(--border-color);
 }
 
-html[data-theme="dark"] .btn-secondary-sm:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--border-strong);
-}
-
 html[data-theme="dark"] .toast {
   background-color: var(--bg-surface);
   color: var(--text-primary);

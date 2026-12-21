@@ -75,7 +75,7 @@
           <h2 class="section-heading">Hospitals, Clinics &amp; Pharmacies</h2>
           <div class="list-header-meta">
             <span id="mlResultCount" class="count-label" role="status">0 facilities</span>
-            <button type="button" id="mlResetFiltersBtn" class="btn-secondary-sm is-hidden">Reset filters</button>
+            <button type="button" id="mlResetFiltersBtn" class="btn-outline-sm is-hidden">Reset filters</button>
           </div>
         </div>
         <div id="mlDirectoryList" class="facility-grid"></div>
@@ -98,13 +98,13 @@
             <a
               id="mlDirectionsLink"
               href="{{ url_for('map.facility_map') }}"
-              class="btn-secondary-sm"
+              class="btn-outline-sm"
               data-map-base="{{ url_for('map.facility_map') }}"
             >Get Directions</a>
             <a
               id="mlProfileLink"
               href="{{ url_for('hospital.profile') }}"
-              class="btn-secondary-sm"
+              class="btn-outline-sm"
               data-profile-base="{{ url_for('hospital.profile') }}/"
             >View Hospital Profile</a>
           </div>
