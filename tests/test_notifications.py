@@ -123,6 +123,33 @@ class NotificationTestCase(unittest.TestCase):
             [item["id"] for item in ignored.get_json()["notifications"]], [1, 2]
         )
 
+    def test_mark_read_is_scoped_to_current_user(self):
+        login(self.client, user_id=11)
+        self.model.list_for_user.return_value = [
+            notification_row(id=9, read_at=READ_AT)
+        ]
+
+        response = self.client.post("/api/notifications/9/read")
+
+        self.assertEqual(response.status_code, 200)
+        self.model.mark_read.assert_called_once_with(9, 11)
+        payload = response.get_json()
+        self.assertEqual(payload["unread"], 0)
+        self.assertEqual(payload["counts"], {"direct": 0, "watching": 0})
+        self.assertTrue(payload["notifications"][0]["is_read"])
+
+    def test_mark_all_read_updates_unread_summary(self):
+        login(self.client, user_id=11)
+        self.model.list_for_user.return_value = []
+        self.model.mark_all_read.return_value = None
+
+        response = self.client.post("/api/notifications/read-all")
+
+        self.assertEqual(response.status_code, 200)
+        self.model.mark_all_read.assert_called_once_with(11)
+        self.assertEqual(response.get_json()["unread"], 0)
+        self.assertEqual(response.get_json()["notifications"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
