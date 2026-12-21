@@ -1,4 +1,5 @@
 import datetime
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
@@ -600,6 +601,115 @@ class NotificationCsrfTests(unittest.TestCase):
         response = client.get("/api/notifications")
 
         self.assertEqual(response.status_code, 200)
+
+
+class NotificationStreamTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.controller, self.model = create_notification_app()
+        self.client = self.app.test_client()
+
+    def test_stream_requires_login(self):
+        response = self.client.get("/api/notifications/stream")
+
+        self.assertEqual(response.status_code, 401)
+        self.model.seed_demo_if_empty.assert_not_called()
+
+    def test_stream_returns_sse_headers_and_notification_frame(self):
+        login(self.client, user_id=7)
+        self.model.seed_demo_if_empty.return_value = False
+        self.model.list_for_user.return_value = [
+            notification_row(id=4, category="watching", link="/map")
+        ]
+
+        response = self.client.get("/api/notifications/stream", buffered=False)
+        try:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, "text/event-stream")
+            self.assertEqual(
+                response.headers["Cache-Control"], "no-cache, no-transform"
+            )
+            self.assertEqual(response.headers["X-Accel-Buffering"], "no")
+            self.assertEqual(response.headers["Connection"], "keep-alive")
+            self.model.seed_demo_if_empty.assert_called_once_with(7)
+
+            chunk = next(iter(response.response))
+            if isinstance(chunk, bytes):
+                chunk = chunk.decode("utf-8")
+            lines = chunk.strip().splitlines()
+            self.assertEqual(lines[0], "event: notifications")
+            payload = json.loads(lines[1].removeprefix("data: "))
+            self.assertEqual(payload["unread"], 1)
+            self.assertEqual(payload["notifications"][0]["link"], "/map")
+        finally:
+            response.close()
+
+    def test_stream_sends_keep_alive_when_payload_is_unchanged(self):
+        login(self.client, user_id=7)
+        self.model.seed_demo_if_empty.return_value = False
+        row = notification_row(id=4, category="watching")
+        self.model.list_for_user.side_effect = [[row], [row]]
+
+        with patch("app.controllers.notification_controller.time.sleep"):
+            response = self.client.get(
+                "/api/notifications/stream", buffered=False
+            )
+            try:
+                iterator = iter(response.response)
+                first = next(iterator)
+                second = next(iterator)
+            finally:
+                response.close()
+
+        if isinstance(first, bytes):
+            first = first.decode("utf-8")
+        if isinstance(second, bytes):
+            second = second.decode("utf-8")
+        self.assertIn("event: notifications", first)
+        self.assertEqual(second, ": keep-alive\n\n")
+
+
+class NotificationTemplateTests(unittest.TestCase):
+    def setUp(self):
+        self.app, _, _ = create_notification_app()
+        self.template = self.app.jinja_env.get_template(
+            "partials/notification_center.html"
+        )
+
+    def test_notification_partial_only_renders_for_logged_in_users(self):
+        logged_in = self.template.render(session={"user_id": 7})
+        logged_out = self.template.render(session={})
+
+        self.assertIn('id="notificationCenter"', logged_in)
+        self.assertIn('id="notificationBell"', logged_in)
+        self.assertIn('id="notificationBadge"', logged_in)
+        self.assertIn('id="notificationClearAll"', logged_in)
+        self.assertIn('id="notificationBannerRegion"', logged_in)
+        self.assertEqual(logged_out.strip(), "")
+
+    def test_base_layout_includes_notification_assets_and_csrf_meta(self):
+        base = (
+            ROOT_PATH / "app" / "templates" / "base.html"
+        ).read_text(encoding="utf-8")
+        header = (
+            ROOT_PATH / "app" / "templates" / "partials" / "site_header.html"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn('<meta name="csrf-token" content="{{ csrf_token() }}">', base)
+        self.assertIn("css/notifications.css", base)
+        self.assertIn("js/notifications.js", base)
+        self.assertIn("partials/site_header.html", base)
+        self.assertIn("partials/notification_center.html", header)
+
+    def test_client_uses_sse_with_polling_fallback_and_csrf_headers(self):
+        script = (
+            ROOT_PATH / "app" / "static" / "js" / "notifications.js"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn('meta[name="csrf-token"]', script)
+        self.assertIn('"X-CSRFToken": csrfToken()', script)
+        self.assertIn("new EventSource(STREAM_URL)", script)
+        self.assertIn("window.setInterval", script)
+        self.assertIn("state.stream.close()", script)
 
 
 class NotificationAssetTests(unittest.TestCase):
