@@ -427,6 +427,328 @@
   color: #8c231e;
 }
 
+/* ===== Patient Reviews ===== */
+.reviews-card {
+  margin-top: 18px;
+}
+
+.reviews-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.reviews-list {
+  margin-top: 14px;
+}
+
+.review-item {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.review-item:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+.review-item:last-child {
+  padding-bottom: 0;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stars-row {
+  display: flex;
+  gap: 3px;
+}
+
+.stars-row .star-icon {
+  color: #f5b301;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.review-date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.review-quote {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.reviewer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+
+.reviewer-avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.reviewer-avatar .lucide {
+  width: 13px;
+  height: 13px;
+}
+
+.reviewer-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.own-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--brand-blue);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.review-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.review-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.review-action-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--brand-blue);
+}
+
+.review-action-btn:focus-visible {
+  outline: 3px solid rgba(47, 104, 184, 0.25);
+  outline-offset: 1px;
+}
+
+.review-action-danger {
+  color: var(--emergency-red);
+}
+
+.review-action-danger:hover {
+  background: var(--emergency-bg);
+  border-color: #fecaca;
+}
+
+.review-action-icon.lucide {
+  width: 12px;
+  height: 12px;
+}
+
+.reviews-empty {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.hospital-review-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.hospital-review-form h3 {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.star-picker {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.star-choice {
+  position: relative;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.star-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.star-choice span {
+  font-size: 25px;
+  color: #d5dbe5;
+  transition: color 0.12s ease;
+}
+
+.star-choice:hover span,
+.star-choice:has(~ .star-choice:hover) span,
+.star-choice.active span {
+  color: #f5b301;
+}
+
+.hospital-review-form textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.hospital-review-form textarea:focus {
+  outline: 2px solid rgba(47, 104, 184, 0.22);
+  border-color: var(--brand-blue);
+}
+
+.review-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.review-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-blue);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.review-submit-btn:hover { background: var(--brand-blue-hover); }
+
+.review-submit-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.review-submit-btn:focus-visible,
+.review-cancel-btn:focus-visible {
+  outline: 3px solid rgba(47, 104, 184, 0.25);
+  outline-offset: 2px;
+}
+
+.review-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.review-cancel-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--brand-blue);
+}
+
+.review-own-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: #f8fbff;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.review-login-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.review-login-note a {
+  color: var(--brand-blue);
+  font-weight: 600;
+}
+
+.review-login-note a:hover { text-decoration: underline; }
+
+.review-status {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.review-status.success {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #c4e3d2;
+}
+
+.review-status.error {
+  background: var(--emergency-bg);
+  color: var(--emergency-red);
+  border: 1px solid #fecaca;
+}
+
+#hospitalReviewFormWrap[hidden],
+#hospitalReviewOwnNote[hidden],
+#hospitalReviewStatus[hidden],
+#hospitalCancelEditBtn[hidden] {
+  display: none !important;
+}
+
 @media (max-width: 1000px) {
   .profile-grid {
     grid-template-columns: 1fr;

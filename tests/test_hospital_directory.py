@@ -454,6 +454,9 @@ def create_hospital_search_app(model):
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],

@@ -141,11 +141,16 @@
 
               <div class="reviews-list" id="reviewsList">
                 {% for rev in profile.reviews[:2] %}
-                  <article class="review-item">
-                    <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
-                      {% for _ in range(rev.rating) %}
-                        <span class="star-icon" aria-hidden="true">&#9733;</span>
-                      {% endfor %}
+                  <article class="review-item" data-review-id="{{ rev.id }}">
+                    <div class="review-head">
+                      <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
+                        {% for _ in range(rev.rating) %}
+                          <span class="star-icon" aria-hidden="true">&#9733;</span>
+                        {% endfor %}
+                      </div>
+                      <span class="review-date">
+                        {{ rev.display_date }}{% if rev.edited %} &middot; Edited{% endif %}
+                      </span>
                     </div>
                     <p class="review-quote">"{{ rev.comment }}"</p>
                     <div class="reviewer-row">
@@ -153,33 +158,60 @@
                         <i data-lucide="user" class="reviewer-user-icon"></i>
                       </span>
                       <span class="reviewer-name">- {{ rev.patient_name }}</span>
+                      {% if rev.is_own %}
+                        <span class="own-badge">Your review</span>
+                        <div class="review-actions">
+                          <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="{{ rev.id }}">
+                            <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
+                            Edit
+                          </button>
+                          <button type="button" class="review-action-btn review-action-danger" data-review-action="delete" data-review-id="{{ rev.id }}">
+                            <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
+                            Delete
+                          </button>
+                        </div>
+                      {% endif %}
                     </div>
                   </article>
+                {% else %}
+                  <p class="muted-note">No patient reviews yet.</p>
                 {% endfor %}
               </div>
 
               {% if session.get('user_id') %}
-                <form class="review-form" id="reviewForm">
-                  <h3>Write a review</h3>
-                  <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Your rating">
-                    {% for value in [1, 2, 3, 4, 5] %}
-                      <label class="star-choice" title="{{ value }} star{{ '' if value == 1 else 's' }}">
-                        <input type="radio" name="rating" value="{{ value }}"{% if value == 5 %} checked{% endif %} />
-                        <span aria-hidden="true">&#9733;</span>
-                      </label>
-                    {% endfor %}
-                  </div>
-                  <textarea
-                    id="reviewComment"
-                    rows="3"
-                    maxlength="1000"
-                    required
-                    aria-label="Your review"
-                    placeholder="Share your experience with this doctor..."
-                  ></textarea>
-                  <button type="submit" class="btn-book" id="submitReviewBtn">Submit review</button>
-                  <div id="reviewStatus" class="booking-status" role="status" aria-live="polite" hidden></div>
-                </form>
+                <div id="reviewFormWrap"{% if own_review %} hidden{% endif %}>
+                  <form class="review-form" id="reviewForm">
+                    <h3 id="reviewFormTitle">{{ 'Edit your review' if own_review else 'Write a review' }}</h3>
+                    <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Your rating">
+                      {% for value in [1, 2, 3, 4, 5] %}
+                        <label class="star-choice" title="{{ value }} star{{ '' if value == 1 else 's' }}">
+                          <input type="radio" name="rating" value="{{ value }}"{% if value == (own_review.rating if own_review else 5) %} checked{% endif %} />
+                          <span aria-hidden="true">&#9733;</span>
+                        </label>
+                      {% endfor %}
+                    </div>
+                    <textarea
+                      id="reviewComment"
+                      rows="3"
+                      maxlength="1000"
+                      required
+                      aria-label="Your review"
+                      placeholder="Share your experience with this doctor..."
+                    >{{ own_review.comment if own_review else '' }}</textarea>
+                    <div class="review-form-actions">
+                      <button type="submit" class="btn-book" id="submitReviewBtn">
+                        {{ 'Save changes' if own_review else 'Submit review' }}
+                      </button>
+                      <button type="button" class="review-cancel-btn" id="cancelEditBtn"{% if not own_review %} hidden{% endif %}>
+                        Cancel edit
+                      </button>
+                    </div>
+                  </form>
+                </div>
+                <p class="muted-note review-own-note" id="reviewOwnNote"{% if not own_review %} hidden{% endif %}>
+                  You have already reviewed this doctor. You can edit or delete your review above.
+                </p>
+                <div id="reviewStatus" class="booking-status" role="status" aria-live="polite" hidden></div>
               {% else %}
                 <p class="muted-note review-login-note">
                   <a href="{{ url_for('auth.login') }}">Log in</a> to write a review.

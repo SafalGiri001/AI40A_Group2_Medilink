@@ -1,7 +1,56 @@
 from datetime import date, datetime
 
+from pymysql.err import IntegrityError
+
 from app.models.base_model import BaseModel
 from app.models.database import Database
+
+
+def _iso_datetime(value):
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.isoformat(sep=" ", timespec="seconds")
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def _display_date(value):
+    if value is None:
+        return ""
+    if isinstance(value, (datetime, date)):
+        return value.strftime("%d %b %Y")
+    text = str(value)
+    try:
+        return datetime.fromisoformat(text).strftime("%d %b %Y")
+    except ValueError:
+        try:
+            return date.fromisoformat(text[:10]).strftime("%d %b %Y")
+        except ValueError:
+            return text
+
+
+def _serialize_review(row, current_user_id=None):
+    created_at = row.get("created_at")
+    updated_at = row.get("updated_at")
+    owner_id = row.get("user_id")
+    is_own = (
+        current_user_id is not None
+        and owner_id is not None
+        and int(owner_id) == int(current_user_id)
+    )
+    return {
+        "id": row.get("id"),
+        "patient_name": row.get("patient_name") or "Patient",
+        "rating": int(row.get("rating") or 0),
+        "comment": row.get("comment") or "",
+        "created_at": _iso_datetime(created_at),
+        "updated_at": _iso_datetime(updated_at),
+        "display_date": _display_date(created_at),
+        "edited": updated_at is not None,
+        "is_own": is_own,
+    }
 
 
 class DoctorModel(BaseModel):
@@ -69,7 +118,7 @@ class DoctorModel(BaseModel):
         """All doctors, used for the profile page's client-side data."""
         return self.search()
 
-    def get_profile(self, doctor_id):
+    def get_profile(self, doctor_id, user_id=None):
         """Assemble one doctor's full profile for the profile page/API."""
         db = Database()
         try:
@@ -106,8 +155,9 @@ class DoctorModel(BaseModel):
                     (doctor_id,),
                 )
             ]
-            reviews = db.fetch_all(
-                "SELECT patient_name, rating, comment FROM doctor_reviews "
+            raw_reviews = db.fetch_all(
+                "SELECT id, user_id, patient_name, rating, comment, "
+                "created_at, updated_at FROM doctor_reviews "
                 "WHERE doctor_id = %s ORDER BY created_at DESC, id DESC",
                 (doctor_id,),
             )
@@ -151,6 +201,10 @@ class DoctorModel(BaseModel):
             day["slots"].sort(
                 key=lambda s: datetime.strptime(s["slot_time"], "%I:%M %p")
             )
+
+        reviews = [_serialize_review(row, user_id) for row in raw_reviews]
+        # Keep the signed-in user's own review visible at the top of the summary.
+        reviews.sort(key=lambda item: not item["is_own"])
 
         return {
             "doctor": doctor,
@@ -274,37 +328,122 @@ class DoctorModel(BaseModel):
             db.close()
         return rows
 
-    def add_review(self, doctor_id, patient_name, rating, comment):
-        """Store a review and refresh the doctor's rating summary. Returns (review, error)."""
+    @staticmethod
+    def _refresh_doctor_summary(db, doctor_id):
+        summary = db.fetch_one(
+            "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+            "FROM doctor_reviews WHERE doctor_id = %s",
+            (doctor_id,),
+        )
+        average = round(float(summary["average"]), 1)
+        total = int(summary["total"])
+        db.execute(
+            "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
+            (total, average, doctor_id),
+        )
+        return average, total
+
+    @staticmethod
+    def _fetch_review(db, review_id, current_user_id=None):
+        row = db.fetch_one(
+            "SELECT id, user_id, patient_name, rating, comment, "
+            "created_at, updated_at FROM doctor_reviews WHERE id = %s",
+            (review_id,),
+        )
+        return _serialize_review(row, current_user_id) if row else None
+
+    def add_review(self, doctor_id, user_id, patient_name, rating, comment):
+        """Store one review per user and refresh the doctor's rating summary."""
         db = Database()
         try:
             doctor = db.fetch_one("SELECT id FROM doctors WHERE id = %s", (doctor_id,))
             if not doctor:
-                return None, "Doctor not found."
+                return None, "doctor_not_found"
 
-            db.execute(
-                "INSERT INTO doctor_reviews (doctor_id, patient_name, rating, comment) "
-                "VALUES (%s, %s, %s, %s)",
-                (doctor_id, patient_name, rating, comment),
+            existing = db.fetch_one(
+                "SELECT id FROM doctor_reviews WHERE doctor_id = %s AND user_id = %s",
+                (doctor_id, user_id),
             )
+            if existing:
+                return None, "duplicate_review"
 
-            summary = db.fetch_one(
-                "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
-                "FROM doctor_reviews WHERE doctor_id = %s",
-                (doctor_id,),
+            try:
+                with db.transaction():
+                    review_id = db.execute(
+                        "INSERT INTO doctor_reviews "
+                        "(doctor_id, user_id, patient_name, rating, comment) "
+                        "VALUES (%s, %s, %s, %s, %s)",
+                        (doctor_id, user_id, patient_name, rating, comment),
+                    )
+                    average, total = self._refresh_doctor_summary(db, doctor_id)
+            except IntegrityError:
+                return None, "duplicate_review"
+
+            review = self._fetch_review(db, review_id, user_id)
+            if review:
+                review["rating_average"] = average
+                review["review_count"] = total
+            return review, None
+        finally:
+            db.close()
+
+    def update_review(self, doctor_id, review_id, user_id, rating, comment):
+        """Update a review only when it belongs to the signed-in user."""
+        db = Database()
+        try:
+            row = db.fetch_one(
+                "SELECT id, user_id FROM doctor_reviews "
+                "WHERE id = %s AND doctor_id = %s",
+                (review_id, doctor_id),
             )
-            average = round(float(summary["average"]), 1)
-            db.execute(
-                "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
-                (summary["total"], average, doctor_id),
+            if not row:
+                return None, "review_not_found"
+            if row.get("user_id") is None or int(row["user_id"]) != int(user_id):
+                return None, "not_owner"
+
+            with db.transaction():
+                db.execute(
+                    "UPDATE doctor_reviews SET rating = %s, comment = %s, "
+                    "updated_at = CURRENT_TIMESTAMP "
+                    "WHERE id = %s AND doctor_id = %s AND user_id = %s",
+                    (rating, comment, review_id, doctor_id, user_id),
+                )
+                average, total = self._refresh_doctor_summary(db, doctor_id)
+
+            review = self._fetch_review(db, review_id, user_id)
+            if review:
+                review["rating_average"] = average
+                review["review_count"] = total
+            return review, None
+        finally:
+            db.close()
+
+    def delete_review(self, doctor_id, review_id, user_id):
+        """Delete a review only when it belongs to the signed-in user."""
+        db = Database()
+        try:
+            row = db.fetch_one(
+                "SELECT id, user_id FROM doctor_reviews "
+                "WHERE id = %s AND doctor_id = %s",
+                (review_id, doctor_id),
             )
+            if not row:
+                return None, "review_not_found"
+            if row.get("user_id") is None or int(row["user_id"]) != int(user_id):
+                return None, "not_owner"
+
+            with db.transaction():
+                db.execute(
+                    "DELETE FROM doctor_reviews "
+                    "WHERE id = %s AND doctor_id = %s AND user_id = %s",
+                    (review_id, doctor_id, user_id),
+                )
+                average, total = self._refresh_doctor_summary(db, doctor_id)
 
             return {
-                "patient_name": patient_name,
-                "rating": rating,
-                "comment": comment,
+                "deleted_id": review_id,
                 "rating_average": average,
-                "review_count": summary["total"],
+                "review_count": total,
             }, None
         finally:
             db.close()

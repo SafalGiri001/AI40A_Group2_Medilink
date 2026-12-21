@@ -74,6 +74,7 @@ def create_test_app():
         ("dashboard", "/dashboard", "dashboard"),
         ("health_history", "/health-history", "index"),
         ("vault", "/vault", "vault"),
+        ("feedback", "/feedback", "index"),
     ):
         bp = Blueprint(name, __name__)
         bp.add_url_rule(rule, endpoint, lambda: name)
@@ -237,10 +238,14 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn('value="27.7"', html)
         self.assertIn('value="85.3"', html)
 
+    @patch(
+        "app.controllers.hospital_controller.HospitalModel.get_reviews",
+        return_value=[],
+    )
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     @patch("app.controllers.emergency_controller.FacilityModel.get_all")
     def test_emergency_finder_view_profile_opens_selected_hospital(
-        self, get_all, get_by_id
+        self, get_all, get_by_id, get_reviews
     ):
         get_all.return_value = [
             {
@@ -291,8 +296,9 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn("Clicked Hospital", profile_html)
         self.assertIn("Selected hospital overview.", profile_html)
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
+    def test_hospital_profile_uses_the_canonical_url(self, get_by_id, get_reviews):
         get_by_id.return_value = {
             "id": 4,
             "name": "Test Hospital",
@@ -311,10 +317,17 @@ class ScopedFeatureTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         get_by_id.assert_called_once_with(4)
+        get_reviews.assert_called_once_with(4, None)
         self.assertIn(b"Test Hospital", response.data)
 
+    @patch(
+        "app.controllers.hospital_controller.HospitalModel.get_reviews",
+        return_value=[],
+    )
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_hospital_profile_renders_in_the_shared_portal_shell(self, get_by_id):
+    def test_hospital_profile_renders_in_the_shared_portal_shell(
+        self, get_by_id, get_reviews
+    ):
         get_by_id.return_value = {
             "id": 4,
             "name": "Test Hospital",
@@ -387,8 +400,14 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn("q=Test", href)
         self.assertNotIn("google.com/maps", html)
 
+    @patch(
+        "app.controllers.hospital_controller.HospitalModel.get_reviews",
+        return_value=[],
+    )
     @patch("app.controllers.hospital_controller.HospitalModel.get_default")
-    def test_default_hospital_profile_renders_empty_states(self, get_default):
+    def test_default_hospital_profile_renders_empty_states(
+        self, get_default, get_reviews
+    ):
         get_default.return_value = {
             "id": 1,
             "name": "Default Hospital",
@@ -415,8 +434,14 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn("Facility details are not listed", html)
         self.assertIn("Contact local emergency services", html)
 
+    @patch(
+        "app.controllers.hospital_controller.HospitalModel.get_reviews",
+        return_value=[],
+    )
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_pharmacy_profile_renders_pharmacy_specific_sections(self, get_by_id):
+    def test_pharmacy_profile_renders_pharmacy_specific_sections(
+        self, get_by_id, get_reviews
+    ):
         get_by_id.return_value = {
             "id": 124,
             "name": "Life Style Medical Hall",

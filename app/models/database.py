@@ -110,6 +110,22 @@ def _ensure_unique_key(db, table, key_name, columns):
         db.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {key_name} ({columns})")
 
 
+def _ensure_foreign_key(db, table, key_name, column, ref_table, on_delete="CASCADE"):
+    """Add a foreign key to a table that was created before the key existed."""
+    existing = db.fetch_one(
+        "SELECT COUNT(*) AS total FROM information_schema.TABLE_CONSTRAINTS "
+        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s "
+        "AND CONSTRAINT_NAME = %s AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+        (table, key_name),
+    )["total"]
+
+    if not existing:
+        db.execute(
+            f"ALTER TABLE {table} ADD CONSTRAINT {key_name} FOREIGN KEY ({column}) "
+            f"REFERENCES {ref_table} (id) ON DELETE {on_delete}"
+        )
+
+
 PRESCRIPTION_TABLES_SQL = (
     """
     CREATE TABLE IF NOT EXISTS prescriptions (
@@ -411,12 +427,67 @@ class Database:
                 CREATE TABLE IF NOT EXISTS doctor_reviews (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     doctor_id INT NOT NULL,
+                    user_id INT DEFAULT NULL,
                     patient_name VARCHAR(100) NOT NULL,
                     rating INT NOT NULL DEFAULT 5,
                     comment TEXT NOT NULL,
                     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP NULL DEFAULT NULL,
                     CONSTRAINT fk_reviews_doctor FOREIGN KEY (doctor_id)
-                        REFERENCES doctors (id) ON DELETE CASCADE
+                        REFERENCES doctors (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_reviews_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_doctor_reviews_doctor_user (doctor_id, user_id)
+                )
+            """)
+
+            cls._ensure_columns(
+                db,
+                "doctor_reviews",
+                {
+                    "user_id": "INT DEFAULT NULL",
+                    "updated_at": "TIMESTAMP NULL DEFAULT NULL",
+                },
+            )
+            _ensure_unique_key(
+                db,
+                "doctor_reviews",
+                "uq_doctor_reviews_doctor_user",
+                "doctor_id, user_id",
+            )
+            _ensure_foreign_key(
+                db, "doctor_reviews", "fk_reviews_user", "user_id", "users"
+            )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_reviews (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    hospital_id INT NOT NULL,
+                    user_id INT NOT NULL,
+                    patient_name VARCHAR(100) NOT NULL,
+                    rating INT NOT NULL DEFAULT 5,
+                    comment TEXT NOT NULL,
+                    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP NULL DEFAULT NULL,
+                    CONSTRAINT fk_hospital_reviews_hospital FOREIGN KEY (hospital_id)
+                        REFERENCES hospitals (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_hospital_reviews_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_hospital_reviews_hospital_user (hospital_id, user_id)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS user_feedback (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT DEFAULT NULL,
+                    feedback_type VARCHAR(20) NOT NULL,
+                    message TEXT NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'new',
+                    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_user_feedback_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE SET NULL,
+                    KEY idx_user_feedback_user_created (user_id, created_at)
                 )
             """)
 

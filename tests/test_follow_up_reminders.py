@@ -114,6 +114,9 @@ def create_follow_up_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "hospital",
             [

@@ -6,6 +6,8 @@
     <span class="dot" aria-hidden="true">&middot;</span>
     <a href="{{ url_for('pages.about') }}#contact">Contact</a>
     <span class="dot" aria-hidden="true">&middot;</span>
+    <a href="{{ url_for('feedback.index') }}"{% if active_page == 'feedback' %} class="active-footer"{% endif %}>Feedback</a>
+    <span class="dot" aria-hidden="true">&middot;</span>
     <a href="{{ url_for('pages.privacy') }}"{% if active_page == 'privacy' %} class="active-footer"{% endif %}>Privacy policy</a>
     <span class="dot" aria-hidden="true">&middot;</span>
     <a href="{{ url_for('pages.terms') }}"{% if active_page == 'terms' %} class="active-footer"{% endif %}>Terms of use</a>

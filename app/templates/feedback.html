@@ -1,0 +1,162 @@
+{% extends "portal_base.html" %}
+{% set active_page = "feedback" %}
+
+{% block title %}Feedback — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}" />
+{% endblock %}
+
+{% block content %}
+  {% set icon_for_type = {"problem": "circle-alert", "suggestion": "lightbulb", "compliment": "heart-handshake"} %}
+
+  <section class="page-head">
+    <div>
+      <h1 class="page-title">Send Feedback</h1>
+      <p class="page-subtitle">Report a problem, share a suggestion, or let us know what worked well.</p>
+    </div>
+    <span class="pill">
+      <i data-lucide="message-square-heart" class="icon-xs" aria-hidden="true"></i>
+      <span>We read every message</span>
+    </span>
+  </section>
+
+  <div class="feedback-layout">
+    <form class="card section-card feedback-form" action="{{ url_for('feedback.index') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="section-icon-badge" aria-hidden="true">
+            <i data-lucide="message-square" class="icon-sm"></i>
+          </span>
+          <div>
+            <h2 class="card-title">Share your feedback</h2>
+            <p class="card-subtitle">Choose a feedback type and tell us what is on your mind.</p>
+          </div>
+        </div>
+      </div>
+
+      <fieldset class="feedback-types">
+        <legend>Feedback type *</legend>
+        <div class="feedback-type-grid">
+          {% for key, label, description in feedback_types %}
+            <label class="feedback-type-option">
+              <input
+                type="radio"
+                name="feedback_type"
+                value="{{ key }}"
+                required
+                {% if selected_type == key %}checked{% endif %}
+              />
+              <span class="feedback-type-content">
+                <span class="feedback-type-icon" aria-hidden="true">
+                  <i data-lucide="{{ icon_for_type.get(key, 'message-circle') }}" class="icon-sm"></i>
+                </span>
+                <strong>{{ label }}</strong>
+                <small>{{ description }}</small>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="field full feedback-message-field">
+        <label for="feedbackMessage">Your feedback *</label>
+        <textarea
+          id="feedbackMessage"
+          name="message"
+          rows="6"
+          minlength="5"
+          maxlength="2000"
+          required
+          placeholder="Describe the problem, suggestion, or compliment in detail..."
+        >{{ message }}</textarea>
+        <div class="feedback-message-meta">
+          <small>Include steps to reproduce a problem if you can.</small>
+          <small id="feedbackCharCount" aria-live="polite">0 / 2000</small>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <div class="form-notes">
+          <span class="validation-note">Your feedback is stored with your account and reviewed by the MediLink team.</span>
+        </div>
+        <div class="buttons">
+          <button type="submit" class="btn-primary-sm" id="submitFeedbackBtn">
+            <i data-lucide="send" class="icon-xs" aria-hidden="true"></i>
+            <span>Submit feedback</span>
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="feedback-side">
+      <section class="card section-card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <span class="section-icon-badge" aria-hidden="true">
+              <i data-lucide="list-checks" class="icon-sm"></i>
+            </span>
+            <h2 class="card-title">What happens next?</h2>
+          </div>
+        </div>
+        <ol class="feedback-steps">
+          <li>
+            <span>1</span>
+            <div>
+              <strong>We receive your message</strong>
+              <p>Your feedback appears in the MediLink review queue.</p>
+            </div>
+          </li>
+          <li>
+            <span>2</span>
+            <div>
+              <strong>We review the details</strong>
+              <p>Problems are triaged first, then suggestions and compliments.</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span>
+            <div>
+              <strong>We improve MediLink</strong>
+              <p>Your input helps us fix issues and prioritise new features.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      {% if recent_feedback %}
+        <section class="card section-card feedback-recent" aria-labelledby="recentFeedbackHeading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="history" class="icon-sm"></i>
+              </span>
+              <h2 class="card-title" id="recentFeedbackHeading">Recent feedback</h2>
+            </div>
+          </div>
+          <ul class="feedback-recent-list">
+            {% for item in recent_feedback %}
+              <li class="feedback-recent-item">
+                <div class="feedback-recent-head">
+                  <span class="pill">{{ item.type_label }}</span>
+                  <span class="feedback-status">{{ item.status_label }}</span>
+                </div>
+                <p>{{ item.message }}</p>
+                {% if item.display_date %}
+                  <small>Submitted {{ item.display_date }}</small>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='js/feedback.js') }}" defer></script>
+{% endblock %}

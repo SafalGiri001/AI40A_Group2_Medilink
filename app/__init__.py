@@ -149,6 +149,11 @@ def create_app():
     emergency_routes.register()
     app.register_blueprint(emergency_routes.bp)
 
+    from app.routes.feedback_routes import FeedbackRoutes
+    feedback_routes = FeedbackRoutes()
+    feedback_routes.register()
+    app.register_blueprint(feedback_routes.bp)
+
     from app.routes.hospital_routes import HospitalRoutes
     hospital_routes = HospitalRoutes()
     hospital_routes.register()
