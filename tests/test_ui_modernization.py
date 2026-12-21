@@ -386,6 +386,22 @@ class PageMotionAndAccessibilityTests(unittest.TestCase):
         self.assertIn(".login-card", auth_reduced)
         self.assertIn("animation: none", auth_reduced)
 
+    def test_lucide_icon_selectors_cover_replaced_svg_tags(self):
+        checks = {
+            "app/static/css/first_aid.css": (
+                ".search-box > i,\n.search-box > svg {",
+                ".icon-badge i,\n.icon-badge svg {",
+                ".scope-icon i,\n.scope-icon svg {",
+            ),
+            "app/static/css/prescription-checker.css": (
+                ".consult-advisory i,\n.consult-advisory svg {",
+            ),
+        }
+        for path, tokens in checks.items():
+            styles = read(path)
+            for token in tokens:
+                self.assertIn(token, styles)
+
     def test_base_focus_visible_and_reduced_motion_baselines(self):
         base_css = read("app/static/css/base.css")
         for token in (

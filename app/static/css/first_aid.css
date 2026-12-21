@@ -70,8 +70,10 @@ border-color: var(--brand-blue);
 box-shadow: var(--focus-ring);
 }
 
-.search-box > i {
+.search-box > i,
+.search-box > svg {
 width: 20px;
+height: 20px;
 color: var(--text-muted);
 flex-shrink: 0;
 }
@@ -152,7 +154,8 @@ border-radius: var(--radius-md);
 margin-bottom: 18px;
 }
 
-.icon-badge i {
+.icon-badge i,
+.icon-badge svg {
 width: 25px;
 height: 25px;
 }
@@ -304,7 +307,8 @@ background: rgba(255, 255, 255, 0.18);
 border-radius: var(--radius-md);
 }
 
-.scope-icon i {
+.scope-icon i,
+.scope-icon svg {
 width: 35px;
 height: 35px;
 }
