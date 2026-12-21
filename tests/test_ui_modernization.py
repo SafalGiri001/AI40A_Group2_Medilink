@@ -426,5 +426,32 @@ class PageMotionAndAccessibilityTests(unittest.TestCase):
         self.assertIn("if (window.lucide) {\n      lucide.createIcons();", template)
 
 
+class HomepageMediBotCardTests(unittest.TestCase):
+    def test_homepage_medibot_card_opens_the_shared_chat(self):
+        homepage = read("app/templates/homepage.html")
+        self.assertIn(
+            '<button\n'
+            '            type="button"\n'
+            '            class="feature-card"\n'
+            '            data-medibot-open\n'
+            '            aria-controls="medibotPanel"\n'
+            '          >',
+            homepage,
+        )
+        self.assertIn("MediBot Assistant", homepage)
+
+        script = read("app/static/js/medibot.js")
+        self.assertIn('querySelectorAll("[data-medibot-open]")', script)
+        self.assertIn("setOpen(true);", script)
+
+        styles = read("app/static/css/homepage.css")
+        for token in (
+            "button.feature-card {",
+            "button.feature-card:hover",
+            "button.feature-card:active",
+        ):
+            self.assertIn(token, styles)
+
+
 if __name__ == "__main__":
     unittest.main()

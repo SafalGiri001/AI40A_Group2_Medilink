@@ -71,13 +71,18 @@
             <p class="feature-desc">Keep all your medical records safely in one place.</p>
           </a>
 
-          <article class="feature-card">
+          <button
+            type="button"
+            class="feature-card"
+            data-medibot-open
+            aria-controls="medibotPanel"
+          >
             <div class="feature-icon-badge" aria-hidden="true">
               <i data-lucide="bot"></i>
             </div>
             <h3 class="feature-title">MediBot Assistant</h3>
             <p class="feature-desc">Get instant health guidance and navigation support.</p>
-          </article>
+          </button>
 
           <a href="{{ url_for('emergency.emergency_support') }}" class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">

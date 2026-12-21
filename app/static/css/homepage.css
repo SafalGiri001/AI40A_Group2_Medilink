@@ -149,18 +149,30 @@
     transform var(--motion-base) var(--ease-out);
 }
 
-a.feature-card:hover {
+button.feature-card {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+
+a.feature-card:hover,
+button.feature-card:hover {
   box-shadow: var(--shadow-card-hover);
   border-color: rgba(37, 99, 235, 0.25);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  a.feature-card:hover {
+  a.feature-card:hover,
+  button.feature-card:hover {
     transform: translateY(var(--lift-md));
   }
 }
 
-a.feature-card:active {
+a.feature-card:active,
+button.feature-card:active {
   transform: translateY(0) scale(0.99);
 }
 
@@ -368,6 +380,8 @@ a.feature-card:active {
 
   a.feature-card:hover,
   a.feature-card:active,
+  button.feature-card:hover,
+  button.feature-card:active,
   .btn-white:hover,
   .btn-white:active {
     transform: none;
