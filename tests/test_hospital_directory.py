@@ -15,6 +15,35 @@ import seed
 
 ROOT = Path(__file__).resolve().parents[1]
 
+DIRECTORY_HOSPITALS = {
+    "Anandaban Hospital",
+    "Ayurveda Hospital Naradevi",
+    "Bajrabarahi Chapagaun Hospital",
+    "Bhaktapur Cancer Hospital",
+    "Blue Cross Hospital",
+    "Chirayu National Hospital & Medical Institute",
+    "Green City Hospital",
+    "Helping Hands Community Hospital",
+    "Kanti Children's Hospital",
+    "Kathmandu Model Hospital",
+    "Manmohan Memorial Community Hospital",
+    "Manmohan Memorial Medical College & Teaching Hospital",
+    "Mental Hospital Lagankhel",
+    "MIDAT Hospital",
+    "Nagarik Community Teaching Hospital",
+    "Nepal Cancer Hospital & Research Centre",
+    "Nepal Eye Hospital",
+    "Om Hospital & Research Centre",
+    "Paropakar Maternity & Women's Hospital",
+    "Shahid Dharmabhakta National Transplant Center",
+    "Shahid Gangalal National Heart Centre",
+    "Siddhi Memorial Hospital",
+    "Sukraraj Tropical & Infectious Disease Hospital",
+    "Sumeru Hospital",
+    "Tilganga Institute of Ophthalmology",
+    "Vayodha Hospital",
+}
+
 class HospitalDirectoryDatasetTests(unittest.TestCase):
     def test_verified_trauma_conflicts_use_reconciled_live_values(self):
         by_name = {item["name"]: item for item in seed.TRAUMA_HOSPITALS}
@@ -51,6 +80,249 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         ):
             self.assertEqual(by_name[name]["hours_badge"], "Open 24 hours")
             datetime.date.fromisoformat(by_name[name]["last_verified"])
+
+
+class DirectoryHospitalDatasetTests(unittest.TestCase):
+    def test_directory_hospitals_are_seeded_as_valid_hospitals(self):
+        facilities = seed.DIRECTORY_HOSPITALS
+        self.assertEqual(len(facilities), 26)
+        self.assertEqual({item["name"] for item in facilities}, DIRECTORY_HOSPITALS)
+
+        for item in facilities:
+            with self.subTest(hospital=item["name"]):
+                self.assertEqual(item["facility_type"], "hospital")
+                self.assertIn(item["city"], {"Kathmandu", "Lalitpur", "Bhaktapur"})
+                self.assertTrue(item["address"].strip())
+                self.assertTrue(item["phone"].startswith("+977"))
+                if item["specialty"] is not None:
+                    self.assertTrue(item["specialty"].strip())
+                self.assertTrue(item["overview"].strip())
+                self.assertTrue(item["hours_badge"].strip())
+                self.assertTrue(item["opd_hours"].strip())
+                if item["er_hours"] is not None:
+                    self.assertIn("24", item["er_hours"])
+                for key in ("services", "departments", "facilities"):
+                    self.assertIsInstance(item[key], list)
+                self.assertTrue(item["services"])
+                self.assertTrue(item["facilities"])
+                self.assertGreaterEqual(item["latitude"], 27.55)
+                self.assertLessEqual(item["latitude"], 27.8)
+                self.assertGreaterEqual(item["longitude"], 85.2)
+                self.assertLessEqual(item["longitude"], 85.5)
+
+    def test_directory_entries_use_checked_values(self):
+        by_name = {item["name"]: item for item in seed.DIRECTORY_HOSPITALS}
+
+        bhaktapur_cancer = by_name["Bhaktapur Cancer Hospital"]
+        self.assertEqual(bhaktapur_cancer["phone"], "+977-01-6611532")
+        self.assertIsNone(bhaktapur_cancer["emergency_phone"])
+        self.assertEqual(
+            bhaktapur_cancer["opd_hours"],
+            "Mon-Fri, 8:30 AM - 4:00 PM; closed Sat-Sun",
+        )
+
+        self.assertEqual(
+            by_name["Tilganga Institute of Ophthalmology"]["opd_hours"],
+            "Sun-Fri, 8:00 AM - 7:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Nepal Eye Hospital"]["opd_hours"],
+            "Sun-Fri, 9:00 AM - 3:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Shahid Dharmabhakta National Transplant Center"]["opd_hours"],
+            "Sun-Fri, 9:00 AM - 5:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Nepal Cancer Hospital & Research Centre"]["phone"],
+            "+977-01-5971666",
+        )
+        self.assertEqual(
+            by_name["Anandaban Hospital"]["phone"],
+            "+977-01-6218398",
+        )
+
+        om = by_name["Om Hospital & Research Centre"]
+        self.assertEqual(om["phone"], "+977-01-4566178")
+        self.assertEqual(om["emergency_phone"], "+977-01-4580000")
+        self.assertIsNone(om["specialty"])
+        self.assertEqual(om["tags"], "hospital, general")
+
+        self.assertIsNone(by_name["Ayurveda Hospital Naradevi"]["er_hours"])
+        self.assertEqual(
+            by_name["Green City Hospital"]["opd_hours"],
+            "Mon-Fri, 7:00 AM - 8:00 PM; Sat-Sun, 10:00 AM - 5:00 PM",
+        )
+        self.assertEqual(
+            by_name["Bajrabarahi Chapagaun Hospital"]["er_hours"],
+            "Open 24 hours",
+        )
+
+    def test_directory_does_not_duplicate_trauma_dataset_rows(self):
+        trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
+        directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
+        self.assertEqual(len(trauma_names & directory_names), 0)
+
+
+class _FakeSeedDB:
+    def __init__(self):
+        self.calls = []
+        self.closed = False
+        self.ids = {
+            item["name"]: index
+            for index, item in enumerate(seed.DIRECTORY_HOSPITALS, start=100)
+        }
+
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+        return 1
+
+    def fetch_one(self, query, params=None):
+        self.calls.append((query, params))
+        self.assert_select(query)
+        return {"id": self.ids[params[0]]}
+
+    @staticmethod
+    def assert_select(query):
+        if not query.startswith("SELECT id FROM hospitals WHERE name = %s"):
+            raise AssertionError(f"unexpected fetch_one query: {query}")
+
+    def close(self):
+        self.closed = True
+
+
+class DirectoryHospitalSeedTests(unittest.TestCase):
+    def test_seed_directory_hospitals_upserts_base_rows_and_normalized_children(self):
+        fake_db = _FakeSeedDB()
+        seed.seed_directory_hospitals(db=fake_db, verbose=False)
+
+        self.assertFalse(fake_db.closed)
+        base_rows = [
+            (query, params)
+            for query, params in fake_db.calls
+            if query.startswith("INSERT INTO hospitals")
+        ]
+        self.assertEqual(len(base_rows), 26)
+        for query, params in base_rows:
+            self.assertIn("ON DUPLICATE KEY UPDATE", query)
+            self.assertEqual(query.count("%s"), 15)
+            self.assertEqual(len(params), 15)
+            self.assertNotIn("services =", query)
+            self.assertNotIn("departments =", query)
+            self.assertNotIn("facilities =", query)
+
+        params_by_name = {params[0]: params for _, params in base_rows}
+        self.assertEqual(set(params_by_name), DIRECTORY_HOSPITALS)
+        self.assertEqual(
+            params_by_name["Bhaktapur Cancer Hospital"][11],
+            "Mon-Fri, 8:30 AM - 4:00 PM; closed Sat-Sun",
+        )
+        self.assertIsNone(params_by_name["Bhaktapur Cancer Hospital"][5])
+        self.assertEqual(
+            params_by_name["Nepal Cancer Hospital & Research Centre"][4],
+            "+977-01-5971666",
+        )
+        self.assertEqual(
+            params_by_name["Anandaban Hospital"][4],
+            "+977-01-6218398",
+        )
+
+        by_name = {item["name"]: item for item in seed.DIRECTORY_HOSPITALS}
+        for name, item in by_name.items():
+            hospital_id = fake_db.ids[name]
+            for table in (
+                "hospital_services",
+                "hospital_departments",
+                "hospital_facilities",
+            ):
+                self.assertIn(
+                    (f"DELETE FROM {table} WHERE hospital_id = %s", (hospital_id,)),
+                    fake_db.calls,
+                )
+            service_inserts = [
+                params
+                for query, params in fake_db.calls
+                if query.startswith("INSERT INTO hospital_services")
+                and params[0] == hospital_id
+            ]
+            self.assertEqual(len(service_inserts), len(item["services"]))
+            department_inserts = [
+                params
+                for query, params in fake_db.calls
+                if query.startswith("INSERT INTO hospital_departments")
+                and params[0] == hospital_id
+            ]
+            self.assertEqual(len(department_inserts), len(item["departments"]))
+            facility_inserts = [
+                params
+                for query, params in fake_db.calls
+                if query.startswith("INSERT INTO hospital_facilities")
+                and params[0] == hospital_id
+            ]
+            self.assertEqual(len(facility_inserts), len(item["facilities"]))
+
+    def test_seed_directory_hospitals_replaces_child_rows_on_each_run(self):
+        fake_db = _FakeSeedDB()
+        seed.seed_directory_hospitals(db=fake_db, verbose=False)
+        first_run_calls = len(fake_db.calls)
+        seed.seed_directory_hospitals(db=fake_db, verbose=False)
+
+        self.assertEqual(len(fake_db.calls), first_run_calls * 2)
+        second_run_queries = [q for q, _ in fake_db.calls[first_run_calls:]]
+        self.assertEqual(second_run_queries.count("DELETE FROM hospital_services WHERE hospital_id = %s"), 26)
+        self.assertEqual(second_run_queries.count("DELETE FROM hospital_departments WHERE hospital_id = %s"), 26)
+        self.assertEqual(second_run_queries.count("DELETE FROM hospital_facilities WHERE hospital_id = %s"), 26)
+
+    def test_remove_stale_hospital_duplicates_skips_doctor_linked_rows(self):
+        fake_db = _FakeSeedDB()
+        seed._remove_stale_hospital_duplicates(fake_db)
+
+        self.assertEqual(len(fake_db.calls), 1)
+        query, params = fake_db.calls[0]
+        self.assertTrue(query.startswith("DELETE h FROM hospitals h"))
+        self.assertIn("JOIN trauma_centers t ON t.name = h.name", query)
+        self.assertIn("LEFT JOIN doctors d ON d.hospital_id = h.id", query)
+        self.assertIn("WHERE d.id IS NULL", query)
+        self.assertIsNone(params)
+
+    def test_sync_seed_data_invokes_directory_hospital_sync(self):
+        class _TransactionDB:
+            def __init__(self):
+                self.calls = []
+
+            def transaction(self):
+                class _Context:
+                    def __enter__(self_inner):
+                        return self_inner
+
+                    def __exit__(self_inner, *exc):
+                        return False
+
+                return _Context()
+
+            def execute(self, query, params=None):
+                self.calls.append((query, params))
+                return 1
+
+            def close(self):
+                pass
+
+        fake_db = _TransactionDB()
+        with patch.object(seed, "Database", return_value=fake_db), patch.object(
+            seed, "seed_specialties"
+        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
+            seed, "seed_trauma_centers"
+        ) as trauma, patch.object(
+            seed, "seed_directory_hospitals"
+        ) as directory:
+            seed.sync_seed_data()
+
+        specialties.assert_called_once_with(fake_db)
+        doctors.assert_called_once_with(fake_db, verbose=False)
+        trauma.assert_called_once_with(fake_db, verbose=False)
+        directory.assert_called_once_with(fake_db, verbose=False)
+        self.assertEqual(len(fake_db.calls), 1)
+        self.assertTrue(fake_db.calls[0][0].startswith("DELETE h FROM hospitals h"))
 
 
 class _FakeFacilityDB:
