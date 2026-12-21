@@ -187,6 +187,91 @@
   margin-top: 2px;
 }
 
+/* Active follow-up reminders on the dashboard */
+
+.followup-card [hidden],
+.followup-item [hidden] {
+  display: none !important;
+}
+
+.followup-head-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.followup-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #e7f8f5;
+  color: #0f766e;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.followup-permission {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #dbe6f3;
+  border-radius: var(--radius-md);
+  background: #f8fbff;
+}
+
+.followup-list {
+  margin-top: 4px;
+}
+
+.followup-item {
+  align-items: flex-start;
+  border-left: 4px solid #0f766e;
+}
+
+.followup-item-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.followup-snoozed {
+  margin-top: 4px;
+  color: #0f766e;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.followup-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.followup-actions .btn-outline-sm {
+  height: 34px;
+  padding: 0 11px;
+  font-size: 0.78rem;
+}
+
+.followup-snooze-select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.followup-empty {
+  margin-top: 4px;
+}
+
 .reminder-actions {
   display: inline-flex;
   align-items: center;
@@ -425,6 +510,14 @@
   .reminder-item {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .followup-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .followup-actions .btn-outline-sm {
+    flex: 1;
+    justify-content: center;
   }
   .table-controls {
     flex-direction: column;
