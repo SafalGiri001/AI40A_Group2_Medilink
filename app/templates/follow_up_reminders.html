@@ -30,6 +30,14 @@
           <i data-lucide="calendar-days" class="icon-xs" aria-hidden="true"></i>
           <span>Open calendar</span>
         </a>
+        <a
+          href="{{ url_for('calendar.index', view='follow-up') }}"
+          class="btn-outline-sm followup-active-tab"
+          aria-current="page"
+        >
+          <i data-lucide="bell-ring" class="icon-xs" aria-hidden="true"></i>
+          <span>Follow-up</span>
+        </a>
         <button type="button" class="btn-primary-sm" data-open-followup-form>
           <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
           <span>Add follow-up</span>
