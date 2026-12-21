@@ -748,6 +748,10 @@
             '<i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>' +
             "<span>Add event on this day</span>" +
           "</button>" +
+          `<button type="button" class="btn-outline-sm" data-add-followup-date="${isoDate}">` +
+            '<i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>' +
+            "<span>Add follow-up on this day</span>" +
+          "</button>" +
         "</div>";
 
     return (
@@ -1329,13 +1333,13 @@
     openModal(els.formModal, "#eventTitle");
   }
 
-  function openFormForDate(isoDate) {
+  function openFormForDate(isoDate, presetType) {
     state.cursor = parseISODate(isoDate) || state.cursor;
-    fillForm(null);
+    fillForm(null, presetType);
     els.date.value = isoDate;
   }
 
-  els.addEventBtn.addEventListener("click", () => fillForm(null, "follow_up"));
+  els.addEventBtn.addEventListener("click", () => fillForm(null));
   els.type.addEventListener("change", () => {
     updateCategoryOptions();
     syncTypeFields();
@@ -1485,6 +1489,15 @@
     const addButton = target.closest("[data-add-date]");
     if (addButton) {
       openFormForDate(addButton.dataset.addDate);
+      return;
+    }
+
+    const addFollowUpButton = target.closest("[data-add-followup-date]");
+    if (addFollowUpButton) {
+      openFormForDate(
+        addFollowUpButton.dataset.addFollowupDate,
+        "follow_up"
+      );
       return;
     }
 
