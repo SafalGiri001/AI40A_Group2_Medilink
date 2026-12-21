@@ -899,6 +899,29 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
 
 DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
 
+
+def _doctor_hospital_departments():
+    """Department rows for hospitals that only exist to host seeded doctors."""
+    rows = []
+    seen = set()
+    for doctor in DOCTORS:
+        specialties = doctor.get("specialties") or ["General Medicine"]
+        department = f"{specialties[0]} Department"
+        key = (doctor["hospital"], department, doctor["full_name"])
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(
+            {
+                "hospital": doctor["hospital"],
+                "name": department,
+                "tags": doctor["qualification"],
+                "doctor": doctor["full_name"],
+                "role": "Consultant",
+            }
+        )
+    return rows
+
 SPECIALTIES = (
     "Cardiology",
     "Neurology",
@@ -1232,6 +1255,43 @@ def seed_doctors(db=None, verbose=True):
                 )
                 slot_index += 1
                 added_slots += 1
+
+        department_orders = {}
+        for department in _doctor_hospital_departments():
+            hospital = db.fetch_one(
+                "SELECT id FROM hospitals WHERE name = %s",
+                (department["hospital"],),
+            )
+            if not hospital:
+                continue
+            doctor_id = department["doctor"]
+            if db.fetch_one(
+                "SELECT id FROM hospital_departments "
+                "WHERE hospital_id = %s AND name = %s AND doctor = %s",
+                (hospital["id"], department["name"], doctor_id),
+            ):
+                continue
+            if hospital["id"] not in department_orders:
+                row = db.fetch_one(
+                    "SELECT COALESCE(MAX(item_order), 0) AS max_order "
+                    "FROM hospital_departments WHERE hospital_id = %s",
+                    (hospital["id"],),
+                )
+                department_orders[hospital["id"]] = int(row["max_order"]) + 1
+            db.execute(
+                "INSERT INTO hospital_departments "
+                "(hospital_id, item_order, name, tags, doctor, role) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (
+                    hospital["id"],
+                    department_orders[hospital["id"]],
+                    department["name"],
+                    department["tags"],
+                    department["doctor"],
+                    department["role"],
+                ),
+            )
+            department_orders[hospital["id"]] += 1
 
         if verbose:
             print(

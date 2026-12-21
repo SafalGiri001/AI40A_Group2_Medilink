@@ -943,6 +943,30 @@ class DoctorProfileHistoryTests(unittest.TestCase):
             self.assertIn(snippet, script)
 
 
+class SeedHospitalDepartmentTests(unittest.TestCase):
+    def test_doctor_hospitals_get_department_rows_without_duplicates(self):
+        import seed
+
+        departments = seed._doctor_hospital_departments()
+        keys = [
+            (row["hospital"], row["name"], row["doctor"]) for row in departments
+        ]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertTrue(departments)
+        for doctor in seed.DOCTORS:
+            hospital = doctor["hospital"]
+            matching = [
+                row
+                for row in departments
+                if row["hospital"] == hospital and row["doctor"] == doctor["full_name"]
+            ]
+            self.assertEqual(len(matching), 1)
+            row = matching[0]
+            self.assertTrue(row["name"].endswith(" Department"))
+            self.assertEqual(row["tags"], doctor["qualification"])
+            self.assertEqual(row["role"], "Consultant")
+
+
 class SeedSlotRollingTests(unittest.TestCase):
     def test_missing_slot_entries_fills_each_of_the_next_four_days(self):
         import seed
