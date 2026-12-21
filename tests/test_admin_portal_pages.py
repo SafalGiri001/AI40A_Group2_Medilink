@@ -351,6 +351,9 @@ class AdminPortalPageTests(unittest.TestCase):
                 self.assertIn("&copy; 2026 MediLink. All rights reserved.", html)
                 self.assertIn("css/ap_style.css", html)
                 self.assertIn("css/admin-portal.css", html)
+                self.assertNotIn('id="medibot"', html)
+                self.assertNotIn("css/medibot.css", html)
+                self.assertNotIn("js/medibot.js", html)
                 if path == "/admin":
                     self.assertIn("js/style.js", html)
                     self.assertNotIn("js/admin-portal.js", html)

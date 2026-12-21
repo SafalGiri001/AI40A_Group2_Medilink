@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 {% set has_portal_sidebar = (portal_layout|default(false)) and session.get('user_id') %}
+{% set show_medibot = not (request.endpoint or '').startswith('admin.') %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,7 +25,9 @@
   {% if has_portal_sidebar %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   {% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/medibot.css') }}">
+  {% if show_medibot %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/medibot.css') }}">
+  {% endif %}
   {% block styles %}{% endblock %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   {% block head_scripts %}{% endblock %}
@@ -66,14 +69,18 @@
     </div>
   </div>
 
-  {% include "partials/medibot_widget.html" %}
+  {% if show_medibot %}
+    {% include "partials/medibot_widget.html" %}
+  {% endif %}
 
   <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
     <i data-lucide="arrow-up" aria-hidden="true"></i>
   </button>
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/medibot.js') }}"></script>
+  {% if show_medibot %}
+    <script src="{{ url_for('static', filename='js/medibot.js') }}"></script>
+  {% endif %}
   {% if has_portal_sidebar %}
     <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   {% endif %}
