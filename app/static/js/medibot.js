@@ -14,12 +14,15 @@
   if (!root || !launcher || !panel || !form || !input || !messagesEl) return;
 
   const MAX_MESSAGE_LENGTH = 1000;
+  const STORAGE_KEY = "medilink.medibot.history";
+  const MAX_STORED_MESSAGES = 40;
   const UNAVAILABLE_REPLY =
     "MediBot is temporarily unavailable. Please try again shortly. For urgent " +
     "symptoms, call your local emergency number or use Emergency Support.";
   const EMERGENCY_LINK = { label: "Emergency Support", url: "/emergency-support" };
+  const scope = root.dataset.userKey || "guest";
 
-  const history = [];
+  let history = loadHistory();
   let sending = false;
   let typing = null;
 
@@ -32,6 +35,63 @@
     if (typeof link.label !== "string" || typeof link.url !== "string") return null;
     if (!link.url.startsWith("/") || link.url.startsWith("//")) return null;
     return { label: link.label, url: link.url };
+  }
+
+  function cleanMessage(message) {
+    const cleaned = {
+      role: message.role === "user" ? "user" : "assistant",
+      text: String(message.text || ""),
+    };
+    const link = normalizeLink(message.link);
+    if (link) cleaned.link = link;
+    if (message.emergency) cleaned.emergency = true;
+    if (message.error) cleaned.error = true;
+    return cleaned;
+  }
+
+  function loadHistory() {
+    try {
+      const raw = window.sessionStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const stored = JSON.parse(raw);
+      if (!stored || stored.scope !== scope || !Array.isArray(stored.messages)) {
+        window.sessionStorage.removeItem(STORAGE_KEY);
+        return [];
+      }
+      return stored.messages
+        .filter(function (message) {
+          return (
+            message &&
+            (message.role === "user" || message.role === "assistant") &&
+            typeof message.text === "string"
+          );
+        })
+        .map(cleanMessage)
+        .slice(-MAX_STORED_MESSAGES);
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function saveHistory() {
+    history = history.slice(-MAX_STORED_MESSAGES);
+    try {
+      window.sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ scope: scope, messages: history })
+      );
+    } catch (error) {
+      /* Storage can be unavailable in privacy modes; the chat still works. */
+    }
+  }
+
+  function clearStoredHistory() {
+    history = [];
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      /* Nothing else to clear if storage is unavailable. */
+    }
   }
 
   function scrollToBottom() {
@@ -64,8 +124,17 @@
   }
 
   function appendMessage(message) {
-    messagesEl.appendChild(createMessageElement(message));
-    history.push(message);
+    const cleaned = cleanMessage(message);
+    messagesEl.appendChild(createMessageElement(cleaned));
+    history.push(cleaned);
+    saveHistory();
+    scrollToBottom();
+  }
+
+  function renderHistory() {
+    history.forEach(function (message) {
+      messagesEl.appendChild(createMessageElement(message));
+    });
     scrollToBottom();
   }
 
@@ -229,6 +298,13 @@
 
   input.addEventListener("input", autoResizeInput);
 
+  document
+    .querySelectorAll('form[action*="/logout"]')
+    .forEach(function (logoutForm) {
+      logoutForm.addEventListener("submit", clearStoredHistory);
+    });
+
+  renderHistory();
   setOpen(false);
   setBusy(false);
 })();
