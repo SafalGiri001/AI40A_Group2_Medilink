@@ -902,6 +902,8 @@ class FollowUpAssetTests(unittest.TestCase):
             'els.addEventBtn.addEventListener("click", () => fillForm(null))',
             "data-add-followup-date",
             "Add follow-up on this day",
+            "data-back-to-calendar",
+            "Back to calendar",
             "openFormForDate",
             "syncTypeFields",
             "eventProviderRequired",
@@ -950,6 +952,7 @@ class FollowUpAssetTests(unittest.TestCase):
             ".cal-legend-dot--followup",
             ".cal-field-hint",
             ".detail-reminder-actions",
+            ".day-back-btn",
         ):
             with self.subTest(stylesheet="calendar.css", marker=marker):
                 self.assertIn(marker, self.calendar_styles)
