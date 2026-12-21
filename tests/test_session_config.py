@@ -5,7 +5,7 @@ import unittest
 from datetime import timedelta
 from unittest.mock import patch
 
-from pymysql.err import ProgrammingError
+from pymysql.err import OperationalError, ProgrammingError
 
 import config
 from app import create_app
@@ -65,6 +65,15 @@ class SessionConfigTests(unittest.TestCase):
             )
         )
 
+    def test_upload_limit_is_configured(self):
+        app = create_app()
+
+        self.assertEqual(
+            app.config["MAX_CONTENT_LENGTH"],
+            config.MAX_CONTENT_LENGTH_MB * 1024 * 1024,
+        )
+        self.assertTrue(config.PASSWORD_RATE_LIMIT)
+
     def test_missing_secret_key_fails_fast(self):
         with patch.object(config, "SECRET_KEY", None):
             with self.assertRaises(RuntimeError):
@@ -77,6 +86,10 @@ class SessionConfigTests(unittest.TestCase):
         def setup_error(code):
             raise ProgrammingError(code, "schema mismatch")
 
+        @app.route("/__operational-setup-error/<int:code>")
+        def operational_setup_error(code):
+            raise OperationalError(code, "unknown column")
+
         client = app.test_client()
         for code in (1054, 1146):
             with self.subTest(code=code):
@@ -85,6 +98,10 @@ class SessionConfigTests(unittest.TestCase):
                 self.assertIn(
                     "Database setup required", response.get_data(as_text=True)
                 )
+
+        response = client.get("/__operational-setup-error/1054")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("Database setup required", response.get_data(as_text=True))
 
 
 if __name__ == "__main__":

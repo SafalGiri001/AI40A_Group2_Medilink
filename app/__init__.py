@@ -4,9 +4,9 @@ from logging.handlers import RotatingFileHandler
 import os
 
 import click
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, session
 from flask_wtf.csrf import CSRFError
-from pymysql.err import ProgrammingError
+from pymysql.err import OperationalError, ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
@@ -29,22 +29,51 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
 }
+
+SENSITIVE_PATH_PREFIXES = (
+    "/api/",
+    "/dashboard",
+    "/profile",
+    "/vault",
+    "/prescriptions",
+    "/prescription-checker",
+    "/emergency-qr",
+    "/health-history",
+    "/admin",
+)
 
 
 def add_security_headers(response):
     for header, value in SECURITY_HEADERS.items():
         response.headers.setdefault(header, value)
+    path = request.path or ""
+    is_static = path.startswith("/static/")
+    is_sensitive = session.get("user_id") is not None or path.startswith(
+        SENSITIVE_PATH_PREFIXES
+    )
+    if not is_static and is_sensitive and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     return response
+
+
+def _wants_json():
+    if request.path.startswith("/api/"):
+        return True
+    best = request.accept_mimetypes.best
+    if best == "application/json":
+        return request.accept_mimetypes[best] > request.accept_mimetypes["text/html"]
+    return False
+
+
+def _json_error(status, code, message):
+    return jsonify({"errors": {code: message}}), status
 
 
 def too_many_requests(error):
     """Keep the login page for browser form posts, return JSON for API clients."""
-    wants_json = (
-        request.path.startswith("/api/")
-        or request.accept_mimetypes.best == "application/json"
-    )
-    if wants_json:
+    if _wants_json():
         return jsonify(
             {
                 "errors": {
@@ -114,6 +143,8 @@ def create_app():
     app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
     app.config["LOG_LEVEL"] = config.LOG_LEVEL
     app.config["LOG_FILE"] = config.LOG_FILE
+    max_upload_mb = max(int(config.MAX_CONTENT_LENGTH_MB), 1)
+    app.config["MAX_CONTENT_LENGTH"] = max_upload_mb * 1024 * 1024
     app.after_request(add_security_headers)
 
     app.teardown_appcontext(close_request_connection)
@@ -129,15 +160,45 @@ def create_app():
 
     @app.errorhandler(CSRFError)
     def csrf_error(error):
+        if _wants_json():
+            return _json_error(
+                403, "csrf", "Your session expired or the request could not be verified."
+            )
         return render_template("errors/403.html"), 403
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        if _wants_json():
+            return _json_error(400, "bad_request", "The request could not be processed.")
+        return error
 
     @app.errorhandler(403)
     def forbidden(error):
+        if _wants_json():
+            return _json_error(403, "forbidden", "You do not have access to this resource.")
         return render_template("errors/403.html"), 403
 
     @app.errorhandler(404)
     def page_not_found(error):
+        if _wants_json():
+            return _json_error(404, "not_found", "The requested resource was not found.")
         return render_template("errors/404.html"), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        if _wants_json():
+            return _json_error(
+                405, "method_not_allowed", "That HTTP method is not allowed here."
+            )
+        return render_template("errors/405.html"), 405
+
+    @app.errorhandler(413)
+    def payload_too_large(error):
+        if _wants_json():
+            return _json_error(
+                413, "payload_too_large", "The uploaded file or request is too large."
+            )
+        return render_template("errors/413.html"), 413
 
     @app.errorhandler(500)
     def internal_server_error(error):
@@ -148,14 +209,23 @@ def create_app():
             original or error,
             exc_info=original,
         )
+        if _wants_json():
+            return _json_error(
+                500, "server_error", "Something went wrong on our side. Please try again."
+            )
         return render_template("errors/500.html"), 500
 
     @app.errorhandler(ProgrammingError)
+    @app.errorhandler(OperationalError)
     def setup_required(error):
         code = error.args[0] if error.args else None
         if code not in (1146, 1054):
-            raise error
+            return internal_server_error(error)
 
+        if _wants_json():
+            return _json_error(
+                503, "setup_required", "The database setup is incomplete. Please contact support."
+            )
         return render_template("setup-required.html"), 503
 
     from app.routes.admin_routes import AdminRoutes
