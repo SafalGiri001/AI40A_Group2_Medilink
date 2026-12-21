@@ -364,6 +364,21 @@ html[data-theme="dark"] .menu-handle:hover {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 6px 16px rgba(0, 0, 0, 0.6);
 }
 
+@media print {
+  html[data-theme="dark"] .qr-card,
+  html[data-theme="dark"] .qr-code-frame {
+    background: #ffffff !important;
+    border-color: #162238 !important;
+    color: #0f1c33 !important;
+  }
+
+  html[data-theme="dark"] .qr-card-name,
+  html[data-theme="dark"] .qr-card-brand-name,
+  html[data-theme="dark"] .qr-card-eyebrow {
+    color: #0f1c33 !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle {
     transition: none;
