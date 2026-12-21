@@ -928,6 +928,21 @@ class DoctorSearchSpecialtyTests(unittest.TestCase):
         self.assertIn("cardSpecialties.includes(specialty.trim().toLowerCase())", script)
 
 
+class DoctorProfileHistoryTests(unittest.TestCase):
+    def test_profile_script_restores_doctor_on_popstate_without_repushing(self):
+        script = (
+            ROOT / "app" / "static" / "js" / "doctor-profile.js"
+        ).read_text(encoding="utf-8")
+        for snippet in (
+            "async function loadDoctorFromDatabase(doctorId, { pushHistory = true } = {})",
+            "if (pushHistory && window.history && window.history.pushState)",
+            'window.addEventListener("popstate"',
+            r"/^\/doctors\/(\d+)\/?$/",
+            "loadDoctorFromDatabase(doctorId, { pushHistory: false })",
+        ):
+            self.assertIn(snippet, script)
+
+
 class SeedSlotRollingTests(unittest.TestCase):
     def test_missing_slot_entries_fills_each_of_the_next_four_days(self):
         import seed

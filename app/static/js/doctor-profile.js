@@ -148,7 +148,7 @@
   }
 
   // ---------- 2. Load Selected Doctor Data from Database ----------
-  async function loadDoctorFromDatabase(doctorId) {
+  async function loadDoctorFromDatabase(doctorId, { pushHistory = true } = {}) {
     try {
       const res = await fetch(`/api/doctors/${doctorId}`);
       if (!res.ok) throw new Error("Failed to load doctor");
@@ -157,13 +157,22 @@
       showAllReviews = false;
       renderDoctorProfile(profile);
 
-      if (window.history && window.history.pushState) {
+      if (pushHistory && window.history && window.history.pushState) {
         window.history.pushState({ doctorId }, "", `/doctors/${doctorId}`);
       }
     } catch (err) {
       showBookingMessage("Could not load the selected doctor's details.", "error");
     }
   }
+
+  window.addEventListener("popstate", () => {
+    const match = window.location.pathname.match(/^\/doctors\/(\d+)\/?$/);
+    if (!match) return;
+    const doctorId = Number(match[1]);
+    if (!Number.isInteger(doctorId) || doctorId <= 0) return;
+    if (activeProfile?.doctor?.id === doctorId) return;
+    loadDoctorFromDatabase(doctorId, { pushHistory: false });
+  });
 
   function renderDoctorProfile(profile) {
     if (!profile || !profile.doctor) return;
