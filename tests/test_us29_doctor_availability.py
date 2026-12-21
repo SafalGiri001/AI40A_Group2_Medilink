@@ -1,6 +1,6 @@
 import re
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -679,6 +679,346 @@ class DoctorModelAvailabilityTests(unittest.TestCase):
 
         for kind, query, _ in db.calls:
             self.assertNotIn("is_booked", query)
+
+
+class DoctorReviewControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.controller = create_doctor_app()
+        self.client = self.app.test_client()
+        self.controller.doctor_model = Mock()
+        self.controller.doctor_model.get_patient.return_value = {
+            "id": 5,
+            "full_name": "Asha Rai",
+            "patient_code": "P-001",
+        }
+
+    def _log_in(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+    def _sample_review(self, **overrides):
+        review = {
+            "id": 77,
+            "patient_name": "Asha Rai",
+            "rating": 5,
+            "comment": "Very helpful consultation.",
+            "created_at": "2026-12-21 10:00:00",
+            "updated_at": None,
+            "display_date": "21 Dec 2026",
+            "edited": False,
+            "is_own": True,
+            "rating_average": 5.0,
+            "review_count": 1,
+        }
+        review.update(overrides)
+        return review
+
+    def test_review_routes_require_login(self):
+        for method, path in (
+            ("POST", "/api/doctors/1/reviews"),
+            ("PUT", "/api/doctors/1/reviews/77"),
+            ("PATCH", "/api/doctors/1/reviews/77"),
+            ("DELETE", "/api/doctors/1/reviews/77"),
+        ):
+            with self.subTest(method=method):
+                response = self.client.open(
+                    path, method=method, json={"rating": 5, "comment": "Good care"}
+                )
+                self.assertEqual(response.status_code, 401)
+
+    def test_create_review_saves_for_the_signed_in_user(self):
+        self._log_in()
+        self.controller.doctor_model.add_review.return_value = (
+            self._sample_review(),
+            None,
+        )
+
+        response = self.client.post(
+            "/api/doctors/1/reviews",
+            json={"rating": 5, "comment": "  Very helpful consultation.  "},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.controller.doctor_model.add_review.assert_called_once_with(
+            1, 1, "Asha Rai", 5, "Very helpful consultation."
+        )
+        review = response.get_json()["review"]
+        self.assertEqual(review["display_date"], "21 Dec 2026")
+        self.assertTrue(review["is_own"])
+
+    def test_create_review_validates_rating_and_comment(self):
+        self._log_in()
+        cases = [
+            {"rating": True, "comment": "Valid enough"},
+            {"rating": 0, "comment": "Valid enough"},
+            {"rating": 6, "comment": "Valid enough"},
+            {"rating": "five", "comment": "Valid enough"},
+            {"rating": 5, "comment": "  a "},
+            {"rating": 5, "comment": "x" * 1001},
+        ]
+        for payload in cases:
+            with self.subTest(payload=payload):
+                response = self.client.post("/api/doctors/1/reviews", json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("error", response.get_json())
+        self.controller.doctor_model.add_review.assert_not_called()
+
+    def test_create_review_duplicate_returns_conflict(self):
+        self._log_in()
+        self.controller.doctor_model.add_review.return_value = (
+            None,
+            "duplicate_review",
+        )
+
+        response = self.client.post(
+            "/api/doctors/1/reviews",
+            json={"rating": 5, "comment": "Another review"},
+        )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("already reviewed", response.get_json()["error"])
+
+    def test_update_review_returns_updated_review(self):
+        self._log_in()
+        updated = self._sample_review(
+            rating=4,
+            comment="Updated experience.",
+            updated_at="2026-12-22 09:00:00",
+            edited=True,
+        )
+        self.controller.doctor_model.update_review.return_value = (updated, None)
+
+        response = self.client.put(
+            "/api/doctors/1/reviews/77",
+            json={"rating": 4, "comment": "Updated experience."},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["review"]["rating"], 4)
+        self.controller.doctor_model.update_review.assert_called_once_with(
+            1, 77, 1, 4, "Updated experience."
+        )
+
+    def test_update_review_forbidden_and_missing(self):
+        self._log_in()
+        for error, expected in (
+            ("not_owner", 403),
+            ("review_not_found", 404),
+        ):
+            with self.subTest(error=error):
+                self.controller.doctor_model.update_review.return_value = (
+                    None,
+                    error,
+                )
+                response = self.client.patch(
+                    "/api/doctors/1/reviews/77",
+                    json={"rating": 4, "comment": "Updated experience."},
+                )
+                self.assertEqual(response.status_code, expected)
+                self.assertIn("error", response.get_json())
+
+    def test_delete_review_returns_updated_summary(self):
+        self._log_in()
+        self.controller.doctor_model.delete_review.return_value = (
+            {"deleted_id": 77, "rating_average": 4.3, "review_count": 2},
+            None,
+        )
+
+        response = self.client.delete("/api/doctors/1/reviews/77")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.get_json(),
+            {"deleted_id": 77, "rating_average": 4.3, "review_count": 2},
+        )
+        self.controller.doctor_model.delete_review.assert_called_once_with(1, 77, 1)
+
+
+class DoctorReviewModelTests(unittest.TestCase):
+    @patch("app.models.doctor_model.Database")
+    def test_get_profile_marks_own_review_and_exposes_date(self, database_class):
+        doctor = {"id": 1, "rating": 4.8, "review_count": 2}
+        raw_reviews = [
+            {
+                "id": 1,
+                "user_id": 9,
+                "patient_name": "Other Patient",
+                "rating": 5,
+                "comment": "Great doctor.",
+                "created_at": datetime(2026, 12, 20, 9, 30),
+                "updated_at": None,
+            },
+            {
+                "id": 2,
+                "user_id": 7,
+                "patient_name": "Asha Rai",
+                "rating": 4,
+                "comment": "My own review.",
+                "created_at": datetime(2026, 12, 21, 8, 0),
+                "updated_at": datetime(2026, 12, 22, 10, 0),
+            },
+        ]
+        db = FakeDatabase(
+            one_rows=[doctor],
+            all_rows=[[], [], [], raw_reviews, []],
+        )
+        database_class.return_value = db
+
+        profile = DoctorModel().get_profile(1, user_id=7)
+
+        own = profile["reviews"][0]
+        self.assertEqual(own["id"], 2)
+        self.assertTrue(own["is_own"])
+        self.assertTrue(own["edited"])
+        self.assertEqual(own["display_date"], "21 Dec 2026")
+        self.assertNotIn("user_id", own)
+        self.assertFalse(profile["reviews"][1]["is_own"])
+        self.assertEqual(profile["reviews"][1]["patient_name"], "Other Patient")
+
+    @patch("app.models.doctor_model.Database")
+    def test_add_review_stores_user_and_refreshes_doctor_rating(
+        self, database_class
+    ):
+        created_row = {
+            "id": 77,
+            "user_id": 7,
+            "patient_name": "Asha Rai",
+            "rating": 5,
+            "comment": "Very helpful consultation.",
+            "created_at": datetime(2026, 12, 21, 10, 0),
+            "updated_at": None,
+        }
+        db = FakeDatabase(
+            one_rows=[
+                {"id": 1},
+                None,
+                {"total": 2, "average": 4.5},
+                created_row,
+            ],
+            lastrowid=77,
+        )
+        database_class.return_value = db
+
+        review, error = DoctorModel().add_review(
+            1, 7, "Asha Rai", 5, "Very helpful consultation."
+        )
+
+        self.assertIsNone(error)
+        self.assertEqual(review["id"], 77)
+        self.assertTrue(review["is_own"])
+        self.assertEqual(review["display_date"], "21 Dec 2026")
+        self.assertEqual(review["rating_average"], 4.5)
+        self.assertEqual(review["review_count"], 2)
+        inserts = [
+            params
+            for kind, query, params in db.calls
+            if kind == "execute" and query.strip().startswith("INSERT")
+        ]
+        self.assertEqual(inserts[0], (1, 7, "Asha Rai", 5, "Very helpful consultation."))
+        updates = [
+            params
+            for kind, query, params in db.calls
+            if kind == "execute" and query.strip().startswith("UPDATE doctors")
+        ]
+        self.assertEqual(updates, [(2, 4.5, 1)])
+
+    @patch("app.models.doctor_model.Database")
+    def test_add_review_rejects_duplicate_user_review(self, database_class):
+        db = FakeDatabase(one_rows=[{"id": 1}, {"id": 77}])
+        database_class.return_value = db
+
+        review, error = DoctorModel().add_review(
+            1, 7, "Asha Rai", 5, "Review again"
+        )
+
+        self.assertIsNone(review)
+        self.assertEqual(error, "duplicate_review")
+        self.assertFalse(any(kind == "execute" for kind, _, _ in db.calls))
+
+    @patch("app.models.doctor_model.Database")
+    def test_update_review_only_allows_owner(self, database_class):
+        db = FakeDatabase(one_rows=[{"id": 77, "user_id": 9}])
+        database_class.return_value = db
+
+        review, error = DoctorModel().update_review(
+            1, 77, 7, 4, "Trying to edit another user's review."
+        )
+
+        self.assertIsNone(review)
+        self.assertEqual(error, "not_owner")
+        self.assertFalse(any(kind == "execute" for kind, _, _ in db.calls))
+
+    @patch("app.models.doctor_model.Database")
+    def test_update_review_updates_own_row_and_summary(self, database_class):
+        updated_row = {
+            "id": 77,
+            "user_id": 7,
+            "patient_name": "Asha Rai",
+            "rating": 4,
+            "comment": "Updated experience.",
+            "created_at": datetime(2026, 12, 21, 10, 0),
+            "updated_at": datetime(2026, 12, 22, 9, 0),
+        }
+        db = FakeDatabase(
+            one_rows=[
+                {"id": 77, "user_id": 7},
+                {"total": 1, "average": 4.0},
+                updated_row,
+            ]
+        )
+        database_class.return_value = db
+
+        review, error = DoctorModel().update_review(
+            1, 77, 7, 4, "Updated experience."
+        )
+
+        self.assertIsNone(error)
+        self.assertEqual(review["rating"], 4)
+        self.assertTrue(review["edited"])
+        update_params = [
+            params
+            for kind, query, params in db.calls
+            if kind == "execute" and "UPDATE doctor_reviews" in query
+        ]
+        self.assertEqual(update_params, [(4, "Updated experience.", 77, 1, 7)])
+
+    @patch("app.models.doctor_model.Database")
+    def test_delete_review_only_allows_owner(self, database_class):
+        db = FakeDatabase(one_rows=[{"id": 77, "user_id": 9}])
+        database_class.return_value = db
+
+        result, error = DoctorModel().delete_review(1, 77, 7)
+
+        self.assertIsNone(result)
+        self.assertEqual(error, "not_owner")
+        self.assertFalse(any(kind == "execute" for kind, _, _ in db.calls))
+
+    @patch("app.models.doctor_model.Database")
+    def test_delete_review_removes_row_and_refreshes_summary(
+        self, database_class
+    ):
+        db = FakeDatabase(
+            one_rows=[
+                {"id": 77, "user_id": 7},
+                {"total": 2, "average": 4.3},
+            ]
+        )
+        database_class.return_value = db
+
+        result, error = DoctorModel().delete_review(1, 77, 7)
+
+        self.assertIsNone(error)
+        self.assertEqual(
+            result,
+            {"deleted_id": 77, "rating_average": 4.3, "review_count": 2},
+        )
+        deletes = [
+            params
+            for kind, query, params in db.calls
+            if kind == "execute" and query.strip().startswith("DELETE")
+        ]
+        self.assertEqual(deletes, [(77, 1, 7)])
 
 
 if __name__ == "__main__":

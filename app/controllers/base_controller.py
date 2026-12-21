@@ -27,6 +27,32 @@ class BaseController:
         """Get the logged-in user's role from session."""
         return session.get("role")
 
+    def parse_review_payload(self):
+        """Validate the shared rating/comment JSON used by doctor and hospital reviews."""
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return None, None, "Please choose a rating from 1 to 5 stars."
+
+        raw_rating = data.get("rating")
+        if isinstance(raw_rating, bool):
+            return None, None, "Please choose a rating from 1 to 5 stars."
+        try:
+            rating = int(raw_rating)
+        except (TypeError, ValueError):
+            return None, None, "Please choose a rating from 1 to 5 stars."
+
+        if not 1 <= rating <= 5:
+            return None, None, "Please choose a rating from 1 to 5 stars."
+
+        raw_comment = data.get("comment")
+        comment = str(raw_comment).strip() if raw_comment is not None else ""
+        if len(comment) < 3:
+            return None, None, "Please write a few words about your experience."
+        if len(comment) > 1000:
+            return None, None, "Review is too long (1000 characters max)."
+
+        return rating, comment, None
+
     def flash_and_redirect(self, message, category, endpoint):
         """Show a flash message and redirect to a page."""
         flash(message, category)

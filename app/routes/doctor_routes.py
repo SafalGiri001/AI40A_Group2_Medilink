@@ -41,6 +41,18 @@ class DoctorRoutes:
             methods=["POST"],
         )
         self.bp.add_url_rule(
+            "/api/doctors/<int:doctor_id>/reviews/<int:review_id>",
+            "update_review",
+            self.controller.update_review,
+            methods=["PUT", "PATCH"],
+        )
+        self.bp.add_url_rule(
+            "/api/doctors/<int:doctor_id>/reviews/<int:review_id>",
+            "delete_review",
+            self.controller.delete_review,
+            methods=["DELETE"],
+        )
+        self.bp.add_url_rule(
             "/api/appointments",
             "list_appointments",
             self.controller.list_appointments,
