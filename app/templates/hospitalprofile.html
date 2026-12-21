@@ -16,6 +16,7 @@
   {% set phone_href = hospital.phone|replace(' ', '')|replace('-', '') if hospital.phone else '' %}
   {% set emergency_number = hospital.emergency_phone or hospital.phone %}
   {% set emergency_href = emergency_number|replace(' ', '')|replace('-', '') if emergency_number else '' %}
+  {% set has_navigation_coords = hospital.latitude is defined and hospital.longitude is defined and hospital.latitude is not none and hospital.longitude is not none and hospital.latitude != '' and hospital.longitude != '' %}
 
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{{ url_for('pages.home') }}">Home</a>
@@ -149,12 +150,17 @@
         </dl>
 
         <div class="action-stack">
-          <a
-            href="https://www.google.com/maps/search/?api=1&query={{ (hospital.name ~ ' ' ~ hospital.address)|urlencode }}"
-            class="btn-directions"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          {% if has_navigation_coords %}
+            <a
+              href="{{ url_for('map.facility_map', lat=hospital.latitude, lng=hospital.longitude, q=hospital.name) }}"
+              class="btn-directions"
+            >
+          {% else %}
+            <a
+              href="{{ url_for('map.facility_map', q=hospital.name) }}"
+              class="btn-directions"
+            >
+          {% endif %}
             <i data-lucide="navigation" aria-hidden="true"></i>
             Open in Navigation
           </a>

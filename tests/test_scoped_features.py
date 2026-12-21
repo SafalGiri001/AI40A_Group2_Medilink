@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -237,6 +238,60 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn('value="85.3"', html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_view_profile_opens_selected_hospital(
+        self, get_all, get_by_id
+    ):
+        get_all.return_value = [
+            {
+                "hospital_id": 4,
+                "num": 1,
+                "radio_id": "facility-4",
+                "detail_id": "detail-4",
+                "name": "Clicked Hospital",
+                "facility_type": "hospital",
+                "address": "Lalitpur",
+                "tags": "Emergency",
+                "entrance": "",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency"],
+                "distance_km": 1.2,
+                "drive_mins": 4,
+                "phone": "+977-01-1234567",
+            }
+        ]
+        get_by_id.return_value = {
+            "id": 4,
+            "name": "Clicked Hospital",
+            "facility_type": "hospital",
+            "city": "Kathmandu",
+            "overview": "Selected hospital overview.",
+            "address": "Lalitpur",
+            "latitude": 27.67,
+            "longitude": 85.32,
+            "phone": "+977-01-1234567",
+            "opd_hours": "8-5",
+            "er_hours": "Open 24 hours",
+            "emergency_phone": "+977-01-9111111",
+            "departments": [],
+            "facilities": [],
+        }
+
+        finder_response = self.client.get("/emergencyfinder")
+
+        self.assertEqual(finder_response.status_code, 200)
+        finder_html = finder_response.get_data(as_text=True)
+        self.assertIn('href="/hospitalprofile/4"', finder_html)
+
+        profile_response = self.client.get("/hospitalprofile/4")
+
+        self.assertEqual(profile_response.status_code, 200)
+        get_by_id.assert_called_once_with(4)
+        profile_html = profile_response.get_data(as_text=True)
+        self.assertIn("Clicked Hospital", profile_html)
+        self.assertIn("Selected hospital overview.", profile_html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
         get_by_id.return_value = {
             "id": 4,
@@ -267,6 +322,8 @@ class ScopedFeatureTests(unittest.TestCase):
             "city": "Kathmandu",
             "overview": "A multidisciplinary hospital.",
             "address": "Test address, Kathmandu",
+            "latitude": 27.7172,
+            "longitude": 85.3240,
             "phone": "+977-01-1234567",
             "opd_hours": "Sun-Fri, 8:00 AM - 5:00 PM",
             "er_hours": "Open 24 hours",
@@ -311,15 +368,24 @@ class ScopedFeatureTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
 
-        self.assertIn(
-            'href="/hospitalprofile" class="menu-link active" aria-current="page"',
-            html,
-        )
         self.assertIn('href="/emergencyfinder"', html)
         self.assertIn('href="/hospitalsearch"', html)
+        self.assertNotIn('href="/hospitalprofile" class="menu-link', html)
         self.assertNotIn('class="sidebar"', html)
         self.assertNotIn('class="topbar"', html)
         self.assertNotIn('href="#"', html)
+
+        navigation_link = re.search(
+            r'<a\s+href="([^"]+)"\s+class="btn-directions"\s*>',
+            html,
+        )
+        self.assertIsNotNone(navigation_link)
+        href = navigation_link.group(1).replace("&amp;", "&")
+        self.assertTrue(href.startswith("/map?"), href)
+        self.assertIn("lat=27.7172", href)
+        self.assertIn("lng=85.324", href)
+        self.assertIn("q=Test", href)
+        self.assertNotIn("google.com/maps", html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_default")
     def test_default_hospital_profile_renders_empty_states(self, get_default):
@@ -412,7 +478,7 @@ class FacilityPageAssetTests(unittest.TestCase):
         self.assertNotIn(".sidebar", self.profile_styles)
         self.assertNotRegex(self.profile_styles, r"(?m)^body\s*\{")
 
-    def test_shared_header_and_homepage_link_to_both_pages(self):
+    def test_shared_header_and_homepage_only_promote_emergency_finder(self):
         header = (
             ROOT / "app" / "templates" / "partials" / "site_header.html"
         ).read_text(encoding="utf-8")
@@ -423,7 +489,26 @@ class FacilityPageAssetTests(unittest.TestCase):
         for source in (header, homepage):
             with self.subTest(source=source[:40]):
                 self.assertIn("url_for('emergency.emergency_finder')", source)
-                self.assertIn("url_for('hospital.profile')", source)
+                self.assertNotIn("url_for('hospital.profile')", source)
+
+    def test_hospital_profile_navigation_uses_the_interactive_map(self):
+        template = (
+            ROOT / "app" / "templates" / "hospitalprofile.html"
+        ).read_text(encoding="utf-8")
+        script = (
+            ROOT / "app" / "static" / "js" / "map.js"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("url_for('map.facility_map'", template)
+        self.assertNotIn("google.com/maps", template)
+        for marker in (
+            'parseCoordinate(params.get("lat"))',
+            'parseCoordinate(params.get("lng"))',
+            "findRequestedFacility(",
+            "focusFacility(target.id)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, script)
 
 
 if __name__ == "__main__":

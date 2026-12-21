@@ -118,10 +118,18 @@
     }
   }
 
+  function parseCoordinate(value) {
+    if (value === null || value === undefined || value === "") return null;
+    const coordinate = Number(value);
+    return Number.isFinite(coordinate) ? coordinate : null;
+  }
+
   async function loadFacilities() {
     const params = new URLSearchParams(window.location.search);
     const requestedType = params.get("type");
     const requestedCity = params.get("city");
+    const requestedLatitude = parseCoordinate(params.get("lat"));
+    const requestedLongitude = parseCoordinate(params.get("lng"));
     setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
     setActiveCity(requestedCity, false);
     setSearchQuery(params.get("q") || "", false);
@@ -146,6 +154,13 @@
     }
 
     renderMapAndList();
+
+    const target = findRequestedFacility(
+      requestedLatitude,
+      requestedLongitude,
+      params.get("q") || ""
+    );
+    if (target) focusFacility(target.id);
   }
 
   // ---------------------------------------------------------------------------
@@ -802,6 +817,34 @@
     document.querySelectorAll(".facility-item").forEach((el) => {
       el.classList.toggle("selected", el.dataset.id === String(target.id));
     });
+  }
+
+  function findRequestedFacility(latitude, longitude, query) {
+    const needle = query.trim().toLowerCase();
+    const named = needle
+      ? facilities.filter((facility) => facility.name.trim().toLowerCase() === needle)
+      : [];
+
+    if (latitude !== null && longitude !== null) {
+      const pool = named.length ? named : facilities;
+      const byCoordinates = pool.find(
+        (facility) =>
+          Number.isFinite(facility.lat) &&
+          Number.isFinite(facility.lng) &&
+          Math.abs(facility.lat - latitude) < 0.0005 &&
+          Math.abs(facility.lng - longitude) < 0.0005
+      );
+      if (byCoordinates) return byCoordinates;
+    }
+
+    if (named.length) return named[0];
+
+    if (needle) {
+      const visible = getVisibleFacilities();
+      if (visible.length === 1) return visible[0];
+    }
+
+    return null;
   }
 
   function createFacilityMarker(f) {

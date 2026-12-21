@@ -20,7 +20,6 @@ EXPECTED_DESTINATIONS = [
     ("calendar.index", "Calendar"),
     ("doctors.search", "Find a Doctor"),
     ("map.facility_map", "Interactive Map"),
-    ("hospital.profile", "Hospital Profile"),
     ("emergency.emergency_finder", "Emergency Finder"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
@@ -255,7 +254,6 @@ class PortalNavigationTests(unittest.TestCase):
             ("calendar", "Calendar"),
             ("doctors", "Find a Doctor"),
             ("map", "Interactive Map"),
-            ("hospital_profile", "Hospital Profile"),
             ("emergency_finder", "Emergency Finder"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
@@ -333,19 +331,13 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 
-    def test_active_page_falls_back_for_hospital_profile_route(self):
+    def test_hospital_profile_route_has_no_dedicated_menu_item(self):
         with self.app.test_request_context("/hospitalprofile/4"):
             html = render_template(MENU)
 
-        match = re.search(
-            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
-            html,
-            re.S,
-        )
-        self.assertIsNotNone(match)
-        self.assertIn("Hospital Profile", match.group(1))
-        self.assertIn('aria-current="page"', match.group(0))
-        self.assertEqual(html.count('aria-current="page"'), 1)
+        self.assertNotIn("Hospital Profile", html)
+        self.assertNotIn('class="menu-link active"', html)
+        self.assertEqual(html.count('aria-current="page"'), 0)
 
     def test_inactive_pages_are_not_marked(self):
         html = self.menu_html("dashboard")

@@ -12,8 +12,6 @@
     {% set current_section = 'doctors' %}
   {% elif endpoint == 'map.facility_map' %}
     {% set current_section = 'map' %}
-  {% elif endpoint in ['hospital.profile', 'hospital.profile_by_id'] %}
-    {% set current_section = 'hospital_profile' %}
   {% elif endpoint == 'emergency.emergency_finder' %}
     {% set current_section = 'emergency_finder' %}
   {% elif endpoint == 'prescriptions.checker' %}
@@ -67,10 +65,6 @@
     <a href="{{ url_for('map.facility_map') }}" class="menu-link{% if current_section == 'map' %} active{% endif %}"{% if current_section == 'map' %} aria-current="page"{% endif %}>
       <i data-lucide="hospital" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Interactive Map</span>
-    </a>
-    <a href="{{ url_for('hospital.profile') }}" class="menu-link{% if current_section == 'hospital_profile' %} active{% endif %}"{% if current_section == 'hospital_profile' %} aria-current="page"{% endif %}>
-      <i data-lucide="building-2" class="menu-icon" aria-hidden="true"></i>
-      <span class="menu-label">Hospital Profile</span>
     </a>
     <a href="{{ url_for('emergency.emergency_finder') }}" class="menu-link{% if current_section == 'emergency_finder' %} active{% endif %}"{% if current_section == 'emergency_finder' %} aria-current="page"{% endif %}>
       <i data-lucide="navigation" class="menu-icon" aria-hidden="true"></i>
