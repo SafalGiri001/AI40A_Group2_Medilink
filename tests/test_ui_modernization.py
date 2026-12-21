@@ -350,6 +350,12 @@ class ThemeToggleTests(unittest.TestCase):
             self.assertIn(token, styles)
         self.assertNotIn("#08111f", styles)
 
+    def test_ambient_background_is_pinned_to_viewport_for_all_pages(self):
+        base_css = read("app/static/css/base.css")
+        body_rule = base_css.split("body {", 1)[1].split("}", 1)[0]
+        self.assertIn("radial-gradient(", body_rule)
+        self.assertIn("background-attachment: fixed;", body_rule)
+
 
 class PageMotionAndAccessibilityTests(unittest.TestCase):
     def test_every_animated_stylesheet_honors_reduced_motion(self):
