@@ -1,14 +1,32 @@
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from flask import jsonify, render_template, request
 
 from app.controllers.base_controller import BaseController
 from app.models.calendar_model import CalendarModel, EVENT_TYPES
 from app.models.doctor_model import DoctorModel
+from app.utils.follow_up_reminders import (
+    ALLOWED_SNOOZE_MINUTES,
+    CLOSED_REMINDER_STATUSES,
+    DEFAULT_FOLLOW_UP_REMINDER,
+    DEFAULT_SNOOZE_MINUTES,
+    FOLLOW_UP_TYPE,
+    format_local_datetime,
+    parse_local_datetime,
+    reminder_timing,
+)
 
-DEFAULT_CATEGORY = {"appointment": "Consultation", "reminder": "Medicine"}
-DEFAULT_STATUS = {"appointment": "Confirmed", "reminder": "Active"}
+DEFAULT_CATEGORY = {
+    "appointment": "Consultation",
+    "reminder": "Medicine",
+    "follow_up": "Follow-up",
+}
+DEFAULT_STATUS = {
+    "appointment": "Confirmed",
+    "reminder": "Active",
+    "follow_up": "Active",
+}
 
 FIELD_LIMITS = {
     "title": (80, "Title"),
@@ -100,12 +118,12 @@ class CalendarController(BaseController):
             "editable": False,
         }
 
-    def _custom_event(self, row):
+    def _custom_event(self, row, now=None):
         event_type = row.get("event_type")
         if event_type not in EVENT_TYPES:
             event_type = "appointment"
 
-        return {
+        event = {
             "id": f"custom-{row.get('id')}",
             "record_id": row.get("id"),
             "type": event_type,
@@ -127,7 +145,35 @@ class CalendarController(BaseController):
             ),
             "source": "custom",
             "editable": True,
+            "snoozed_until": format_local_datetime(row.get("snoozed_until")),
+            "dismissed_at": format_local_datetime(row.get("dismissed_at")),
+            "notify_at": "",
+            "due": False,
+            "active": False,
+            "is_snoozed": False,
+            "snoozed_label": "",
         }
+
+        if event_type == FOLLOW_UP_TYPE:
+            event.update(reminder_timing(event, now))
+
+        return event
+
+    def active_follow_ups_for(self, user_id, now=None):
+        now = now or datetime.now()
+        reminders = []
+        for row in self.calendar_model.follow_up_reminders_for_user(user_id) or []:
+            event = self._custom_event(row, now)
+            if event["date"] and event["active"]:
+                reminders.append(event)
+        reminders.sort(
+            key=lambda event: (
+                event["date"],
+                event["start"],
+                event["title"].lower(),
+            )
+        )
+        return reminders
 
     def _events_for(self, user_id):
         events = []
@@ -157,7 +203,9 @@ class CalendarController(BaseController):
 
         event_type = str(data.get("type") or "appointment").strip().lower()
         if event_type not in EVENT_TYPES:
-            return None, "Choose whether this is an appointment or a reminder."
+            return None, (
+                "Choose whether this is an appointment, reminder, or follow-up."
+            )
 
         cleaned = {"type": event_type}
         for field, (limit, label) in FIELD_LIMITS.items():
@@ -165,6 +213,14 @@ class CalendarController(BaseController):
             if len(value) > limit:
                 return None, f"{label} must be {limit} characters or fewer."
             cleaned[field] = value
+
+        if event_type == FOLLOW_UP_TYPE:
+            if not cleaned["provider"]:
+                return None, "Add the doctor's name for this follow-up reminder."
+            if not cleaned["reminder"]:
+                cleaned["reminder"] = DEFAULT_FOLLOW_UP_REMINDER
+            if cleaned["status"].strip().lower() in ("dismissed", "snoozed"):
+                cleaned["status"] = "Active"
 
         if not cleaned["title"]:
             return None, "Add a title so you can recognise this event."
@@ -244,6 +300,82 @@ class CalendarController(BaseController):
         if not row:
             return jsonify({"error": "Calendar event not found."}), 404
         return jsonify({"event": self._custom_event(row)})
+
+    def list_active_reminders(self):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to view reminders."}), 401
+        now = datetime.now()
+        return jsonify(
+            {
+                "now": format_local_datetime(now),
+                "reminders": self.active_follow_ups_for(user_id, now),
+            }
+        )
+
+    def _follow_up_row(self, event_id, user_id):
+        row = self.calendar_model.find_for_user(event_id, user_id)
+        if not row or row.get("event_type") != FOLLOW_UP_TYPE:
+            return None
+        return row
+
+    def snooze_reminder(self, event_id):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to snooze reminders."}), 401
+
+        payload = request.get_json(silent=True) or {}
+        raw_minutes = payload.get("minutes", DEFAULT_SNOOZE_MINUTES)
+        try:
+            minutes = int(raw_minutes)
+        except (TypeError, ValueError):
+            minutes = None
+        if minutes not in ALLOWED_SNOOZE_MINUTES:
+            return (
+                jsonify(
+                    {
+                        "error": (
+                            "Choose a snooze time of 5, 10, 15, 30, or 60 minutes."
+                        )
+                    }
+                ),
+                400,
+            )
+
+        row = self._follow_up_row(event_id, user_id)
+        if not row:
+            return jsonify({"error": "Follow-up reminder not found."}), 404
+
+        now = datetime.now()
+        event = self._custom_event(row, now)
+        status = str(row.get("status") or "").strip().lower()
+        if status in CLOSED_REMINDER_STATUSES or not event["active"]:
+            return (
+                jsonify({"error": "This follow-up reminder is no longer active."}),
+                409,
+            )
+
+        current_notify = parse_local_datetime(event.get("notify_at")) or now
+        snoozed_until = max(now, current_notify) + timedelta(minutes=minutes)
+        updated = self.calendar_model.snooze_event(event_id, user_id, snoozed_until)
+        if not updated:
+            return jsonify({"error": "Follow-up reminder not found."}), 404
+        return jsonify({"reminder": self._custom_event(updated, now)})
+
+    def dismiss_reminder(self, event_id):
+        user_id = self.get_current_user_id()
+        if not user_id:
+            return jsonify({"error": "Please log in to dismiss reminders."}), 401
+
+        row = self._follow_up_row(event_id, user_id)
+        if not row:
+            return jsonify({"error": "Follow-up reminder not found."}), 404
+
+        now = datetime.now()
+        updated = self.calendar_model.dismiss_event(event_id, user_id, now)
+        if not updated:
+            return jsonify({"error": "Follow-up reminder not found."}), 404
+        return jsonify({"reminder": self._custom_event(updated, now)})
 
     def delete_event(self, event_id):
         user_id = self.get_current_user_id()
