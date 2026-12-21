@@ -34,12 +34,13 @@ python seed.py
 ```
 
 The script creates any missing tables, then inserts or updates in place 24
-sample doctors across 7 specialties, 12 sample trauma centers, the checked
-hospital directory (92 hospitals with normalized services, departments and
-facilities), the demo patient accounts, emergency contacts, drug interaction
-rules and first aid guides. It prints a confirmation when it finishes. Running
-it again updates those same rows in place instead of duplicating them, and rows
-that are not part of the sample data are left untouched.
+sample doctors across 7 specialties, 28 verified trauma centers (8 of which are
+also mirrored into `hospitals` for doctor links), 26 non-trauma directory
+hospitals with normalized services, departments and facilities, 58 pharmacies,
+the demo patient accounts, emergency contacts, 61 drug interaction rules and
+first aid guides. It prints a confirmation when it finishes. Running it again
+updates those same rows in place instead of duplicating them, and rows that are
+not part of the sample data are left untouched.
 
 The schema stores hospital services, departments and facilities in normalized
 child tables (`hospital_services`, `hospital_departments`,
@@ -160,6 +161,20 @@ Security and privacy controls include:
   `/api/` routes, with application errors written to `LOG_FILE`.
 - Passwords stored as Werkzeug hashes; the admin portal is role-guarded and
   read-only.
+
+## Data verification
+
+Dataset audits and their limitations are documented separately:
+
+- [TRAUMA_DATA_VERIFICATION.md](TRAUMA_DATA_VERIFICATION.md) — 28 trauma center
+  rows with per-facility sources, verification dates and manual confirmation
+  items.
+- [HOSPITAL_DIRECTORY_DATA_VERIFICATION.md](HOSPITAL_DIRECTORY_DATA_VERIFICATION.md)
+  — 26 non-trauma directory hospitals; internal consistency checks pass, while
+  per-row external source confirmation is still required.
+- [PRESCRIPTION_DATA_VERIFICATION.md](PRESCRIPTION_DATA_VERIFICATION.md) — 61
+  drug interaction rules and 53 name aliases; structural checks pass, while
+  clinical citation and pharmacist review are still required.
 
 ## Licence and third-party notices
 
