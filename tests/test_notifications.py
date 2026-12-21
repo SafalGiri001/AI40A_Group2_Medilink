@@ -3,8 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
-from flask import Flask
+from flask import Blueprint, Flask, request
 
+from app import NOTIFICATION_EVENTS, create_action_notification
 from app.extensions import csrf, limiter
 from app.models.notification_model import DEMO_NOTIFICATIONS, NotificationModel
 from app.routes.notification_routes import NotificationRoutes
@@ -429,6 +430,89 @@ class NotificationModelTests(unittest.TestCase):
         self.assertEqual(params[2], DEMO_NOTIFICATIONS[0]["category"])
         self.assertEqual(params[6], DEMO_NOTIFICATIONS[0]["minutes_ago"])
         db.close.assert_called_once_with()
+
+
+class NotificationActionHookTests(unittest.TestCase):
+    def create_app(self):
+        app = Flask("medilink-action-hook-tests")
+        app.secret_key = "test-secret"
+        app.config["WTF_CSRF_ENABLED"] = False
+        app.after_request(create_action_notification)
+        actions = Blueprint("profile", __name__)
+
+        @actions.route("/profile", methods=["GET", "POST"])
+        def profile():
+            return "ok", 400 if request.args.get("fail") == "1" else 200
+
+        @actions.route("/unmapped", methods=["POST"])
+        def unmapped():
+            return "ok"
+
+        app.register_blueprint(actions)
+        return app
+
+    def test_successful_mapped_post_creates_notification(self):
+        app = self.create_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            response = client.post("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        model_cls.return_value.create.assert_called_once_with(
+            7, **NOTIFICATION_EVENTS[("profile.profile", "POST")]
+        )
+
+    def test_get_requests_do_not_create_notifications(self):
+        app = self.create_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            response = client.get("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        model_cls.assert_not_called()
+
+    def test_failed_posts_do_not_create_notifications(self):
+        app = self.create_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            response = client.post("/profile?fail=1")
+
+        self.assertEqual(response.status_code, 400)
+        model_cls.assert_not_called()
+
+    def test_logged_out_posts_do_not_create_notifications(self):
+        app = self.create_app()
+        client = app.test_client()
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            response = client.post("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        model_cls.assert_not_called()
+
+    def test_unmapped_endpoints_do_not_create_notifications(self):
+        app = self.create_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            response = client.post("/unmapped")
+
+        self.assertEqual(response.status_code, 200)
+        model_cls.assert_not_called()
+
+    def test_notification_failure_does_not_break_action_response(self):
+        app = self.create_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        with patch("app.models.notification_model.NotificationModel") as model_cls:
+            model_cls.return_value.create.side_effect = RuntimeError("database down")
+            with self.assertLogs(app.logger, level="ERROR") as logs:
+                response = client.post("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Could not save action notification.", "\n".join(logs.output))
 
 
 class NotificationAssetTests(unittest.TestCase):
