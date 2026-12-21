@@ -990,6 +990,10 @@
   margin-top: 8px;
 }
 
+.day-empty .btn-outline-sm {
+  margin-top: 3px;
+}
+
 /* SIDEBAR */
 
 .cal-side {
