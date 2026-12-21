@@ -364,6 +364,24 @@ class NotificationAssetTests(unittest.TestCase):
         reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]
         self.assertIn(".notification-banner", reduced)
 
+    def test_clicking_notifications_opens_related_page(self):
+        for marker in (
+            'card.setAttribute("role", "link")',
+            'card.setAttribute("tabindex", "0")',
+            'event.key === "Enter" || event.key === " "',
+            'el("a", "notification-open")',
+            "window.location.href = link",
+            "desktopAlert.onclick = function (event)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+    def test_client_rejects_external_notification_links(self):
+        self.assertIn(
+            'value.charAt(0) === "/" && value.charAt(1) !== "/"',
+            self.script,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
