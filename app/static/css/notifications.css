@@ -655,7 +655,114 @@
     color: var(--text-muted);
 }
 
+.notification-banner-region {
+    position: fixed;
+    top: calc(var(--site-header-h, 68px) + 12px);
+    right: 16px;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.notification-banner {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px 11px 14px;
+    border: 1px solid #cfe0f6;
+    border-left: 4px solid var(--brand-blue);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 16px 40px rgba(22, 34, 56, 0.16),
+        0 2px 8px rgba(22, 34, 56, 0.08);
+    animation: notification-banner-in 0.2s ease both;
+}
+
+@keyframes notification-banner-in {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.notification-banner-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.notification-banner-main:focus-visible,
+.notification-banner-close:focus-visible {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+}
+
+.notification-banner-code {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+    color: #3c5f92;
+}
+
+.notification-banner-message {
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+}
+
+.notification-banner-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.notification-banner-close svg {
+    width: 14px;
+    height: 14px;
+}
+
+.notification-banner-close:hover {
+    background: #eef4fc;
+    color: var(--text-primary);
+}
+
 @media (max-width: 720px) {
+    .notification-banner-region {
+        top: calc(var(--site-header-h, 68px) + 10px);
+        left: 12px;
+        right: 12px;
+        width: auto;
+    }
+
     .notification-panel {
         position: fixed;
         top: calc(var(--site-header-h, 68px) + 10px);
@@ -701,6 +808,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .notification-panel,
+    .notification-banner,
     .notification-bell,
     .notification-switch-track,
     .notification-switch-track::after,
