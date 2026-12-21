@@ -61,21 +61,29 @@ def too_many_requests(error):
 def configure_logging(app):
     level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
     level = getattr(logging, level_name, logging.INFO)
-    logger = logging.getLogger("medilink.emergency_qr")
-    logger.setLevel(level)
+    medilink_logger = logging.getLogger("medilink")
+    medilink_logger.setLevel(level)
+    app.logger.setLevel(level)
 
     log_file = app.config.get("LOG_FILE")
     if not log_file:
-        return logger
+        return medilink_logger
 
     log_path = os.path.abspath(log_file)
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
-    already_configured = any(
-        isinstance(handler, RotatingFileHandler)
-        and getattr(handler, "baseFilename", None) == log_path
-        for handler in logger.handlers
+
+    loggers = (medilink_logger, app.logger)
+    handler = next(
+        (
+            existing
+            for logger in loggers
+            for existing in logger.handlers
+            if isinstance(existing, RotatingFileHandler)
+            and getattr(existing, "baseFilename", None) == log_path
+        ),
+        None,
     )
-    if not already_configured:
+    if handler is None:
         handler = RotatingFileHandler(
             log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
         )
@@ -83,11 +91,18 @@ def configure_logging(app):
         handler.setFormatter(
             logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
         )
-        logger.addHandler(handler)
-    return logger
+
+    for logger in loggers:
+        if handler not in logger.handlers:
+            logger.addHandler(handler)
+    return medilink_logger
 
 
 def create_app():
+    if not config.SECRET_KEY:
+        raise RuntimeError(
+            "SECRET_KEY is not set. Copy .env.example to .env and set a secret value."
+        )
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(

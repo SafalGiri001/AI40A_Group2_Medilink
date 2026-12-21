@@ -3,6 +3,7 @@ from logging.handlers import RotatingFileHandler
 import os
 import unittest
 from datetime import timedelta
+from unittest.mock import patch
 
 from pymysql.err import ProgrammingError
 
@@ -34,11 +35,15 @@ class SessionConfigTests(unittest.TestCase):
 
     def test_emergency_qr_audit_logger_writes_to_configured_file(self):
         app = create_app()
-        logger = logging.getLogger("medilink.emergency_qr")
+        logger = logging.getLogger("medilink")
+        audit_logger = logging.getLogger("medilink.emergency_qr")
 
         self.assertEqual(app.config["LOG_FILE"], config.LOG_FILE)
         self.assertEqual(app.config["LOG_LEVEL"], config.LOG_LEVEL)
-        self.assertEqual(logger.getEffectiveLevel(), getattr(logging, config.LOG_LEVEL))
+        self.assertEqual(
+            audit_logger.getEffectiveLevel(), getattr(logging, config.LOG_LEVEL)
+        )
+        self.assertTrue(audit_logger.propagate)
         self.assertTrue(
             any(
                 isinstance(handler, RotatingFileHandler)
@@ -47,6 +52,23 @@ class SessionConfigTests(unittest.TestCase):
                 for handler in logger.handlers
             )
         )
+
+    def test_app_errors_are_written_to_the_same_log_file(self):
+        app = create_app()
+
+        self.assertTrue(
+            any(
+                isinstance(handler, RotatingFileHandler)
+                and os.path.abspath(handler.baseFilename)
+                == os.path.abspath(config.LOG_FILE)
+                for handler in app.logger.handlers
+            )
+        )
+
+    def test_missing_secret_key_fails_fast(self):
+        with patch.object(config, "SECRET_KEY", None):
+            with self.assertRaises(RuntimeError):
+                create_app()
 
     def test_missing_schema_errors_render_setup_required_page(self):
         app = create_app()
