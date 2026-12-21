@@ -198,6 +198,41 @@ html[data-theme="dark"] .live-status-pill {
   box-shadow: none;
 }
 
+/* MediBot widget */
+
+html[data-theme="dark"] .medibot-messages {
+  background-color: #101214;
+}
+
+html[data-theme="dark"] .medibot-message-assistant {
+  background-color: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .medibot-message-emergency {
+  border-color: var(--danger-border);
+  background-color: var(--emergency-bg);
+}
+
+html[data-theme="dark"] .medibot-message-error {
+  border-color: var(--danger-border);
+  background-color: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .medibot-disclaimer {
+  border-color: rgba(251, 191, 36, 0.35);
+  background-color: var(--warning-bg);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .medibot-form {
+  background-color: var(--bg-surface);
+}
+
+html[data-theme="dark"] .medibot-input {
+  background-color: var(--bg-subtle);
+}
+
 /* Forms */
 
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
