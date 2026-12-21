@@ -52,6 +52,10 @@ class DoctorModel(BaseModel):
                         JOIN specialties sp ON sp.id = ds.specialty_id
                         WHERE ds.doctor_id = d.id
                         ORDER BY ds.id LIMIT 1) AS specialty,
+                       (SELECT GROUP_CONCAT(sp.name ORDER BY ds.id SEPARATOR '||')
+                        FROM doctor_specialties ds
+                        JOIN specialties sp ON sp.id = ds.specialty_id
+                        WHERE ds.doctor_id = d.id) AS specialties_list,
                        d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
@@ -84,6 +88,14 @@ class DoctorModel(BaseModel):
                 if row.get("next_slot_date")
                 else None
             )
+            specialties = [
+                part.strip()
+                for part in str(row.pop("specialties_list", "") or "").split("||")
+                if part.strip()
+            ]
+            if not specialties and row.get("specialty"):
+                specialties = [row["specialty"]]
+            row["specialties"] = specialties
         return rows
 
     def specialties(self):

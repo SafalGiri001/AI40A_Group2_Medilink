@@ -877,6 +877,57 @@ class SeedReviewConsistencyTests(unittest.TestCase):
         self.assertIn("UPDATE doctors SET review_count = %s, rating = %s", source)
 
 
+class DoctorSearchSpecialtyTests(unittest.TestCase):
+    @patch("app.models.doctor_model.Database")
+    def test_search_returns_all_specialties_for_client_filtering(self, database_class):
+        row = {
+            "id": 1,
+            "full_name": "Dr. Maya Shrestha",
+            "short_name": "Dr. Maya Shrestha",
+            "specialty": "Cardiology",
+            "specialties_list": "Cardiology||General Medicine",
+            "qualification": "MBBS",
+            "rating": "4.8",
+            "review_count": 5,
+            "experience_years": 10,
+            "experience_label": "10 years experience",
+            "opd_fee_usd": 30,
+            "opd_fee_npr": 900,
+            "image_url": "/img.jpg",
+            "available": 1,
+            "hospital_id": 2,
+            "hospital_name": "Demo Hospital",
+            "slots_today": 2,
+            "next_slot_date": None,
+        }
+        fallback_row = {**row, "id": 2, "specialties_list": None}
+        db = FakeDatabase(all_rows=[[row, fallback_row]])
+        database_class.return_value = db
+        model = DoctorModel()
+
+        results = model.search()
+
+        self.assertEqual(
+            results[0]["specialties"], ["Cardiology", "General Medicine"]
+        )
+        self.assertEqual(results[1]["specialties"], ["Cardiology"])
+        self.assertNotIn("specialties_list", results[0])
+        self.assertIn("GROUP_CONCAT", db.calls[0][1])
+
+    def test_search_markup_and_script_use_all_specialties(self):
+        template = (
+            ROOT / "app" / "templates" / "doctor-search.html"
+        ).read_text(encoding="utf-8")
+        script = (
+            ROOT / "app" / "static" / "js" / "doctor-search.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("data-specialties=", template)
+        self.assertIn("doctor_specialties|join(' ')", template)
+        self.assertIn("card.dataset.specialties", script)
+        self.assertIn('split("|")', script)
+        self.assertIn("cardSpecialties.includes(specialty.trim().toLowerCase())", script)
+
+
 class SeedSlotRollingTests(unittest.TestCase):
     def test_missing_slot_entries_fills_each_of_the_next_four_days(self):
         import seed

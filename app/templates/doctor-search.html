@@ -50,12 +50,14 @@
   <ul class="doctor-list" id="doctorList">
     {% for doctor in doctors %}
       {% set slots_today = doctor.slots_today|default(0)|int %}
+      {% set doctor_specialties = doctor.specialties|default([doctor.specialty]) %}
       <li
         class="doctor-card"
         id="doctor-{{ doctor.id }}"
         data-name="{{ (doctor.full_name ~ ' ' ~ doctor.short_name)|lower }}"
-        data-search="{{ (doctor.full_name ~ ' ' ~ doctor.short_name ~ ' ' ~ doctor.specialty ~ ' ' ~ (doctor.qualification or '') ~ ' ' ~ (doctor.hospital_name or '') ~ ' ' ~ (doctor.experience_label or ''))|lower }}"
+        data-search="{{ (doctor.full_name ~ ' ' ~ doctor.short_name ~ ' ' ~ doctor_specialties|join(' ') ~ ' ' ~ (doctor.qualification or '') ~ ' ' ~ (doctor.hospital_name or '') ~ ' ' ~ (doctor.experience_label or ''))|lower }}"
         data-specialty="{{ doctor.specialty }}"
+        data-specialties="{{ doctor_specialties|join('|') }}"
         data-available="{{ 'true' if doctor.available else 'false' }}"
       >
         <div class="card-top">

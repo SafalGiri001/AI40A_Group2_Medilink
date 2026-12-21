@@ -66,7 +66,12 @@
     const haystack = (card.dataset.search || card.dataset.name || "").toLowerCase();
     const matchesTerm = terms.every((term) => haystack.includes(term));
     const specialty = specialtySelect ? specialtySelect.value : "";
-    const matchesSpecialty = !specialty || card.dataset.specialty === specialty;
+    const cardSpecialties = (card.dataset.specialties || card.dataset.specialty || "")
+      .split("|")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean);
+    const matchesSpecialty =
+      !specialty || cardSpecialties.includes(specialty.trim().toLowerCase());
     const matchesAvailability = !availableOnly || card.dataset.available === "true";
     return matchesTerm && matchesSpecialty && matchesAvailability;
   }
