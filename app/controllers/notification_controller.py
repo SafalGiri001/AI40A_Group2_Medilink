@@ -42,6 +42,12 @@ class NotificationController(BaseController):
             return ""
         return str(value)
 
+    def _safe_link(self, value):
+        link = str(value or "").strip()
+        if link.startswith("/") and not link.startswith("//"):
+            return link[:255]
+        return ""
+
     def list_notifications(self):
         if not self.is_logged_in():
             return jsonify({"error": "Please log in."}), 401
@@ -89,7 +95,8 @@ class NotificationController(BaseController):
             or "New MediLink update: your dashboard has fresh activity."
         ).strip()
         group_code = (self._request_value("group_code") or "ML-01").strip()
-        link = (self._request_value("link") or "/dashboard").strip()
+        raw_link = self._request_value("link").strip()
+        link = self._safe_link(raw_link) if raw_link else "/dashboard"
 
         self.notification_model.create(
             user_id,
