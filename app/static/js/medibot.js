@@ -98,6 +98,83 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  function appendInline(parent, text) {
+    const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+    let lastIndex = 0;
+    let match = pattern.exec(text);
+    while (match) {
+      if (match.index > lastIndex) {
+        parent.appendChild(
+          document.createTextNode(text.slice(lastIndex, match.index))
+        );
+      }
+      const token = match[0];
+      const bold = token.startsWith("**");
+      const element = document.createElement(bold ? "strong" : "em");
+      element.textContent = token.slice(bold ? 2 : 1, bold ? -2 : -1);
+      parent.appendChild(element);
+      lastIndex = pattern.lastIndex;
+      match = pattern.exec(text);
+    }
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderMessageContent(container, rawText) {
+    const lines = String(rawText || "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n");
+    let paragraph = [];
+    let list = null;
+    let listTag = "";
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      const text = document.createElement("p");
+      text.className = "medibot-message-text";
+      appendInline(text, paragraph.join("\n"));
+      container.appendChild(text);
+      paragraph = [];
+    }
+
+    function flushList() {
+      list = null;
+      listTag = "";
+    }
+
+    lines.forEach(function (line) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushParagraph();
+        flushList();
+        return;
+      }
+
+      const bullet = trimmed.match(/^[*•-]\s+(.*)$/);
+      const numbered = trimmed.match(/^\d+[.)]\s+(.*)$/);
+      if (bullet || numbered) {
+        flushParagraph();
+        const tag = numbered ? "ol" : "ul";
+        if (!list || listTag !== tag) {
+          listTag = tag;
+          list = document.createElement(tag);
+          list.className = "medibot-message-list";
+          container.appendChild(list);
+        }
+        const item = document.createElement("li");
+        appendInline(item, (bullet || numbered)[1]);
+        list.appendChild(item);
+        return;
+      }
+
+      flushList();
+      paragraph.push(trimmed);
+    });
+
+    flushParagraph();
+  }
+
   function createMessageElement(message) {
     const item = document.createElement("div");
     item.className =
@@ -106,10 +183,7 @@
     if (message.emergency) item.classList.add("medibot-message-emergency");
     if (message.error) item.classList.add("medibot-message-error");
 
-    const text = document.createElement("p");
-    text.className = "medibot-message-text";
-    text.textContent = message.text;
-    item.appendChild(text);
+    renderMessageContent(item, message.text);
 
     const link = normalizeLink(message.link);
     if (link) {

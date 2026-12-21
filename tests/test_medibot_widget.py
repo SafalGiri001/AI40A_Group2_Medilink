@@ -177,6 +177,8 @@ class MediBotWidgetAssetTests(unittest.TestCase):
         self.assertIn('form[action*="/logout"]', script)
         self.assertIn('event.key === "Escape"', script)
         self.assertIn("textContent", script)
+        self.assertIn("renderMessageContent", script)
+        self.assertIn("medibot-message-list", script)
         self.assertNotIn("innerHTML", script)
         self.assertNotIn("localStorage", script)
 
@@ -198,6 +200,7 @@ class MediBotWidgetAssetTests(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", styles)
         self.assertIn(".medibot-message-error", styles)
         self.assertIn(".medibot-message-emergency", styles)
+        self.assertIn(".medibot-message-list", styles)
         self.assertIn(":focus-visible", styles)
 
 
