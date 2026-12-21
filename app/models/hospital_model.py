@@ -26,7 +26,7 @@ class HospitalModel:
                 f"""
                 SELECT id, name, facility_type, address, city, latitude,
                        longitude, overview, phone, emergency_phone,
-                       opd_hours, er_hours, departments AS departments_json,
+                       hours_badge, opd_hours, er_hours, departments AS departments_json,
                        facilities AS facilities_json
                 FROM hospitals
                 {where_clause}

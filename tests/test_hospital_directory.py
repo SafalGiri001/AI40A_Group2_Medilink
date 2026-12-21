@@ -46,10 +46,36 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
                 self.assertIn("24", item["hours_badge"])
                 self.assertIn("24", item["er_hours"])
                 self.assertTrue(item["services"])
+                self.assertTrue(item["opd_hours"].strip())
+                self.assertTrue(item["overview"].strip())
+                self.assertTrue(item["departments"])
+                self.assertTrue(item["facilities"])
+                for department in item["departments"]:
+                    for key in ("name", "tags", "doctor", "role"):
+                        self.assertTrue(department[key].strip())
+                for facility in item["facilities"]:
+                    for key in ("name", "desc"):
+                        self.assertTrue(facility[key].strip())
                 self.assertGreaterEqual(item["latitude"], 27.6)
                 self.assertLessEqual(item["latitude"], 27.8)
                 self.assertGreaterEqual(item["longitude"], 85.2)
                 self.assertLessEqual(item["longitude"], 85.5)
+
+    def test_doctor_hospitals_have_complete_profile_details(self):
+        hospital_names = {item[0] for item in seed.HOSPITALS}
+        self.assertEqual(set(seed.HOSPITAL_PROFILES), hospital_names)
+
+        for name, profile in seed.HOSPITAL_PROFILES.items():
+            with self.subTest(hospital=name):
+                self.assertTrue(profile["overview"].strip())
+                self.assertTrue(profile["opd_hours"].strip())
+                self.assertTrue(profile["er_hours"].strip())
+                self.assertTrue(profile["departments"])
+                self.assertTrue(profile["facilities"])
+                self.assertTrue(profile["services"])
+                self.assertTrue(profile["tags"].strip())
+                self.assertTrue(profile["entrance"].strip())
+                self.assertTrue(profile["emergency_phone"].startswith("+977"))
 
     def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
         trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
@@ -116,10 +142,13 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         for query, params in fake_db.calls:
             self.assertTrue(query.startswith("INSERT INTO hospitals"))
             self.assertIn("ON DUPLICATE KEY UPDATE", query)
-            self.assertEqual(query.count("%s"), 13)
-            self.assertEqual(len(params), 13)
+            self.assertEqual(query.count("%s"), 16)
+            self.assertEqual(len(params), 16)
             self.assertNotIn("pharmacy", query.lower())
             self.assertIsInstance(json.loads(params[12]), list)
+            self.assertTrue(params[13])
+            self.assertIsInstance(json.loads(params[14]), list)
+            self.assertIsInstance(json.loads(params[15]), list)
 
         names = {params[0] for _, params in fake_db.calls}
         self.assertEqual(names, MISSING_HOSPITALS)
@@ -153,6 +182,88 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         doctors.assert_called_once_with(fake_db, verbose=False)
         trauma.assert_called_once_with(fake_db, verbose=False)
         directory.assert_called_once_with(fake_db, verbose=False)
+
+
+class FacilityProfileSeedTests(unittest.TestCase):
+    def test_pharmacy_profile_builder_populates_life_style_medical_hall(self):
+        profile = seed.build_pharmacy_profile(
+            "Life Style Medical Hall",
+            "Lazimpat, Kathmandu",
+            "Kathmandu",
+            "Prescription medicines & health supplies",
+            "Open daily, 7:30 AM - 8:30 PM",
+        )
+
+        self.assertIn("Life Style Medical Hall", profile["overview"])
+        self.assertIn("Lazimpat", profile["overview"])
+        self.assertIn("7:30 AM - 8:30 PM", profile["overview"])
+        self.assertEqual(profile["opd_hours"], "Open daily, 7:30 AM - 8:30 PM")
+        self.assertEqual(profile["er_hours"], "Not applicable (pharmacy)")
+        self.assertIn("Prescription medicines", profile["services"])
+        self.assertIn("Health supplies", profile["services"])
+        self.assertTrue(profile["departments"])
+        self.assertTrue(profile["facilities"])
+        for department in profile["departments"]:
+            self.assertEqual(
+                set(department), {"name", "tags", "doctor", "role"}
+            )
+        for facility in profile["facilities"]:
+            self.assertEqual(set(facility), {"name", "desc"})
+
+    def test_seed_pharmacy_profiles_backfills_missing_rows_only(self):
+        class _FakeProfileDB:
+            def __init__(self):
+                self.calls = []
+
+            def fetch_all(self, query, params=None):
+                self.query = query
+                return [
+                    {
+                        "id": 124,
+                        "name": "Life Style Medical Hall",
+                        "address": "Lazimpat, Kathmandu",
+                        "city": "Kathmandu",
+                        "specialty": "Prescription medicines & health supplies",
+                        "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
+                        "overview": None,
+                        "opd_hours": None,
+                        "departments": None,
+                        "facilities": None,
+                    },
+                    {
+                        "id": 121,
+                        "name": "RaDiance Pharmacy & Clinic",
+                        "address": "Tinkune, Kathmandu",
+                        "city": "Kathmandu",
+                        "specialty": "Prescription medicines & health supplies",
+                        "hours_badge": "Open daily, 9:00 AM - 9:00 PM",
+                        "overview": "Already populated.",
+                        "opd_hours": "Open daily, 9:00 AM - 9:00 PM",
+                        "departments": '[{"name": "Existing"}]',
+                        "facilities": '[{"name": "Existing"}]',
+                    },
+                ]
+
+            def execute(self, query, params=None):
+                self.calls.append((query, params))
+                return 1
+
+            def close(self):
+                pass
+
+        fake_db = _FakeProfileDB()
+        seed.seed_pharmacy_profiles(db=fake_db, verbose=False)
+
+        self.assertIn("FROM hospitals", fake_db.query)
+        self.assertIn("facility_type = 'pharmacy'", fake_db.query)
+        self.assertEqual(len(fake_db.calls), 1)
+        query, params = fake_db.calls[0]
+        self.assertTrue(query.startswith("UPDATE hospitals SET"))
+        self.assertEqual(params[-1], 124)
+        self.assertIn("Life Style Medical Hall", params[0])
+        self.assertIsInstance(json.loads(params[4]), list)
+        self.assertIsInstance(json.loads(params[5]), list)
+        self.assertIsInstance(json.loads(params[6]), list)
 
 
 class _FakeFacilityDB:

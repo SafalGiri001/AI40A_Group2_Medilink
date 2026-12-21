@@ -415,6 +415,58 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn("Facility details are not listed", html)
         self.assertIn("Contact local emergency services", html)
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_pharmacy_profile_renders_pharmacy_specific_sections(self, get_by_id):
+        get_by_id.return_value = {
+            "id": 124,
+            "name": "Life Style Medical Hall",
+            "facility_type": "pharmacy",
+            "city": "Kathmandu",
+            "overview": "Life Style Medical Hall is a pharmacy in Lazimpat, Kathmandu.",
+            "address": "Lazimpat, Kathmandu",
+            "latitude": 27.723039,
+            "longitude": 85.321198,
+            "phone": "+977 9851058502",
+            "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
+            "opd_hours": "Open daily, 7:30 AM - 8:30 PM",
+            "er_hours": "Not applicable (pharmacy)",
+            "emergency_phone": None,
+            "departments": [
+                {
+                    "name": "Prescription & dispensing",
+                    "tags": "Prescription review · Dosage guidance",
+                    "doctor": "Pharmacist on duty",
+                    "role": "Community Pharmacy",
+                }
+            ],
+            "facilities": [
+                {
+                    "name": "Prescription counter",
+                    "desc": "Prescription medicines checked and dispensed",
+                }
+            ],
+        }
+
+        response = self.client.get("/hospitalprofile/124")
+
+        self.assertEqual(response.status_code, 200)
+        get_by_id.assert_called_once_with(124)
+        html = response.get_data(as_text=True)
+        for marker in (
+            "Life Style Medical Hall",
+            "Pharmacy services",
+            "Pharmacy facilities &amp; services",
+            "Pharmacy hours",
+            "Open daily, 7:30 AM - 8:30 PM",
+            "Not provided at this pharmacy",
+            "Pharmacist on duty",
+            "Prescription counter",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+        self.assertNotIn("Departments &amp; specialties", html)
+        self.assertNotIn("Outpatient clinics", html)
+
 
 class FacilityPageAssetTests(unittest.TestCase):
     def setUp(self):

@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from app.models.database import Database
 from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
 from app.models.user_model import UserModel
+from app.utils.facility_profiles import build_pharmacy_profile
 
 DEMO_USERS = [
     ("Demo Patient", "demo@medilink.com", "Demo1234", "user"),
@@ -905,6 +906,529 @@ HOSPITALS = [
     ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
 ]
 
+HOSPITAL_PROFILES = {
+    "Norvic International Hospital": {
+        "overview": (
+            "Norvic International Hospital is a multi-specialty private hospital "
+            "in Thapathali, Kathmandu, providing 24-hour emergency care, specialist "
+            "outpatient clinics, diagnostic services and inpatient treatment."
+        ),
+        "emergency_phone": "+977-1-5970032",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–6:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency entrance accessible from the main hospital driveway.",
+        "tags": "Cardiology · Neurology · Emergency · Diagnostics",
+        "services": [
+            "Cardiology",
+            "Neurology",
+            "Dermatology",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Outpatient consultation",
+                "doctor": "Dr. Aarav Shrestha",
+                "role": "Consultant Cardiologist",
+            },
+            {
+                "name": "Neurology",
+                "tags": "Brain & nerve care · Outpatient consultation",
+                "doctor": "Dr. Rajeshwari Thapa",
+                "role": "Consultant Neurologist",
+            },
+            {
+                "name": "Dermatology",
+                "tags": "Skin care · Outpatient consultation",
+                "doctor": "Dr. Dipak Raj Pandey",
+                "role": "Consultant Dermatologist",
+            },
+            {
+                "name": "Emergency & Critical Care",
+                "tags": "24/7 triage · Urgent care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Rapid triage, resuscitation and urgent stabilization",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "On-site pathology, ultrasound, X-ray and CT services",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites with critical-care support",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Inpatient and outpatient prescription medicines",
+            },
+        ],
+    },
+    "Grande International Hospital": {
+        "overview": (
+            "Grande International Hospital is a multi-specialty private hospital "
+            "in Dhapasi, Kathmandu, offering emergency care, specialist outpatient "
+            "clinics, diagnostics, surgery and inpatient services."
+        ),
+        "emergency_phone": "+977-1-5159266",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–6:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Use the main hospital entrance; emergency access is signposted.",
+        "tags": "Cardiology · Dermatology · ENT · Emergency",
+        "services": [
+            "Cardiology",
+            "Dermatology",
+            "ENT",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Outpatient consultation",
+                "doctor": "Dr. Binita Gurung",
+                "role": "Consultant Cardiologist",
+            },
+            {
+                "name": "Dermatology",
+                "tags": "Skin care · Outpatient consultation",
+                "doctor": "Dr. Roshani Shakya",
+                "role": "Consultant Dermatologist",
+            },
+            {
+                "name": "ENT",
+                "tags": "Ear, nose & throat care · Outpatient consultation",
+                "doctor": "Dr. Nisha Gurung",
+                "role": "Consultant ENT Specialist",
+            },
+            {
+                "name": "Emergency & Critical Care",
+                "tags": "24/7 triage · Urgent care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and stabilization",
+            },
+            {
+                "name": "Diagnostic Imaging",
+                "desc": "X-ray, ultrasound, CT and MRI support",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Modern surgical suites and recovery care",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Prescription medicines and discharge counselling",
+            },
+        ],
+    },
+    "Bir Hospital": {
+        "overview": (
+            "Bir Hospital is a major government hospital in Mahaboudha, Kathmandu, "
+            "offering emergency care, general medicine, specialist outpatient clinics "
+            "and inpatient treatment for patients from across Nepal."
+        ),
+        "emergency_phone": "+977-01-5321119",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–4:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency services are accessed through the main hospital gate.",
+        "tags": "Emergency · General Medicine · Cardiology · Neurology",
+        "services": [
+            "Emergency",
+            "General Medicine",
+            "Cardiology",
+            "Neurology",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Outpatient consultation",
+                "doctor": "Dr. Prakash Adhikari",
+                "role": "Consultant Cardiologist",
+            },
+            {
+                "name": "Neurology",
+                "tags": "Brain & nerve care · Outpatient consultation",
+                "doctor": "Dr. Bikram Karki",
+                "role": "Consultant Neurologist",
+            },
+            {
+                "name": "General Medicine",
+                "tags": "Internal medicine · Outpatient consultation",
+                "doctor": "Dr. Gaurav Adhikari",
+                "role": "Consultant Physician",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Round-the-clock emergency assessment and care",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "Pathology, X-ray, ultrasound and CT services",
+            },
+            {
+                "name": "Inpatient Wards",
+                "desc": "General and specialist inpatient care",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Hospital pharmacy for inpatient and outpatient medicines",
+            },
+        ],
+    },
+    "Teaching Hospital, Maharajgunj": {
+        "overview": (
+            "Teaching Hospital, Maharajgunj is a tertiary teaching hospital offering "
+            "specialist outpatient clinics, emergency care, diagnostic services and "
+            "inpatient treatment alongside medical education."
+        ),
+        "emergency_phone": "+977-1-4412303",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Follow signs to the emergency department near the main entrance.",
+        "tags": "Cardiology · Neurology · Orthopedics · Emergency",
+        "services": [
+            "Cardiology",
+            "Neurology",
+            "Orthopedics",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Outpatient consultation",
+                "doctor": "Dr. Sunita Maharjan",
+                "role": "Consultant Cardiologist",
+            },
+            {
+                "name": "Neurology",
+                "tags": "Brain & nerve care · Outpatient consultation",
+                "doctor": "Dr. Eshan Maharjan",
+                "role": "Consultant Neurologist",
+            },
+            {
+                "name": "Orthopedics",
+                "tags": "Bone & joint care · Outpatient consultation",
+                "doctor": "Dr. Kabita Gurung",
+                "role": "Consultant Orthopedic Surgeon",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Emergency assessment, resuscitation and referral",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites for emergency and planned procedures",
+            },
+            {
+                "name": "Intensive Care Unit",
+                "desc": "Critical-care monitoring and support",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "On-site laboratory, X-ray, ultrasound and CT services",
+            },
+        ],
+    },
+    "Patan Academy of Health Sciences": {
+        "overview": (
+            "Patan Academy of Health Sciences is a tertiary teaching hospital in "
+            "Lagankhel, Lalitpur, providing specialist outpatient care, emergency "
+            "services, diagnostics and inpatient treatment."
+        ),
+        "emergency_phone": "+977-1-5522295",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency access is marked near the main hospital entrance.",
+        "tags": "Pediatrics · Orthopedics · General Medicine · Emergency",
+        "services": [
+            "Pediatrics",
+            "Orthopedics",
+            "General Medicine",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient consultation",
+                "doctor": "Dr. Deepika Rai",
+                "role": "Consultant Pediatrician",
+            },
+            {
+                "name": "Orthopedics",
+                "tags": "Bone & joint care · Outpatient consultation",
+                "doctor": "Dr. Santosh Yadav",
+                "role": "Consultant Orthopedic Surgeon",
+            },
+            {
+                "name": "General Medicine",
+                "tags": "Internal medicine · Outpatient consultation",
+                "doctor": "Dr. Mohan Prasad Sharma",
+                "role": "Consultant Physician",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and stabilization",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "Pathology and imaging support for outpatients and inpatients",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites for planned and emergency procedures",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Hospital pharmacy for prescriptions and inpatient needs",
+            },
+        ],
+    },
+    "KIST Medical College": {
+        "overview": (
+            "KIST Medical College and Teaching Hospital is a multi-specialty teaching "
+            "hospital in Gwarko, Lalitpur, offering outpatient clinics, emergency care, "
+            "diagnostics and inpatient services."
+        ),
+        "emergency_phone": "+977-1-5201680",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency department is accessible from the hospital front gate.",
+        "tags": "Pediatrics · General Medicine · ENT · Emergency",
+        "services": [
+            "Pediatrics",
+            "General Medicine",
+            "ENT",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient consultation",
+                "doctor": "Dr. Suman Bhattarai",
+                "role": "Consultant Pediatrician",
+            },
+            {
+                "name": "General Medicine",
+                "tags": "Internal medicine · Outpatient consultation",
+                "doctor": "Dr. Laxmi Tamang",
+                "role": "Consultant Physician",
+            },
+            {
+                "name": "ENT",
+                "tags": "Ear, nose & throat care · Outpatient consultation",
+                "doctor": "Dr. Ishwar Prasad Yadav",
+                "role": "Consultant ENT Specialist",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Round-the-clock emergency assessment and care",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "On-site laboratory and imaging services",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites with recovery area",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Prescription medicines and medication guidance",
+            },
+        ],
+    },
+    "Civil Service Hospital": {
+        "overview": (
+            "Civil Service Hospital is a government hospital in Minbhawan, Kathmandu, "
+            "offering multi-specialty outpatient clinics, emergency care, diagnostics "
+            "and inpatient services for civil servants and the public."
+        ),
+        "emergency_phone": "+977-1-4107000",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency services are signposted from the main entrance.",
+        "tags": "Pediatrics · Dermatology · General Medicine · Emergency",
+        "services": [
+            "Pediatrics",
+            "Dermatology",
+            "General Medicine",
+            "Emergency",
+            "Diagnostics",
+            "Pharmacy",
+        ],
+        "departments": [
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient consultation",
+                "doctor": "Dr. Anjali Shrestha",
+                "role": "Consultant Pediatrician",
+            },
+            {
+                "name": "Dermatology",
+                "tags": "Skin care · Outpatient consultation",
+                "doctor": "Dr. Shristi Maharjan",
+                "role": "Consultant Dermatologist",
+            },
+            {
+                "name": "General Medicine",
+                "tags": "Internal medicine · Outpatient consultation",
+                "doctor": "Dr. Fabiola Shrestha",
+                "role": "Consultant Physician",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and stabilization",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "Pathology, X-ray and ultrasound services",
+            },
+            {
+                "name": "Inpatient Wards",
+                "desc": "General and specialist inpatient care",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Hospital pharmacy for prescriptions and inpatient needs",
+            },
+        ],
+    },
+    "B&B Hospital": {
+        "overview": (
+            "B&B Hospital is a multi-specialty private hospital in Gwarko, Lalitpur, "
+            "known for orthopedic care and offering emergency, surgical, pediatric "
+            "and outpatient services."
+        ),
+        "emergency_phone": "+977-1-5006107",
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "entrance": "Emergency and trauma access is available from the main road.",
+        "tags": "Orthopedics · Pediatrics · ENT · Emergency",
+        "services": [
+            "Orthopedics",
+            "Pediatrics",
+            "ENT",
+            "Emergency",
+            "Surgery",
+            "Diagnostics",
+        ],
+        "departments": [
+            {
+                "name": "Orthopedics",
+                "tags": "Bone & joint care · Trauma surgery",
+                "doctor": "Dr. Chirag Thapa",
+                "role": "Consultant Orthopedic Surgeon",
+            },
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient consultation",
+                "doctor": "Dr. Nirmal Tamang",
+                "role": "Consultant Pediatrician",
+            },
+            {
+                "name": "ENT",
+                "tags": "Ear, nose & throat care · Outpatient consultation",
+                "doctor": "Dr. Ramesh Khadka",
+                "role": "Consultant ENT Specialist",
+            },
+            {
+                "name": "Emergency & Trauma",
+                "tags": "24/7 triage · Injury care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Emergency and trauma assessment",
+            },
+            {
+                "name": "Orthopedic Theatres",
+                "desc": "Surgical suites for bone and joint procedures",
+            },
+            {
+                "name": "Diagnostic Imaging",
+                "desc": "X-ray, ultrasound and CT support",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Prescription medicines and discharge support",
+            },
+        ],
+    },
+}
+
 # Hospitals verified on 2026-12-17 that are not part of the trauma center list.
 # These live in the canonical hospitals table and are kept separate from the
 # verified pharmacy dataset in Database._seed_hospitals().
@@ -915,14 +1439,56 @@ DIRECTORY_HOSPITALS = [
         "address": "Red Cross Marg, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-5340806",
+        "overview": (
+            "Kathmandu Model Hospital is a community general hospital in central "
+            "Kathmandu providing emergency, surgical, maternity and dental services."
+        ),
         "specialty": "General & emergency care",
         "latitude": 27.7055,
         "longitude": 85.3168,
         "hours_badge": "Open 24 hours",
-        "opd_hours": "",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
         "er_hours": "Open 24 hours",
         "tags": "Emergency · Surgery · Maternity",
         "services": ["Emergency", "Surgery", "Maternity", "Dental"],
+        "departments": [
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+            {
+                "name": "General Surgery",
+                "tags": "Outpatient surgery · Post-operative care",
+                "doctor": "Consultant Surgeon",
+                "role": "Surgery Department",
+            },
+            {
+                "name": "Maternity",
+                "tags": "Antenatal care · Delivery",
+                "doctor": "Obstetrician on duty",
+                "role": "Maternity Unit",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and stabilization",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites for planned and emergency procedures",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "On-site pathology and imaging services",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Hospital pharmacy for prescriptions and inpatient needs",
+            },
+        ],
     },
     {
         "name": "Om Hospital & Research Centre",
@@ -930,14 +1496,57 @@ DIRECTORY_HOSPITALS = [
         "address": "Chabahil, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-4566178",
+        "overview": (
+            "Om Hospital & Research Centre is a multi-specialty hospital in Chabahil, "
+            "Kathmandu, offering cardiac care, emergency services, orthopedics and "
+            "intensive care."
+        ),
         "specialty": "Multi-specialty & cardiac care",
         "latitude": 27.7175,
         "longitude": 85.3455,
         "hours_badge": "Open 24 hours",
-        "opd_hours": "",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
         "er_hours": "Open 24 hours",
         "tags": "Cardiology · Emergency · ICU",
         "services": ["Cardiology", "Emergency", "Orthopedics", "ICU"],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Cardiac diagnostics",
+                "doctor": "Consultant Cardiologist",
+                "role": "Cardiology Department",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+            {
+                "name": "Orthopedics",
+                "tags": "Bone & joint care · Surgery",
+                "doctor": "Consultant Orthopedic Surgeon",
+                "role": "Orthopedics Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and stabilization",
+            },
+            {
+                "name": "Cardiac Care Unit",
+                "desc": "Monitored beds for heart patients",
+            },
+            {
+                "name": "Intensive Care Unit",
+                "desc": "Critical-care monitoring and support",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Hospital pharmacy for prescriptions and inpatient needs",
+            },
+        ],
     },
     {
         "name": "Vayodha Hospital",
@@ -945,14 +1554,56 @@ DIRECTORY_HOSPITALS = [
         "address": "Balkhu, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-5385013",
+        "overview": (
+            "Vayodha Hospital is a multi-specialty hospital in Balkhu, Kathmandu, "
+            "providing trauma and emergency care, orthopedics, surgery and intensive care."
+        ),
         "specialty": "Multi-specialty & trauma care",
         "latitude": 27.6845,
         "longitude": 85.2982,
         "hours_badge": "Emergency 24h",
-        "opd_hours": "",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
         "er_hours": "Open 24 hours",
         "tags": "Emergency · Trauma · Orthopedics",
         "services": ["Emergency", "Trauma", "Orthopedics", "ICU"],
+        "departments": [
+            {
+                "name": "Emergency & Trauma",
+                "tags": "24/7 triage · Injury care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+            {
+                "name": "Orthopedics",
+                "tags": "Bone & joint care · Trauma surgery",
+                "doctor": "Consultant Orthopedic Surgeon",
+                "role": "Orthopedics Department",
+            },
+            {
+                "name": "Critical Care",
+                "tags": "Intensive monitoring · Post-operative care",
+                "doctor": "Critical Care Team",
+                "role": "Intensive Care Unit",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Emergency and trauma assessment",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites for trauma and planned procedures",
+            },
+            {
+                "name": "Intensive Care Unit",
+                "desc": "Critical-care monitoring and support",
+            },
+            {
+                "name": "Ambulance Service",
+                "desc": "Emergency patient transport where available",
+            },
+        ],
     },
     {
         "name": "Sukraraj Tropical & Infectious Disease Hospital",
@@ -960,6 +1611,11 @@ DIRECTORY_HOSPITALS = [
         "address": "Teku, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-5353395",
+        "overview": (
+            "Sukraraj Tropical & Infectious Disease Hospital in Teku, Kathmandu, "
+            "specializes in tropical and infectious disease care, emergency services, "
+            "diagnostics and vaccination."
+        ),
         "specialty": "Tropical & infectious disease care",
         "latitude": 27.6948,
         "longitude": 85.3062,
@@ -968,6 +1624,44 @@ DIRECTORY_HOSPITALS = [
         "er_hours": "Open 24 hours",
         "tags": "Infectious disease · Emergency · Diagnostics",
         "services": ["Infectious disease", "Emergency", "Diagnostics", "Vaccination"],
+        "departments": [
+            {
+                "name": "Infectious Diseases",
+                "tags": "Tropical infections · Outpatient care",
+                "doctor": "Consultant Physician",
+                "role": "Infectious Disease Department",
+            },
+            {
+                "name": "Emergency",
+                "tags": "24/7 triage · Acute care",
+                "doctor": "Duty Medical Officer",
+                "role": "Emergency Department",
+            },
+            {
+                "name": "Vaccination & Diagnostics",
+                "tags": "Vaccines · Laboratory testing",
+                "doctor": "Public Health Team",
+                "role": "Prevention & Diagnostics",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "24/7 Emergency",
+                "desc": "Urgent assessment and isolation support",
+            },
+            {
+                "name": "Diagnostic Laboratory",
+                "desc": "Blood work, microbiology and infectious disease testing",
+            },
+            {
+                "name": "Vaccination Clinic",
+                "desc": "Routine and travel vaccinations where available",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Prescription and inpatient medicines",
+            },
+        ],
     },
     {
         "name": "Paropakar Maternity & Women's Hospital",
@@ -975,14 +1669,57 @@ DIRECTORY_HOSPITALS = [
         "address": "Maternity Hospital Road, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-5353276",
+        "overview": (
+            "Paropakar Maternity & Women's Hospital is a dedicated maternity and "
+            "women's health hospital in Kathmandu, offering antenatal care, delivery, "
+            "gynecology and neonatal services."
+        ),
         "specialty": "Maternity & women's health",
         "latitude": 27.6922,
         "longitude": 85.3168,
         "hours_badge": "Open 24 hours",
-        "opd_hours": "",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
         "er_hours": "Open 24 hours",
         "tags": "Maternity · Gynecology · Neonatal care",
         "services": ["Maternity", "Gynecology", "Neonatal care", "Emergency"],
+        "departments": [
+            {
+                "name": "Maternity",
+                "tags": "Antenatal care · Labour & delivery",
+                "doctor": "Obstetrician on duty",
+                "role": "Maternity Department",
+            },
+            {
+                "name": "Gynecology",
+                "tags": "Women's health · Outpatient consultation",
+                "doctor": "Consultant Gynecologist",
+                "role": "Gynecology Department",
+            },
+            {
+                "name": "Neonatal Care",
+                "tags": "Newborn care · Special care nursery",
+                "doctor": "Pediatrician on duty",
+                "role": "Neonatal Unit",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Labour & Delivery Rooms",
+                "desc": "Maternity rooms with obstetric support",
+            },
+            {
+                "name": "Neonatal Special Care",
+                "desc": "Monitoring and care for newborn babies",
+            },
+            {
+                "name": "24/7 Emergency",
+                "desc": "Emergency obstetric and gynecologic assessment",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "Pregnancy and women's health diagnostics",
+            },
+        ],
     },
     {
         "name": "Nepal Cancer Hospital & Research Centre",
@@ -990,6 +1727,11 @@ DIRECTORY_HOSPITALS = [
         "address": "Harisiddhi, Lalitpur 44700",
         "city": "Lalitpur",
         "phone": "+977-980-3001333",
+        "overview": (
+            "Nepal Cancer Hospital & Research Centre in Harisiddhi, Lalitpur, provides "
+            "specialist cancer care including chemotherapy, radiation therapy, surgery "
+            "and palliative support."
+        ),
         "specialty": "Cancer specialty hospital",
         "latitude": 27.6362,
         "longitude": 85.3448,
@@ -998,6 +1740,44 @@ DIRECTORY_HOSPITALS = [
         "er_hours": "Open 24 hours",
         "tags": "Oncology · Radiation therapy · Chemotherapy",
         "services": ["Oncology", "Radiation therapy", "Chemotherapy", "Diagnostics"],
+        "departments": [
+            {
+                "name": "Medical Oncology",
+                "tags": "Chemotherapy · Systemic treatment",
+                "doctor": "Consultant Oncologist",
+                "role": "Medical Oncology",
+            },
+            {
+                "name": "Radiation Oncology",
+                "tags": "Radiotherapy planning · Treatment",
+                "doctor": "Radiation Oncologist",
+                "role": "Radiation Oncology",
+            },
+            {
+                "name": "Surgical Oncology",
+                "tags": "Cancer surgery · Post-operative care",
+                "doctor": "Consultant Surgical Oncologist",
+                "role": "Surgical Oncology",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Chemotherapy Day Care",
+                "desc": "Monitored day-care treatment spaces",
+            },
+            {
+                "name": "Radiation Therapy",
+                "desc": "Specialist radiotherapy planning and treatment",
+            },
+            {
+                "name": "Diagnostic Lab & Imaging",
+                "desc": "Pathology and imaging for cancer diagnosis and follow-up",
+            },
+            {
+                "name": "Palliative Care",
+                "desc": "Support for pain and symptom management",
+            },
+        ],
     },
     {
         "name": "Bhaktapur Cancer Hospital",
@@ -1005,6 +1785,11 @@ DIRECTORY_HOSPITALS = [
         "address": "Dudhpati, Bhaktapur 44800",
         "city": "Bhaktapur",
         "phone": "+977-01-6611532",
+        "overview": (
+            "Bhaktapur Cancer Hospital provides specialist oncology services in "
+            "Dudhpati, Bhaktapur, including chemotherapy, cancer surgery, diagnostics "
+            "and palliative care."
+        ),
         "specialty": "Cancer specialty hospital",
         "latitude": 27.6731739,
         "longitude": 85.4197464,
@@ -1013,6 +1798,44 @@ DIRECTORY_HOSPITALS = [
         "er_hours": "Open 24 hours",
         "tags": "Oncology · Surgery · Chemotherapy",
         "services": ["Oncology", "Surgery", "Chemotherapy", "Palliative care"],
+        "departments": [
+            {
+                "name": "Medical Oncology",
+                "tags": "Chemotherapy · Follow-up care",
+                "doctor": "Consultant Oncologist",
+                "role": "Medical Oncology",
+            },
+            {
+                "name": "Surgical Oncology",
+                "tags": "Cancer surgery · Post-operative care",
+                "doctor": "Consultant Surgical Oncologist",
+                "role": "Surgical Oncology",
+            },
+            {
+                "name": "Palliative Care",
+                "tags": "Pain relief · Symptom support",
+                "doctor": "Palliative Care Team",
+                "role": "Supportive Care",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Chemotherapy Unit",
+                "desc": "Day-care chemotherapy with clinical monitoring",
+            },
+            {
+                "name": "Operating Theatres",
+                "desc": "Surgical suites for oncology procedures",
+            },
+            {
+                "name": "Diagnostic Imaging",
+                "desc": "Imaging and laboratory support for treatment planning",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Oncology and supportive-care medicines",
+            },
+        ],
     },
     {
         "name": "Siddhi Memorial Hospital",
@@ -1020,14 +1843,57 @@ DIRECTORY_HOSPITALS = [
         "address": "Bhimsenthan, Adarsha Bus Stop, Bhaktapur 44800",
         "city": "Bhaktapur",
         "phone": "+977-01-5971442",
+        "overview": (
+            "Siddhi Memorial Hospital is a women's and children's hospital in "
+            "Bhaktapur providing maternity, pediatric, general medicine and diagnostic "
+            "services."
+        ),
         "specialty": "Women's & children's hospital",
         "latitude": 27.6715,
         "longitude": 85.4243,
         "hours_badge": "Open 24 hours",
-        "opd_hours": "",
+        "opd_hours": "Sun–Fri, 8:00 AM–4:00 PM",
         "er_hours": "Open 24 hours",
         "tags": "Maternity · Pediatrics · Diagnostics",
         "services": ["Maternity", "Pediatrics", "General medicine", "Diagnostics"],
+        "departments": [
+            {
+                "name": "Maternity",
+                "tags": "Antenatal care · Labour & delivery",
+                "doctor": "Obstetrician on duty",
+                "role": "Maternity Unit",
+            },
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient care",
+                "doctor": "Consultant Pediatrician",
+                "role": "Pediatrics Department",
+            },
+            {
+                "name": "General Medicine",
+                "tags": "Outpatient consultation · Acute care",
+                "doctor": "Medical Officer on duty",
+                "role": "General Medicine",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Maternity Unit",
+                "desc": "Antenatal, delivery and postnatal care",
+            },
+            {
+                "name": "Pediatric Clinic",
+                "desc": "Care for infants, children and adolescents",
+            },
+            {
+                "name": "Diagnostic Lab",
+                "desc": "Basic pathology and health screening",
+            },
+            {
+                "name": "Pharmacy",
+                "desc": "Prescription medicines and inpatient supplies",
+            },
+        ],
     },
     {
         "name": "Kanti Children's Hospital",
@@ -1035,6 +1901,11 @@ DIRECTORY_HOSPITALS = [
         "address": "Maharajgunj, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-4511550",
+        "overview": (
+            "Kanti Children's Hospital in Maharajgunj, Kathmandu, is a dedicated "
+            "pediatric hospital providing child emergency care, neonatal services, "
+            "pediatric surgery and specialist outpatient clinics."
+        ),
         "specialty": "Pediatric hospital & child emergency care",
         "latitude": 27.73472,
         "longitude": 85.32861,
@@ -1043,6 +1914,50 @@ DIRECTORY_HOSPITALS = [
         "er_hours": "Open 24 hours",
         "tags": "Pediatrics · Child emergency · Neonatal care",
         "services": ["Pediatrics", "Pediatric emergency", "Neonatal care", "Pediatric surgery", "Diagnostics"],
+        "departments": [
+            {
+                "name": "Pediatrics",
+                "tags": "Child health · Outpatient consultation",
+                "doctor": "Consultant Pediatrician",
+                "role": "Pediatrics Department",
+            },
+            {
+                "name": "Pediatric Emergency",
+                "tags": "24/7 triage · Child emergency care",
+                "doctor": "Pediatric Emergency Team",
+                "role": "Emergency Department",
+            },
+            {
+                "name": "Neonatal Care",
+                "tags": "Newborn care · Special care nursery",
+                "doctor": "Neonatologist on duty",
+                "role": "Neonatal Unit",
+            },
+            {
+                "name": "Pediatric Surgery",
+                "tags": "Children's surgery · Post-operative care",
+                "doctor": "Consultant Pediatric Surgeon",
+                "role": "Surgery Department",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Pediatric Emergency",
+                "desc": "24-hour emergency care for children",
+            },
+            {
+                "name": "Neonatal Care Unit",
+                "desc": "Special care for newborn and premature babies",
+            },
+            {
+                "name": "Pediatric Wards",
+                "desc": "Inpatient care for children and adolescents",
+            },
+            {
+                "name": "Diagnostic Lab",
+                "desc": "Pediatric pathology and diagnostic testing",
+            },
+        ],
     },
     {
         "name": "Shahid Gangalal National Heart Centre",
@@ -1050,6 +1965,11 @@ DIRECTORY_HOSPITALS = [
         "address": "Bansbari, Kathmandu 44600",
         "city": "Kathmandu",
         "phone": "+977-01-4371322",
+        "overview": (
+            "Shahid Gangalal National Heart Centre in Bansbari, Kathmandu, is a "
+            "specialist cardiac hospital providing cardiology, cardiac surgery, "
+            "intensive care and diagnostic services."
+        ),
         "specialty": "Cardiac specialty hospital",
         "latitude": 27.7342,
         "longitude": 85.3338,
@@ -1058,6 +1978,44 @@ DIRECTORY_HOSPITALS = [
         "er_hours": "Open 24 hours",
         "tags": "Cardiology · Cardiac surgery · ICU",
         "services": ["Cardiology", "Cardiac surgery", "ICU", "Diagnostics"],
+        "departments": [
+            {
+                "name": "Cardiology",
+                "tags": "Heart care · Cardiac diagnostics",
+                "doctor": "Consultant Cardiologist",
+                "role": "Cardiology Department",
+            },
+            {
+                "name": "Cardiac Surgery",
+                "tags": "Heart surgery · Post-operative care",
+                "doctor": "Consultant Cardiac Surgeon",
+                "role": "Cardiac Surgery",
+            },
+            {
+                "name": "Intensive Care",
+                "tags": "Cardiac monitoring · Critical care",
+                "doctor": "Critical Care Team",
+                "role": "Intensive Care Unit",
+            },
+        ],
+        "facilities": [
+            {
+                "name": "Cardiac Catheterisation Lab",
+                "desc": "Diagnostic and interventional cardiac procedures",
+            },
+            {
+                "name": "Cardiac Operating Theatres",
+                "desc": "Surgical suites for heart procedures",
+            },
+            {
+                "name": "Intensive Care Unit",
+                "desc": "Dedicated cardiac monitoring and critical care",
+            },
+            {
+                "name": "Cardiac Diagnostics",
+                "desc": "ECG, echocardiography and related testing",
+            },
+        ],
     },
 ]
 
@@ -1227,13 +2185,58 @@ def seed_doctors(db=None, verbose=True):
         db = Database()
     try:
         for name, address, city, phone, lat, lng in HOSPITALS:
-            if db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,)):
+            profile = HOSPITAL_PROFILES.get(name)
+            existing = db.fetch_one("SELECT id FROM hospitals WHERE name = %s", (name,))
+            if existing:
+                if profile:
+                    db.execute(
+                        "UPDATE hospitals SET "
+                        "overview = COALESCE(NULLIF(overview, ''), %s), "
+                        "emergency_phone = COALESCE(NULLIF(emergency_phone, ''), %s), "
+                        "hours_badge = %s, opd_hours = %s, er_hours = %s, "
+                        "entrance = COALESCE(NULLIF(entrance, ''), %s), "
+                        "tags = COALESCE(NULLIF(tags, ''), %s), services = %s, "
+                        "departments = %s, facilities = %s WHERE id = %s",
+                        (
+                            profile["overview"],
+                            profile["emergency_phone"],
+                            profile["hours_badge"],
+                            profile["opd_hours"],
+                            profile["er_hours"],
+                            profile["entrance"],
+                            profile["tags"],
+                            json.dumps(profile["services"]),
+                            json.dumps(profile["departments"]),
+                            json.dumps(profile["facilities"]),
+                            existing["id"],
+                        ),
+                    )
                 continue
             db.execute(
                 "INSERT INTO hospitals "
-                "(name, facility_type, address, city, phone, latitude, longitude) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (name, "hospital", address, city, phone, lat, lng),
+                "(name, facility_type, address, city, phone, emergency_phone, overview, "
+                " latitude, longitude, hours_badge, opd_hours, er_hours, entrance, tags, "
+                " services, departments, facilities) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    name,
+                    "hospital",
+                    address,
+                    city,
+                    phone,
+                    profile.get("emergency_phone") if profile else None,
+                    profile.get("overview") if profile else None,
+                    lat,
+                    lng,
+                    profile.get("hours_badge") if profile else "Hours not confirmed",
+                    profile.get("opd_hours") if profile else None,
+                    profile.get("er_hours") if profile else None,
+                    profile.get("entrance") if profile else None,
+                    profile.get("tags") if profile else None,
+                    json.dumps(profile.get("services")) if profile else None,
+                    json.dumps(profile.get("departments")) if profile else None,
+                    json.dumps(profile.get("facilities")) if profile else None,
+                ),
             )
 
         doctor_columns = (
@@ -1461,14 +2464,16 @@ def seed_directory_hospitals(db=None, verbose=True):
             db.execute(
                 "INSERT INTO hospitals "
                 "(name, facility_type, address, city, phone, specialty, latitude, longitude, "
-                "hours_badge, opd_hours, er_hours, tags, services) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "hours_badge, opd_hours, er_hours, tags, services, overview, departments, "
+                " facilities) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
                 "ON DUPLICATE KEY UPDATE "
                 "facility_type = new.facility_type, address = new.address, city = new.city, "
                 "phone = new.phone, specialty = new.specialty, latitude = new.latitude, "
                 "longitude = new.longitude, hours_badge = new.hours_badge, "
                 "opd_hours = new.opd_hours, er_hours = new.er_hours, "
-                "tags = new.tags, services = new.services",
+                "tags = new.tags, services = new.services, overview = new.overview, "
+                "departments = new.departments, facilities = new.facilities",
                 (
                     item["name"],
                     item["facility_type"],
@@ -1483,11 +2488,73 @@ def seed_directory_hospitals(db=None, verbose=True):
                     item["er_hours"],
                     item["tags"],
                     json.dumps(item["services"]),
+                    item["overview"],
+                    json.dumps(item["departments"]),
+                    json.dumps(item["facilities"]),
                 ),
             )
 
         if verbose:
             print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
+    finally:
+        if owns_connection:
+            db.close()
+
+
+def seed_pharmacy_profiles(db=None, verbose=True):
+    """Fill missing profile details for pharmacy rows in the hospitals table."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        rows = db.fetch_all(
+            "SELECT id, name, address, city, specialty, hours_badge, overview, "
+            "opd_hours, departments, facilities FROM hospitals "
+            "WHERE facility_type = 'pharmacy'"
+        )
+        updated = 0
+        missing_values = (None, "", "null", "[]")
+        for row in rows:
+            if all(
+                row.get(field) not in missing_values
+                for field in (
+                    "overview",
+                    "opd_hours",
+                    "departments",
+                    "facilities",
+                )
+            ):
+                continue
+            profile = build_pharmacy_profile(
+                row["name"],
+                row["address"],
+                row["city"],
+                row["specialty"],
+                row["hours_badge"],
+            )
+            db.execute(
+                "UPDATE hospitals SET overview = %s, opd_hours = %s, er_hours = %s, "
+                "tags = %s, services = %s, departments = %s, facilities = %s "
+                "WHERE id = %s",
+                (
+                    profile["overview"],
+                    profile["opd_hours"],
+                    profile["er_hours"],
+                    profile["tags"],
+                    json.dumps(profile["services"]),
+                    json.dumps(profile["departments"]),
+                    json.dumps(profile["facilities"]),
+                    row["id"],
+                ),
+            )
+            updated += 1
+
+        if verbose:
+            print(
+                f"updated {updated} pharmacy profiles"
+                if updated
+                else "pharmacy profiles already seeded"
+            )
     finally:
         if owns_connection:
             db.close()
@@ -1712,6 +2779,7 @@ def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
     sync_seed_data(reset=reset)
+    seed_pharmacy_profiles()
     seed_users()
     link_missing_patients()
     seed_emergency_contacts()

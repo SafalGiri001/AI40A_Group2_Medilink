@@ -6,6 +6,7 @@ from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 import config
+from app.utils.facility_profiles import build_pharmacy_profile
 
 
 def _ssl_options():
@@ -1678,6 +1679,22 @@ class Database:
             "facilities",
         )
         for hospital in hospitals:
+            if (hospital.get("facility_type") or "").strip().lower() == "pharmacy":
+                pharmacy_profile = build_pharmacy_profile(
+                    hospital.get("name"),
+                    hospital.get("address"),
+                    hospital.get("city"),
+                    hospital.get("specialty"),
+                    hospital.get("hours_badge"),
+                )
+                hospital = {
+                    **pharmacy_profile,
+                    **{
+                        key: value
+                        for key, value in hospital.items()
+                        if value is not None
+                    },
+                }
             db.execute(
                 f"""
                 INSERT IGNORE INTO hospitals ({", ".join(columns)})
