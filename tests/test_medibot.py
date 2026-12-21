@@ -157,6 +157,14 @@ class MediBotHelperTests(unittest.TestCase):
         self.assertIn("generateContent", request.full_url)
         self.assertIn("test-key", request.full_url)
         self.assertIn("Never diagnose", body["systemInstruction"]["parts"][0]["text"])
+        self.assertIn(
+            "do not add another disclaimer",
+            body["systemInstruction"]["parts"][0]["text"],
+        )
+        self.assertIn(
+            "plain text without Markdown headings",
+            body["systemInstruction"]["parts"][0]["text"],
+        )
         self.assertEqual(body["contents"][0]["parts"][0]["text"], "What helps a cold?")
 
     def test_provider_http_error_becomes_unavailable(self):
