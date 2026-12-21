@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 from flask import Blueprint, Flask, request
+from flask_wtf.csrf import generate_csrf
 
 from app import NOTIFICATION_EVENTS, create_action_notification
 from app.extensions import csrf, limiter
@@ -513,6 +514,92 @@ class NotificationActionHookTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Could not save action notification.", "\n".join(logs.output))
+
+
+class NotificationCsrfTests(unittest.TestCase):
+    def create_csrf_app(self):
+        app, controller, model = create_notification_app(csrf_enabled=True)
+        model.list_for_user.return_value = []
+        app.add_url_rule("/csrf-token", "csrf_token", lambda: generate_csrf())
+        return app, controller, model
+
+    def test_notification_posts_require_csrf_token(self):
+        app, _, model = self.create_csrf_app()
+        client = app.test_client()
+        login(client, user_id=7)
+
+        response = client.post(
+            "/api/notifications/test", json={"message": "CSRF check"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        model.create.assert_not_called()
+
+    def test_notification_posts_reject_invalid_csrf_token(self):
+        app, _, model = self.create_csrf_app()
+        client = app.test_client()
+        login(client, user_id=7)
+
+        response = client.post(
+            "/api/notifications/test",
+            json={"message": "CSRF check"},
+            headers={"X-CSRFToken": "not-the-real-token"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        model.create.assert_not_called()
+
+    def test_notification_posts_accept_header_csrf_token(self):
+        app, _, model = self.create_csrf_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        token = client.get("/csrf-token").get_data(as_text=True)
+
+        response = client.post(
+            "/api/notifications/test",
+            json={"message": "CSRF check"},
+            headers={"X-CSRFToken": token},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        model.create.assert_called_once_with(
+            7,
+            group_code="ML-01",
+            category="direct",
+            status="In progress",
+            message="CSRF check",
+            link="/dashboard",
+        )
+
+    def test_notification_posts_accept_form_csrf_token(self):
+        app, _, model = self.create_csrf_app()
+        client = app.test_client()
+        login(client, user_id=7)
+        token = client.get("/csrf-token").get_data(as_text=True)
+
+        response = client.post(
+            "/api/notifications/test",
+            data={"message": "Form CSRF check", "csrf_token": token},
+        )
+
+        self.assertEqual(response.status_code, 201)
+        model.create.assert_called_once_with(
+            7,
+            group_code="ML-01",
+            category="direct",
+            status="In progress",
+            message="Form CSRF check",
+            link="/dashboard",
+        )
+
+    def test_notification_get_requests_do_not_require_csrf_token(self):
+        app, _, _ = self.create_csrf_app()
+        client = app.test_client()
+        login(client, user_id=7)
+
+        response = client.get("/api/notifications")
+
+        self.assertEqual(response.status_code, 200)
 
 
 class NotificationAssetTests(unittest.TestCase):
