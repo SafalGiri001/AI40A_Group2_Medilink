@@ -432,6 +432,14 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
                 ):
                     self.assertNotIn(retired, text)
 
+    def test_admin_icon_rules_style_lucide_svg_output(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(".admin-search i,\n.admin-search svg {", css)
+        self.assertIn("top: 50%;\n    transform: translateY(-50%);", css)
+        self.assertIn(".readonly-note i,\n.readonly-note svg {", css)
+
     def test_shared_admin_assets_contain_no_prototype_handlers(self):
         css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
             encoding="utf-8"

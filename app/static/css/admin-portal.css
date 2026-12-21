@@ -62,7 +62,10 @@
     font-size: 13px;
 }
 
-.readonly-note i {
+.readonly-note i,
+.readonly-note svg {
+    width: 18px;
+    height: 18px;
     color: var(--brand-blue);
     flex-shrink: 0;
 }
@@ -137,9 +140,12 @@
     max-width: 400px;
 }
 
-.admin-search i {
+.admin-search i,
+.admin-search svg {
     position: absolute;
     left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 15px;
     height: 15px;
     color: var(--text-muted);
