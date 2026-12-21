@@ -96,3 +96,21 @@ database data with search and category filtering; editing actions, health-record
 audit logs, MediBot logs, live QR management and hotline routing are not enabled
 yet.
 
+## Running the tests
+
+The automated tests use Python's built-in `unittest` module, so no extra
+packages or running services are needed. They mock the database and external
+HTTP calls and use Flask's test client to exercise the routes.
+
+With the virtual environment active, run the whole suite from the project root:
+
+```
+python -m unittest discover -s tests -t . -q
+```
+
+To run a single module while working on one area:
+
+```
+python -m unittest tests.test_session_config -q
+```
+
