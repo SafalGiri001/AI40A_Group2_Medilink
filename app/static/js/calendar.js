@@ -761,7 +761,13 @@
             `<span class="day-date-weekday">${WEEKDAYS[state.cursor.getDay()]}</span>` +
             `<h3 class="day-date-title">${MONTHS[state.cursor.getMonth()]} ${state.cursor.getDate()}, ${state.cursor.getFullYear()}</h3>` +
           "</div>" +
-          `<div class="day-summary-pills">${pills.join("")}</div>` +
+          '<div class="day-summary-pills">' +
+            '<button type="button" class="day-back-btn" data-back-to-calendar>' +
+              '<i data-lucide="chevron-left" aria-hidden="true"></i>' +
+              "<span>Back to calendar</span>" +
+            "</button>" +
+            pills.join("") +
+          "</div>" +
         "</div>" +
         body +
       "</div>"
@@ -1485,6 +1491,12 @@
 
     /* Event buttons are handled by the shared document listener. */
     if (target.closest("[data-event-id]")) return;
+
+    const backButton = target.closest("[data-back-to-calendar]");
+    if (backButton) {
+      setView("month");
+      return;
+    }
 
     const addButton = target.closest("[data-add-date]");
     if (addButton) {
