@@ -53,43 +53,52 @@ line-height: 1.65;
 /* SEARCH */
 
 .search-box {
+position: relative;
 max-width: 650px;
 margin: 0 auto;
 display: flex;
 align-items: center;
-gap: var(--space-3);
-background: var(--bg-surface);
-padding: 5px 6px 5px 16px;
-border: 1px solid var(--border-input);
-border-radius: var(--radius-md);
-transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.search-box:focus-within {
-border-color: var(--brand-blue);
-box-shadow: var(--focus-ring);
+gap: 10px;
 }
 
 .search-box > i,
 .search-box > svg {
-width: 20px;
-height: 20px;
+position: absolute;
+left: 13px;
+top: 50%;
+transform: translateY(-50%);
+width: 16px;
+height: 16px;
 color: var(--text-muted);
-flex-shrink: 0;
+pointer-events: none;
 }
 
 .search-box input {
 flex: 1;
 min-width: 0;
-border: none;
-padding: 12px 5px;
+height: 40px;
+border: 1px solid var(--border-input);
+border-radius: var(--radius-md);
+padding: 0 12px 0 38px;
+font-family: inherit;
 font-size: var(--text-sm);
 color: var(--text-primary);
-background: transparent;
+background: var(--bg-surface);
+}
+
+.search-box input:focus-visible {
+outline: 2px solid var(--brand-blue);
+outline-offset: 1px;
 }
 
 .search-box input::placeholder {
 color: var(--text-muted);
+}
+
+.search-box .btn-primary {
+flex-shrink: 0;
+height: 40px;
+padding: 0 18px;
 }
 
 /* =========================================
@@ -394,13 +403,10 @@ RESPONSIVE DESIGN
     font-size: var(--text-sm);
 }
 .search-box {
-    flex-wrap: wrap;
-}
-.search-box input {
-    font-size: 12px;
+    gap: 8px;
 }
 .search-box .btn-primary {
-    width: 100%;
+    padding: 0 14px;
 }
 .pillars-grid {
     grid-template-columns: 1fr;
