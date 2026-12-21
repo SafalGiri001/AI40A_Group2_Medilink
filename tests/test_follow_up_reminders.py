@@ -632,6 +632,89 @@ class FollowUpPageTests(unittest.TestCase):
             ),
         )
 
+    def test_smart_reminders_page_shows_only_follow_up_details(self):
+        self._login()
+        row = follow_up_row(row_id=21, day_offset=3)
+        expected_date = (date.today() + timedelta(days=3)).strftime("%d %b %Y")
+        with patch(
+            "app.controllers.calendar_controller.CalendarModel."
+            "follow_up_reminders_for_user",
+            return_value=[row],
+        ) as follow_up_query:
+            response = self.client.get("/calendar?view=follow-up")
+
+        self.assertEqual(response.status_code, 200)
+        follow_up_query.assert_called_once_with(7)
+        html = response.get_data(as_text=True)
+        for marker in (
+            "Follow-up Reminders",
+            "Date and time",
+            "What",
+            "Where",
+            "How",
+            expected_date,
+            "10:00 AM – 10:30 AM",
+            "Follow-up check-up with Dr. Aarav Shrestha",
+            "Dr. Aarav Shrestha",
+            "Patan Hospital, Lalitpur",
+            "Bring your blood pressure log.",
+            "data-followup-item",
+            'data-reminder-id="21"',
+            'class="menu-link active" aria-current="page"',
+            "css/follow-up-reminders.css",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+        self.assertNotIn("id=\"calendarView\"", html)
+        self.assertNotIn("No follow-up", html)
+        self.assertNotIn("data-followup-empty", html)
+
+    def test_smart_reminders_page_shows_no_follow_up_when_empty(self):
+        self._login()
+        with patch(
+            "app.controllers.calendar_controller.CalendarModel."
+            "follow_up_reminders_for_user",
+            return_value=[],
+        ):
+            response = self.client.get("/calendar?view=follow-up")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("No follow-up", html)
+        self.assertIn("data-followup-empty", html)
+        self.assertNotIn("data-followup-item", html)
+        self.assertIn('href="/calendar?add=follow-up"', html)
+
+    def test_smart_reminders_page_uses_fallback_for_missing_details(self):
+        self._login()
+        row = follow_up_row(location="", notes="")
+        with patch(
+            "app.controllers.calendar_controller.CalendarModel."
+            "follow_up_reminders_for_user",
+            return_value=[row],
+        ):
+            response = self.client.get("/calendar?view=follow-up")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertGreaterEqual(html.count("Not specified"), 2)
+
+    def test_homepage_smart_reminders_card_links_to_follow_up_view(self):
+        template = (ROOT / "app" / "templates" / "homepage.html").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn(
+            'href="{{ url_for(\'calendar.index\', view=\'follow-up\') }}" '
+            'class="feature-card"',
+            template,
+        )
+        self.assertRegex(
+            template,
+            r"<a href=\"\{\{ url_for\('calendar\.index', view='follow-up'\) \}\}\" "
+            r"class=\"feature-card\">(?:(?!</a>)[\s\S])*Smart Reminders",
+        )
+
     def test_calendar_page_offers_follow_up_creation_and_actions(self):
         self._login()
         with patch(
