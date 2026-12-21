@@ -14,8 +14,8 @@ DISCLAIMER = (
     "substitute for a doctor. Always consult a qualified healthcare professional."
 )
 EMERGENCY_REPLY = (
-    "This may be a medical emergency. Please call your local emergency number "
-    "or go to the nearest emergency department immediately."
+    "This may be a medical emergency. Call 102 for an ambulance or go to the "
+    "nearest emergency department immediately."
 )
 UNAVAILABLE_REPLY = (
     "MediBot is temporarily unavailable. Please try again shortly. For urgent "

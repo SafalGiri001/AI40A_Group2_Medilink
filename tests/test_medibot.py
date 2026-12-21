@@ -224,6 +224,7 @@ class MediBotEndpointTests(unittest.TestCase):
         data = response.get_json()
         self.assertEqual(data["intent"], "emergency")
         self.assertTrue(data["emergency"])
+        self.assertIn("102", data["reply"])
         self.assertEqual(data["link"], {
             "label": "Open Emergency Support",
             "url": "/emergency-support",
