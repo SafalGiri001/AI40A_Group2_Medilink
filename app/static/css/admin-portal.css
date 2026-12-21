@@ -16,11 +16,20 @@
 }
 
 .nav-links .nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
     color: var(--text-secondary);
     font-size: 13px;
     font-weight: 600;
-    padding: 9px 14px;
+    line-height: 1;
+    padding: 0 14px;
     border-radius: var(--radius-sm);
+}
+
+.nav-links .nav-link[aria-current="page"]::after {
+    content: none;
 }
 
 .nav-links .nav-link:hover {
@@ -109,7 +118,9 @@
 }
 
 .admin-toolbar > .result-count {
-    padding-bottom: 9px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
 }
 
 .admin-toolbar-group {
@@ -143,20 +154,21 @@
 .admin-search i,
 .admin-search svg {
     position: absolute;
-    left: 12px;
+    left: 13px;
     top: 50%;
     transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
     color: var(--text-muted);
     pointer-events: none;
 }
 
 .admin-search input {
     width: 100%;
-    padding: 9px 12px 9px 34px;
+    height: 40px;
+    padding: 0 12px 0 38px;
     border: 1px solid var(--border-input);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background-color: var(--bg-surface);
     color: var(--text-primary);
     font: inherit;
@@ -180,14 +192,19 @@
 }
 
 .filter-pill {
-    padding: 7px 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 14px;
     border: 1px solid var(--border-input);
     border-radius: var(--radius-pill);
     background-color: var(--bg-surface);
     color: var(--text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
+    line-height: 1;
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
@@ -251,7 +268,7 @@
     }
 
     .admin-toolbar > .result-count {
-        padding-bottom: 0;
+        min-height: 0;
     }
 
     .admin-toolbar-group {

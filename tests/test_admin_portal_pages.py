@@ -440,6 +440,27 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         self.assertIn("top: 50%;\n    transform: translateY(-50%);", css)
         self.assertIn(".readonly-note i,\n.readonly-note svg {", css)
 
+    def test_admin_toolbar_controls_share_height_and_alignment(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(
+            css,
+            r"\.nav-links \.nav-link\s*\{[^}]*display:\s*inline-flex;[^}]*min-height:\s*38px;",
+        )
+        self.assertRegex(
+            css,
+            r"\.admin-search input\s*\{[^}]*height:\s*40px;[^}]*padding:\s*0 12px 0 38px;",
+        )
+        self.assertRegex(
+            css,
+            r"\.filter-pill\s*\{[^}]*display:\s*inline-flex;[^}]*min-height:\s*40px;[^}]*padding:\s*0 14px;",
+        )
+        self.assertRegex(
+            css,
+            r"\.admin-toolbar > \.result-count\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*min-height:\s*40px;",
+        )
+
     def test_shared_admin_assets_contain_no_prototype_handlers(self):
         css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
             encoding="utf-8"
