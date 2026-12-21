@@ -12,6 +12,7 @@ from app.utils.follow_up_reminders import (
     DEFAULT_FOLLOW_UP_REMINDER,
     DEFAULT_SNOOZE_MINUTES,
     FOLLOW_UP_TYPE,
+    format_clock,
     format_local_datetime,
     parse_local_datetime,
     reminder_timing,
@@ -175,6 +176,45 @@ class CalendarController(BaseController):
         )
         return reminders
 
+    def follow_up_summaries_for(self, user_id, now=None):
+        reminders = []
+        for row in self.calendar_model.follow_up_reminders_for_user(user_id) or []:
+            event = self._custom_event(row, now)
+            if not event["date"]:
+                continue
+            try:
+                date_label = date.fromisoformat(event["date"]).strftime("%d %b %Y")
+            except ValueError:
+                date_label = event["date"]
+            start_clock = format_clock(event["start"])
+            end_clock = format_clock(event["end"]) if event["end"] else ""
+            time_label = (
+                f"{start_clock} – {end_clock}" if end_clock else start_clock
+            )
+            reminders.append(
+                {
+                    "id": event["id"],
+                    "record_id": event["record_id"],
+                    "date": event["date"],
+                    "start": event["start"],
+                    "date_label": date_label,
+                    "time_label": time_label,
+                    "when_iso": f"{event['date']}T{event['start']}",
+                    "what": event["title"] or "Follow-up reminder",
+                    "provider": event["provider"],
+                    "where": event["location"] or "Not specified",
+                    "how": event["notes"] or "Not specified",
+                }
+            )
+        reminders.sort(
+            key=lambda item: (
+                item["date"],
+                item["start"],
+                item["what"].lower(),
+            )
+        )
+        return reminders
+
     def _events_for(self, user_id):
         events = []
 
@@ -259,9 +299,15 @@ class CalendarController(BaseController):
             return self.flash_and_redirect(
                 "Please log in to view your calendar.", "error", "auth.login"
             )
+        user_id = self.get_current_user_id()
+        if request.args.get("view") == "follow-up":
+            return render_template(
+                "follow_up_reminders.html",
+                reminders=self.follow_up_summaries_for(user_id),
+            )
         return render_template(
             "calendar.html",
-            events=self._events_for(self.get_current_user_id()),
+            events=self._events_for(user_id),
         )
 
     def list_events(self):
