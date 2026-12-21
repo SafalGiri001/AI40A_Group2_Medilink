@@ -153,7 +153,7 @@
 .rx-field input,
 .rx-field textarea {
   width: 100%;
-  padding: 9px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
@@ -162,6 +162,16 @@
   font-weight: 400;
   color: var(--text-primary);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rx-field input {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.rx-field input[type="file"] {
+  height: auto;
+  padding: 8px 10px;
 }
 
 .rx-field textarea {
@@ -208,6 +218,29 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background-color: var(--brand-blue-softer);
+}
+
+.rx-remove-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard);
+}
+
+.rx-remove-row:hover:not([disabled]) {
+  border-color: var(--danger-red);
+  background-color: var(--danger-bg);
+  color: var(--danger-red);
 }
 
 .rx-remove-row[disabled] {
@@ -345,7 +378,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rx-item,
-  .rx-field textarea {
+  .rx-field textarea,
+  .rx-remove-row {
     transition: none;
   }
 }
