@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set show_footer = false %}
+
+{% block title %}Access denied — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <main class="page-shell">
+      <article class="legal-card">
+        <div class="doc-badge">
+          <i data-lucide="shield-x" class="icon-sm" aria-hidden="true"></i>
+          <span>Error 403</span>
+        </div>
+
+        <h1 class="page-title">Access denied</h1>
+        <p class="doc-meta">You do not have permission to open this page, or your session has expired.</p>
+
+        <div class="notice-box">
+          Go back and try again. If you were submitting a form, reload the page and submit it once more.
+        </div>
+
+        <div class="error-page-actions">
+          <a href="{{ url_for('pages.home') }}" class="btn-primary">Back to homepage</a>
+          <a href="{{ url_for('auth.login') }}" class="btn-secondary">Sign in</a>
+        </div>
+      </article>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}

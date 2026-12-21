@@ -5,6 +5,7 @@ import os
 
 import click
 from flask import Flask, jsonify, render_template, request
+from flask_wtf.csrf import CSRFError
 from pymysql.err import ProgrammingError
 
 import config
@@ -110,6 +111,29 @@ def create_app():
         return {"current_year": datetime.now().year}
 
     app.register_error_handler(429, too_many_requests)
+
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        return render_template("errors/404.html"), 404
+
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        original = getattr(error, "original_exception", None)
+        app.logger.error(
+            "Unhandled error on %s: %s",
+            request.path,
+            original or error,
+            exc_info=original,
+        )
+        return render_template("errors/500.html"), 500
 
     @app.errorhandler(ProgrammingError)
     def setup_required(error):

@@ -104,6 +104,12 @@
   text-decoration: none;
 }
 
+.error-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .inline-link:hover {
   text-decoration: underline;
 }
