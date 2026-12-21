@@ -126,3 +126,19 @@ coverage run --source=app -m unittest discover -s tests -t . -q
 coverage report -m
 ```
 
+## Licence and third-party notices
+
+MediLink's own code is released under the MIT License — see [LICENSE](LICENSE).
+Third-party libraries, CDN assets and data services (Flask, PyMySQL, Lucide,
+Leaflet, Google Fonts, OpenStreetMap, OSRM and others) remain under their own
+licenses; the full list with attributions is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Accessibility
+
+The shared layout (`app/templates/base.html`) includes a skip-to-content link,
+landmark elements and `aria-label` text on icon-only controls. Focus rings use
+`focus-visible` styling, colour contrast is defined through shared light and
+dark theme tokens, and animations respect the `prefers-reduced-motion` media
+query.
+
