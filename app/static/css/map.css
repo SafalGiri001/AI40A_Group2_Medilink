@@ -101,7 +101,7 @@
 .filter-pills {
   display: inline-flex;
   align-items: center;
-  height: 42px;
+  height: 40px;
   background-color: var(--bg-page);
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
@@ -136,7 +136,7 @@
 }
 
 .city-filter {
-  height: 42px;
+  height: 40px;
   padding: 0 12px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
@@ -157,17 +157,17 @@
 
 .facility-search-icon {
   position: absolute;
-  left: 12px;
-  width: 15px;
-  height: 15px;
+  left: 13px;
+  width: 16px;
+  height: 16px;
   color: var(--text-secondary);
   pointer-events: none;
 }
 
 .facility-search {
   width: 100%;
-  height: 42px;
-  padding: 0 12px 0 34px;
+  height: 40px;
+  padding: 0 12px 0 38px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
@@ -842,7 +842,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 9px;
-  height: 42px;
+  height: 40px;
   padding: 0 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-input);
@@ -935,7 +935,7 @@
 }
 
 .map-toolbar #locateBtn {
-  height: 42px;
+  height: 40px;
   padding: 0 14px;
   white-space: nowrap;
 }
@@ -1030,7 +1030,7 @@
     width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
-    height: 42px;
+    height: 40px;
     scrollbar-width: none;
   }
 
