@@ -9,6 +9,7 @@
   var bell = document.getElementById("notificationBell");
   var badge = document.getElementById("notificationBadge");
   var panel = document.getElementById("notificationPanel");
+  var bannerRegion = document.getElementById("notificationBannerRegion");
   var summary = document.getElementById("notificationSummary");
   var readAll = document.getElementById("notificationReadAll");
   var clearAll = document.getElementById("notificationClearAll");
@@ -268,6 +269,55 @@
     } catch (error) {
       /* Device notifications can fail on unsupported browsers. */
     }
+  }
+
+  function dismissBanner(banner) {
+    if (!banner || !banner.parentNode) {
+      return;
+    }
+    if (banner._medilinkTimer) {
+      window.clearTimeout(banner._medilinkTimer);
+      banner._medilinkTimer = null;
+    }
+    banner.parentNode.removeChild(banner);
+  }
+
+  function showBanner(item) {
+    if (!bannerRegion || !state.enabled) {
+      return;
+    }
+    var code = item.group_code || "UPDATE";
+    var banner = el("article", "notification-banner");
+    banner.setAttribute("role", "alert");
+    var main = el("div", "notification-banner-main");
+    main.appendChild(el("span", "notification-banner-code", code));
+    main.appendChild(
+      el(
+        "span",
+        "notification-banner-message",
+        item.message || "You have a new MediLink update."
+      )
+    );
+    banner.appendChild(main);
+
+    var close = el("button", "notification-banner-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "Dismiss " + code + " alert");
+    close.appendChild(icon("x"));
+    close.addEventListener("click", function (event) {
+      event.stopPropagation();
+      dismissBanner(banner);
+    });
+    banner.appendChild(close);
+
+    while (bannerRegion.children.length >= 3) {
+      dismissBanner(bannerRegion.firstElementChild);
+    }
+    bannerRegion.appendChild(banner);
+    refreshIcons();
+    banner._medilinkTimer = window.setTimeout(function () {
+      dismissBanner(banner);
+    }, 8000);
   }
 
   function renderChrome() {
@@ -583,6 +633,7 @@
         }
         seenGroups[key] = true;
         showDeviceAlert(item);
+        showBanner(item);
       });
     }
 
