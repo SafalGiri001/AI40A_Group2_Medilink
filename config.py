@@ -40,6 +40,15 @@ PRESCRIPTION_UPLOAD_DIR = os.getenv(
     ),
 )
 PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))
+
+# Profile pictures are kept outside static and served only to their owner.
+PROFILE_PHOTO_DIR = os.getenv(
+    "PROFILE_PHOTO_DIR",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "instance", "profile_pictures"
+    ),
+)
+PROFILE_PHOTO_MAX_UPLOAD_MB = int(os.getenv("PROFILE_PHOTO_MAX_UPLOAD_MB", "2"))
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()

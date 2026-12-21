@@ -244,6 +244,11 @@ body {
     font-weight: 700;
 }
 
+.user-avatar--image {
+    object-fit: cover;
+    padding: 0;
+}
+
 .user-name {
     overflow: hidden;
     white-space: nowrap;

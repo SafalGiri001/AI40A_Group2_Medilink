@@ -92,6 +92,111 @@
   color: var(--text-muted);
 }
 
+/* Profile picture */
+
+.photo-editor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.profile-photo-preview {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: var(--bg-subtle);
+  border: 3px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+.profile-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-photo-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--brand-blue);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.profile-photo-img[hidden],
+.profile-photo-fallback[hidden] {
+  display: none;
+}
+
+.photo-controls {
+  min-width: 0;
+}
+
+.photo-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.photo-input {
+  max-width: 100%;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.photo-input::file-selector-button {
+  height: 38px;
+  margin-right: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--brand-blue);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.photo-input::file-selector-button:hover {
+  background-color: #f4f8fd;
+}
+
+.photo-controls small {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.photo-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.photo-remove input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--brand-blue);
+}
+
 .form-actions {
   display: flex;
   align-items: center;
@@ -146,6 +251,10 @@
   color: var(--brand-blue);
   font-size: var(--text-sm);
   font-weight: 700;
+}
+
+.account-avatar-image {
+  object-fit: cover;
 }
 
 .account-name {

@@ -53,6 +53,7 @@ class AuthController(BaseController):
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
             session["role"] = user["role"]
+            session["user_photo"] = user.get("profile_photo") or ""
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")

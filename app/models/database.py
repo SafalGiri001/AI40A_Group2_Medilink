@@ -243,6 +243,7 @@ class Database:
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
                     allergies TEXT NULL,
+                    profile_photo VARCHAR(255) NULL,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -256,6 +257,7 @@ class Database:
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
                     "allergies": "TEXT NULL",
+                    "profile_photo": "VARCHAR(255) NULL",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                 },
             )
