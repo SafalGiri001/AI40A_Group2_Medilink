@@ -32,9 +32,21 @@ class NotificationRoutes:
             methods=["POST"],
         )
         self.bp.add_url_rule(
+            "/clear-all",
+            "clear_all",
+            self.controller.clear_all,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/<int:notification_id>/read",
             "mark_read",
             self.controller.mark_read,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/<int:notification_id>/clear",
+            "clear_notification",
+            self.controller.clear_notification,
             methods=["POST"],
         )
         self.bp.add_url_rule(
