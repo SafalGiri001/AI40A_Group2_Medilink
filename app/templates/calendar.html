@@ -21,7 +21,7 @@
             </span>
             <h1 class="page-title">My Calendar</h1>
             <p class="page-subtitle">
-              Track appointments and reminders, switch between month, week, and day views, and click any event for full details.
+              Track appointments and reminders, add follow-up check-ups with your doctor, and dismiss or snooze reminders when they alert you.
             </p>
           </div>
 
@@ -30,6 +30,10 @@
               <span class="cal-sync-dot" aria-hidden="true"></span>
               Saved to your account
             </span>
+            <button type="button" class="btn-outline-sm" id="addFollowUpBtn">
+              <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
+              <span>Follow-up reminder</span>
+            </button>
             <button type="button" class="btn-primary-sm" id="addEventBtn">
               <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
               <span>Add event</span>
@@ -71,6 +75,16 @@
             <div id="nextUpCard"></div>
             <div id="comingUpCard"></div>
 
+            <section class="card cal-side-card cal-reminder-card" aria-labelledby="followUpAlertsTitle">
+              <h2 class="cal-side-title" id="followUpAlertsTitle">Follow-up alerts</h2>
+              <p class="cal-reminder-copy">
+                Follow-up reminders alert you at the chosen reminder time while MediLink is open. Snooze one for later or dismiss it once it appears.
+              </p>
+              <div data-reminder-permission>
+                <p class="cal-reminder-permission-note">Checking browser notification support…</p>
+              </div>
+            </section>
+
             <section class="card cal-side-card cal-legend-card" aria-labelledby="legendTitle">
               <h2 class="cal-side-title" id="legendTitle">How to read the calendar</h2>
               <ul class="cal-legend-list">
@@ -81,6 +95,10 @@
                 <li>
                   <span class="cal-legend-swatch"><span class="cal-legend-dot cal-legend-dot--rem"></span></span>
                   <span>Reminder</span>
+                </li>
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-dot cal-legend-dot--followup"></span></span>
+                  <span>Follow-up reminder</span>
                 </li>
                 <li>
                   <span class="cal-legend-swatch"><span class="cal-legend-past-sample"></span></span>
@@ -130,6 +148,7 @@
                   <select id="eventType" name="type">
                     <option value="appointment">Appointment</option>
                     <option value="reminder">Reminder</option>
+                    <option value="follow_up">Follow-up reminder</option>
                   </select>
                 </div>
 
@@ -173,14 +192,21 @@
                 </div>
 
                 <div class="cal-field">
-                  <label for="eventProvider">Doctor / Provider</label>
+                  <label for="eventProvider">
+                    <span id="eventProviderLabel">Doctor / Provider</span>
+                    <span id="eventProviderRequired" aria-hidden="true" hidden>*</span>
+                  </label>
                   <input id="eventProvider" name="provider" type="text" maxlength="80" placeholder="e.g. Dr. Sunita Maharjan" autocomplete="off" />
                 </div>
 
                 <div class="cal-field">
-                  <label for="eventLocation">Location</label>
+                  <label for="eventLocation"><span id="eventLocationLabel">Location</span></label>
                   <input id="eventLocation" name="location" type="text" maxlength="120" placeholder="e.g. City Care Hospital" autocomplete="off" />
                 </div>
+
+                <p class="cal-field-hint cal-field-wide" id="eventFollowUpHint" hidden>
+                  Follow-up reminders need a doctor's name. MediLink alerts you at the reminder time and lets you snooze or dismiss it.
+                </p>
 
                 <div class="cal-field cal-field-wide">
                   <label for="eventNotes">Notes</label>
