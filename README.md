@@ -114,3 +114,15 @@ To run a single module while working on one area:
 python -m unittest tests.test_session_config -q
 ```
 
+### Continuous integration and coverage
+
+GitHub Actions runs the same test suite on every push and pull request
+(`.github/workflows/tests.yml`). To measure test coverage locally, install the
+development requirements and run the suite under `coverage`:
+
+```
+pip install -r requirements-dev.txt
+coverage run --source=app -m unittest discover -s tests -t . -q
+coverage report -m
+```
+
