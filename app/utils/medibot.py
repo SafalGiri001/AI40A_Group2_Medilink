@@ -6,7 +6,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import config
+try:
+    import config
+except ModuleNotFoundError:
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    import config
 
 
 DISCLAIMER = (
