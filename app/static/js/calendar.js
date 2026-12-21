@@ -68,7 +68,6 @@
     nextBtn: document.getElementById("nextBtn"),
     todayBtn: document.getElementById("todayBtn"),
     addEventBtn: document.getElementById("addEventBtn"),
-    addFollowUpBtn: document.getElementById("addFollowUpBtn"),
     nextUp: document.getElementById("nextUpCard"),
     comingUp: document.getElementById("comingUpCard"),
     detailModal: document.getElementById("detailModal"),
@@ -1336,10 +1335,7 @@
     els.date.value = isoDate;
   }
 
-  els.addEventBtn.addEventListener("click", () => fillForm(null));
-  if (els.addFollowUpBtn) {
-    els.addFollowUpBtn.addEventListener("click", () => fillForm(null, "follow_up"));
-  }
+  els.addEventBtn.addEventListener("click", () => fillForm(null, "follow_up"));
   els.type.addEventListener("change", () => {
     updateCategoryOptions();
     syncTypeFields();
