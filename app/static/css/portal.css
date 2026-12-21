@@ -203,7 +203,12 @@ html[data-theme="dark"] .portal-menu {
   gap: 5px;
   padding: 16px 12px 14px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.menu-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .menu-footer {
@@ -547,11 +552,63 @@ html[data-theme="dark"] .portal-nav-toggle {
 
 /* Responsive */
 
+/* Tablet and below: the sidebar already carries the destinations, so keep
+   the header on one line instead of wrapping the duplicate top nav. */
+@media (max-width: 960px) {
+  .has-portal-nav .header-container {
+    flex-wrap: nowrap;
+    row-gap: 0;
+    gap: 12px;
+  }
+
+  .has-portal-nav .main-nav {
+    display: none;
+  }
+}
+
 /* Narrow screens: the floating menu becomes a rounded overlay drawer, while
    the primary destinations live in the bottom navigation bar. */
 @media (max-width: 820px) {
   :root {
     --menu-open-w: min(248px, 82vw);
+  }
+
+  .has-portal-nav .top-header {
+    padding: 10px 16px;
+  }
+
+  .has-portal-nav .header-container {
+    gap: 10px;
+  }
+
+  .has-portal-nav .header-start {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .has-portal-nav .brand {
+    min-width: 0;
+  }
+
+  .has-portal-nav .user-chip {
+    max-width: none;
+    padding: 3px;
+    gap: 0;
+  }
+
+  .has-portal-nav .user-name {
+    display: none;
+  }
+
+  .has-portal-nav .portal-nav-toggle,
+  .has-portal-nav .command-trigger,
+  .has-portal-nav .motion-theme-toggle {
+    width: 38px;
+    height: 38px;
+  }
+
+  .has-portal-nav .portal-nav-toggle {
+    padding: 0 9px;
   }
 
   body.portal-drawer-open {
@@ -629,6 +686,11 @@ html[data-theme="dark"] .portal-nav-toggle {
 }
 
 @media (max-width: 560px) {
+  .has-portal-nav .top-header {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;
@@ -655,6 +717,36 @@ html[data-theme="dark"] .portal-nav-toggle {
   .menu-link {
     padding: 9px 8px;
     font-size: 0.8rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .has-portal-nav .top-header {
+    padding: 10px 12px;
+  }
+
+  .has-portal-nav .header-container {
+    gap: 6px;
+  }
+
+  .has-portal-nav .header-start {
+    gap: 6px;
+  }
+
+  .has-portal-nav .header-actions {
+    gap: 5px;
+  }
+
+  .has-portal-nav .portal-nav-toggle {
+    width: 36px;
+    height: 36px;
+    padding: 0 9px;
+  }
+
+  .has-portal-nav .command-trigger,
+  .has-portal-nav .motion-theme-toggle {
+    width: 34px;
+    height: 34px;
   }
 }
 
@@ -767,6 +859,20 @@ html[data-theme="dark"] .portal-nav-toggle {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 380px) {
+  .portal-bottom-nav {
+    left: 8px;
+    right: 8px;
+    gap: 2px;
+    padding: 6px 4px 4px;
+  }
+
+  .bottom-nav-link {
+    padding: 8px 2px 6px;
+    font-size: 0.6rem;
   }
 }
 
