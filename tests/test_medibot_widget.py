@@ -13,7 +13,7 @@ STATIC_DIR = ROOT / "app" / "static"
 
 LAYOUT_OVERRIDE_TEMPLATE = """
 {% extends "base.html" %}
-{% block layout %}<main id="custom-layout">Custom layout</main>{% endblock %}
+{% block content %}<main id="custom-layout">Custom layout</main>{% endblock %}
 {% block scripts %}<script src="/static/js/custom-test.js"></script>{% endblock %}
 """
 
@@ -60,7 +60,12 @@ def create_widget_app():
         )
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("profile", [("/profile", "profile")]))
     app.register_blueprint(
         _stub_blueprint(
@@ -155,7 +160,7 @@ class MediBotWidgetMarkupTests(unittest.TestCase):
         self.assertEqual(base.count("partials/medibot_widget.html"), 1)
         self.assertRegex(
             base,
-            r"{% endblock %}\s*\n\s*{% include \"partials/medibot_widget\.html\" %}",
+            r"{% endblock %}\s*\n(?:\s*</div>\s*\n)*\s*{% include \"partials/medibot_widget\.html\" %}",
         )
         self.assertLess(
             base.index("partials/medibot_widget.html"),
