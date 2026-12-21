@@ -11,6 +11,7 @@
   var panel = document.getElementById("notificationPanel");
   var summary = document.getElementById("notificationSummary");
   var readAll = document.getElementById("notificationReadAll");
+  var clearAll = document.getElementById("notificationClearAll");
   var list = document.getElementById("notificationList");
   var tabs = document.querySelectorAll("[data-notification-tab]");
   var directCount = document.getElementById("notificationDirectCount");
@@ -27,6 +28,7 @@
   var API_URL = "/api/notifications";
   var STREAM_URL = "/api/notifications/stream";
   var READ_ALL_URL = "/api/notifications/read-all";
+  var CLEAR_ALL_URL = "/api/notifications/clear-all";
   var ALERTS_KEY = "medilink.notification.alerts";
   var POLL_MS = 5000;
   var supportsDesktopAlerts = "Notification" in window;
@@ -311,6 +313,9 @@
 
     if (readAll) {
       readAll.disabled = state.busy || state.unread === 0;
+    }
+    if (clearAll) {
+      clearAll.disabled = state.busy || state.notifications.length === 0;
     }
 
     if (summary) {
@@ -658,6 +663,57 @@
     });
   }
 
+  function optimisticRemove(ids, removeEverything) {
+    var idMap = {};
+    ids.forEach(function (id) {
+      idMap[id] = true;
+    });
+    state.notifications = state.notifications.filter(function (item) {
+      if (removeEverything) {
+        return false;
+      }
+      return !idMap[item.id];
+    });
+    state.unread = 0;
+    state.notifications.forEach(function (item) {
+      if (!item.is_read) {
+        state.unread += 1;
+      }
+    });
+    state.counts = countUnread(state.notifications);
+    renderAll();
+  }
+
+  function clearNotification(id) {
+    if (!id) {
+      return Promise.resolve();
+    }
+    optimisticRemove([id], false);
+    return requestJson(
+      API_URL + "/" + encodeURIComponent(id) + "/clear",
+      { method: "POST" }
+    ).then(function (payload) {
+      applyPayload(payload);
+    }).catch(function () {
+      return fetchSnapshot();
+    });
+  }
+
+  function clearAllNotifications() {
+    if (state.busy || !state.notifications.length) {
+      return;
+    }
+    state.busy = true;
+    optimisticRemove([], true);
+    requestJson(CLEAR_ALL_URL, { method: "POST" }).then(function (payload) {
+      state.busy = false;
+      applyPayload(payload);
+    }).catch(function () {
+      state.busy = false;
+      fetchSnapshot();
+    });
+  }
+
   function stopPolling() {
     if (state.pollTimer) {
       window.clearInterval(state.pollTimer);
@@ -746,6 +802,9 @@
 
   if (readAll) {
     readAll.addEventListener("click", markAllRead);
+  }
+  if (clearAll) {
+    clearAll.addEventListener("click", clearAllNotifications);
   }
 
   Array.prototype.forEach.call(tabs, function (tab) {
