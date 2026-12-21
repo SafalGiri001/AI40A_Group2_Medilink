@@ -24,15 +24,26 @@
         <h2 class="notification-title">Notifications</h2>
         <p class="notification-subtitle" id="notificationSummary">Loading updates…</p>
       </div>
-      <button
-        type="button"
-        class="notification-read-all"
-        id="notificationReadAll"
-        disabled
-      >
-        <i data-lucide="check-check" aria-hidden="true"></i>
-        <span>Mark all as read</span>
-      </button>
+      <div class="notification-panel-actions">
+        <button
+          type="button"
+          class="notification-read-all"
+          id="notificationReadAll"
+          disabled
+        >
+          <i data-lucide="check-check" aria-hidden="true"></i>
+          <span>Mark all as read</span>
+        </button>
+        <button
+          type="button"
+          class="notification-read-all notification-clear-all"
+          id="notificationClearAll"
+          disabled
+        >
+          <i data-lucide="trash-2" aria-hidden="true"></i>
+          <span>Clear all</span>
+        </button>
+      </div>
     </header>
 
     <div class="notification-toolbar">
