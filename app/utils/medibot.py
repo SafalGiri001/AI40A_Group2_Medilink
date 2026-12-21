@@ -15,7 +15,8 @@ DISCLAIMER = (
 )
 EMERGENCY_REPLY = (
     "This may be a medical emergency. Call 102 for an ambulance or go to the "
-    "nearest emergency department immediately."
+    "nearest emergency department immediately. For urgent guidance, call the "
+    "24/7 Medical Helpline at 1115."
 )
 UNAVAILABLE_REPLY = (
     "MediBot is temporarily unavailable. Please try again shortly. For urgent "
@@ -31,15 +32,44 @@ SYSTEM_PROMPT = (
     "consultations; never claim it does. Never diagnose, prescribe, "
     "or claim to replace a doctor. Do not request or repeat sensitive personal "
     "identifiers. If the user describes an emergency, tell them to contact local "
-    "emergency services immediately. Keep replies under 150 words. Use plain "
-    "text without Markdown headings or tables. The interface already shows a "
-    "medical disclaimer, so do not add another disclaimer to your reply."
+    "emergency services immediately. In Nepal, use these verified numbers when "
+    "relevant: 102 for an ambulance, 1166 for poison control, 1115 for the 24/7 "
+    "medical helpline, 4412505 for cardiac emergencies, 4411550 for pediatric "
+    "emergencies and 4221119 for trauma. Never invent emergency numbers. Keep "
+    "replies under 150 words. Use plain text without Markdown headings or "
+    "tables. The interface already shows a medical disclaimer, so do not add "
+    "another disclaimer to your reply."
 )
 
 
 def _patterns(*expressions):
     return tuple(re.compile(expression, re.IGNORECASE) for expression in expressions)
 
+
+AMBULANCE_SERVICE = {
+    "key": "ambulance",
+    "sentence": "Call 102 (National Ambulance Service) for an ambulance immediately.",
+}
+MEDICAL_HELPLINE_SERVICE = {
+    "key": "helpline",
+    "sentence": "For urgent guidance, call the 24/7 Medical Helpline at 1115.",
+}
+POISON_SERVICE = {
+    "key": "poison",
+    "sentence": "Call the Poison Control Helpline at 1166 immediately.",
+}
+CARDIAC_SERVICE = {
+    "key": "cardiac",
+    "sentence": "Call the 24/7 Cardiac Emergency line at 4412505.",
+}
+TRAUMA_SERVICE = {
+    "key": "trauma",
+    "sentence": "Call the Emergency Trauma Center at 4221119.",
+}
+PEDIATRIC_SERVICE = {
+    "key": "pediatric",
+    "sentence": "For a child, call the Pediatric Emergency Ward at 4411550.",
+}
 
 EMERGENCY_PATTERNS = _patterns(
     r"\bemergency\b",
@@ -56,6 +86,81 @@ EMERGENCY_PATTERNS = _patterns(
     r"\b(?:overdose|poisoned|poisoning)\b",
     r"\b(?:suicide|suicidal|kill myself|self[- ]harm|end my life)\b",
     r"\b(?:severe head injury|major accident|car accident|road accident)\b",
+)
+
+EMERGENCY_RULES = (
+    {
+        "key": "self_harm",
+        "patterns": _patterns(
+            r"\b(?:suicide|suicidal|kill myself|self[- ]harm|end my life|"
+            r"want to die|hurt myself)\b",
+        ),
+        "lead": "This may be a mental health crisis.",
+        "services": (AMBULANCE_SERVICE, MEDICAL_HELPLINE_SERVICE),
+        "advice": "Do not stay alone: contact someone you trust.",
+    },
+    {
+        "key": "poisoning",
+        "patterns": _patterns(
+            r"\b(?:overdose|poisoned|poisoning|poison control)\b",
+            r"\b(?:swallowed|drank|ate|took)\b.{0,30}\b(?:poison|bleach|"
+            r"chemical|detergent|pesticide|button battery|too many)\b",
+        ),
+        "lead": "This may be a poisoning or overdose emergency.",
+        "services": (POISON_SERVICE, AMBULANCE_SERVICE),
+        "advice": "Bring the container or medicine packaging with you if it is safe to do so.",
+    },
+    {
+        "key": "cardiac",
+        "patterns": _patterns(
+            r"\bchest (?:pain|tightness|pressure)\b",
+            r"\b(?:heart attack|cardiac arrest|cardiac emergency)\b",
+        ),
+        "lead": "This may be a cardiac emergency.",
+        "services": (AMBULANCE_SERVICE, CARDIAC_SERVICE),
+        "advice": "Do not drive yourself.",
+    },
+    {
+        "key": "trauma",
+        "patterns": _patterns(
+            r"\b(?:severe|heavy|uncontrolled) bleeding\b",
+            r"\bbleeding (?:heavily|a lot|won't stop)\b",
+            r"\b(?:severe head injury|major accident|car accident|road accident|"
+            r"major trauma|deep wound|stabbed|gunshot)\b",
+            r"\b(?:severe|major|deep|chemical|electrical) burns?\b",
+        ),
+        "lead": "This may be a trauma emergency.",
+        "services": (AMBULANCE_SERVICE, TRAUMA_SERVICE),
+        "advice": "Keep firm pressure on any bleeding and keep the person as still as possible.",
+    },
+    {
+        "key": "pediatric",
+        "patterns": _patterns(
+            r"\bpediatric emergency\b",
+            r"\b(?:child|children|infant|baby|toddler|kid)\b(?=.*\b(?:poison|"
+            r"overdose|seizure|unconscious|unresponsive|not breathing|can'?t "
+            r"breathe|cannot breathe|difficulty breathing|bleeding|burns?|head "
+            r"injury|fell|fall|accident|allergic reaction|swelling|emergency)\b)",
+        ),
+        "lead": "This may be a pediatric emergency.",
+        "services": (AMBULANCE_SERVICE, PEDIATRIC_SERVICE),
+        "advice": "",
+    },
+    {
+        "key": "critical",
+        "patterns": _patterns(
+            r"\b(?:can't|cannot|can not|hard to|difficulty|trouble) breath(?:e|ing)?\b",
+            r"\b(?:shortness of breath|not breathing|stopped breathing|choking|choked)\b",
+            r"\b(?:unconscious|passed out|unresponsive|fainted)\b",
+            r"\b(?:stroke|face drooping|slurred speech|sudden weakness)\b",
+            r"\b(?:seizure|convulsion)\b",
+            r"\b(?:anaphylaxis|severe allergic reaction|serious allergic reaction|"
+            r"throat (?:is )?(?:swelling|closing))\b",
+        ),
+        "lead": "This may be a life-threatening emergency.",
+        "services": (AMBULANCE_SERVICE, MEDICAL_HELPLINE_SERVICE),
+        "advice": "",
+    },
 )
 
 FAQ_RULES = (
@@ -231,9 +336,43 @@ def _normalize(message):
     return re.sub(r"\s+", " ", text)
 
 
+def _matching_emergency_rules(text):
+    return [
+        rule
+        for rule in EMERGENCY_RULES
+        if any(pattern.search(text) for pattern in rule["patterns"])
+    ]
+
+
 def is_emergency(message):
     text = _normalize(message)
-    return any(pattern.search(text) for pattern in EMERGENCY_PATTERNS)
+    return any(pattern.search(text) for pattern in EMERGENCY_PATTERNS) or bool(
+        _matching_emergency_rules(text)
+    )
+
+
+def emergency_reply(message):
+    rules = _matching_emergency_rules(_normalize(message))
+    if not rules:
+        return EMERGENCY_REPLY
+
+    parts = [rules[0]["lead"]]
+    seen_services = set()
+    for rule in rules:
+        for service in rule["services"]:
+            if service["key"] in seen_services:
+                continue
+            seen_services.add(service["key"])
+            parts.append(service["sentence"])
+
+    seen_advice = set()
+    for rule in rules:
+        advice = rule.get("advice")
+        if advice and advice not in seen_advice:
+            seen_advice.add(advice)
+            parts.append(advice)
+    parts.append("Go to the nearest emergency department immediately.")
+    return " ".join(parts)
 
 
 def find_faq(message):
@@ -247,7 +386,7 @@ def find_faq(message):
 def answer_message(message, history=None):
     if is_emergency(message):
         return {
-            "reply": EMERGENCY_REPLY,
+            "reply": emergency_reply(message),
             "intent": "emergency",
             "emergency": True,
             "link_endpoint": "emergency.emergency_support",
