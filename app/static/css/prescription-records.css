@@ -33,7 +33,7 @@
 }
 
 .rx-filter-date input {
-  height: 38px;
+  height: 40px;
   padding: 0 12px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
@@ -41,6 +41,10 @@
   font-family: inherit;
   font-size: 0.85rem;
   color: var(--text-primary);
+}
+
+.rx-filters .btn-outline-sm {
+  height: 40px;
 }
 
 /* History list */
