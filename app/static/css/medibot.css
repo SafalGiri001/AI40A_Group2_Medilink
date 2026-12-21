@@ -240,6 +240,31 @@
   color: var(--emergency-red, #dc2626);
 }
 
+.medibot-phone-link {
+  color: var(--brand-blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.medibot-phone-link:hover {
+  color: var(--brand-blue-hover);
+}
+
+.medibot-phone-link:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.medibot-message-emergency .medibot-phone-link {
+  color: var(--emergency-red, #dc2626);
+}
+
+.medibot-message-user .medibot-phone-link {
+  color: #ffffff;
+}
+
 .medibot-typing {
   display: inline-flex;
   align-items: center;

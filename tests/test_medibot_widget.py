@@ -193,6 +193,27 @@ class MediBotWidgetAssetTests(unittest.TestCase):
         self.assertNotIn("innerHTML", script)
         self.assertNotIn("localStorage", script)
 
+    def test_javascript_links_emergency_numbers_with_tel_uri(self):
+        script = (STATIC_DIR / "js" / "medibot.js").read_text(encoding="utf-8")
+
+        for number in (
+            "102",
+            "1115",
+            "1166",
+            "1142",
+            "4228094",
+            "4221119",
+            "4412505",
+            "4411550",
+            "4288485",
+        ):
+            self.assertIn(f'"{number}"', script)
+        self.assertIn("EMERGENCY_PHONE_PATTERN", script)
+        self.assertIn("appendPhoneLinks", script)
+        self.assertIn('anchor.href = "tel:" + number', script)
+        self.assertIn('anchor.className = "medibot-phone-link"', script)
+        self.assertIn('anchor.setAttribute("aria-label", "Call " + number)', script)
+
     def test_javascript_rejects_external_links_and_renders_error_states(self):
         script = (STATIC_DIR / "js" / "medibot.js").read_text(encoding="utf-8")
 
@@ -212,6 +233,7 @@ class MediBotWidgetAssetTests(unittest.TestCase):
         self.assertIn(".medibot-message-error", styles)
         self.assertIn(".medibot-message-emergency", styles)
         self.assertIn(".medibot-message-list", styles)
+        self.assertIn(".medibot-phone-link", styles)
         self.assertIn(":focus-visible", styles)
 
 
