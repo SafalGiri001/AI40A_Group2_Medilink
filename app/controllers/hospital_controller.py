@@ -62,6 +62,22 @@ class HospitalController(BaseController):
             review_count=review_count,
         )
 
+    def trauma_profile(self, trauma_id):
+        hospital = HospitalModel.get_trauma_by_id(trauma_id)
+        if hospital is None:
+            abort(404)
+
+        return render_template(
+            "hospitalprofile.html",
+            hospital=hospital,
+            departments=hospital["departments"],
+            facilities=hospital["facilities"],
+            reviews=[],
+            own_review=None,
+            review_average=0.0,
+            review_count=0,
+        )
+
     def create_review(self, hospital_id):
         user_id = self.get_current_user_id()
         if not user_id:

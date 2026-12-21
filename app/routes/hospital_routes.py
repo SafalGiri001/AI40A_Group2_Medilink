@@ -20,6 +20,11 @@ class HospitalRoutes:
             self.controller.hospital_profile,
         )
         self.bp.add_url_rule(
+            "/hospitalprofile/trauma/<int:trauma_id>",
+            "profile_trauma",
+            self.controller.trauma_profile,
+        )
+        self.bp.add_url_rule(
             "/api/hospitals/<int:hospital_id>/reviews",
             "create_review",
             self.controller.create_review,

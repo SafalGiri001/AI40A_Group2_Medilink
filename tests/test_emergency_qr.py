@@ -93,16 +93,10 @@ def create_emergency_qr_app():
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")])
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -125,18 +119,12 @@ def create_emergency_qr_app():
             [("/health-history", "index", "health-history")],
         )
     )
+
     app.register_blueprint(
-        _stub_blueprint(
-            "hospital",
-            [
-                ("/hospitalprofile", "profile", "hospitalprofile"),
-                (
-                    "/hospitalprofile/<int:hospital_id>",
-                    "profile_by_id",
-                    "hospitalprofile",
-                ),
-            ],
-        )
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
 
     emergency_routes = EmergencyRoutes()

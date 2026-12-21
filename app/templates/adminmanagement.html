@@ -81,7 +81,37 @@
 
             <div class="content-box">
                 <h3>Platform Overview</h3>
-                <p class="description">Monthly activity tracking is not available yet.</p>
+                <p class="description">Live directory totals. Monthly activity tracking is not available yet.</p>
+
+                {% set overview_max = [stats.hospitals, stats.doctors, stats.pharmacies, stats.trauma_centers, stats.emergency_contacts, 1] | max %}
+
+                <ul class="overview-bars" aria-label="Current directory totals">
+                    <li class="overview-bar-row">
+                        <span>Hospitals</span>
+                        <strong>{{ stats.hospitals }}</strong>
+                        <progress max="{{ overview_max }}" value="{{ stats.hospitals }}" aria-label="{{ stats.hospitals }} hospitals"></progress>
+                    </li>
+                    <li class="overview-bar-row">
+                        <span>Doctors</span>
+                        <strong>{{ stats.doctors }}</strong>
+                        <progress max="{{ overview_max }}" value="{{ stats.doctors }}" aria-label="{{ stats.doctors }} doctors"></progress>
+                    </li>
+                    <li class="overview-bar-row">
+                        <span>Pharmacies</span>
+                        <strong>{{ stats.pharmacies }}</strong>
+                        <progress max="{{ overview_max }}" value="{{ stats.pharmacies }}" aria-label="{{ stats.pharmacies }} pharmacies"></progress>
+                    </li>
+                    <li class="overview-bar-row">
+                        <span>Trauma Centers</span>
+                        <strong>{{ stats.trauma_centers }}</strong>
+                        <progress max="{{ overview_max }}" value="{{ stats.trauma_centers }}" aria-label="{{ stats.trauma_centers }} trauma centers"></progress>
+                    </li>
+                    <li class="overview-bar-row">
+                        <span>Emergency Contacts</span>
+                        <strong>{{ stats.emergency_contacts }}</strong>
+                        <progress max="{{ overview_max }}" value="{{ stats.emergency_contacts }}" aria-label="{{ stats.emergency_contacts }} emergency contacts"></progress>
+                    </li>
+                </ul>
             </div>
 
             <div class="content-box">
@@ -132,7 +162,7 @@
                             <td>{{ user.name }}</td>
                             <td>{{ user.email }}</td>
                             <td>{{ user.created_at }}</td>
-                            <td><span class="active">{{ user.role }}</span></td>
+                            <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                         </tr>
                         {% else %}
                         <tr>

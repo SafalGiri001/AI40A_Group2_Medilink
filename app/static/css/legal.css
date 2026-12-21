@@ -1,7 +1,5 @@
 /* Legal pages — shared reset, header, footer, shell and type scale come from base.css. */
 
-.icon-sm { width: 16px; height: 16px; }
-
 /* Legal copy stays at a comfortable reading width rather than the full shell. */
 .page-shell {
   max-width: 860px;
@@ -9,7 +7,7 @@
 
 .legal-card {
   background-color: var(--bg-surface);
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: 44px var(--space-7);
@@ -24,7 +22,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   padding: 6px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   margin-bottom: var(--space-4);
 }
 
@@ -40,7 +38,7 @@
 
 .notice-box {
   background-color: var(--bg-page);
-  border: 1px solid #dce6f3;
+  border: 1px solid var(--border-color);
   border-left: 4px solid var(--brand-blue);
   border-radius: var(--radius-md);
   padding: var(--space-4) 20px;
@@ -86,7 +84,7 @@
 
 .doc-divider {
   border: none;
-  border-top: 1px solid #edf1f7;
+  border-top: 1px solid var(--border-color);
   margin: 30px 0 20px;
 }
 

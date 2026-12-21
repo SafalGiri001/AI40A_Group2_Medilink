@@ -1,4 +1,5 @@
-{% extends "portal_base.html" %}
+{% extends "base.html" %}
+{% set portal_layout = true %}
 {% set active_page = 'prescriptions' %}
 
 {% block title %}Prescription Details — MediLink{% endblock %}
@@ -6,125 +7,129 @@
 {% block meta_description %}View one stored prescription and the medicines it lists.{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/prescription-records.css') }}" />
 {% endblock %}
 
 {% block content %}
-        <section class="greeting-bar">
+  <main class="page-shell">
+    <header class="page-header page-header-split">
+      <div>
+        <h1 class="page-title">{{ prescription.doctor_name }}</h1>
+        <p class="page-subtitle">{{ prescription.hospital_name }}</p>
+      </div>
+
+      <div class="page-header-actions">
+        <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-outline-sm">
+          <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
+          <span>Back to My Prescriptions</span>
+        </a>
+        {% if has_document %}
+          <a href="{{ url_for('prescription_records.document', prescription_id=prescription.id) }}" class="btn-primary-sm">
+            <i data-lucide="download" class="icon-xs" aria-hidden="true"></i>
+            <span>Download document</span>
+          </a>
+        {% endif %}
+        <a href="{{ url_for('prescription_records.edit', prescription_id=prescription.id) }}" class="btn-outline-sm">
+          <i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i>
+          <span>Edit</span>
+        </a>
+        <form class="rx-inline-form" method="post" action="{{ url_for('prescription_records.delete', prescription_id=prescription.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn-outline-sm rx-btn-danger">
+            <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
+            <span>Delete</span>
+          </button>
+        </form>
+      </div>
+    </header>
+
+    <section class="card section-card" aria-labelledby="rx-summary-heading">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="section-icon-badge" aria-hidden="true">
+            <i data-lucide="file-text" class="icon-sm"></i>
+          </span>
           <div>
-            <h1 class="page-title">{{ prescription.doctor_name }}</h1>
-            <p class="page-subtitle">{{ prescription.hospital_name }}</p>
+            <h2 id="rx-summary-heading" class="card-title">Prescription information</h2>
+            <p class="card-subtitle">Prescribed on {{ prescription.prescription_date }}</p>
           </div>
+        </div>
+      </div>
 
-          <div class="greeting-actions">
-            <a href="{{ url_for('prescription_records.dashboard') }}" class="btn-outline-sm">
-              <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
-              <span>Back to My Prescriptions</span>
-            </a>
+      <dl class="rx-detail-grid">
+        <div>
+          <dt>Doctor</dt>
+          <dd>{{ prescription.doctor_name }}</dd>
+        </div>
+        <div>
+          <dt>Hospital or clinic</dt>
+          <dd>{{ prescription.hospital_name }}</dd>
+        </div>
+        <div>
+          <dt>Prescription date</dt>
+          <dd>{{ prescription.prescription_date }}</dd>
+        </div>
+        <div>
+          <dt>Document</dt>
+          <dd>
             {% if has_document %}
-              <a href="{{ url_for('prescription_records.document', prescription_id=prescription.id) }}" class="btn-primary-sm">
-                <i data-lucide="download" class="icon-xs" aria-hidden="true"></i>
-                <span>Download document</span>
-              </a>
+              <a href="{{ url_for('prescription_records.document', prescription_id=prescription.id) }}" class="text-link">Download the uploaded document</a>
+            {% else %}
+              No document is stored for this prescription.
             {% endif %}
-            <a href="{{ url_for('prescription_records.edit', prescription_id=prescription.id) }}" class="btn-outline-sm">
-              <i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i>
-              <span>Edit</span>
-            </a>
-            <form class="rx-inline-form" method="post" action="{{ url_for('prescription_records.delete', prescription_id=prescription.id) }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-              <button type="submit" class="btn-outline-sm rx-btn-danger">
-                <i data-lucide="trash-2" class="icon-xs" aria-hidden="true"></i>
-                <span>Delete</span>
-              </button>
-            </form>
+          </dd>
+        </div>
+      </dl>
+
+      {% if prescription.notes %}
+        <div class="rx-notes">
+          <h3 class="rx-notes-title">Additional notes</h3>
+          <p>{{ prescription.notes }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card section-card" aria-labelledby="rx-medicines-heading">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="section-icon-badge" aria-hidden="true">
+            <i data-lucide="pill" class="icon-sm"></i>
+          </span>
+          <div>
+            <h2 id="rx-medicines-heading" class="card-title">Medicines</h2>
+            <p class="card-subtitle">{{ prescription.medicines|length }} on this prescription</p>
           </div>
-        </section>
+        </div>
+      </div>
 
-        <section class="card section-card" aria-labelledby="rx-summary-heading">
-          <div class="card-header">
-            <div class="card-title-group">
-              <span class="section-icon-badge" aria-hidden="true">
-                <i data-lucide="file-text" class="icon-sm"></i>
-              </span>
-              <div>
-                <h2 id="rx-summary-heading" class="card-title">Prescription information</h2>
-                <p class="card-subtitle">Prescribed on {{ prescription.prescription_date }}</p>
-              </div>
-            </div>
-          </div>
+      <div class="table-wrapper">
+        <table class="history-table rx-medicine-table">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Dosage</th>
+              <th>Frequency</th>
+              <th>Duration</th>
+              <th>Instructions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for medicine in prescription.medicines %}
+              <tr>
+                <td class="td-strong">{{ medicine.medicine_name }}</td>
+                <td>{{ medicine.dosage or "—" }}</td>
+                <td>{{ medicine.frequency or "—" }}</td>
+                <td>{{ medicine.duration or "—" }}</td>
+                <td>{{ medicine.instructions or "—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+{% endblock %}
 
-          <dl class="rx-detail-grid">
-            <div>
-              <dt>Doctor</dt>
-              <dd>{{ prescription.doctor_name }}</dd>
-            </div>
-            <div>
-              <dt>Hospital or clinic</dt>
-              <dd>{{ prescription.hospital_name }}</dd>
-            </div>
-            <div>
-              <dt>Prescription date</dt>
-              <dd>{{ prescription.prescription_date }}</dd>
-            </div>
-            <div>
-              <dt>Document</dt>
-              <dd>
-                {% if has_document %}
-                  <a href="{{ url_for('prescription_records.document', prescription_id=prescription.id) }}" class="text-link">Download the uploaded document</a>
-                {% else %}
-                  No document is stored for this prescription.
-                {% endif %}
-              </dd>
-            </div>
-          </dl>
-
-          {% if prescription.notes %}
-            <div class="rx-notes">
-              <h3 class="rx-notes-title">Additional notes</h3>
-              <p>{{ prescription.notes }}</p>
-            </div>
-          {% endif %}
-        </section>
-
-        <section class="card section-card" aria-labelledby="rx-medicines-heading">
-          <div class="card-header">
-            <div class="card-title-group">
-              <span class="section-icon-badge" aria-hidden="true">
-                <i data-lucide="pill" class="icon-sm"></i>
-              </span>
-              <div>
-                <h2 id="rx-medicines-heading" class="card-title">Medicines</h2>
-                <p class="card-subtitle">{{ prescription.medicines|length }} on this prescription</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="table-wrapper">
-            <table class="history-table rx-medicine-table">
-              <thead>
-                <tr>
-                  <th>Medicine</th>
-                  <th>Dosage</th>
-                  <th>Frequency</th>
-                  <th>Duration</th>
-                  <th>Instructions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for medicine in prescription.medicines %}
-                  <tr>
-                    <td class="td-strong">{{ medicine.medicine_name }}</td>
-                    <td>{{ medicine.dosage or "—" }}</td>
-                    <td>{{ medicine.frequency or "—" }}</td>
-                    <td>{{ medicine.duration or "—" }}</td>
-                    <td>{{ medicine.instructions or "—" }}</td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </section>
+{% block scripts %}
 {% endblock %}

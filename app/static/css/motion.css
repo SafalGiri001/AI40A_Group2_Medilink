@@ -1,0 +1,779 @@
+/* MOTION LAYER
+   Additive transitions and animations. Every rule that animates lives inside
+   the prefers-reduced-motion: no-preference media query below. */
+
+:root {
+    --motion-duration-fast: 150ms;
+    --motion-duration: 250ms;
+    --motion-duration-slow: 500ms;
+    --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --motion-stagger-step: 35ms;
+    --motion-lift: -2px;
+    --motion-card-scale: 1.01;
+}
+
+/* Stable names keep persistent chrome fixed while page content transitions. */
+html {
+    background-color: #f3f7fd;
+}
+
+html[data-theme="dark"] {
+    background-color: #08111f;
+}
+
+.top-header {
+    view-transition-name: site-header;
+}
+
+.portal-menu {
+    view-transition-name: portal-sidebar;
+}
+
+.main-content {
+    view-transition-name: page-content;
+}
+
+/* DARK / LIGHT THEME
+   Tokens are overridden so existing components recolour without markup changes. */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-page: #08111f;
+    --bg-surface: #0f1a2e;
+    --bg-subtle: #16243d;
+    --text-primary: #e7eefb;
+    --text-secondary: #a9bbd4;
+    --text-muted: #8195b4;
+    --brand-blue: #5b9bff;
+    --brand-blue-hover: #7db0ff;
+    --brand-blue-deep: #bfdbfe;
+    --brand-blue-soft: rgba(91, 155, 255, 0.16);
+    --brand-blue-softer: rgba(91, 155, 255, 0.09);
+    --brand-gradient-soft: linear-gradient(135deg, rgba(91, 155, 255, 0.16) 0%, rgba(20, 184, 166, 0.12) 100%);
+    --success-green: #34d399;
+    --success-bg: rgba(16, 185, 129, 0.15);
+    --warning-amber: #fbbf24;
+    --warning-bg: rgba(245, 158, 11, 0.15);
+    --danger-red: #f87171;
+    --danger-red-hover: #fca5a5;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --danger-border: rgba(248, 113, 113, 0.35);
+    --border-color: #22324d;
+    --border-input: #2c4164;
+    --border-strong: #3d5a85;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -18px rgba(0, 0, 0, 0.7);
+    --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.35), 0 22px 44px -20px rgba(59, 130, 246, 0.4);
+    --shadow-elevated: 0 2px 4px rgba(0, 0, 0, 0.32), 0 24px 60px -22px rgba(59, 130, 246, 0.35);
+    --shadow-hero: 0 1px 2px rgba(0, 0, 0, 0.32), 0 34px 76px -34px rgba(59, 130, 246, 0.42);
+    --surface-glass: rgba(15, 26, 46, 0.82);
+    --focus-ring: 0 0 0 4px rgba(91, 155, 255, 0.28);
+    --surface-hover: #16243d;
+    --skeleton-base: #17263f;
+    --skeleton-shine: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] body {
+    background-color: var(--bg-page);
+    background-image:
+        radial-gradient(1100px 620px at 6% -8%, rgba(37, 99, 235, 0.2), transparent 62%),
+        radial-gradient(900px 540px at 100% 2%, rgba(13, 148, 136, 0.16), transparent 58%),
+        radial-gradient(820px 600px at 48% 108%, rgba(99, 102, 241, 0.12), transparent 62%),
+        linear-gradient(180deg, #08111f 0%, #0b1628 46%, #08111f 100%);
+    color: var(--text-primary);
+}
+
+html[data-theme="dark"] .top-header {
+    background-color: rgba(15, 26, 46, 0.78);
+    background-image: linear-gradient(90deg, rgba(15, 26, 46, 0.92) 0%, rgba(17, 36, 63, 0.82) 55%, rgba(12, 42, 54, 0.76) 100%);
+    border-bottom-color: var(--border-color);
+    box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.8);
+}
+
+html[data-theme="dark"] .page-footer,
+html[data-theme="dark"] .portal-body > .page-footer {
+    background-color: rgba(15, 26, 46, 0.72);
+    border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .login-card,
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .content-box,
+html[data-theme="dark"] .vault-card,
+html[data-theme="dark"] .vault-kpi-card,
+html[data-theme="dark"] .health-card,
+html[data-theme="dark"] .checker-card,
+html[data-theme="dark"] .facility,
+html[data-theme="dark"] .facility-item,
+html[data-theme="dark"] .doctor-card,
+html[data-theme="dark"] .ec-card,
+html[data-theme="dark"] .rx-item,
+html[data-theme="dark"] .detail,
+html[data-theme="dark"] .modal-card,
+html[data-theme="dark"] .vault-modal,
+html[data-theme="dark"] .skeleton-card,
+html[data-theme="dark"] .section-card,
+html[data-theme="dark"] .pillar-card,
+html[data-theme="dark"] .search-dropdown,
+html[data-theme="dark"] .suggestions,
+html[data-theme="dark"] .vault-filter-panel,
+html[data-theme="dark"] .nav-links {
+    background-color: var(--bg-surface);
+    background-image: none;
+    border-color: var(--border-color);
+    color: var(--text-primary);
+}
+
+html[data-theme="dark"] .hero-card {
+    background-color: var(--bg-surface);
+    background-image:
+        radial-gradient(560px 320px at 100% 0%, rgba(13, 148, 136, 0.2), transparent 64%),
+        radial-gradient(520px 360px at 0% 100%, rgba(37, 99, 235, 0.22), transparent 62%),
+        linear-gradient(135deg, #0f1a2e 0%, #111f38 52%, #0d2430 100%);
+    border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .pill-badge {
+    background-color: rgba(15, 26, 46, 0.55);
+    border-color: rgba(91, 155, 255, 0.28);
+}
+
+html[data-theme="dark"] .emblem-frame {
+    background: linear-gradient(135deg, rgba(91, 155, 255, 0.22), rgba(20, 184, 166, 0.2) 55%, rgba(15, 26, 46, 0.9));
+    border-color: var(--border-color);
+}
+
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .flash-error {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .flash-success {
+    background: var(--success-bg);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: var(--success-green);
+}
+
+/* Toast stack now enters from the top right. */
+.toast-region {
+    top: calc(var(--site-header-h, 70px) + 14px);
+    bottom: auto;
+    right: 20px;
+}
+
+@media (max-width: 580px) {
+    .toast-region {
+        top: calc(var(--site-header-h, 70px) + 14px);
+        bottom: auto;
+        left: 12px;
+        right: 12px;
+    }
+}
+
+/* Theme toggle button and admin header slot (static layout, motion added below). */
+.motion-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    flex-shrink: 0;
+    border: 1px solid var(--border-input);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.motion-theme-toggle svg {
+    width: 16px;
+    height: 16px;
+}
+
+.motion-theme-toggle:hover {
+    color: var(--brand-blue);
+    border-color: var(--brand-blue);
+}
+
+@media (max-width: 380px) {
+    .motion-theme-toggle {
+        width: 34px;
+        height: 34px;
+    }
+}
+
+.motion-admin-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Flash progress bar base layout. */
+.flash {
+    position: relative;
+    overflow: hidden;
+}
+
+.flash-progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 3px;
+    background: currentColor;
+    opacity: 0.3;
+    transform-origin: left center;
+    pointer-events: none;
+}
+
+/* Shared ripple / stagger / reveal / filter helpers. */
+.motion-ripple-ink {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.32;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0);
+}
+
+.motion-stagger-item {
+    opacity: 1;
+}
+
+.motion-filter-hidden {
+    display: none !important;
+}
+
+/* Keep rows visible during their fade-out, but only once the script is live. */
+html.motion-ready .admin-table tbody tr[data-filter-row].hidden-row:not(.motion-filter-hidden) {
+    display: table-row;
+}
+
+html.motion-ready .guide-card[style*="display: none"]:not(.motion-filter-hidden) {
+    display: flex;
+}
+
+.motion-deleting {
+    pointer-events: none;
+    overflow: hidden;
+    transform-origin: top center;
+}
+
+.motion-reveal {
+    opacity: 0;
+}
+
+.motion-reveal.is-visible {
+    opacity: 1;
+}
+
+.motion-counting {
+    font-variant-numeric: tabular-nums;
+}
+
+.motion-loading {
+    cursor: progress;
+}
+
+.motion-loading::before {
+    content: "";
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    opacity: 0.85;
+}
+
+/* Thin top bar shown during link navigation; transform-only animation. */
+.motion-nav-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 3000;
+    background: var(--brand-blue);
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.45);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Utility shimmer for new loading placeholders. */
+.motion-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--skeleton-base);
+}
+
+.motion-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent 0%, var(--skeleton-shine) 50%, transparent 100%);
+}
+
+/* --------------------------------------------------------------------------
+   ALL MOTION
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+    /* 1. Page load: fade + 20px slide-up, plus staggered children. */
+    .main-content > .page-shell,
+    .main-content > .dashboard {
+        animation: mt-page-in 400ms var(--motion-ease) backwards;
+    }
+
+    html.motion-no-entrance .main-content > .page-shell,
+    html.motion-no-entrance .main-content > .dashboard {
+        animation: none;
+    }
+
+    @keyframes mt-page-in {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+
+    .motion-stagger-item {
+        animation: mt-item-in 300ms var(--motion-ease) backwards;
+        animation-delay: calc(var(--i, 0) * var(--motion-stagger-step));
+    }
+
+    @keyframes mt-item-in {
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+    }
+
+    /* 2. Page transitions: cross-document View Transitions animate content only. */
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header),
+    ::view-transition-old(portal-sidebar),
+    ::view-transition-new(portal-sidebar) {
+        animation: none;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-old(site-header),
+    ::view-transition-old(portal-sidebar) {
+        opacity: 0;
+    }
+
+    ::view-transition-old(page-content) {
+        animation: mt-view-out 150ms var(--motion-ease) both;
+    }
+
+    ::view-transition-new(page-content) {
+        animation: mt-view-in 250ms var(--motion-ease) both;
+    }
+
+    @keyframes mt-view-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes mt-view-in {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    }
+
+    /* JS fallback for browsers without cross-document view transitions. */
+    html.motion-page-leaving .main-content {
+        animation: mt-page-out 150ms var(--motion-ease) both;
+    }
+
+    @keyframes mt-page-out {
+        to {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+    }
+
+    .motion-nav-progress.is-active {
+        opacity: 1;
+        animation: mt-nav-progress 450ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-nav-progress {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(0.92);
+        }
+    }
+
+    /* 3. Buttons and links. */
+    :is(.btn-primary, .btn-secondary, .btn-outline-sm, .btn-primary-sm, .btn-submit,
+        .btn-book, .btn-directions, .btn-chip-primary, .btn-chip-outline, .btn-chip-ghost,
+        .btn-white, .qr-btn, .vault-btn-primary, .vault-btn-secondary, .vault-btn-danger,
+        .vault-upload-btn, .vault-export-btn, .vault-apply-btn, .filter-pill, .filter-btn,
+        .quick-chip, .checker-active-button, .availability-toggle, .clear-link, .text-button,
+        .vault-filter-btn, .vault-filter-clear, .appointments-btn, .motion-lift) {
+        transition: transform 200ms var(--motion-ease),
+            box-shadow 200ms var(--motion-ease),
+            background-color 200ms var(--motion-ease),
+            border-color 200ms var(--motion-ease),
+            color 200ms var(--motion-ease),
+            opacity 200ms var(--motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        :is(.btn-primary, .btn-secondary, .btn-outline-sm, .btn-primary-sm, .btn-submit,
+            .btn-book, .btn-directions, .btn-chip-primary, .btn-chip-outline, .btn-chip-ghost,
+            .btn-white, .qr-btn, .vault-btn-primary, .vault-btn-secondary, .vault-btn-danger,
+            .vault-upload-btn, .vault-export-btn, .vault-apply-btn, .filter-pill, .filter-btn,
+            .quick-chip, .checker-active-button, .availability-toggle, .clear-link, .text-button,
+            .vault-filter-btn, .vault-filter-clear, .appointments-btn, .motion-lift):not(:disabled):hover {
+            transform: translateY(var(--motion-lift));
+            box-shadow: 0 12px 26px -14px rgba(15, 28, 51, 0.35);
+        }
+    }
+
+    :is(.btn-primary, .btn-secondary, .btn-outline-sm, .btn-primary-sm, .btn-submit,
+        .btn-book, .btn-directions, .btn-chip-primary, .btn-chip-outline, .btn-chip-ghost,
+        .btn-white, .qr-btn, .vault-btn-primary, .vault-btn-secondary, .vault-btn-danger,
+        .vault-upload-btn, .vault-export-btn, .vault-apply-btn, .filter-pill, .filter-btn,
+        .quick-chip, .checker-active-button, .availability-toggle, .clear-link, .text-button,
+        .vault-filter-btn, .vault-filter-clear, .appointments-btn, .motion-lift):not(:disabled):active {
+        transform: translateY(0) scale(0.97);
+    }
+
+    :is(.btn-primary, .btn-primary-sm, .btn-submit, .btn-book, .btn-directions,
+        .btn-chip-primary, .qr-btn-primary, .vault-upload-btn, .vault-btn-primary,
+        .vault-apply-btn, .checker-active-button, .btn-white) {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .motion-ripple-ink {
+        animation: mt-ripple 500ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-ripple {
+        to {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 0;
+        }
+    }
+
+    .nav-link {
+        position: relative;
+    }
+
+    .nav-link::before {
+        content: "";
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: 3px;
+        height: 2px;
+        border-radius: var(--radius-pill);
+        background: currentColor;
+        opacity: 0.85;
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 250ms var(--motion-ease);
+    }
+
+    .nav-link:hover::before,
+    .nav-link:focus-visible::before {
+        transform: scaleX(1);
+    }
+
+    .nav-link[aria-current="page"]::before {
+        display: none;
+    }
+
+    /* Icon buttons rotate or scale on hover. */
+    :is(.icon-btn, .favorite-btn, .modal-close, .vault-modal-close, .flash-close,
+        .toast-close, .toggle-pwd, .clear-btn, .ec-clear-btn, .vault-kpi-link,
+        .motion-theme-toggle) {
+        transition: transform 200ms var(--motion-ease),
+            background-color 200ms var(--motion-ease),
+            color 200ms var(--motion-ease),
+            opacity 200ms var(--motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        :is(.icon-btn, .favorite-btn, .toggle-pwd, .clear-btn, .ec-clear-btn,
+            .vault-kpi-link, .motion-theme-toggle):hover {
+            transform: scale(1.1);
+        }
+
+        :is(.modal-close, .vault-modal-close, .flash-close, .toast-close):hover {
+            transform: rotate(90deg) scale(1.08);
+        }
+    }
+
+    :is(.icon-btn, .favorite-btn, .modal-close, .vault-modal-close, .flash-close,
+        .toast-close, .toggle-pwd, .clear-btn, .ec-clear-btn, .vault-kpi-link,
+        .motion-theme-toggle):active {
+        transform: scale(0.94);
+    }
+
+    /* 4. Tables and cards. */
+    table tbody tr {
+        transition: transform 200ms var(--motion-ease), opacity 200ms var(--motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        table tbody tr:not(.motion-filter-leaving):hover {
+            transform: translateX(2px);
+        }
+
+        .motion-card.motion-card:hover {
+            transform: translateY(-2px) scale(var(--motion-card-scale));
+            box-shadow: var(--shadow-card-hover);
+        }
+    }
+
+    .motion-card {
+        transition: transform 200ms var(--motion-ease),
+            box-shadow 200ms var(--motion-ease),
+            border-color 200ms var(--motion-ease);
+        transform-origin: center;
+    }
+
+    .motion-card.motion-card:active {
+        transform: scale(0.995);
+    }
+
+    /* 5. Forms: focus ring, floating labels, validation shake, submit spinner. */
+    :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+        transition: border-color 200ms var(--motion-ease),
+            box-shadow 200ms var(--motion-ease),
+            background-color 200ms var(--motion-ease);
+    }
+
+    :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+        box-shadow: var(--focus-ring);
+    }
+
+    .motion-field > label {
+        display: inline-block;
+        transform-origin: left top;
+        transition: transform 200ms var(--motion-ease), color 200ms var(--motion-ease);
+    }
+
+    .motion-field.is-filled > label,
+    .motion-field:focus-within > label {
+        transform: translateY(-3px) scale(0.94);
+        color: var(--brand-blue);
+    }
+
+    .motion-shake {
+        animation: mt-shake 300ms var(--motion-ease);
+    }
+
+    @keyframes mt-shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-5px); }
+        40% { transform: translateX(5px); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+    }
+
+    .motion-loading::before {
+        animation: mt-spin 500ms linear infinite;
+    }
+
+    @keyframes mt-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    /* 6. Modals and row deletion. */
+    .modal-backdrop:not([hidden]) .modal-card,
+    .vault-modal-backdrop:not([hidden]) .vault-modal {
+        animation: mt-modal-in 280ms var(--motion-ease) backwards;
+    }
+
+    .modal-backdrop.is-closing .modal-card,
+    .vault-modal-backdrop.is-closing .vault-modal {
+        animation: mt-modal-out 180ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-modal-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px) scale(0.94);
+        }
+    }
+
+    @keyframes mt-modal-out {
+        to {
+            opacity: 0;
+            transform: translateY(6px) scale(0.96);
+        }
+    }
+
+    .motion-deleting {
+        animation: mt-row-delete 320ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-row-delete {
+        0% {
+            opacity: 1;
+            transform: translateX(0) scaleY(1);
+        }
+        40% {
+            opacity: 0;
+            transform: translateX(14px) scaleY(1);
+        }
+        100% {
+            opacity: 0;
+            transform: translateX(14px) scaleY(0);
+        }
+    }
+
+    /* 7. Toasts and flash messages: slide in from top right. */
+    .toast {
+        animation: mt-toast-in 280ms var(--motion-ease) backwards;
+    }
+
+    .toast.is-leaving {
+        animation: mt-toast-out 180ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-toast-in {
+        from {
+            opacity: 0;
+            transform: translate3d(24px, -16px, 0) scale(0.98);
+        }
+    }
+
+    @keyframes mt-toast-out {
+        to {
+            opacity: 0;
+            transform: translate3d(24px, -12px, 0) scale(0.98);
+        }
+    }
+
+    .flash {
+        animation: mt-flash-in 280ms var(--motion-ease) backwards;
+    }
+
+    .flash.is-leaving {
+        animation: mt-flash-out 180ms var(--motion-ease) forwards;
+    }
+
+    @keyframes mt-flash-in {
+        from {
+            opacity: 0;
+            transform: translate3d(24px, -16px, 0) scale(0.98);
+        }
+    }
+
+    @keyframes mt-flash-out {
+        to {
+            opacity: 0;
+            transform: translate3d(24px, -12px, 0) scale(0.98);
+        }
+    }
+
+    .flash-progress {
+        animation: mt-flash-progress 5000ms linear forwards;
+    }
+
+    .flash:hover .flash-progress,
+    .flash:focus-within .flash-progress {
+        animation-play-state: paused;
+    }
+
+    @keyframes mt-flash-progress {
+        from {
+            transform: scaleX(1);
+        }
+        to {
+            transform: scaleX(0);
+        }
+    }
+
+    /* 8. Extras: live filter fades, theme cross-fade, skeleton, scroll reveal. */
+    .motion-filter-item,
+    html.motion-ready .admin-table tbody tr[data-filter-row],
+    html.motion-ready .guide-card {
+        transition: opacity 200ms var(--motion-ease), transform 200ms var(--motion-ease);
+    }
+
+    .motion-filter-leaving {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    .guide-card.motion-filter-leaving {
+        display: flex !important;
+    }
+
+    /* Theme switch: temporarily transition colour properties across the page. */
+    html.is-theme-transitioning *,
+    html.is-theme-transitioning *::before,
+    html.is-theme-transitioning *::after {
+        transition-property: background-color, border-color, color, fill, stroke !important;
+        transition-duration: 300ms !important;
+        transition-timing-function: var(--motion-ease) !important;
+    }
+
+    .motion-skeleton::after {
+        animation: mt-shimmer 500ms linear infinite;
+    }
+
+    @keyframes mt-shimmer {
+        to {
+            transform: translateX(100%);
+        }
+    }
+
+    .motion-reveal.is-visible {
+        animation: mt-reveal-in 400ms var(--motion-ease) backwards;
+    }
+
+    @keyframes mt-reveal-in {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root),
+    ::view-transition-old(page-content),
+    ::view-transition-new(page-content),
+    ::view-transition-old(site-header),
+    ::view-transition-new(site-header),
+    ::view-transition-old(portal-sidebar),
+    ::view-transition-new(portal-sidebar) {
+        animation: none !important;
+    }
+
+    .motion-nav-progress {
+        display: none;
+    }
+}

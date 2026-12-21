@@ -5,32 +5,64 @@
 /* Card */
 
 .login-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
   padding: var(--space-6);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  background-color: var(--bg-surface);
+  background-image: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+  border: 1px solid rgba(214, 226, 242, 0.9);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-elevated);
+  animation: auth-card-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes auth-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background-image: var(--brand-gradient);
 }
 
 .card-badge,
 .card-icon {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   margin-bottom: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-subtle);
+  background-color: var(--brand-blue-soft);
+  background-image: var(--brand-gradient-soft);
   color: var(--brand-blue);
   border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1),
+    0 8px 18px -12px rgba(37, 99, 235, 0.5);
 }
 
 .card-badge svg,
 .card-icon svg {
   width: 22px;
   height: 22px;
+}
+
+.login-card .page-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 
 .login-card .page-subtitle {
@@ -70,16 +102,20 @@
   flex-shrink: 0;
 }
 
+.alert {
+  box-shadow: 0 6px 16px -12px rgba(15, 28, 51, 0.25);
+}
+
 .alert.error {
-  background: #fdecea;
-  border: 1px solid #f5c2c0;
-  color: #8c231e;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-red-hover);
 }
 
 .alert.success {
-  background: #e8f5e9;
-  border: 1px solid #c8e6c9;
-  color: #1b5e20;
+  background: var(--success-bg);
+  border: 1px solid rgba(4, 120, 87, 0.18);
+  color: var(--success-green);
 }
 
 /* Fields */
@@ -98,7 +134,7 @@
 }
 
 .field label span {
-  color: #d93025;
+  color: var(--danger-red);
 }
 
 .input-box {
@@ -120,13 +156,15 @@
   width: 100%;
   height: 44px;
   padding: 0 40px 0 38px;
-  background: var(--bg-surface);
+  background: rgba(247, 250, 255, 0.85);
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   font: inherit;
   font-size: var(--text-sm);
   color: var(--text-primary);
-  outline: none;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard);
 }
 
 .input-box input::placeholder {
@@ -134,8 +172,17 @@
 }
 
 .input-box input:focus {
+  background: var(--bg-surface);
   border-color: var(--brand-blue);
-  box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+  box-shadow: var(--focus-ring);
+}
+
+.input-box > svg {
+  transition: color var(--motion-base) var(--ease-standard);
+}
+
+.input-box:focus-within > svg {
+  color: var(--brand-blue);
 }
 
 .toggle-pwd {
@@ -147,16 +194,22 @@
   border: none;
   color: var(--text-muted);
   cursor: pointer;
+  transition: color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .toggle-pwd:hover {
   color: var(--text-primary);
 }
 
+.toggle-pwd:active {
+  transform: scale(0.9);
+}
+
 .error-msg {
   display: block;
   margin-top: var(--space-1);
-  color: #d93025;
+  color: var(--danger-red);
   font-size: var(--text-xs);
 }
 
@@ -212,7 +265,9 @@
 .demo {
   margin: 0 0 var(--space-4);
   padding: var(--space-3);
-  background: var(--bg-subtle);
+  background-color: var(--bg-subtle);
+  background-image: var(--brand-gradient-soft);
+  border: 1px solid rgba(37, 99, 235, 0.12);
   border-radius: var(--radius-md);
   text-align: center;
   font-size: var(--text-sm);
@@ -256,7 +311,7 @@
 }
 
 .requirements li.valid {
-  color: #16a34a;
+  color: var(--success-green);
 }
 
 .requirements li.valid::before {
@@ -270,8 +325,9 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 44px;
-  background: var(--brand-blue);
+  height: 46px;
+  background-color: var(--brand-blue);
+  background-image: var(--brand-gradient);
   color: #ffffff;
   border: none;
   border-radius: var(--radius-md);
@@ -279,15 +335,38 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 12px 24px -12px rgba(37, 99, 235, 0.6);
+  transition: background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    filter var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-submit:hover {
-  background: var(--brand-blue-hover);
+  background-color: var(--brand-blue-hover);
+  filter: brightness(1.05);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-submit:not(:disabled):hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 16px 30px -12px rgba(37, 99, 235, 0.55);
+  }
+}
+
+.btn-submit:not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 .btn-submit:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.btn-submit.is-loading {
+  opacity: 0.85;
+  cursor: progress;
 }
 
 .btn-submit svg {
@@ -324,4 +403,23 @@
   width: 16px;
   height: 16px;
   color: var(--brand-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-card {
+    animation: none;
+  }
+
+  .input-box input,
+  .input-box > svg,
+  .toggle-pwd,
+  .btn-submit {
+    transition: none;
+  }
+
+  .toggle-pwd:active,
+  .btn-submit:hover,
+  .btn-submit:active {
+    transform: none;
+  }
 }

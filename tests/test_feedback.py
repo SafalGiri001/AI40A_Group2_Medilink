@@ -62,7 +62,15 @@ def create_feedback_app():
     app.register_blueprint(
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
+    )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )

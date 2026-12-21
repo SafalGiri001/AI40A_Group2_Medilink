@@ -1,75 +1,24 @@
+/* Emergency Finder: keep the detail panel in sync with the selected facility. */
 (function () {
   "use strict";
 
-  const radios = Array.from(
-    document.querySelectorAll('input[name="facility"][data-detail-id]')
-  );
-  const details = Array.from(
-    document.querySelectorAll("[data-detail-panel]")
-  );
+  const finder = document.querySelector(".finder");
+  if (!finder) return;
 
-  if (radios.length && details.length) {
-    const showDetail = (radio) => {
-      const targetId = radio.getAttribute("data-detail-id");
+  const radios = finder.querySelectorAll('input[name="facility"]');
+  const details = finder.querySelectorAll(".detail");
 
-      details.forEach((panel) => {
-        const isActive = panel.id === targetId;
-        panel.classList.toggle("is-active", isActive);
-        panel.hidden = !isActive;
-      });
-    };
-
-    radios.forEach((radio) => {
-      radio.addEventListener("change", () => {
-        if (radio.checked) showDetail(radio);
-      });
+  function showDetailFor(radio) {
+    const target = radio ? radio.dataset.detailTarget : "";
+    details.forEach((detail) => {
+      detail.classList.toggle("is-active", detail.dataset.detailId === target);
     });
-
-    const initial = radios.find((radio) => radio.checked) || radios[0];
-    showDetail(initial);
   }
 
-  const form = document.getElementById("finderFilterForm");
-  const locationBtn = document.getElementById("useLocationBtn");
-  const locationNote = document.getElementById("finderLocationNote");
-  const latInput = document.getElementById("finderLat");
-  const lngInput = document.getElementById("finderLng");
-
-  if (!form || !locationBtn || !latInput || !lngInput) return;
-
-  const locationLabel = locationBtn.querySelector("span");
-
-  locationBtn.addEventListener("click", async () => {
-    if (!window.MediLink || typeof window.MediLink.getUserLocation !== "function") {
-      if (locationNote) {
-        locationNote.textContent =
-          "Location is unavailable in this browser. Showing the Kathmandu area.";
-      }
-      return;
-    }
-
-    locationBtn.disabled = true;
-    if (locationLabel) locationLabel.textContent = "Locating...";
-    if (locationNote) locationNote.textContent = "Finding your location...";
-
-    try {
-      const coords = await window.MediLink.getUserLocation();
-      latInput.value = coords.latitude.toFixed(6);
-      lngInput.value = coords.longitude.toFixed(6);
-      if (locationNote) locationNote.textContent = "Distances from your location";
-
-      if (typeof form.requestSubmit === "function") {
-        form.requestSubmit();
-      } else {
-        form.submit();
-      }
-    } catch (error) {
-      locationBtn.disabled = false;
-      if (locationLabel) locationLabel.textContent = "Use my location";
-      if (locationNote) {
-        locationNote.textContent =
-          "Location access was not available. Showing the Kathmandu area.";
-      }
-    }
+  radios.forEach((radio) => {
+    radio.addEventListener("change", () => showDetailFor(radio));
   });
+
+  const checked = finder.querySelector('input[name="facility"]:checked');
+  if (checked) showDetailFor(checked);
 })();

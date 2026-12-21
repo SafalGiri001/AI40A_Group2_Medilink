@@ -1,31 +1,95 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background-color: #f3f7fd;">
+{% set has_portal_sidebar = (portal_layout|default(false)) and session.get('user_id') %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>{% block title %}MediLink{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}MediLink — find hospitals, pharmacies and trauma centers, manage health records, and get emergency support in one place.{% endblock %}">
-  <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#2563eb">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <script>
+    try {
+      var rootEl = document.documentElement;
+      var savedTheme = localStorage.getItem("medilink.theme");
+      if (savedTheme === "dark" || savedTheme === "light") {
+        rootEl.dataset.theme = savedTheme;
+      }
+      rootEl.style.backgroundColor = savedTheme === "dark" ? "#08111f" : "#f3f7fd";
+      var navEntry = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if ((navEntry && navEntry.type === "back_forward") || window.location.hash) {
+        rootEl.classList.add("motion-no-entrance");
+      }
+    } catch (e) {}
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/command-palette.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/reminders.css') }}">
+  {% if has_portal_sidebar %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  {% endif %}
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/motion.css') }}">
   {% block head_scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
-  {% block layout %}
-    {% block header %}{% include "partials/site_header.html" %}{% endblock %}
+<body class="{% block body_class %}{% endblock %}{% if has_portal_sidebar %} has-portal-nav{% endif %}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 
-    {% include "partials/flash_messages.html" %}
+  <div class="{% if has_portal_sidebar %}portal-shell{% else %}site-layout{% endif %}">
+    {% if has_portal_sidebar %}
+      {% include "partials/portal_menu.html" %}
+    {% endif %}
 
-    {% block content %}{% endblock %}
+    <div class="{% if has_portal_sidebar %}portal-body{% else %}site-main{% endif %}">
+      <div id="main-content" class="main-content" tabindex="-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+          <div class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}" role="alert">
+                <span>{{ message }}</span>
+                <button type="button" class="flash-close" data-dismiss-flash aria-label="Dismiss notification">
+                  <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% endwith %}
 
-    {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
-  {% endblock %}
+        {% block content %}{% endblock %}
+      </div>
 
+      {% block footer %}
+        {% if show_footer is not defined or show_footer %}
+          {% include "partials/site_footer.html" %}
+        {% endif %}
+      {% endblock %}
+    </div>
+  </div>
+
+  {% if has_portal_sidebar %}
+    {% include "partials/reminder_alerts.html" %}
+    {% include "partials/portal_bottom_nav.html" %}
+  {% endif %}
+
+  {% include "partials/command_palette.html" %}
+  <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
+    <i data-lucide="arrow-up" aria-hidden="true"></i>
+  </button>
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/command-palette.js') }}" defer></script>
+  {% if has_portal_sidebar %}
+    <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/follow-up-reminders.js') }}" defer></script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/motion.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

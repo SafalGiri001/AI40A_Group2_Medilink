@@ -172,6 +172,24 @@ class FacilitySearchModelTests(unittest.TestCase):
         self.assertIs(results[0]["openNow"], True)
         self.assertIs(results[0]["emergency247"], False)
 
+    def test_duplicate_hospital_rows_keep_the_verified_trauma_entry(self):
+        fake_db = _FakeFacilityDB(
+            hospitals=[
+                _hospital_row(
+                    id=4,
+                    name="Bhaktapur Trauma Unit",
+                    facility_type="hospital",
+                    specialty="",
+                )
+            ],
+            trauma=[_trauma_row()],
+        )
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().find_all_facilities()
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["type"], "trauma")
+
 
 class FacilitySearchApiTests(unittest.TestCase):
     def setUp(self):
@@ -216,6 +234,36 @@ class FacilitySearchMarkupTests(unittest.TestCase):
         self.assertIn("facility.openNow === true", script)
         self.assertIn('searchParams.set("q"', script)
         self.assertIn('searchParams.set("openNow"', script)
+
+    def test_map_script_filters_by_facility_tags(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        self.assertIn("function facilityMatchesType(facility, type)", script)
+        self.assertIn("facility.tags", script)
+        self.assertIn('capability === "dedicated_trauma_center"', script)
+        self.assertIn('["hospital", "trauma"]', script)
+
+    def test_map_script_shows_distance_only_when_device_location_shared(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function facilityDistanceKm(facility)",
+            "if (!userCoordinates) return null;",
+            'rows.push(["Distance", detailDistance(facility)])',
+            "km away",
+        ):
+            self.assertIn(snippet, script)
+        self.assertNotIn('f.type === "pharmacy" || proximityEnabled', script)
+
+    def test_map_details_link_to_hospital_and_trauma_profiles(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function profileUrl(facility)",
+            r"^trauma-(\d+)$",
+            "`/hospitalprofile/trauma/${traumaMatch[1]}`",
+            "`/hospitalprofile/${hospitalMatch[1]}`",
+            "View Hospital Profile",
+            "View Trauma Center Profile",
+        ):
+            self.assertIn(snippet, script)
 
 
 if __name__ == "__main__":

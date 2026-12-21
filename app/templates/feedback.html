@@ -1,26 +1,29 @@
-{% extends "portal_base.html" %}
+{% extends "base.html" %}
+{% set portal_layout = true %}
 {% set active_page = "feedback" %}
 
 {% block title %}Feedback — MediLink{% endblock %}
 
 {% block styles %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/feedback.css') }}" />
 {% endblock %}
 
 {% block content %}
+  <main class="page-shell">
   {% set icon_for_type = {"problem": "circle-alert", "suggestion": "lightbulb", "compliment": "heart-handshake"} %}
 
-  <section class="page-head">
-    <div>
+  <header class="page-header page-header-split">
+    <div class="page-header-copy">
       <h1 class="page-title">Send Feedback</h1>
       <p class="page-subtitle">Report a problem, share a suggestion, or let us know what worked well.</p>
     </div>
-    <span class="pill">
-      <i data-lucide="message-square-heart" class="icon-xs" aria-hidden="true"></i>
-      <span>We read every message</span>
-    </span>
-  </section>
+    <div class="page-header-actions">
+      <span class="pill">
+        <i data-lucide="message-square-heart" class="icon-xs" aria-hidden="true"></i>
+        <span>We read every message</span>
+      </span>
+    </div>
+  </header>
 
   <div class="feedback-layout">
     <form class="card section-card feedback-form" action="{{ url_for('feedback.index') }}" method="post">
@@ -155,8 +158,9 @@
       {% endif %}
     </aside>
   </div>
+  </main>
 {% endblock %}
 
-{% block page_scripts %}
+{% block scripts %}
   <script src="{{ url_for('static', filename='js/feedback.js') }}" defer></script>
 {% endblock %}

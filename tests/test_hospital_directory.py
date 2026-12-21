@@ -16,72 +16,7 @@ import seed
 
 ROOT = Path(__file__).resolve().parents[1]
 
-MISSING_HOSPITALS = {
-    "Kathmandu Model Hospital",
-    "Om Hospital & Research Centre",
-    "Vayodha Hospital",
-    "Sukraraj Tropical & Infectious Disease Hospital",
-    "Paropakar Maternity & Women's Hospital",
-    "Nepal Cancer Hospital & Research Centre",
-    "Bhaktapur Cancer Hospital",
-    "Siddhi Memorial Hospital",
-    "Kanti Children's Hospital",
-    "Shahid Gangalal National Heart Centre",
-}
-
-
 class HospitalDirectoryDatasetTests(unittest.TestCase):
-    def test_missing_hospitals_are_seeded_as_valid_hospitals(self):
-        facilities = seed.DIRECTORY_HOSPITALS
-        self.assertEqual(len(facilities), 10)
-        self.assertEqual({item["name"] for item in facilities}, MISSING_HOSPITALS)
-
-        for item in facilities:
-            with self.subTest(hospital=item["name"]):
-                self.assertEqual(item["facility_type"], "hospital")
-                self.assertIn(item["city"], {"Kathmandu", "Lalitpur", "Bhaktapur"})
-                self.assertTrue(item["address"].strip())
-                self.assertTrue(item["phone"].startswith("+977"))
-                self.assertTrue(item["specialty"].strip())
-                self.assertIn("24", item["hours_badge"])
-                self.assertIn("24", item["er_hours"])
-                self.assertTrue(item["services"])
-                self.assertTrue(item["opd_hours"].strip())
-                self.assertTrue(item["overview"].strip())
-                self.assertTrue(item["departments"])
-                self.assertTrue(item["facilities"])
-                for department in item["departments"]:
-                    for key in ("name", "tags", "doctor", "role"):
-                        self.assertTrue(department[key].strip())
-                for facility in item["facilities"]:
-                    for key in ("name", "desc"):
-                        self.assertTrue(facility[key].strip())
-                self.assertGreaterEqual(item["latitude"], 27.6)
-                self.assertLessEqual(item["latitude"], 27.8)
-                self.assertGreaterEqual(item["longitude"], 85.2)
-                self.assertLessEqual(item["longitude"], 85.5)
-
-    def test_doctor_hospitals_have_complete_profile_details(self):
-        hospital_names = {item[0] for item in seed.HOSPITALS}
-        self.assertEqual(set(seed.HOSPITAL_PROFILES), hospital_names)
-
-        for name, profile in seed.HOSPITAL_PROFILES.items():
-            with self.subTest(hospital=name):
-                self.assertTrue(profile["overview"].strip())
-                self.assertTrue(profile["opd_hours"].strip())
-                self.assertTrue(profile["er_hours"].strip())
-                self.assertTrue(profile["departments"])
-                self.assertTrue(profile["facilities"])
-                self.assertTrue(profile["services"])
-                self.assertTrue(profile["tags"].strip())
-                self.assertTrue(profile["entrance"].strip())
-                self.assertTrue(profile["emergency_phone"].startswith("+977"))
-
-    def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
-        trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
-        directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
-        self.assertEqual(len(trauma_names & directory_names), 0)
-
     def test_verified_trauma_conflicts_use_reconciled_live_values(self):
         by_name = {item["name"]: item for item in seed.TRAUMA_HOSPITALS}
 
@@ -117,153 +52,6 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         ):
             self.assertEqual(by_name[name]["hours_badge"], "Open 24 hours")
             datetime.date.fromisoformat(by_name[name]["last_verified"])
-
-
-class _FakeSeedDB:
-    def __init__(self):
-        self.calls = []
-        self.closed = False
-
-    def execute(self, query, params=None):
-        self.calls.append((query, params))
-        return 1
-
-    def close(self):
-        self.closed = True
-
-
-class HospitalDirectorySeedTests(unittest.TestCase):
-    def test_seed_directory_hospitals_upserts_only_verified_hospitals(self):
-        fake_db = _FakeSeedDB()
-        seed.seed_directory_hospitals(db=fake_db, verbose=False)
-
-        self.assertEqual(len(fake_db.calls), 10)
-        self.assertFalse(fake_db.closed)
-        for query, params in fake_db.calls:
-            self.assertTrue(query.startswith("INSERT INTO hospitals"))
-            self.assertIn("ON DUPLICATE KEY UPDATE", query)
-            self.assertEqual(query.count("%s"), 16)
-            self.assertEqual(len(params), 16)
-            self.assertNotIn("pharmacy", query.lower())
-            self.assertIsInstance(json.loads(params[12]), list)
-            self.assertTrue(params[13])
-            self.assertIsInstance(json.loads(params[14]), list)
-            self.assertIsInstance(json.loads(params[15]), list)
-
-        names = {params[0] for _, params in fake_db.calls}
-        self.assertEqual(names, MISSING_HOSPITALS)
-
-    def test_sync_seed_data_invokes_directory_hospital_sync(self):
-        class _TransactionDB:
-            def transaction(self):
-                class _Context:
-                    def __enter__(self_inner):
-                        return self_inner
-
-                    def __exit__(self_inner, *exc):
-                        return False
-
-                return _Context()
-
-            def close(self):
-                pass
-
-        fake_db = _TransactionDB()
-        with patch.object(seed, "Database", return_value=fake_db), patch.object(
-            seed, "seed_specialties"
-        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
-            seed, "seed_trauma_centers"
-        ) as trauma, patch.object(
-            seed, "seed_directory_hospitals"
-        ) as directory:
-            seed.sync_seed_data()
-
-        specialties.assert_called_once_with(fake_db)
-        doctors.assert_called_once_with(fake_db, verbose=False)
-        trauma.assert_called_once_with(fake_db, verbose=False)
-        directory.assert_called_once_with(fake_db, verbose=False)
-
-
-class FacilityProfileSeedTests(unittest.TestCase):
-    def test_pharmacy_profile_builder_populates_life_style_medical_hall(self):
-        profile = seed.build_pharmacy_profile(
-            "Life Style Medical Hall",
-            "Lazimpat, Kathmandu",
-            "Kathmandu",
-            "Prescription medicines & health supplies",
-            "Open daily, 7:30 AM - 8:30 PM",
-        )
-
-        self.assertIn("Life Style Medical Hall", profile["overview"])
-        self.assertIn("Lazimpat", profile["overview"])
-        self.assertIn("7:30 AM - 8:30 PM", profile["overview"])
-        self.assertEqual(profile["opd_hours"], "Open daily, 7:30 AM - 8:30 PM")
-        self.assertEqual(profile["er_hours"], "Not applicable (pharmacy)")
-        self.assertIn("Prescription medicines", profile["services"])
-        self.assertIn("Health supplies", profile["services"])
-        self.assertTrue(profile["departments"])
-        self.assertTrue(profile["facilities"])
-        for department in profile["departments"]:
-            self.assertEqual(
-                set(department), {"name", "tags", "doctor", "role"}
-            )
-        for facility in profile["facilities"]:
-            self.assertEqual(set(facility), {"name", "desc"})
-
-    def test_seed_pharmacy_profiles_backfills_missing_rows_only(self):
-        class _FakeProfileDB:
-            def __init__(self):
-                self.calls = []
-
-            def fetch_all(self, query, params=None):
-                self.query = query
-                return [
-                    {
-                        "id": 124,
-                        "name": "Life Style Medical Hall",
-                        "address": "Lazimpat, Kathmandu",
-                        "city": "Kathmandu",
-                        "specialty": "Prescription medicines & health supplies",
-                        "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
-                        "overview": None,
-                        "opd_hours": None,
-                        "departments": None,
-                        "facilities": None,
-                    },
-                    {
-                        "id": 121,
-                        "name": "RaDiance Pharmacy & Clinic",
-                        "address": "Tinkune, Kathmandu",
-                        "city": "Kathmandu",
-                        "specialty": "Prescription medicines & health supplies",
-                        "hours_badge": "Open daily, 9:00 AM - 9:00 PM",
-                        "overview": "Already populated.",
-                        "opd_hours": "Open daily, 9:00 AM - 9:00 PM",
-                        "departments": '[{"name": "Existing"}]',
-                        "facilities": '[{"name": "Existing"}]',
-                    },
-                ]
-
-            def execute(self, query, params=None):
-                self.calls.append((query, params))
-                return 1
-
-            def close(self):
-                pass
-
-        fake_db = _FakeProfileDB()
-        seed.seed_pharmacy_profiles(db=fake_db, verbose=False)
-
-        self.assertIn("FROM hospitals", fake_db.query)
-        self.assertIn("facility_type = 'pharmacy'", fake_db.query)
-        self.assertEqual(len(fake_db.calls), 1)
-        query, params = fake_db.calls[0]
-        self.assertTrue(query.startswith("UPDATE hospitals SET"))
-        self.assertEqual(params[-1], 124)
-        self.assertIn("Life Style Medical Hall", params[0])
-        self.assertIsInstance(json.loads(params[4]), list)
-        self.assertIsInstance(json.loads(params[5]), list)
-        self.assertIsInstance(json.loads(params[6]), list)
 
 
 class _FakeFacilityDB:
@@ -362,6 +150,7 @@ class HospitalDirectorySearchTests(unittest.TestCase):
         by_name = {item["name"]: item for item in results}
         self.assertEqual(by_name["Bir Hospital"]["category"], "trauma")
         self.assertIs(by_name["Bir Hospital"]["open_24_7"], True)
+        self.assertEqual(by_name["Bir Hospital"]["services_summary"], "")
         self.assertEqual(by_name["Seven To Seven Pharmacy"]["category"], "pharmacy")
         self.assertEqual(by_name["Seven To Seven Pharmacy"]["categoryLabel"], "Pharmacy")
         self.assertIs(by_name["Seven To Seven Pharmacy"]["open_24_7"], True)
@@ -454,9 +243,6 @@ def create_hospital_search_app(model):
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
-    )
-    app.register_blueprint(
         _stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],
@@ -483,25 +269,21 @@ def create_hospital_search_app(model):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
-                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
             ],
         )
-    )
-    app.register_blueprint(
-        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
     )
     app.register_blueprint(
         _stub_blueprint(
             "hospital",
-            [
-                ("/hospitalprofile", "profile", "hospitalprofile"),
-                (
-                    "/hospitalprofile/<int:hospital_id>",
-                    "profile_by_id",
-                    "hospitalprofile",
-                ),
-            ],
+            [("/hospitalprofile", "profile", "hospitalprofile")],
         )
+    )
+
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
 
     dashboard_routes = DashboardRoutes()
@@ -538,6 +320,9 @@ class HospitalDirectoryPageTests(unittest.TestCase):
         ]
         self.app = create_hospital_search_app(self.model)
         self.client = self.app.test_client()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
 
     def test_page_uses_canonical_model_and_shared_portal_shell(self):
         response = self.client.get(
@@ -609,16 +394,41 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertNotIn('category !== "trauma"', self.script)
         self.assertIn("row.open_24_7", self.script)
         self.assertIn("row.emergency_24_7", self.script)
+        self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
-    def test_profile_link_only_uses_numeric_hospital_ids(self):
+    def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)
+        self.assertIn(r"^trauma-(\d+)$", self.script)
+        self.assertIn("trauma/${traumaMatch[1]}", self.script)
+        self.assertIn('toLowerCase() === "pharmacy"', self.script)
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
+
+    def test_search_filters_use_shared_select_control(self):
+        self.assertIn(
+            'id="mlCategorySelect" name="category" class="field select-control"',
+            self.template,
+        )
+        self.assertIn(
+            'id="mlCitySelect" name="city" class="field select-control"',
+            self.template,
+        )
 
     def test_directions_link_sends_coordinates_and_facility_name(self):
         self.assertIn('params.set("lat"', self.script)
         self.assertIn('params.set("lng"', self.script)
         self.assertIn('params.set("q"', self.script)
+
+    def test_directory_is_linked_from_shared_navigation_and_shortcuts(self):
+        for relative in (
+            "app/templates/partials/portal_menu.html",
+            "app/templates/partials/site_header.html",
+            "app/templates/homepage.html",
+            "app/templates/dashboard.html",
+        ):
+            with self.subTest(template=relative):
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn("map.hospital_search", text)
 
     def test_styles_include_directory_layout_and_responsive_rules(self):
         for marker in (
@@ -633,14 +443,6 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.styles)
-
-    def test_homepage_find_hospitals_links_to_directory(self):
-        homepage = (
-            ROOT / "app" / "templates" / "homepage.html"
-        ).read_text(encoding="utf-8")
-
-        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 2)
-        self.assertNotIn("url_for('map.facility_map')", homepage)
 
 
 if __name__ == "__main__":

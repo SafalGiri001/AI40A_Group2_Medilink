@@ -73,16 +73,10 @@ def create_dashboard_app():
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")])
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -111,23 +105,16 @@ def create_dashboard_app():
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
-                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
                 ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
+
     app.register_blueprint(
-        _stub_blueprint(
-            "hospital",
-            [
-                ("/hospitalprofile", "profile", "hospitalprofile"),
-                (
-                    "/hospitalprofile/<int:hospital_id>",
-                    "profile_by_id",
-                    "hospitalprofile",
-                ),
-            ],
-        )
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
 
     dashboard_routes = DashboardRoutes()

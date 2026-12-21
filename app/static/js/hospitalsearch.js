@@ -29,11 +29,15 @@
     return rawRows.map((row, idx) => {
       const id = row.id ?? row.slug ?? `hospital-${idx}`;
       const category = String(row.category ?? "").trim().toLowerCase();
+      const tags = Array.isArray(row.tags)
+        ? row.tags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean)
+        : [category];
       return {
         id: String(id),
         name: row.name ?? "",
         category,
         categoryLabel: row.category_label ?? row.categoryLabel ?? "General Hospital",
+        tags,
         city: row.city ?? "",
         address: row.address ?? "",
         phone: row.phone ?? "",
@@ -116,7 +120,9 @@
           .toLowerCase()
           .includes(q);
       const matchesCategory =
-        !selectedCategory || String(h.category ?? "").toLowerCase() === selectedCategory;
+        !selectedCategory ||
+        h.tags.includes(selectedCategory) ||
+        String(h.category ?? "").toLowerCase() === selectedCategory;
       const matchesCity =
         !selectedCity || String(h.city ?? "").trim().toLowerCase() === selectedCity;
       const matches24 = !requires24 || h.open24;
@@ -159,8 +165,14 @@
   function profileHref(h) {
     const profileLink = $("mlProfileLink");
     const base = profileLink?.dataset.profileBase || "/hospitalprofile/";
-    const match = /^hospital-(\d+)$/.exec(h?.id || "");
-    return match ? `${base.replace(/\/?$/, "/")}${match[1]}` : null;
+    if (!h || String(h.category || "").toLowerCase() === "pharmacy") return null;
+    const id = String(h.id || "");
+    const traumaMatch = /^trauma-(\d+)$/.exec(id);
+    if (traumaMatch) return `${base.replace(/\/?$/, "/")}trauma/${traumaMatch[1]}`;
+    const hospitalMatch = /^hospital-(\d+)$/.exec(id);
+    return hospitalMatch
+      ? `${base.replace(/\/?$/, "/")}${hospitalMatch[1]}`
+      : null;
   }
 
   function directionsHref(h) {
@@ -201,6 +213,10 @@
     const profileLink = $("mlProfileLink");
     if (profileLink) {
       const href = profileHref(h);
+      profileLink.textContent =
+        h?.category === "trauma"
+          ? "View Trauma Center Profile"
+          : "View Hospital Profile";
       if (href) {
         profileLink.href = href;
         profileLink.classList.remove("is-hidden");

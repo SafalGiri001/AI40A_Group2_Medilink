@@ -1,17 +1,27 @@
 (function () {
   "use strict";
 
-  function openModal(id) {
+  const ui = window.MediLink;
+
+  function openModal(id, options) {
     const modal = document.getElementById(id);
     if (!modal) return;
+    if (ui && ui.openOverlay) {
+      ui.openOverlay(modal, options || { returnFocus: document.activeElement });
+      return;
+    }
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     const focusTarget = modal.querySelector("input, select, button, a");
     if (focusTarget) focusTarget.focus();
   }
 
-  function closeModal(modal) {
+  function closeModal(modal, options) {
     if (!modal) return;
+    if (ui && ui.closeOverlay) {
+      ui.closeOverlay(modal, options || {});
+      return;
+    }
     modal.hidden = true;
     if (!document.querySelector(".vault-modal-backdrop:not([hidden])")) {
       document.body.style.overflow = "";
@@ -19,7 +29,9 @@
   }
 
   document.querySelectorAll("[data-open-modal]").forEach((button) => {
-    button.addEventListener("click", () => openModal(button.dataset.openModal));
+    button.addEventListener("click", () =>
+      openModal(button.dataset.openModal, { returnFocus: button })
+    );
   });
 
   document.querySelectorAll(".vault-modal-backdrop").forEach((backdrop) => {
@@ -31,30 +43,40 @@
     });
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    document
-      .querySelectorAll(".vault-modal-backdrop:not([hidden])")
-      .forEach(closeModal);
-  });
-
   const filterToggle = document.getElementById("vaultFilterToggle");
   const filterPanel = document.getElementById("vaultFilterPanel");
   if (filterToggle && filterPanel) {
+    const setFilterOpen = (open) => {
+      if (open) {
+        if (ui && ui.showAnimated) ui.showAnimated(filterPanel);
+        else filterPanel.hidden = false;
+      } else if (ui && ui.hideAnimated) {
+        ui.hideAnimated(filterPanel);
+      } else {
+        filterPanel.hidden = true;
+      }
+      filterToggle.setAttribute("aria-expanded", String(open));
+    };
+
     filterToggle.addEventListener("click", (event) => {
       event.stopPropagation();
-      const willOpen = filterPanel.hidden;
-      filterPanel.hidden = !willOpen;
-      filterToggle.setAttribute("aria-expanded", String(willOpen));
+      setFilterOpen(filterPanel.hidden);
     });
 
     document.addEventListener("click", (event) => {
-      if (filterPanel.hidden) return;
+      if (filterPanel.hidden || filterPanel.classList.contains("is-closing")) return;
       if (filterPanel.contains(event.target) || filterToggle.contains(event.target)) {
         return;
       }
-      filterPanel.hidden = true;
-      filterToggle.setAttribute("aria-expanded", "false");
+      setFilterOpen(false);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (filterPanel.hidden || filterPanel.classList.contains("is-closing")) return;
+      event.stopPropagation();
+      setFilterOpen(false);
+      filterToggle.focus();
     });
   }
 
@@ -110,7 +132,7 @@
         const deleteTemplate = deleteForm.dataset.deleteUrl || "";
         deleteForm.action = deleteTemplate.replace("/0/delete", "/" + recordId + "/delete");
       }
-      openModal("recordDetailModal");
+      openModal("recordDetailModal", { returnFocus: row });
     }
 
     if (deleteForm) {
@@ -158,8 +180,8 @@
         if (dateInput) dateInput.value = currentRow.dataset.recordDateIso || "";
         if (facilityInput) facilityInput.value = currentRow.dataset.recordFacility || "";
         if (fileInput) fileInput.value = "";
-        closeModal(detailModal);
-        openModal("updateRecordModal");
+        closeModal(detailModal, { restoreFocus: false });
+        openModal("updateRecordModal", { returnFocus: currentRow || updateBtn });
       });
     }
   }

@@ -94,6 +94,7 @@ def create_hospital_app(csrf_enabled=False):
     hospital_routes = HospitalRoutes()
     hospital_routes.register()
     app.register_blueprint(hospital_routes.bp)
+
     return app, hospital_routes.controller
 
 

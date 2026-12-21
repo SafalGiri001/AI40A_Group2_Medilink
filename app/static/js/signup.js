@@ -42,16 +42,56 @@ function showAlert(alertEl, message) {
   alertEl.hidden = false;
 }
 
-function setError(id, message) {
-  document.getElementById(id).textContent = message;
+// Links each error message to the field it describes so assistive tech can
+// announce validation feedback and the border state matches.
+const errorFields = {
+  nameError: 'fullName',
+  emailError: 'email',
+  passwordError: 'password',
+  confirmError: 'c-password',
+  termsError: 'terms'
+};
+
+let firstInvalidField = null;
+
+function clearFieldError(input) {
+  if (!input) return;
+  input.removeAttribute('aria-invalid');
+  input.removeAttribute('aria-describedby');
 }
+
+function setError(id, message) {
+  const errorEl = document.getElementById(id);
+  if (!errorEl) return;
+  errorEl.textContent = message;
+  const field = document.getElementById(errorFields[id]);
+  if (!field) return;
+  if (message) {
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', id);
+    if (!firstInvalidField) firstInvalidField = field;
+  } else {
+    clearFieldError(field);
+  }
+}
+
+form.addEventListener('input', (e) => {
+  const field = e.target;
+  const entry = Object.entries(errorFields).find(([, inputId]) => inputId === field.id);
+  if (!entry) return;
+  clearFieldError(field);
+  const errorEl = document.getElementById(entry[0]);
+  if (errorEl) errorEl.textContent = '';
+});
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
 
   duplicateAlert.hidden = true;
   successAlert.hidden = true;
+  firstInvalidField = null;
   document.querySelectorAll('.error-msg').forEach(el => (el.textContent = ''));
+  Object.values(errorFields).forEach(id => clearFieldError(document.getElementById(id)));
 
   const fullName = document.getElementById('fullName').value.trim();
   const email = document.getElementById('email').value.trim().toLowerCase();
@@ -87,9 +127,13 @@ form.addEventListener('submit', async (e) => {
     isValid = false;
   }
 
-  if (!isValid) return;
+  if (!isValid) {
+    if (firstInvalidField) firstInvalidField.focus();
+    return;
+  }
 
   submitBtn.disabled = true;
+  window.MediLink?.setLoading(submitBtn, true);
 
   try {
     const res = await fetch('/api/register', {
@@ -132,6 +176,7 @@ form.addEventListener('submit', async (e) => {
   } catch (err) {
     showAlert(duplicateAlert, 'Could not reach the server. Check your connection and try again.');
   } finally {
+    window.MediLink?.setLoading(submitBtn, false);
     syncSubmitState();
   }
 });

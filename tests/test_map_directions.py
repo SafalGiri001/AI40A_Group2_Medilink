@@ -248,15 +248,17 @@ class MapDirectionsMarkupTests(unittest.TestCase):
 
     def test_map_page_uses_shared_layout_and_keeps_leaflet_below_portal_chrome(self):
         html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
-        self.assertTrue(html.startswith('{% extends "portal_base.html" %}'))
-        self.assertIn('css/portal.css', html)
-        self.assertIn('{% block main_attributes %} id="map-view"{% endblock %}', html)
-        self.assertNotIn('class="page-shell"', html)
+        self.assertTrue(html.startswith('{% extends "base.html" %}'))
+        self.assertIn("{% set portal_layout = true %}", html)
+        self.assertIn('id="map-view"', html)
+        self.assertIn('class="page-shell"', html)
+        self.assertNotIn("portal_base.html", html)
 
         styles = (ROOT / "app" / "static" / "css" / "map.css").read_text(encoding="utf-8")
-        self.assertNotIn(".top-header", styles)
-        self.assertNotIn("z-index: 1100", styles)
-        self.assertIn("z-index: 0;", styles)
+        self.assertIn(".top-header {", styles)
+        self.assertIn("z-index: 1100;", styles)
+        self.assertIn("z-index: 1;", styles)
+        self.assertLess(styles.index("z-index: 1100;"), styles.index("z-index: 1;"))
 
 
 if __name__ == "__main__":

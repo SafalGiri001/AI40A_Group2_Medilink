@@ -76,7 +76,13 @@ def create_follow_up_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -802,17 +808,14 @@ class FollowUpAssetTests(unittest.TestCase):
         base = (ROOT / "app" / "templates" / "base.html").read_text(
             encoding="utf-8"
         )
-        portal = (ROOT / "app" / "templates" / "portal_base.html").read_text(
-            encoding="utf-8"
-        )
         alerts = (
             ROOT / "app" / "templates" / "partials" / "reminder_alerts.html"
         ).read_text(encoding="utf-8")
 
         self.assertIn("css/reminders.css", base)
         self.assertIn('name="csrf-token"', base)
-        self.assertIn("partials/reminder_alerts.html", portal)
-        self.assertIn("js/follow-up-reminders.js", portal)
+        self.assertIn("partials/reminder_alerts.html", base)
+        self.assertIn("js/follow-up-reminders.js", base)
         self.assertIn('id="reminderAlertStack"', alerts)
         self.assertIn('id="reminderActionToast"', alerts)
 

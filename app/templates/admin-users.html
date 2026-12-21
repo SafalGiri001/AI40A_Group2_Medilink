@@ -84,7 +84,7 @@
             </div>
 
             <div class="admin-toolbar">
-                <div class="admin-toolbar-group">
+                <div class="admin-toolbar-group admin-toolbar-search">
                     <label class="admin-toolbar-label" for="userSearch">Search</label>
                     <div class="admin-search">
                         <i data-lucide="search" aria-hidden="true"></i>
@@ -99,7 +99,7 @@
                         >
                     </div>
                 </div>
-                <span class="result-count" id="usersCount">{{ users|length }} users</span>
+                <span class="result-count" id="usersCount" data-filter-singular="user" data-filter-plural="users">{{ users|length }} users</span>
             </div>
 
             <div class="admin-table-wrap">

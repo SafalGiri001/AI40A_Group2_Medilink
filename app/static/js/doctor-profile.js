@@ -6,8 +6,8 @@
   let selectedSlotId = null;
   let selectedConsultationType = "In-person OPD";
   let showAllReviews = false;
-  let editingReviewId = null;
   let searchDebounce = null;
+  let searchSequence = 0;
 
   const searchInput = document.getElementById("doctorSearchInput");
   const searchDropdown = document.getElementById("doctorSearchDropdown");
@@ -22,11 +22,6 @@
   const closeAppointmentsModal = document.getElementById("closeAppointmentsModal");
   const appointmentsModalBody = document.getElementById("appointmentsModalBody");
 
-  const reviewsList = document.getElementById("reviewsList");
-  const reviewFormWrap = document.getElementById("reviewFormWrap");
-  const reviewFormTitle = document.getElementById("reviewFormTitle");
-  const reviewOwnNote = document.getElementById("reviewOwnNote");
-  const cancelEditBtn = document.getElementById("cancelEditBtn");
   const reviewForm = document.getElementById("reviewForm");
   const starPicker = document.getElementById("starPicker");
   const reviewComment = document.getElementById("reviewComment");
@@ -51,22 +46,67 @@
   }
 
   // ---------- 1. Live Database Doctor Search ----------
-  async function fetchSearchResults(query) {
-    try {
-      const res = await fetch(`/api/doctors/search?q=${encodeURIComponent(query)}`);
-      if (!res.ok) throw new Error("Search failed");
-      const data = await res.json();
-      renderSearchDropdown(data.doctors || []);
-    } catch (err) {
-      searchDropdown.innerHTML = '<div class="search-empty">Unable to load doctors right now.</div>';
+  function showDropdown() {
+    if (!searchDropdown) return;
+    if (window.MediLink) {
+      window.MediLink.showAnimated(searchDropdown);
+    } else {
       searchDropdown.hidden = false;
     }
   }
 
+  function hideDropdown() {
+    if (!searchDropdown || searchDropdown.hidden) return;
+    if (window.MediLink) {
+      window.MediLink.hideAnimated(searchDropdown);
+    } else {
+      searchDropdown.hidden = true;
+    }
+  }
+
+  function showSearchLoading() {
+    if (!searchDropdown) return;
+    const rows = Array.from({ length: 3 })
+      .map(
+        () => `
+          <div class="search-skeleton-item" aria-hidden="true">
+            <span class="search-skeleton-thumb"></span>
+            <span class="search-skeleton-lines">
+              <span class="skeleton-line is-medium"></span>
+              <span class="skeleton-line is-short"></span>
+            </span>
+          </div>`
+      )
+      .join("");
+    searchDropdown.innerHTML = `
+      <div class="search-loading" role="status" aria-live="polite">
+        <span class="visually-hidden">Searching doctors…</span>
+        ${rows}
+      </div>`;
+    showDropdown();
+  }
+
+  async function fetchSearchResults(query) {
+    const sequence = ++searchSequence;
+    showSearchLoading();
+    try {
+      const res = await fetch(`/api/doctors/search?q=${encodeURIComponent(query)}`);
+      if (!res.ok) throw new Error("Search failed");
+      const data = await res.json();
+      if (sequence !== searchSequence) return;
+      renderSearchDropdown(data.doctors || []);
+    } catch (err) {
+      if (sequence !== searchSequence) return;
+      searchDropdown.innerHTML = '<div class="search-empty">Unable to load doctors right now.</div>';
+      showDropdown();
+    }
+  }
+
   function renderSearchDropdown(doctors) {
+    if (!searchDropdown) return;
     if (!doctors.length) {
       searchDropdown.innerHTML = '<div class="search-empty">No matching doctors, specialties, or clinics found.</div>';
-      searchDropdown.hidden = false;
+      showDropdown();
       return;
     }
 
@@ -96,12 +136,12 @@
       )
       .join("");
 
-    searchDropdown.hidden = false;
+    showDropdown();
 
     searchDropdown.querySelectorAll(".search-result-item").forEach((btn) => {
       btn.addEventListener("click", () => {
         const doctorId = Number(btn.dataset.doctorId);
-        searchDropdown.hidden = true;
+        hideDropdown();
         loadDoctorFromDatabase(doctorId);
       });
     });
@@ -115,9 +155,6 @@
       const profile = await res.json();
       activeProfile = profile;
       showAllReviews = false;
-      editingReviewId = null;
-      resetReviewForm();
-      if (reviewStatus) reviewStatus.hidden = true;
       renderDoctorProfile(profile);
 
       if (window.history && window.history.pushState) {
@@ -145,9 +182,15 @@
 
     document.getElementById("doctorFullName").textContent = doc.full_name;
     document.getElementById("doctorSpecialty").textContent = doc.specialty;
-    document.getElementById("doctorHospital").textContent = doc.hospital_name;
+    const hospitalEl = document.getElementById("doctorHospital");
+    hospitalEl.textContent = doc.hospital_name;
+    if (hospitalEl.tagName === "A" && doc.hospital_id) {
+      hospitalEl.href = `/hospitalprofile/${encodeURIComponent(doc.hospital_id)}`;
+    }
     document.getElementById("doctorRating").textContent = Number(doc.rating).toFixed(1);
     document.getElementById("doctorReviewCount").textContent = doc.review_count;
+    document.getElementById("doctorReviewCountWord").textContent =
+      Number(doc.review_count) === 1 ? "review" : "reviews";
     document.getElementById("doctorExperience").textContent = doc.experience_label;
     document.getElementById("doctorNmc").textContent = doc.nmc_reg_no;
     document.getElementById("doctorLicense").textContent = doc.license_no;
@@ -181,8 +224,11 @@
       `Follow-up (within ${doc.followup_days} days): $${doc.followup_fee_usd} / Rs. ${formatNumber(doc.followup_fee_npr)}`;
 
     // Clinic Info
+    const hospitalNameHtml = doc.hospital_id
+      ? `<a class="hospital-link" href="/hospitalprofile/${encodeURIComponent(doc.hospital_id)}">${escapeHtml(doc.hospital_name)}</a>`
+      : escapeHtml(doc.hospital_name);
     document.getElementById("clinicDepartment").innerHTML =
-      `${escapeHtml(doc.hospital_name)} -<br>${escapeHtml(doc.clinic_department)}`;
+      `${hospitalNameHtml} -<br>${escapeHtml(doc.clinic_department)}`;
     document.getElementById("clinicPhonePrimary").textContent = doc.clinic_phone_primary;
     document.getElementById("clinicPhoneLocal").textContent = doc.clinic_phone_local;
     document.getElementById("clinicHours").textContent = doc.clinic_hours;
@@ -201,57 +247,18 @@
     }
   }
 
-  function updateReviewFormState(profile) {
-    if (!reviewForm || !profile) return;
-    const ownReview = (profile.reviews || []).find((rev) => rev.is_own);
-    if (editingReviewId !== null && (!ownReview || ownReview.id !== editingReviewId)) {
-      editingReviewId = null;
-    }
-    const editing = editingReviewId !== null;
-
-    if (reviewFormWrap) reviewFormWrap.hidden = Boolean(ownReview) && !editing;
-    if (reviewOwnNote) reviewOwnNote.hidden = !ownReview || editing;
-    if (reviewFormTitle) reviewFormTitle.textContent = editing ? "Edit your review" : "Write a review";
-    if (submitReviewBtn) submitReviewBtn.textContent = editing ? "Save changes" : "Submit review";
-    if (cancelEditBtn) cancelEditBtn.hidden = !editing;
-  }
-
   function renderReviews(profile) {
     const reviews = profile.reviews || [];
-    const ownReview = reviews.find((rev) => rev.is_own);
-    if (editingReviewId !== null && (!ownReview || ownReview.id !== editingReviewId)) {
-      editingReviewId = null;
-    }
     const visible = showAllReviews ? reviews : reviews.slice(0, 2);
 
-    reviewsList.innerHTML = visible.length
+    document.getElementById("reviewsList").innerHTML = visible.length
       ? visible
           .map((rev) => {
-            const rating = Number(rev.rating) || 0;
-            const stars = "&#9733;".repeat(rating);
-            const dateText = `${escapeHtml(rev.display_date || "")}${rev.edited ? " &middot; Edited" : ""}`;
-            const ownControls = rev.is_own
-              ? `
-                <span class="own-badge">Your review</span>
-                <div class="review-actions">
-                  <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="${rev.id}">
-                    <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
-                    Edit
-                  </button>
-                  <button type="button" class="review-action-btn review-action-danger" data-review-action="delete" data-review-id="${rev.id}">
-                    <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
-                    Delete
-                  </button>
-                </div>
-              `
-              : "";
+            const stars = "&#9733;".repeat(Number(rev.rating) || 5);
             return `
-              <article class="review-item" data-review-id="${rev.id}">
-                <div class="review-head">
-                  <div class="stars-row" aria-label="${rating} out of 5 stars">
-                    <span class="star-icon" aria-hidden="true">${stars}</span>
-                  </div>
-                  <span class="review-date">${dateText}</span>
+              <article class="review-item">
+                <div class="stars-row" aria-label="${rev.rating} out of 5 stars">
+                  <span class="star-icon" aria-hidden="true">${stars}</span>
                 </div>
                 <p class="review-quote">"${escapeHtml(rev.comment)}"</p>
                 <div class="reviewer-row">
@@ -259,7 +266,6 @@
                     <i data-lucide="user" class="reviewer-user-icon"></i>
                   </span>
                   <span class="reviewer-name">- ${escapeHtml(rev.patient_name)}</span>
-                  ${ownControls}
                 </div>
               </article>
             `;
@@ -268,24 +274,17 @@
       : '<p class="muted-note">No patient reviews yet.</p>';
 
     const total = profile.doctor.review_count;
-    if (reviews.length <= 2) {
-      toggleAllReviewsBtn.hidden = true;
-      toggleAllReviewsBtn.innerHTML = "";
-    } else {
-      toggleAllReviewsBtn.hidden = false;
-      toggleAllReviewsBtn.innerHTML = showAllReviews
-        ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
-        : `View all <span id="reviewsCountLink">${total}</span> reviews <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
-    }
-
-    updateReviewFormState(profile);
+    const reviewWord = Number(total) === 1 ? "review" : "reviews";
+    toggleAllReviewsBtn.innerHTML = showAllReviews
+      ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
+      : `View all <span id="reviewsCountLink">${total}</span> <span id="reviewsCountWord">${reviewWord}</span> <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
 
     if (window.lucide) {
       lucide.createIcons();
     }
   }
 
-  // ---------- 2b. Write, Edit & Delete a Review ----------
+  // ---------- 2b. Write a Review ----------
   function chosenRating() {
     const checked = starPicker ? starPicker.querySelector("input:checked") : null;
     return checked ? Number(checked.value) : 0;
@@ -299,62 +298,10 @@
     });
   }
 
-  function resetReviewForm() {
-    if (reviewForm) reviewForm.reset();
-    if (reviewComment) reviewComment.value = "";
-    if (starPicker) {
-      const five = starPicker.querySelector('input[name="rating"][value="5"]');
-      if (five) five.checked = true;
-    }
-    syncStarPicker();
-  }
-
   function showReviewMessage(text, type) {
-    if (!reviewStatus) return;
     reviewStatus.textContent = text;
     reviewStatus.className = `booking-status ${type}`;
     reviewStatus.hidden = false;
-  }
-
-  function updateDoctorReviewSummary(average, count) {
-    if (activeProfile && activeProfile.doctor) {
-      activeProfile.doctor.rating = average;
-      activeProfile.doctor.review_count = count;
-    }
-    const countEl = document.getElementById("doctorReviewCount");
-    const ratingEl = document.getElementById("doctorRating");
-    if (countEl) countEl.textContent = count;
-    if (ratingEl) ratingEl.textContent = Number(average || 0).toFixed(1);
-  }
-
-  function startEditReview(reviewId) {
-    if (!activeProfile) return;
-    const review = (activeProfile.reviews || []).find((rev) => rev.id === reviewId);
-    if (!review || !review.is_own) return;
-
-    editingReviewId = review.id;
-    if (reviewForm) {
-      const ratingInput = starPicker
-        ? starPicker.querySelector(`input[name="rating"][value="${Number(review.rating) || 5}"]`)
-        : null;
-      if (ratingInput) ratingInput.checked = true;
-      if (reviewComment) reviewComment.value = review.comment || "";
-      syncStarPicker();
-    }
-    showAllReviews = true;
-    if (reviewStatus) reviewStatus.hidden = true;
-    renderReviews(activeProfile);
-    if (reviewFormWrap) {
-      reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-    if (reviewComment) reviewComment.focus();
-  }
-
-  function cancelEditReview() {
-    editingReviewId = null;
-    resetReviewForm();
-    if (reviewStatus) reviewStatus.hidden = true;
-    if (activeProfile) renderReviews(activeProfile);
   }
 
   async function handleSubmitReview(event) {
@@ -373,16 +320,13 @@
       return;
     }
 
-    const isEdit = editingReviewId !== null;
-    const baseUrl = `/api/doctors/${activeProfile.doctor.id}/reviews`;
-    const url = isEdit ? `${baseUrl}/${editingReviewId}` : baseUrl;
-
     submitReviewBtn.disabled = true;
-    submitReviewBtn.textContent = isEdit ? "Saving..." : "Submitting...";
+    submitReviewBtn.textContent = "Submitting...";
+    window.MediLink?.setLoading(submitReviewBtn, true);
 
     try {
-      const res = await fetch(url, {
-        method: isEdit ? "PUT" : "POST",
+      const res = await fetch(`/api/doctors/${activeProfile.doctor.id}/reviews`, {
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-CSRFToken": window.CSRF_TOKEN || ""
@@ -397,63 +341,27 @@
       }
 
       const review = data.review;
-      const reviews = activeProfile.reviews || [];
-      activeProfile.reviews = isEdit
-        ? reviews.map((item) => (item.id === review.id ? review : item))
-        : [review, ...reviews];
+      activeProfile.reviews = [review, ...(activeProfile.reviews || [])];
+      activeProfile.doctor.review_count = review.review_count;
+      activeProfile.doctor.rating = review.rating_average;
 
-      updateDoctorReviewSummary(review.rating_average, review.review_count);
+      document.getElementById("doctorReviewCount").textContent = review.review_count;
+      document.getElementById("doctorReviewCountWord").textContent =
+        Number(review.review_count) === 1 ? "review" : "reviews";
+      document.getElementById("doctorRating").textContent = Number(review.rating_average).toFixed(1);
 
-      editingReviewId = null;
-      resetReviewForm();
-      if (!isEdit) showAllReviews = true;
+      showAllReviews = true;
       renderReviews(activeProfile);
-      showReviewMessage(
-        isEdit ? "Your review has been updated." : "Thanks! Your review has been added.",
-        "success"
-      );
+
+      reviewForm.reset();
+      syncStarPicker();
+      showReviewMessage("Thanks! Your review has been added.", "success");
     } catch (err) {
       showReviewMessage("Network error while saving your review.", "error");
     } finally {
+      window.MediLink?.setLoading(submitReviewBtn, false);
       submitReviewBtn.disabled = false;
-      updateReviewFormState(activeProfile);
-    }
-  }
-
-  async function handleDeleteReview(reviewId) {
-    if (!activeProfile || !activeProfile.doctor) return;
-    const review = (activeProfile.reviews || []).find((rev) => rev.id === reviewId);
-    if (!review || !review.is_own) return;
-    if (!window.confirm("Delete your review? This cannot be undone.")) return;
-
-    try {
-      const res = await fetch(
-        `/api/doctors/${activeProfile.doctor.id}/reviews/${reviewId}`,
-        {
-          method: "DELETE",
-          headers: { "X-CSRFToken": window.CSRF_TOKEN || "" }
-        }
-      );
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        showReviewMessage(data.error || "Could not delete your review.", "error");
-        return;
-      }
-
-      activeProfile.reviews = (activeProfile.reviews || []).filter(
-        (item) => item.id !== reviewId
-      );
-      if (editingReviewId === reviewId) {
-        editingReviewId = null;
-        resetReviewForm();
-      }
-      updateDoctorReviewSummary(data.rating_average, data.review_count);
-      if ((activeProfile.reviews || []).length <= 2) showAllReviews = false;
-      renderReviews(activeProfile);
-      showReviewMessage("Your review has been deleted.", "success");
-    } catch (err) {
-      showReviewMessage("Network error while deleting your review.", "error");
+      submitReviewBtn.textContent = "Submit review";
     }
   }
 
@@ -564,6 +472,7 @@
 
     bookBtn.disabled = true;
     bookBtn.textContent = "Reserving...";
+    window.MediLink?.setLoading(bookBtn, true);
 
     try {
       const res = await fetch("/api/appointments", {
@@ -605,20 +514,56 @@
     } catch (err) {
       showBookingMessage("Network error while reserving demo slot.", "error");
     } finally {
+      window.MediLink?.setLoading(bookBtn, false);
       bookBtn.disabled = false;
       bookBtn.textContent = "Reserve Demo Slot";
     }
   }
 
   // ---------- 5. Appointments Modal ----------
+  function appointmentsSkeleton() {
+    return `
+      <div class="appointments-skeleton" role="status" aria-live="polite">
+        <span class="visually-hidden">Loading appointments...</span>
+        ${Array.from({ length: 2 })
+          .map(
+            () => `
+              <div class="appt-item appt-skeleton" aria-hidden="true">
+                <div class="skeleton-line is-short"></div>
+                <div class="skeleton-line is-medium"></div>
+                <div class="skeleton-line"></div>
+              </div>`
+          )
+          .join("")}
+      </div>`;
+  }
+
+  function closeAppointments() {
+    if (!appointmentsModal) return;
+    if (window.MediLink) {
+      window.MediLink.closeOverlay(appointmentsModal);
+    } else {
+      appointmentsModal.hidden = true;
+    }
+  }
+
   async function openAppointmentsModal() {
-    appointmentsModal.hidden = false;
-    appointmentsModalBody.innerHTML = '<p class="muted-note">Loading appointments...</p>';
+    if (!appointmentsModal) return;
+    if (window.MediLink) {
+      window.MediLink.openOverlay(appointmentsModal, {
+        returnFocus: openAppointmentsBtn,
+      });
+    } else {
+      appointmentsModal.hidden = false;
+    }
+    appointmentsModalBody.setAttribute("aria-busy", "true");
+    appointmentsModalBody.innerHTML = appointmentsSkeleton();
 
     try {
       const res = await fetch("/api/appointments");
       const data = await res.json();
       const appts = data.appointments || [];
+      appointmentsModalBody.setAttribute("aria-busy", "false");
 
       if (!appts.length) {
         appointmentsModalBody.innerHTML =
@@ -639,6 +584,7 @@
         )
         .join("");
     } catch (err) {
+      appointmentsModalBody.setAttribute("aria-busy", "false");
       appointmentsModalBody.innerHTML = '<p class="muted-note">Unable to load appointments.</p>';
     }
   }
@@ -660,17 +606,17 @@
       if (e.key === "Enter") {
         e.preventDefault();
         const firstOption = searchDropdown.querySelector(".search-result-item");
-        if (firstOption) {
+        if (firstOption && !searchDropdown.classList.contains("is-closing")) {
           firstOption.click();
         }
       } else if (e.key === "Escape") {
-        searchDropdown.hidden = true;
+        hideDropdown();
       }
     });
 
     document.addEventListener("click", (e) => {
       if (!e.target.closest(".search-wrapper")) {
-        searchDropdown.hidden = true;
+        hideDropdown();
       }
     });
   }
@@ -696,21 +642,6 @@
     reviewForm.addEventListener("submit", handleSubmitReview);
   }
 
-  if (reviewsList) {
-    reviewsList.addEventListener("click", (event) => {
-      const actionBtn = event.target.closest("[data-review-action]");
-      if (!actionBtn) return;
-      const reviewId = Number(actionBtn.dataset.reviewId);
-      if (actionBtn.dataset.reviewAction === "edit") {
-        startEditReview(reviewId);
-      } else if (actionBtn.dataset.reviewAction === "delete") {
-        handleDeleteReview(reviewId);
-      }
-    });
-  }
-
-  cancelEditBtn?.addEventListener("click", cancelEditReview);
-
   document.getElementById("prevDatesBtn")?.addEventListener("click", () => {
     dateCardsContainer.scrollBy({ left: -140, behavior: "smooth" });
   });
@@ -724,13 +655,11 @@
     openAppointmentsModal();
   });
 
-  closeAppointmentsModal?.addEventListener("click", () => {
-    appointmentsModal.hidden = true;
-  });
+  closeAppointmentsModal?.addEventListener("click", closeAppointments);
 
   appointmentsModal?.addEventListener("click", (e) => {
     if (e.target === appointmentsModal) {
-      appointmentsModal.hidden = true;
+      closeAppointments();
     }
   });
 

@@ -67,6 +67,9 @@ def create_admin_test_app():
     app.register_blueprint(
         _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
 
     admin_routes = AdminRoutes()
     admin_routes.register()
@@ -336,6 +339,7 @@ class AdminPortalPageTests(unittest.TestCase):
                 self.assertIn(
                     f'class="nav-link active">{active_label}</a>', html
                 )
+                self.assertEqual(html.count('aria-current="page"'), 1)
                 for link in (
                     "/admin",
                     "/admin/hospitals",
@@ -395,6 +399,9 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
                 self.assertIn("css/ap_style.css", text)
                 self.assertIn("css/admin-portal.css", text)
                 self.assertIn("js/admin-portal.js", text)
+                self.assertIn("admin-toolbar-search", text)
+                self.assertIn("data-filter-singular=", text)
+                self.assertIn("data-filter-plural=", text)
                 self.assertIn('class="header-brand"', text)
                 self.assertIn("{% block header %}{% endblock %}", text)
                 self.assertNotIn("{% block footer %}{% endblock %}", text)
@@ -442,6 +449,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
             ".filter-pill",
             ".status-badge",
             ".admin-search",
+            ".admin-toolbar-search",
         ):
             self.assertIn(selector, css)
 
@@ -456,8 +464,11 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ):
             self.assertIn(token, ap_style)
 
+        self.assertRegex(ap_style, r"\.dashboard\s*\{[^}]*width:\s*100%;")
         self.assertIn("data-filter-input", js)
         self.assertIn("data-category-filter", js)
+        self.assertIn("dataset.filterSingular", js)
+        self.assertIn("dataset.filterPlural", js)
         self.assertNotIn("showToast", js)
         self.assertNotIn("openModal", js)
         self.assertNotIn("swapLogo", js)

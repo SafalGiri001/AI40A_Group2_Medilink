@@ -3,6 +3,7 @@ import logging
 import re
 import struct
 import zlib
+from datetime import datetime
 
 import qrcode
 import qrcode.image.svg
@@ -23,6 +24,7 @@ from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
 from app.models.user_model import UserModel
+from app.utils.opening_hours import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 EMERGENCY_FIELDS = (
@@ -142,7 +144,49 @@ class EmergencyController(BaseController):
         return render_template("emergency-support.html")
 
     def api_contacts(self):
-        return jsonify(EmergencyContactModel.grouped())
+        groups = [
+            {**group, "kind": "hotline"}
+            for group in EmergencyContactModel.grouped()
+        ]
+        trauma_items = []
+        for facility in FacilityModel().find_all_facilities():
+            if facility.get("type") != "trauma":
+                continue
+            trauma_items.append(
+                {
+                    "title": facility.get("name") or "",
+                    "desc": (
+                        facility.get("specialty")
+                        or facility.get("traumaLevel")
+                        or "24/7 emergency care"
+                    ),
+                    "phone": facility.get("phone") or "",
+                    "city": facility.get("city") or "",
+                    "address": facility.get("address") or "",
+                    "level": facility.get("traumaLevel") or "",
+                    "hours": facility.get("hours") or "",
+                    "emergency247": bool(facility.get("emergency247")),
+                    "openNow": bool(facility.get("openNow"))
+                    or bool(facility.get("emergency247")),
+                    "lat": facility.get("lat"),
+                    "lng": facility.get("lng"),
+                }
+            )
+        trauma_items.sort(
+            key=lambda item: (
+                item["city"].lower(),
+                item["title"].lower(),
+            )
+        )
+        if trauma_items:
+            groups.append(
+                {
+                    "category": "Trauma Centers & Emergency Hospitals",
+                    "kind": "trauma",
+                    "items": trauma_items,
+                }
+            )
+        return jsonify(groups)
 
     def emergency_finder(self):
         radius = request.args.get("radius", type=int)
@@ -154,29 +198,27 @@ class EmergencyController(BaseController):
         if sort not in ("distance", "name"):
             sort = "distance"
 
-        using_user_location = (
-            latitude is not None
-            and longitude is not None
-            and -90 <= latitude <= 90
-            and -180 <= longitude <= 180
-        )
-        if not using_user_location:
-            latitude, longitude = 27.7172, 85.3240
-
         hospitals = FacilityModel.get_all(
             radius_km=radius,
             sort=sort,
-            latitude=latitude,
-            longitude=longitude,
+            latitude=latitude if latitude is not None else 27.7172,
+            longitude=longitude if longitude is not None else 85.3240,
         )
+        hospitals = [
+            {
+                **hospital,
+                "open_now": is_open_now(hospital.get("hours_badge") or ""),
+            }
+            for hospital in hospitals
+        ]
+        now_nepal = datetime.now(NEPAL_TZ)
         return render_template(
             "emergencyfinder.html",
             hospitals=hospitals,
             radius=radius,
             sort=sort,
-            using_user_location=using_user_location,
-            latitude=latitude,
-            longitude=longitude,
+            open_count=sum(1 for hospital in hospitals if hospital["open_now"]),
+            checked_at=now_nepal.strftime("%I:%M %p").lstrip("0"),
         )
 
     def emergency_qr(self):

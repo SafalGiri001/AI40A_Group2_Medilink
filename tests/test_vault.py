@@ -73,10 +73,7 @@ def create_vault_app():
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
-    app.register_blueprint(
-        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
-    )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")]))
     app.register_blueprint(
         _stub_blueprint(
             "health_history",
@@ -88,22 +85,6 @@ def create_vault_app():
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "hospital",
-            [
-                ("/hospitalprofile", "profile", "hospitalprofile"),
-                (
-                    "/hospitalprofile/<int:hospital_id>",
-                    "profile_by_id",
-                    "hospitalprofile",
-                ),
-            ],
-        )
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -119,6 +100,13 @@ def create_vault_app():
     vault_routes = VaultRoutes()
     vault_routes.register()
     app.register_blueprint(vault_routes.bp)
+
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
 
     return app, vault_routes.controller
 

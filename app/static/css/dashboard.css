@@ -1,13 +1,6 @@
 /* Dashboard content styles. The shared page shell, design tokens, sliding menu,
    cards and footer live in base.css and portal.css. */
 
-:root {
-  --success-green: #15803d;
-  --success-bg: #dcfce7;
-  --amber-text: #b45309;
-  --amber-bg: #fef3c7;
-}
-
 /* The menu can squeeze the content column, so nothing may hold it open at its
    natural width. */
 .page-shell > *,
@@ -18,16 +11,8 @@
   min-width: 0;
 }
 
-/* Greeting Row */
-.greeting-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.greeting-actions {
+/* Card action row */
+.card-actions {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -42,7 +27,7 @@
 }
 
 .btn-outline-sm.need-help:hover {
-  background-color: #f0f7ff;
+  background-color: var(--brand-blue-softer);
   border-color: var(--brand-blue-hover);
   color: var(--brand-blue-hover);
 }
@@ -63,6 +48,13 @@
   padding: 20px 22px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .kpi-card:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: var(--shadow-card-hover);
+  }
+}
+
 .kpi-top {
   display: flex;
   align-items: center;
@@ -77,11 +69,13 @@
 }
 
 .kpi-icon-badge {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-subtle);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-blue-soft);
+  background-image: var(--brand-gradient-soft);
   color: var(--brand-blue);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -119,18 +113,34 @@
   padding: 8px 14px;
   border-radius: var(--radius-md);
   background-color: var(--bg-surface);
-  border: 1px solid #e2eaf4;
+  border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-size: 0.825rem;
   font-weight: 600;
   text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .quick-chip:hover {
   border-color: var(--brand-blue);
   color: var(--brand-blue);
-  background-color: #f8fbff;
+  background-color: var(--brand-blue-softer);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .quick-chip:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 10px rgba(22, 34, 56, 0.08);
+  }
+}
+
+.quick-chip:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
 }
 
 /* 6. Reminders */
@@ -144,7 +154,7 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background-color: var(--bg-page);
-  border: 1px solid #e3ebf5;
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -156,7 +166,7 @@
   font-size: 0.74rem;
   font-weight: 600;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   margin-bottom: 5px;
 }
 
@@ -166,8 +176,8 @@
 }
 
 .pill-amber {
-  background-color: var(--amber-bg);
-  color: var(--amber-text);
+  background-color: var(--warning-bg);
+  color: var(--warning-amber);
 }
 
 .pill-green {
@@ -292,6 +302,11 @@
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
 }
 
 .btn-chip-primary {
@@ -302,6 +317,20 @@
 
 .btn-chip-primary:hover {
   background-color: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-chip-primary:hover,
+  .btn-chip-ghost:hover,
+  .btn-chip-outline:hover {
+    transform: translateY(var(--lift-sm));
+  }
+}
+
+.btn-chip-primary:active,
+.btn-chip-ghost:active,
+.btn-chip-outline:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .btn-chip-ghost {
@@ -359,7 +388,7 @@
 .compact-row {
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid #edf1f7;
+  border: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -384,7 +413,7 @@
   background-color: var(--bg-page);
   border: 1px solid var(--border-input);
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 /* 8. Health Activity Table */
@@ -415,13 +444,15 @@
   padding: 0 14px 0 34px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
   font-family: inherit;
   font-size: 0.85rem;
-  outline: none;
+  color: var(--text-primary);
 }
 
 .table-search input:focus {
   border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
 }
 
 .table-select {
@@ -458,7 +489,7 @@
 
 .history-table td {
   padding: 13px 12px;
-  border-bottom: 1px solid #f0f4f9;
+  border-bottom: 1px solid var(--border-color);
   color: var(--text-secondary);
 }
 
@@ -467,7 +498,7 @@
 }
 
 .history-table tbody tr:hover {
-  background-color: #f9fbfe;
+  background-color: var(--brand-blue-softer);
 }
 
 .td-strong {
@@ -615,8 +646,8 @@
 }
 
 .slider-arrow:hover {
-  background-color: #f4f7fb;
-  border-color: #c4d1e2;
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
 
@@ -637,8 +668,8 @@
   height: 9px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
-  background-color: #cbd5e1;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
   cursor: pointer;
   transition: width 220ms ease, background-color 220ms ease;
 }
@@ -660,6 +691,236 @@
   }
 }
 
+/* 13. Live dashboard widgets */
+
+.page-header-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.live-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 1px 2px rgba(15, 28, 51, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-status-divider {
+  width: 1px;
+  height: 12px;
+  background: var(--border-strong);
+}
+
+.live-clock {
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-teal);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.42);
+  animation: live-pulse 2.2s var(--ease-out) infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.42);
+  }
+
+  70% {
+    box-shadow: 0 0 0 6px rgba(13, 148, 136, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0);
+  }
+}
+
+.kpi-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-gradient-soft);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  color: var(--brand-blue);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-live[hidden] {
+  display: none;
+}
+
+.kpi-live .live-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.health-tip-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  overflow: hidden;
+  border-color: rgba(37, 99, 235, 0.14);
+  background-image: linear-gradient(120deg, rgba(239, 246, 255, 0.92), rgba(240, 253, 250, 0.92));
+}
+
+.health-tip-card::before {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -70px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+.health-tip-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.health-tip-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background-image: var(--brand-gradient);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.6);
+}
+
+.health-tip-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.health-tip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.health-tip-heading {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand-blue);
+}
+
+.health-tip-progress {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.health-tip-text {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  transition: opacity 180ms var(--ease-standard),
+    transform 180ms var(--ease-out);
+}
+
+.health-tip-text.is-changing {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.health-tip-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tip-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.tip-btn:hover {
+  border-color: var(--brand-blue);
+  background: var(--brand-blue-softer);
+  color: var(--brand-blue);
+}
+
+.tip-toggle {
+  padding: 0 12px;
+}
+
+@media (max-width: 560px) {
+  .health-tip-card {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .health-tip-body {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .health-tip-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
 /* Honour the OS "reduce motion" setting: state changes stay instant and the
    staggered entry delay is dropped so nothing eases in. */
 
@@ -670,5 +931,14 @@
   .slider-dot {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+
+  .live-dot {
+    animation: none;
+    box-shadow: none;
+  }
+
+  .health-tip-text {
+    transition: none;
   }
 }

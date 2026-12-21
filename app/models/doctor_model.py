@@ -88,7 +88,17 @@ class DoctorModel(BaseModel):
                 SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
-                       h.name AS hospital_name
+                       h.id AS hospital_id, h.name AS hospital_name,
+                       COALESCE((
+                           SELECT COUNT(*) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date = CURDATE()
+                             AND s.slot_status = 'available'
+                       ), 0) AS slots_today,
+                       (
+                           SELECT MIN(s.slot_date) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date >= CURDATE()
+                             AND s.slot_status = 'available'
+                       ) AS next_slot_date
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 {where}
@@ -101,6 +111,12 @@ class DoctorModel(BaseModel):
 
         for row in rows:
             row["rating"] = float(row["rating"])
+            row["slots_today"] = int(row.get("slots_today") or 0)
+            row["next_slot_date"] = (
+                str(row["next_slot_date"])[:10]
+                if row.get("next_slot_date")
+                else None
+            )
         return rows
 
     def specialties(self):
@@ -124,7 +140,8 @@ class DoctorModel(BaseModel):
         try:
             doctor = db.fetch_one(
                 """
-                SELECT d.*, h.name AS hospital_name, h.address AS hospital_address,
+                SELECT d.*, h.id AS hospital_id, h.name AS hospital_name,
+                       h.address AS hospital_address,
                        h.city AS hospital_city, h.phone AS hospital_phone
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
@@ -171,6 +188,14 @@ class DoctorModel(BaseModel):
             db.close()
 
         doctor["rating"] = float(doctor["rating"])
+        reviews = [_serialize_review(row, user_id) for row in raw_reviews]
+        # Keep the signed-in user's own review visible at the top of the summary.
+        reviews.sort(key=lambda item: not item["is_own"])
+        if reviews:
+            doctor["review_count"] = len(reviews)
+            doctor["rating"] = round(
+                sum(float(review["rating"]) for review in reviews) / len(reviews), 1
+            )
 
         dates = {}
         for slot in slots:
@@ -201,10 +226,6 @@ class DoctorModel(BaseModel):
             day["slots"].sort(
                 key=lambda s: datetime.strptime(s["slot_time"], "%I:%M %p")
             )
-
-        reviews = [_serialize_review(row, user_id) for row in raw_reviews]
-        # Keep the signed-in user's own review visible at the top of the summary.
-        reviews.sort(key=lambda item: not item["is_own"])
 
         return {
             "doctor": doctor,

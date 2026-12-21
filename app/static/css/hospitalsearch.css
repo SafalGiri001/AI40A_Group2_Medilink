@@ -47,7 +47,8 @@
 
 #mlCategorySelect,
 #mlCitySelect {
-  flex: 0 1 160px;
+  flex: 0 1 190px;
+  min-width: 170px;
 }
 
 .search-wrap .field {
@@ -188,13 +189,27 @@
   padding: 14px 16px;
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .facility-item:hover,
 .facility-item.selected {
   border-color: var(--brand-blue);
   background-color: #f8fbff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .facility-item:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.07);
+  }
+}
+
+.facility-item:active {
+  transform: translateY(0);
 }
 
 .facility-item-top {
@@ -382,6 +397,21 @@
 }
 
 @media (max-width: 640px) {
+  .search-bar {
+    padding: 14px;
+  }
+
+  .search-wrap,
+  .search-bar .field,
+  .check {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .search-bar .btn-primary-sm {
+    width: 100%;
+  }
+
   .detail-actions {
     flex-direction: column;
   }

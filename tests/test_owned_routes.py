@@ -68,23 +68,15 @@ def create_owned_routes_app():
     doctor_routes.register()
     app.register_blueprint(doctor_routes.bp)
 
-    app.register_blueprint(
-        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
-    )
+    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map"), ("/hospitalsearch", "hospital_search", "hospitalsearch")]))
     app.register_blueprint(
         _stub_blueprint(
-            "map",
-            [
-                ("/map", "facility_map", "map"),
-                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
-            ],
+            "hospital",
+            [("/hospitalprofile/<hospital_id>", "profile_by_id", "hospital")],
         )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -97,19 +89,6 @@ def create_owned_routes_app():
         _stub_blueprint(
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "hospital",
-            [
-                ("/hospitalprofile", "profile", "hospitalprofile"),
-                (
-                    "/hospitalprofile/<int:hospital_id>",
-                    "profile_by_id",
-                    "hospitalprofile",
-                ),
-            ],
         )
     )
 
@@ -135,6 +114,13 @@ def create_owned_routes_app():
     emergency_routes = EmergencyRoutes()
     emergency_routes.register()
     app.register_blueprint(emergency_routes.bp)
+
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
 
     return app, auth_routes.controller
 
@@ -531,7 +517,11 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
         self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
         self.assertIn("Asha Rai", html)
+        self.assertIn('status-badge status-admin', html)
+        self.assertNotIn('<span class="active">', html)
         self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertIn('class="overview-bars"', html)
+        self.assertIn("<progress", html)
         self.assertNotIn("2,480", html)
         self.assertNotIn("Aarav Sharma", html)
 
@@ -546,6 +536,68 @@ class OwnedRouteTests(unittest.TestCase):
         response = self.client.get("/emergencyfinder")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Sorted by distance", response.get_data(as_text=True))
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_shows_the_selected_facility_detail(self, get_all):
+        get_all.return_value = [
+            {
+                "hospital_id": 11,
+                "num": 1,
+                "radio_id": "facility-11",
+                "detail_id": "detail-11",
+                "name": "Norvic Hospital",
+                "facility_type": "Hospital",
+                "address": "Thapathali, Kathmandu",
+                "tags": "Emergency, Surgery",
+                "entrance": "Main gate",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency care"],
+                "distance_km": 1.2,
+                "drive_mins": 4,
+            },
+            {
+                "hospital_id": 12,
+                "num": 2,
+                "radio_id": "facility-12",
+                "detail_id": "detail-12",
+                "name": "Patan Hospital",
+                "facility_type": "Hospital",
+                "address": "Lagankhel, Lalitpur",
+                "tags": "Emergency",
+                "entrance": "Emergency gate",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency care"],
+                "distance_km": 3.4,
+                "drive_mins": 10,
+            },
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        response = self.client.get("/emergencyfinder")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+
+        self.assertIn('data-detail-target="detail-11"', html)
+        self.assertIn('data-detail-target="detail-12"', html)
+        self.assertRegex(
+            html,
+            r'<article class="card detail is-active" id="detail-11" '
+            r'data-detail-id="detail-11">',
+        )
+        self.assertRegex(
+            html,
+            r'<article class="card detail" id="detail-12" '
+            r'data-detail-id="detail-12">',
+        )
+        self.assertIn("js/emergency-finder.js", html)
+        self.assertRegex(
+            html,
+            r'<a href="/emergency-support" class="menu-link menu-link-emergency active" aria-current="page"',
+        )
+        self.assertNotRegex(html, r'<a href="/map" class="menu-link active"')
 
     def test_doctor_routes_require_login(self):
         for path in ("/doctors", "/find-hospital", "/doctors/1"):
@@ -565,6 +617,23 @@ class OwnedRouteTests(unittest.TestCase):
             with self.subTest(method=method, path=path):
                 response = self.client.open(path, method=method)
                 self.assertEqual(response.status_code, 401)
+
+
+class EmergencyFinderAssetTests(unittest.TestCase):
+    def test_detail_panel_and_profile_link_layout_rules(self):
+        script = (ROOT / "app" / "static" / "js" / "emergency-finder.js").read_text(
+            encoding="utf-8"
+        )
+        styles = (
+            ROOT / "app" / "static" / "css" / "emergency-finder.css"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("dataset.detailTarget", script)
+        self.assertIn("dataset.detailId", script)
+        self.assertIn('classList.toggle("is-active"', script)
+        self.assertIn(".detail.is-active", styles)
+        self.assertNotIn("#f1:checked", styles)
+        self.assertIn("grid-column: 2 / -1", styles)
 
 
 if __name__ == "__main__":
