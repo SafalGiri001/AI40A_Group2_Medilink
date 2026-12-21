@@ -173,6 +173,8 @@ class MediBotWidgetAssetTests(unittest.TestCase):
         self.assertIn("sessionStorage", script)
         self.assertIn("medilink.medibot.history", script)
         self.assertIn("MAX_STORED_MESSAGES", script)
+        self.assertIn("MAX_CONTEXT_MESSAGES", script)
+        self.assertIn("history: context", script)
         self.assertIn("removeItem", script)
         self.assertIn('form[action*="/logout"]', script)
         self.assertIn('event.key === "Escape"', script)

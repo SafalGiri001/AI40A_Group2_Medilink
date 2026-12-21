@@ -16,6 +16,7 @@
   const MAX_MESSAGE_LENGTH = 1000;
   const STORAGE_KEY = "medilink.medibot.history";
   const MAX_STORED_MESSAGES = 40;
+  const MAX_CONTEXT_MESSAGES = 8;
   const UNAVAILABLE_REPLY =
     "MediBot is temporarily unavailable. Please try again shortly. For urgent " +
     "symptoms, call your local emergency number or use Emergency Support.";
@@ -281,6 +282,15 @@
       return;
     }
 
+    const context = history
+      .filter(function (message) {
+        return !message.error;
+      })
+      .slice(-MAX_CONTEXT_MESSAGES)
+      .map(function (message) {
+        return { role: message.role, text: message.text };
+      });
+
     sending = true;
     setBusy(true);
     appendMessage({ role: "user", text: messageText });
@@ -295,7 +305,7 @@
           "Content-Type": "application/json",
           "X-CSRFToken": csrfToken(),
         },
-        body: JSON.stringify({ message: messageText }),
+        body: JSON.stringify({ message: messageText, history: context }),
       });
       const data = await response.json().catch(function () {
         return {};

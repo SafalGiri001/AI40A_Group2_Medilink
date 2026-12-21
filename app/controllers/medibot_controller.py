@@ -32,8 +32,12 @@ class MediBotController(BaseController):
                 {"error": f"Message must be {max_length} characters or fewer."}
             ), 400
 
+        history = data.get("history")
+        if history is not None and not isinstance(history, list):
+            return jsonify({"error": "History must be a list."}), 400
+
         try:
-            result = answer_message(message)
+            result = answer_message(message, history)
         except MediBotUnavailableError:
             current_app.logger.warning("MediBot provider unavailable.")
             return jsonify(
