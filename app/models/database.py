@@ -447,14 +447,28 @@ class Database:
                 CREATE TABLE IF NOT EXISTS doctor_reviews (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     doctor_id INT NOT NULL,
+                    user_id INT NULL,
                     patient_name VARCHAR(100) NOT NULL,
                     rating INT NOT NULL DEFAULT 5,
                     comment TEXT NOT NULL,
                     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_reviews_doctor FOREIGN KEY (doctor_id)
-                        REFERENCES doctors (id) ON DELETE CASCADE
+                        REFERENCES doctors (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_reviews_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_doctor_review_user (doctor_id, user_id)
                 )
             """)
+            cls._ensure_columns(db, "doctor_reviews", {"user_id": "INT NULL"})
+            _ensure_unique_key(
+                db, "doctor_reviews", "uq_doctor_review_user", "doctor_id, user_id"
+            )
+            cls._ensure_foreign_key(
+                db,
+                "doctor_reviews",
+                "fk_reviews_user",
+                "FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE",
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS doctor_slots (

@@ -1,7 +1,11 @@
 from datetime import date, datetime
 
+import pymysql
+
 from app.models.base_model import BaseModel
 from app.models.database import Database
+
+REVIEW_ALREADY_EXISTS_ERROR = "You have already reviewed this doctor."
 
 
 class DoctorModel(BaseModel):
@@ -322,30 +326,46 @@ class DoctorModel(BaseModel):
             db.close()
         return rows
 
-    def add_review(self, doctor_id, patient_name, rating, comment):
+    def add_review(self, doctor_id, patient_name, rating, comment, user_id=None):
         """Store a review and refresh the doctor's rating summary. Returns (review, error)."""
         db = Database()
         try:
-            doctor = db.fetch_one("SELECT id FROM doctors WHERE id = %s", (doctor_id,))
-            if not doctor:
-                return None, "Doctor not found."
+            with db.transaction():
+                doctor = db.fetch_one(
+                    "SELECT id FROM doctors WHERE id = %s", (doctor_id,)
+                )
+                if not doctor:
+                    return None, "Doctor not found."
 
-            db.execute(
-                "INSERT INTO doctor_reviews (doctor_id, patient_name, rating, comment) "
-                "VALUES (%s, %s, %s, %s)",
-                (doctor_id, patient_name, rating, comment),
-            )
+                if user_id is not None:
+                    existing = db.fetch_one(
+                        "SELECT id FROM doctor_reviews "
+                        "WHERE doctor_id = %s AND user_id = %s",
+                        (doctor_id, user_id),
+                    )
+                    if existing:
+                        return None, REVIEW_ALREADY_EXISTS_ERROR
 
-            summary = db.fetch_one(
-                "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
-                "FROM doctor_reviews WHERE doctor_id = %s",
-                (doctor_id,),
-            )
-            average = round(float(summary["average"]), 1)
-            db.execute(
-                "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
-                (summary["total"], average, doctor_id),
-            )
+                try:
+                    db.execute(
+                        "INSERT INTO doctor_reviews "
+                        "(doctor_id, user_id, patient_name, rating, comment) "
+                        "VALUES (%s, %s, %s, %s, %s)",
+                        (doctor_id, user_id, patient_name, rating, comment),
+                    )
+                except pymysql.err.IntegrityError:
+                    return None, REVIEW_ALREADY_EXISTS_ERROR
+
+                summary = db.fetch_one(
+                    "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+                    "FROM doctor_reviews WHERE doctor_id = %s",
+                    (doctor_id,),
+                )
+                average = round(float(summary["average"]), 1)
+                db.execute(
+                    "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
+                    (summary["total"], average, doctor_id),
+                )
 
             return {
                 "patient_name": patient_name,

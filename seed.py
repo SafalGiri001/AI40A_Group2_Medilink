@@ -851,9 +851,19 @@ DOCTOR_ROWS = [
 ]
 
 
+SEED_REVIEWS = (
+    ("Aarav Sharma", 5, "Clear explanation and a very reassuring consultation."),
+    ("Sita Gurung", 5, "The doctor listened carefully and explained the plan clearly."),
+    ("Bikash Thapa", 5, "Short waiting time and a thorough check-up."),
+    ("Maya Karki", 5, "Answered all my questions patiently."),
+    ("Rohan Shrestha", 4, "Good experience overall, with helpful follow-up advice."),
+)
+
+
 def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, available):
     """Fill the full doctor row from the compact search-page data."""
     fee_usd = max(10, round(fee_npr / 30))
+    reviews = list(SEED_REVIEWS)
     return {
         "full_name": name,
         "short_name": name,
@@ -862,8 +872,10 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
         "experience_years": years,
         "experience_label": f"{years} years experience",
         "available": available,
-        "rating": 4.8,
-        "review_count": 0,
+        "rating": round(
+            sum(rating for _, rating, _ in reviews) / len(reviews), 1
+        ),
+        "review_count": len(reviews),
         "nmc_reg_no": f"NMC-{years:02d}{fee_npr}",
         "license_no": f"LIC-{fee_npr}-{years}",
         "languages": "English, Nepali",
@@ -881,7 +893,7 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
         "specialties": [specialty],
         "education": [("graduation-cap", part.strip()) for part in qualification.split(",")],
         "insurances": [],
-        "reviews": [],
+        "reviews": reviews,
     }
 
 
@@ -1039,8 +1051,11 @@ def seed_doctors(db=None, verbose=True):
             "followup_fee_npr, followup_days, clinic_department, "
             "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
         )
+        column_names = [column.strip() for column in doctor_columns.split(",")]
         update_columns = ", ".join(
-            f"{column.strip()} = %s" for column in doctor_columns.split(",")[1:]
+            f"{column} = %s"
+            for column in column_names[1:]
+            if column not in ("rating", "review_count")
         )
 
         added_doctors = 0
@@ -1086,9 +1101,15 @@ def seed_doctors(db=None, verbose=True):
             )
             if existing:
                 doctor_id = existing["id"]
+                update_values = tuple(
+                    value
+                    for column, value in zip(column_names, values)
+                    if column != "hospital_id"
+                    and column not in ("rating", "review_count")
+                )
                 db.execute(
                     f"UPDATE doctors SET {update_columns} WHERE id = %s",
-                    values[1:] + (doctor_id,),
+                    update_values + (doctor_id,),
                 )
             else:
                 doctor_id = db.execute(
@@ -1152,6 +1173,20 @@ def seed_doctors(db=None, verbose=True):
                         "VALUES (%s, %s, %s, %s)",
                         (doctor_id, patient_name, rating, comment),
                     )
+
+            summary = db.fetch_one(
+                "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+                "FROM doctor_reviews WHERE doctor_id = %s",
+                (doctor_id,),
+            )
+            db.execute(
+                "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
+                (
+                    summary["total"],
+                    round(float(summary["average"]), 1),
+                    doctor_id,
+                ),
+            )
 
             has_future_slots = db.fetch_one(
                 "SELECT id FROM doctor_slots WHERE doctor_id = %s AND slot_date >= %s LIMIT 1",
