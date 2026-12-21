@@ -1,5 +1,6 @@
 import json
 
+from app.models.base_model import BaseModel
 from app.models.database import Database
 from app.models.trauma_center_model import (
     TRAUMA_CAPABILITY_LABELS,
@@ -8,7 +9,11 @@ from app.models.trauma_center_model import (
 )
 
 
-class HospitalModel:
+class HospitalModel(BaseModel):
+    @property
+    def table(self):
+        return "hospitals"
+
     @staticmethod
     def get_by_id(hospital_id):
         return HospitalModel._fetch(
