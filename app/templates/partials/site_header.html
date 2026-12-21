@@ -37,11 +37,6 @@
     </nav>
 
     <div class="header-actions">
-      <button type="button" class="command-trigger" data-command-open aria-label="Open quick search" aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="Control+K Meta+K">
-        <i data-lucide="search" class="icon-xs" aria-hidden="true"></i>
-        <span class="command-trigger-label">Quick search</span>
-        <kbd class="command-trigger-kbd">Ctrl K</kbd>
-      </button>
       {% if session.get('user_id') %}
         <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
           <span class="user-avatar">{{ current_initials or 'ML' }}</span>

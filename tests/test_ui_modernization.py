@@ -20,16 +20,11 @@ class SharedNavigationPolishTests(unittest.TestCase):
         self.assertIn('class="main-content" tabindex="-1"', base)
         self.assertIn('id="backToTop"', base)
         self.assertIn('aria-label="Back to top"', base)
-        self.assertIn("js/command-palette.js", base)
-        self.assertIn("css/command-palette.css", base)
-        self.assertIn('partials/command_palette.html', base)
 
     def test_header_and_footer_mark_current_page(self):
         header = read("app/templates/partials/site_header.html")
         self.assertIn('aria-current="page"', header)
-        self.assertIn("data-command-open", header)
-        self.assertIn('aria-haspopup="dialog"', header)
-        self.assertIn('aria-keyshortcuts="Control+K Meta+K"', header)
+        self.assertNotIn("data-command-open", header)
         footer = read("app/templates/partials/site_footer.html")
         self.assertIn('aria-current="page"', footer)
 
@@ -77,54 +72,6 @@ class ToastFeedbackTests(unittest.TestCase):
         self.assertIn("saved to your doctors", doctor_search)
         self.assertIn("removed from saved doctors", doctor_search)
         self.assertIn("ui.toast(", doctor_search)
-
-
-class CommandPaletteTests(unittest.TestCase):
-    def test_command_palette_markup_is_accessible(self):
-        partial = read("app/templates/partials/command_palette.html")
-        for token in (
-            'role="dialog"',
-            'aria-modal="true"',
-            'role="combobox"',
-            'role="listbox"',
-            'aria-controls="commandResults"',
-            "id=\"commandInput\"",
-            "id=\"commandResults\"",
-            "id=\"commandStatus\"",
-            "data-authenticated",
-            "Ctrl/Cmd+K",
-        ):
-            self.assertIn(token, partial)
-
-    def test_command_palette_script_searches_pages_doctors_and_hospitals(self):
-        script = read("app/static/js/command-palette.js")
-        for token in (
-            "/api/doctors/search?q=",
-            "/api/hospitals/search?q=",
-            "authenticated",
-            "AbortController",
-            "medilink:overlayclosed",
-            "aria-activedescendant",
-            "ArrowDown",
-            "ArrowUp",
-            "metaKey",
-            "event.ctrlKey",
-            "isOverlayOpen",
-            "window.location.assign",
-            "hospitalprofile/trauma/",
-        ):
-            self.assertIn(token, script)
-
-    def test_command_palette_styles_and_reduced_motion(self):
-        css = read("app/static/css/command-palette.css")
-        for token in (
-            ".command-trigger",
-            ".command-overlay",
-            ".command-dialog",
-            ".command-item.is-active",
-            "prefers-reduced-motion",
-        ):
-            self.assertIn(token, css)
 
 
 class LiveIndicatorTests(unittest.TestCase):
