@@ -455,6 +455,54 @@
   document.addEventListener("DOMContentLoaded", () => {
     MediLink.initIcons();
 
+    const THEME_KEY = "medilink.theme";
+    const root = document.documentElement;
+    const themeButtons = document.querySelectorAll("[data-theme-toggle]");
+
+    const syncThemeControls = () => {
+      const dark = root.dataset.theme === "dark";
+      const label = dark ? "Switch to light theme" : "Switch to dark theme";
+      themeButtons.forEach((button) => {
+        button.setAttribute("aria-label", label);
+        button.setAttribute("title", label);
+        button.setAttribute("aria-pressed", dark ? "true" : "false");
+      });
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      if (themeColor) {
+        themeColor.setAttribute("content", dark ? "#0b0c0e" : "#2563eb");
+      }
+    };
+
+    if (root.dataset.theme !== "dark" && root.dataset.theme !== "light") {
+      try {
+        const stored = window.localStorage.getItem(THEME_KEY);
+        root.dataset.theme = stored === "dark" ? "dark" : "light";
+      } catch (error) {
+        root.dataset.theme = "light";
+      }
+    }
+
+    themeButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const next = root.dataset.theme === "dark" ? "light" : "dark";
+        root.dataset.theme = next;
+        try {
+          window.localStorage.setItem(THEME_KEY, next);
+        } catch (error) {
+          /* storage can be unavailable in private mode */
+        }
+        syncThemeControls();
+      });
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key !== THEME_KEY) return;
+      root.dataset.theme = event.newValue === "dark" ? "dark" : "light";
+      syncThemeControls();
+    });
+
+    syncThemeControls();
+
     const dismissFlash = (flash) => {
       if (!flash || flash.classList.contains("is-leaving")) return;
       const stack = flash.parentElement;
