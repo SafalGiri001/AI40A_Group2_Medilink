@@ -1285,6 +1285,32 @@
   box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.14);
 }
 
+.cal-legend-dot--followup {
+  background: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+}
+
+/* Follow-up alert card */
+
+.cal-reminder-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-reminder-copy {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.cal-reminder-permission-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .cal-legend-past-sample {
   width: 21px;
   height: 13px;
@@ -1596,6 +1622,22 @@ body.cal-modal-open {
   font-weight: 600;
 }
 
+.detail-reminder-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #b5e5dd;
+  border-radius: 12px;
+  background: #effaf8;
+}
+
+.detail-reminder-actions .btn-outline-sm {
+  height: 34px;
+}
+
 /* Add / edit event form */
 
 .cal-form {
@@ -1641,8 +1683,24 @@ body.cal-modal-open {
   font-weight: 700;
 }
 
-.cal-field label span {
+.cal-field label span[aria-hidden="true"] {
   color: #dc2626;
+}
+
+.cal-field [hidden] {
+  display: none !important;
+}
+
+.cal-field-hint {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  padding: 9px 11px;
+  border: 1px solid #b5e5dd;
+  border-radius: 10px;
+  background: #effaf8;
+  color: #115e59;
+  font-size: 0.76rem;
+  line-height: 1.5;
 }
 
 .cal-field input,
