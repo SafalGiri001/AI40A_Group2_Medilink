@@ -118,11 +118,9 @@ class ProfileController(BaseController):
         date_of_birth = user.date_of_birth
         if hasattr(date_of_birth, "isoformat"):
             date_of_birth = date_of_birth.isoformat()
-        health_profile = self.vault_model.health_profile_for_user(user_id) or {}
-        allergies = health_profile.get("allergies") or ""
+        allergies = profile.get("allergies") or ""
         if allergies.strip().lower() == "none recorded":
             allergies = ""
-        allergies = allergies or user.allergies or ""
         return {
             "full_name": user.name,
             "email": user.email,

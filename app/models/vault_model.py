@@ -231,8 +231,8 @@ class VaultModel(BaseModel):
             return db.fetch_one(
                 "SELECT p.id, u.id AS user_id, "
                 "COALESCE(NULLIF(p.blood_group, ''), 'Not recorded') AS blood_group, "
-                "COALESCE(NULLIF(p.allergies, ''), NULLIF(u.allergies, ''), "
-                "'None recorded') AS allergies, p.updated_at "
+                "COALESCE(NULLIF(p.allergies, ''), 'None recorded') AS allergies, "
+                "p.updated_at "
                 "FROM users u LEFT JOIN patient_health_profiles p "
                 "ON p.user_id = u.id WHERE u.id = %s",
                 (user_id,),

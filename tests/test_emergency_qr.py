@@ -472,7 +472,7 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertIn("ip=127.0.0.1", log_text)
         self.assertIn("user_agent=test-agent/1.0", log_text)
 
-    def test_update_emergency_info_writes_users_and_qr_table(self):
+    def test_update_emergency_info_writes_qr_table_only(self):
         calls = []
 
         class FakeDatabase:
@@ -503,11 +503,9 @@ class EmergencyQRTests(unittest.TestCase):
             UserModel().update_emergency_info(7, info)
 
         self.assertTrue(fake_db.transaction_entered)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 1)
         self.assertIn("INSERT INTO patient_health_profiles", calls[0][0])
         self.assertIn("Peanuts", calls[0][1])
-        self.assertIn("UPDATE users SET allergies", calls[1][0])
-        self.assertEqual(calls[1][1], ("Peanuts", 7))
 
     def test_find_emergency_profile_reads_canonical_allergies_and_version(self):
         captured = {}
@@ -530,7 +528,7 @@ class EmergencyQRTests(unittest.TestCase):
 
         self.assertEqual(row["allergies"], "Peanuts")
         self.assertEqual(row["emergency_qr_version"], 2)
-        self.assertIn("u.allergies AS allergies", captured["query"])
+        self.assertIn("h.allergies", captured["query"])
         self.assertNotIn("COALESCE", captured["query"])
         self.assertIn("u.emergency_qr_version", captured["query"])
         self.assertEqual(captured["params"], (7,))
@@ -565,7 +563,8 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertTrue(fake_db.transaction_entered)
         self.assertEqual(len(calls), 2)
         self.assertIn("UPDATE users", calls[0][0])
-        self.assertEqual(calls[0][1][-2:], ("", 7))
+        self.assertNotIn("allergies", calls[0][0])
+        self.assertEqual(calls[0][1][-1], 7)
         self.assertIn("INSERT INTO patient_health_profiles", calls[1][0])
         self.assertIn(
             "ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",

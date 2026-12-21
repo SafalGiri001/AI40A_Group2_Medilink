@@ -91,6 +91,25 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def find_by_id(self, record_id):
+        """Load a user together with the canonical allergies from the health profile."""
+        db = Database()
+        try:
+            return db.fetch_one(
+                """
+                SELECT u.id, u.name, u.email, u.password, u.role,
+                       u.date_of_birth, u.phone, u.address,
+                       u.emergency_qr_version, u.created_at,
+                       h.allergies
+                FROM users u
+                LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                WHERE u.id = %s
+                """,
+                (record_id,),
+            )
+        finally:
+            db.close()
+
     def update_profile(self, user_id, update_password=False):
         """Update profile details and keep the emergency health profile in sync."""
         db = Database()
@@ -102,7 +121,7 @@ class UserModel(BaseModel):
                         """
                         UPDATE users
                         SET name=%s, email=%s, password=%s, date_of_birth=%s,
-                            phone=%s, address=%s, allergies=%s
+                            phone=%s, address=%s
                         WHERE id=%s
                         """,
                         (
@@ -112,7 +131,6 @@ class UserModel(BaseModel):
                             self.date_of_birth,
                             self.phone,
                             self.address,
-                            allergies,
                             user_id,
                         ),
                     )
@@ -121,7 +139,7 @@ class UserModel(BaseModel):
                         """
                         UPDATE users
                         SET name=%s, email=%s, date_of_birth=%s, phone=%s,
-                            address=%s, allergies=%s
+                            address=%s
                         WHERE id=%s
                         """,
                         (
@@ -130,7 +148,6 @@ class UserModel(BaseModel):
                             self.date_of_birth,
                             self.phone,
                             self.address,
-                            allergies,
                             user_id,
                         ),
                     )
@@ -171,7 +188,7 @@ class UserModel(BaseModel):
                     u.phone,
                     u.emergency_qr_version,
                     h.blood_group,
-                    u.allergies AS allergies,
+                    h.allergies,
                     h.medical_conditions,
                     h.medications,
                     h.emergency_contact_name,
@@ -223,10 +240,6 @@ class UserModel(BaseModel):
                         info.get("emergency_contact_name") or "",
                         info.get("emergency_contact_phone") or "",
                     ),
-                )
-                db.execute(
-                    "UPDATE users SET allergies=%s WHERE id=%s",
-                    (allergies, user_id),
                 )
         finally:
             db.close()

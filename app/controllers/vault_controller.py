@@ -216,7 +216,7 @@ class VaultController(BaseController):
 
         health_profile = self.vault_model.health_profile_for_user(user_id) or {}
         blood_group = health_profile.get("blood_group") or "Not recorded"
-        allergies = health_profile.get("allergies") or user_row.get("allergies") or "None recorded"
+        allergies = health_profile.get("allergies") or "None recorded"
 
         def vault_url(**extra):
             params = {}

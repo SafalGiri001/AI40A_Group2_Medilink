@@ -241,7 +241,6 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
-                    allergies TEXT NULL,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -254,17 +253,9 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
-                    "allergies": "TEXT NULL",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                 },
             )
-            allergies_column = db.fetch_one(
-                "SHOW COLUMNS FROM users LIKE 'allergies'"
-            )
-            if allergies_column and "text" not in str(
-                allergies_column.get("Type", "")
-            ).lower():
-                db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
@@ -686,14 +677,25 @@ class Database:
                       )
                 """)
 
-            db.execute("""
-                UPDATE users u
-                JOIN patient_health_profiles h ON h.user_id = u.id
-                SET u.allergies = h.allergies
-                WHERE (u.allergies IS NULL OR u.allergies = '')
-                  AND h.allergies IS NOT NULL
-                  AND h.allergies != ''
-            """)
+            if cls._column_exists(db, "users", "allergies"):
+                db.execute("""
+                    UPDATE patient_health_profiles h
+                    JOIN users u ON u.id = h.user_id
+                    SET h.allergies = u.allergies
+                    WHERE (h.allergies IS NULL OR h.allergies = '')
+                      AND u.allergies IS NOT NULL
+                      AND u.allergies != ''
+                """)
+                db.execute("""
+                    INSERT INTO patient_health_profiles (user_id, allergies)
+                    SELECT u.id, u.allergies
+                    FROM users u
+                    LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                    WHERE h.id IS NULL
+                      AND u.allergies IS NOT NULL
+                      AND u.allergies != ''
+                """)
+                cls._drop_column_if_exists(db, "users", "allergies")
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS health_history (
@@ -800,6 +802,11 @@ class Database:
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
             (table, column),
         )["total"]
+
+    @staticmethod
+    def _drop_column_if_exists(db, table, column):
+        if Database._column_exists(db, table, column):
+            db.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
 
     @classmethod
     def _prepare_prescription_tables(cls, db):
