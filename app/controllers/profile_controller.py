@@ -1,5 +1,5 @@
 from datetime import date
-from re import fullmatch
+from re import fullmatch, search
 
 from flask import flash, redirect, render_template, request, url_for
 from app.controllers.base_controller import BaseController
@@ -54,13 +54,65 @@ class ProfileController(BaseController):
             flash("Your profile has been updated.", "success")
             return redirect(url_for("profile.profile"))
 
-        profile = self.user_model.find_by_id(user_id)
+        profile = self._profile_form_data(user_id)
         if profile is None:
             return self.flash_and_redirect(
                 "Your account could not be found. Please log in again.",
                 "error",
                 "auth.login",
             )
+
+        return render_template(
+            "profilemanagement.html",
+            profile=profile,
+        )
+
+    def change_password(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to manage your profile.",
+                "error",
+                "auth.login",
+            )
+
+        user_id = self.get_current_user_id()
+        current_password = request.form.get("currentPassword", "")
+        new_password = request.form.get("newPassword", "")
+        confirm_password = request.form.get("confirmPassword", "")
+
+        errors = self._validate_password_change(
+            current_password, new_password, confirm_password
+        )
+
+        record = self.user_model.find_by_id(user_id)
+        if record is None:
+            return self.flash_and_redirect(
+                "Your account could not be found. Please log in again.",
+                "error",
+                "auth.login",
+            )
+
+        if not errors and not UserModel.from_db(record).check_password(
+            current_password
+        ):
+            errors.append("Current password is incorrect.")
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template(
+                "profilemanagement.html",
+                profile=self._profile_form_data(user_id),
+            ), 400
+
+        self.user_model.change_password(user_id, new_password)
+        flash("Your password has been updated.", "success")
+        return redirect(url_for("profile.profile"))
+
+    def _profile_form_data(self, user_id):
+        profile = self.user_model.find_by_id(user_id)
+        if profile is None:
+            return None
 
         user = UserModel.from_db(profile)
         date_of_birth = user.date_of_birth
@@ -71,17 +123,14 @@ class ProfileController(BaseController):
         if allergies.strip().lower() == "none recorded":
             allergies = ""
         allergies = allergies or user.allergies or ""
-        return render_template(
-            "profilemanagement.html",
-            profile={
-                "full_name": user.name,
-                "email": user.email,
-                "date_of_birth": date_of_birth or "",
-                "phone": user.phone or "",
-                "address": user.address or "",
-                "allergies": allergies,
-            },
-        )
+        return {
+            "full_name": user.name,
+            "email": user.email,
+            "date_of_birth": date_of_birth or "",
+            "phone": user.phone or "",
+            "address": user.address or "",
+            "allergies": allergies,
+        }
 
     def _profile_from_form(self):
         return {
@@ -92,6 +141,25 @@ class ProfileController(BaseController):
             "address": request.form.get("address", "").strip(),
             "allergies": request.form.get("allergies", "").strip(),
         }
+
+    @staticmethod
+    def _validate_password_change(current_password, new_password, confirm_password):
+        errors = []
+        if not current_password:
+            errors.append("Enter your current password.")
+        if (
+            len(new_password) < 8
+            or not search(r"[A-Za-z]", new_password)
+            or not search(r"\d", new_password)
+        ):
+            errors.append(
+                "New password must be at least 8 characters and include a letter and a number."
+            )
+        if new_password != confirm_password:
+            errors.append("New passwords do not match.")
+        if new_password and new_password == current_password:
+            errors.append("New password must be different from your current password.")
+        return errors
 
     @staticmethod
     def _validate(profile):

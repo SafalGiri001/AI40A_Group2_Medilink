@@ -15,4 +15,10 @@ class ProfileRoutes:
             self.controller.profile,
             methods=["GET", "POST"],
         )
+        self.bp.add_url_rule(
+            "/profile/password",
+            "change_password",
+            self.controller.change_password,
+            methods=["POST"],
+        )
 
