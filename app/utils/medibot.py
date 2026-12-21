@@ -194,6 +194,33 @@ class MediBotUnavailableError(RuntimeError):
     """The external provider cannot answer right now."""
 
 
+MAX_HISTORY_MESSAGES = 8
+
+
+def normalize_history(history):
+    if not isinstance(history, list):
+        return []
+
+    normalized = []
+    for item in history:
+        if not isinstance(item, dict):
+            continue
+        role = item.get("role")
+        text = item.get("text")
+        if role not in ("user", "assistant") or not isinstance(text, str):
+            continue
+        text = text.strip()
+        if not text:
+            continue
+        normalized.append(
+            {
+                "role": role,
+                "text": text[: config.MEDIBOT_MAX_MESSAGE],
+            }
+        )
+    return normalized[-MAX_HISTORY_MESSAGES:]
+
+
 def _normalize(message):
     text = str(message or "").strip().lower().replace("\u2019", "'")
     return re.sub(r"\s+", " ", text)
@@ -212,7 +239,7 @@ def find_faq(message):
     return None
 
 
-def answer_message(message):
+def answer_message(message, history=None):
     if is_emergency(message):
         return {
             "reply": EMERGENCY_REPLY,
@@ -235,7 +262,7 @@ def answer_message(message):
         }
 
     return {
-        "reply": generate_reply(message),
+        "reply": generate_reply(message, history),
         "intent": "health",
         "emergency": False,
         "link_endpoint": None,
@@ -272,10 +299,19 @@ def _provider_url():
     )
 
 
-def _build_payload(message):
+def _build_payload(message, history=None):
+    contents = []
+    for item in normalize_history(history):
+        contents.append(
+            {
+                "role": "model" if item["role"] == "assistant" else "user",
+                "parts": [{"text": item["text"]}],
+            }
+        )
+    contents.append({"role": "user", "parts": [{"text": message}]})
     return {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": [{"role": "user", "parts": [{"text": message}]}],
+        "contents": contents,
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 256},
     }
 
@@ -297,13 +333,13 @@ def _extract_reply(payload):
     return reply
 
 
-def generate_reply(message):
+def generate_reply(message, history=None):
     if not (config.MEDIBOT_API_KEY and config.MEDIBOT_API_URL and config.MEDIBOT_MODEL):
         raise MediBotUnavailableError("MediBot provider is not configured.")
 
     request = urllib.request.Request(
         _provider_url(),
-        data=json.dumps(_build_payload(message)).encode("utf-8"),
+        data=json.dumps(_build_payload(message, history)).encode("utf-8"),
         headers={"Content-Type": "application/json", "Accept": "application/json"},
         method="POST",
     )
