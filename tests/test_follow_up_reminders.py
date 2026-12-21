@@ -660,6 +660,18 @@ class FollowUpPageTests(unittest.TestCase):
             "Bring your blood pressure log.",
             "data-followup-item",
             'data-reminder-id="21"',
+            'data-edit-followup="21"',
+            "data-open-followup-form",
+            'id="formModal"',
+            'id="eventForm"',
+            'id="eventProvider"',
+            'id="eventLocation"',
+            'id="eventNotes"',
+            'id="saveEventBtn"',
+            'id="followUpPageToast"',
+            "window.INITIAL_FOLLOW_UP_REMINDERS",
+            "window.CSRF_TOKEN",
+            "js/follow-up-page.js",
             'class="menu-link active" aria-current="page"',
             "css/follow-up-reminders.css",
         ):
@@ -668,6 +680,14 @@ class FollowUpPageTests(unittest.TestCase):
         self.assertNotIn("id=\"calendarView\"", html)
         self.assertNotIn("No follow-up", html)
         self.assertNotIn("data-followup-empty", html)
+        self.assertRegex(
+            html,
+            r"<button\b[^>]*data-open-followup-form[^>]*>[\s\S]*?Add follow-up",
+        )
+        self.assertNotRegex(
+            html,
+            r"<a\b[^>]*href=\"/calendar\?add=follow-up\"[^>]*>[\s\S]*?Add follow-up",
+        )
 
     def test_smart_reminders_page_shows_no_follow_up_when_empty(self):
         self._login()
@@ -683,7 +703,31 @@ class FollowUpPageTests(unittest.TestCase):
         self.assertIn("No follow-up", html)
         self.assertIn("data-followup-empty", html)
         self.assertNotIn("data-followup-item", html)
-        self.assertIn('href="/calendar?add=follow-up"', html)
+        for marker in (
+            "data-open-followup-form",
+            'id="formModal"',
+            'id="eventForm"',
+            "Add to calendar",
+            'id="eventType"',
+            'id="eventCategory"',
+            'id="eventTitle"',
+            'id="eventDate"',
+            'id="eventReminder"',
+            'id="eventStart"',
+            'id="eventEnd"',
+            'id="eventProvider"',
+            'id="eventLocation"',
+            'id="eventNotes"',
+            'id="saveEventBtn"',
+            "window.INITIAL_FOLLOW_UP_REMINDERS = []",
+            "js/follow-up-page.js",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+        self.assertNotRegex(
+            html,
+            r"<a\b[^>]*href=\"/calendar\?add=follow-up\"[^>]*>[\s\S]*?Add follow-up",
+        )
 
     def test_smart_reminders_page_uses_fallback_for_missing_details(self):
         self._login()
@@ -813,6 +857,15 @@ class FollowUpAssetTests(unittest.TestCase):
         self.reminder_script = (
             ROOT / "app" / "static" / "js" / "follow-up-reminders.js"
         ).read_text(encoding="utf-8")
+        self.follow_up_page_script = (
+            ROOT / "app" / "static" / "js" / "follow-up-page.js"
+        ).read_text(encoding="utf-8")
+        self.follow_up_page_styles = (
+            ROOT / "app" / "static" / "css" / "follow-up-reminders.css"
+        ).read_text(encoding="utf-8")
+        self.follow_up_form_modal = (
+            ROOT / "app" / "templates" / "partials" / "follow_up_form_modal.html"
+        ).read_text(encoding="utf-8")
         self.reminder_styles = (
             ROOT / "app" / "static" / "css" / "reminders.css"
         ).read_text(encoding="utf-8")
@@ -901,6 +954,71 @@ class FollowUpAssetTests(unittest.TestCase):
         self.assertIn("js/follow-up-reminders.js", base)
         self.assertIn('id="reminderAlertStack"', alerts)
         self.assertIn('id="reminderActionToast"', alerts)
+
+    def test_follow_up_page_script_adds_and_updates_through_calendar_api(self):
+        for marker in (
+            'const EVENTS_ENDPOINT = "/api/calendar/events"',
+            "data-open-followup-form",
+            "data-edit-followup",
+            "INITIAL_FOLLOW_UP_REMINDERS",
+            "CSRF_TOKEN",
+            "X-CSRFToken",
+            'method: "POST"',
+            'method: "PUT"',
+            'type: "follow_up"',
+            "result.event",
+            "MediLinkReminders",
+            "renderList",
+            "emptyStateHtml",
+            "showToast",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.follow_up_page_script)
+
+    def test_shared_follow_up_form_modal_matches_calendar_fields(self):
+        calendar = (ROOT / "app" / "templates" / "calendar.html").read_text(
+            encoding="utf-8"
+        )
+        for marker in (
+            "partials/follow_up_form_modal.html",
+        ):
+            self.assertIn(marker, calendar)
+        for marker in (
+            'id="formModal"',
+            'id="eventForm"',
+            'id="formModalEyebrow"',
+            'id="formModalTitle"',
+            'id="formError"',
+            'id="eventType"',
+            'id="eventCategory"',
+            'id="eventTitle"',
+            'id="eventDate"',
+            'id="eventReminder"',
+            'id="eventStart"',
+            'id="eventEnd"',
+            'id="eventProvider"',
+            'id="eventProviderLabel"',
+            'id="eventProviderRequired"',
+            'id="eventLocation"',
+            'id="eventLocationLabel"',
+            'id="eventFollowUpHint"',
+            'id="eventNotes"',
+            'id="saveEventBtn"',
+            'data-close-modal',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.follow_up_form_modal)
+
+    def test_follow_up_page_styles_cover_inline_form_edit_and_empty_state(self):
+        for marker in (
+            "--cal-border",
+            ".followup-edit-btn",
+            ".followup-empty-state",
+            ".followup-reminder-details",
+            "@media (max-width: 640px)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.follow_up_page_styles)
 
 
 if __name__ == "__main__":
