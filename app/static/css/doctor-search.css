@@ -160,23 +160,23 @@
 }
 
 .availability-toggle:hover {
-  border-color: var(--brand-teal);
-  background: #f0fdfa;
+  border-color: var(--success-green);
+  background: var(--success-bg);
   color: var(--success-green);
 }
 
 .availability-toggle.is-active {
-  border-color: var(--brand-teal);
+  border-color: var(--success-green);
   background: var(--success-bg);
   color: var(--success-green);
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
 }
 
 .live-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--brand-teal);
+  background: var(--success-green);
   flex-shrink: 0;
   box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.42);
   animation: status-pulse 2.2s var(--ease-out) infinite;

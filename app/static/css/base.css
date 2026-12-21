@@ -20,10 +20,9 @@
     --brand-blue-deep: #1e3a8a;
     --brand-blue-soft: #e3edff;
     --brand-blue-softer: #f4f8ff;
-    --brand-teal: #0d9488;
     --brand-violet: #6366f1;
-    --brand-gradient: linear-gradient(135deg, #2563eb 0%, #3b82f6 48%, #14b8a6 120%);
-    --brand-gradient-soft: linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%);
+    --brand-gradient: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 52%, #60a5fa 100%);
+    --brand-gradient-soft: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
     --success-green: #047857;
     --success-bg: #d1fae5;
     --warning-amber: #b45309;
@@ -99,13 +98,13 @@ html {
 
 body {
     font-family: var(--font-sans);
-    /* Soft ambient mesh wash: blue, teal and a hint of violet over the page
-       colour, light enough that every card and text token keeps its contrast. */
+    /* Soft ambient mesh wash: layered blue tones over the page colour, light
+       enough that every card and text token keeps its contrast. */
     background-color: var(--bg-page);
     background-image:
         radial-gradient(1100px 620px at 6% -8%, rgba(37, 99, 235, 0.13), transparent 62%),
-        radial-gradient(900px 540px at 100% 2%, rgba(13, 148, 136, 0.11), transparent 58%),
-        radial-gradient(820px 600px at 48% 108%, rgba(99, 102, 241, 0.08), transparent 62%),
+        radial-gradient(900px 540px at 100% 2%, rgba(59, 130, 246, 0.1), transparent 58%),
+        radial-gradient(820px 600px at 48% 108%, rgba(96, 165, 250, 0.09), transparent 62%),
         linear-gradient(180deg, #f6f9fe 0%, #ffffff 46%, #f3f7fd 100%);
     background-repeat: no-repeat;
     color: var(--text-primary);
@@ -407,7 +406,7 @@ body select.select-control {
 
 .top-header {
     background: rgba(255, 255, 255, 0.76);
-    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 246, 255, 0.82) 55%, rgba(224, 243, 248, 0.76) 100%);
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(238, 246, 255, 0.82) 55%, rgba(224, 236, 255, 0.76) 100%);
     border-bottom: 1px solid rgba(214, 226, 242, 0.8);
     box-shadow: 0 10px 30px -24px rgba(15, 28, 51, 0.45);
     backdrop-filter: blur(16px) saturate(150%);
