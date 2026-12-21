@@ -81,6 +81,14 @@ class NotificationController(BaseController):
         self.notification_model.mark_all_read(user_id)
         return jsonify(self._payload(user_id))
 
+    def clear_notification(self, notification_id):
+        if not self.is_logged_in():
+            return jsonify({"error": "Please log in."}), 401
+
+        user_id = self.get_current_user_id()
+        self.notification_model.clear(notification_id, user_id)
+        return jsonify(self._payload(user_id))
+
     def create_notification(self):
         if not self.is_logged_in():
             return jsonify({"error": "Please log in."}), 401
