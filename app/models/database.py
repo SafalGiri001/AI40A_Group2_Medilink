@@ -301,9 +301,6 @@ class Database:
                     er_hours VARCHAR(150) NULL,
                     entrance VARCHAR(255) NULL,
                     tags VARCHAR(255) NULL,
-                    services JSON NULL,
-                    departments JSON NULL,
-                    facilities JSON NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -314,6 +311,47 @@ class Database:
                 {"specialty": "VARCHAR(255) DEFAULT NULL"},
             )
 
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_services (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    hospital_id INT NOT NULL,
+                    item_order INT NOT NULL DEFAULT 0,
+                    name VARCHAR(200) NOT NULL,
+                    CONSTRAINT fk_hospital_services_hospital FOREIGN KEY (hospital_id)
+                        REFERENCES hospitals (id) ON DELETE CASCADE,
+                    KEY idx_hospital_services_hospital (hospital_id, item_order)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_departments (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    hospital_id INT NOT NULL,
+                    item_order INT NOT NULL DEFAULT 0,
+                    name VARCHAR(200) NOT NULL,
+                    tags VARCHAR(255) NOT NULL DEFAULT '',
+                    doctor VARCHAR(160) NOT NULL DEFAULT '',
+                    role VARCHAR(160) NOT NULL DEFAULT '',
+                    CONSTRAINT fk_hospital_departments_hospital FOREIGN KEY (hospital_id)
+                        REFERENCES hospitals (id) ON DELETE CASCADE,
+                    KEY idx_hospital_departments_hospital (hospital_id, item_order)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS hospital_facilities (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    hospital_id INT NOT NULL,
+                    item_order INT NOT NULL DEFAULT 0,
+                    name VARCHAR(200) NOT NULL,
+                    description VARCHAR(500) NOT NULL DEFAULT '',
+                    CONSTRAINT fk_hospital_facilities_hospital FOREIGN KEY (hospital_id)
+                        REFERENCES hospitals (id) ON DELETE CASCADE,
+                    KEY idx_hospital_facilities_hospital (hospital_id, item_order)
+                )
+            """)
+
+            cls._normalize_hospital_details(db)
             cls._seed_hospitals(db)
 
             admin_email = getattr(config, "ADMIN_EMAIL", None)
@@ -903,6 +941,126 @@ class Database:
             cls._drop_column_if_exists(db, "doctor_specialties", "tag_name")
         if has_doctor_specialty:
             cls._drop_column_if_exists(db, "doctors", "specialty")
+
+    @staticmethod
+    def _json_list(value):
+        if value is None or value == "":
+            return []
+        if isinstance(value, list):
+            return value
+        if isinstance(value, (bytes, bytearray)):
+            value = value.decode("utf-8", errors="replace")
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (TypeError, ValueError):
+                return []
+        else:
+            parsed = value
+        return parsed if isinstance(parsed, list) else []
+
+    @staticmethod
+    def _has_hospital_details(db, table, hospital_id):
+        return bool(
+            db.fetch_one(
+                f"SELECT COUNT(*) AS total FROM {table} WHERE hospital_id = %s",
+                (hospital_id,),
+            )["total"]
+        )
+
+    @classmethod
+    def _copy_hospital_details(cls, db, row, legacy_columns):
+        hospital_id = row["id"]
+
+        if "services" in legacy_columns and not cls._has_hospital_details(
+            db, "hospital_services", hospital_id
+        ):
+            for order, item in enumerate(
+                cls._json_list(row.get("services")), start=1
+            ):
+                name = item.get("name") if isinstance(item, dict) else item
+                name = str(name or "").strip()[:200]
+                if name:
+                    db.execute(
+                        "INSERT INTO hospital_services "
+                        "(hospital_id, item_order, name) VALUES (%s, %s, %s)",
+                        (hospital_id, order, name),
+                    )
+
+        if "departments" in legacy_columns and not cls._has_hospital_details(
+            db, "hospital_departments", hospital_id
+        ):
+            for order, item in enumerate(
+                cls._json_list(row.get("departments")), start=1
+            ):
+                if isinstance(item, dict):
+                    name = item.get("name")
+                    tags = item.get("tags") or ""
+                    doctor = item.get("doctor") or ""
+                    role = item.get("role") or ""
+                else:
+                    name, tags, doctor, role = item, "", "", ""
+                if isinstance(tags, (list, tuple)):
+                    tags = ", ".join(str(tag) for tag in tags if tag)
+                name = str(name or "").strip()[:200]
+                if name:
+                    db.execute(
+                        "INSERT INTO hospital_departments "
+                        "(hospital_id, item_order, name, tags, doctor, role) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)",
+                        (
+                            hospital_id,
+                            order,
+                            name,
+                            str(tags).strip()[:255],
+                            str(doctor).strip()[:160],
+                            str(role).strip()[:160],
+                        ),
+                    )
+
+        if "facilities" in legacy_columns and not cls._has_hospital_details(
+            db, "hospital_facilities", hospital_id
+        ):
+            for order, item in enumerate(
+                cls._json_list(row.get("facilities")), start=1
+            ):
+                if isinstance(item, dict):
+                    name = item.get("name")
+                    description = item.get("desc") or item.get("description") or ""
+                else:
+                    name, description = item, ""
+                name = str(name or "").strip()[:200]
+                if name:
+                    db.execute(
+                        "INSERT INTO hospital_facilities "
+                        "(hospital_id, item_order, name, description) "
+                        "VALUES (%s, %s, %s, %s)",
+                        (
+                            hospital_id,
+                            order,
+                            name,
+                            str(description).strip()[:500],
+                        ),
+                    )
+
+    @classmethod
+    def _normalize_hospital_details(cls, db):
+        """Move hospital services, departments and facilities JSON into child tables."""
+        legacy_columns = [
+            column
+            for column in ("services", "departments", "facilities")
+            if cls._column_exists(db, "hospitals", column)
+        ]
+        if not legacy_columns:
+            return
+
+        selected = ", ".join(["id", *legacy_columns])
+        with db.transaction():
+            for row in db.fetch_all(f"SELECT {selected} FROM hospitals ORDER BY id"):
+                cls._copy_hospital_details(db, row, legacy_columns)
+
+        for column in legacy_columns:
+            cls._drop_column_if_exists(db, "hospitals", column)
 
     @classmethod
     def _prepare_prescription_tables(cls, db):
@@ -1671,9 +1829,6 @@ class Database:
             "er_hours",
             "entrance",
             "tags",
-            "services",
-            "departments",
-            "facilities",
         )
         for hospital in hospitals:
             db.execute(
@@ -1681,10 +1836,5 @@ class Database:
                 INSERT IGNORE INTO hospitals ({", ".join(columns)})
                 VALUES ({", ".join(["%s"] * len(columns))})
                 """,
-                tuple(
-                    json.dumps(hospital.get(column))
-                    if isinstance(hospital.get(column), (list, dict))
-                    else hospital.get(column)
-                    for column in columns
-                ),
+                tuple(hospital.get(column) for column in columns),
             )

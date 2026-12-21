@@ -1,5 +1,3 @@
-import json
-
 from app.models.base_model import BaseModel
 from app.models.database import Database
 from app.models.trauma_center_model import (
@@ -101,33 +99,41 @@ class HospitalModel(BaseModel):
                 f"""
                 SELECT id, name, facility_type, address, city, latitude,
                        longitude, overview, phone, emergency_phone,
-                       opd_hours, er_hours, specialty, tags, hours_badge,
-                       services AS services_json,
-                       departments AS departments_json,
-                       facilities AS facilities_json
+                       opd_hours, er_hours, specialty, tags, hours_badge
                 FROM hospitals
                 {where_clause}
                 """,
                 params,
             )
+            if not hospital:
+                return None
+
+            hospital["services"] = [
+                row["name"]
+                for row in db.fetch_all(
+                    "SELECT name FROM hospital_services "
+                    "WHERE hospital_id = %s ORDER BY item_order, id",
+                    (hospital["id"],),
+                )
+            ]
+            hospital["departments"] = [
+                dict(row)
+                for row in db.fetch_all(
+                    "SELECT name, tags, doctor, role FROM hospital_departments "
+                    "WHERE hospital_id = %s ORDER BY item_order, id",
+                    (hospital["id"],),
+                )
+            ]
+            hospital["facilities"] = [
+                {"name": row["name"], "desc": row["description"]}
+                for row in db.fetch_all(
+                    "SELECT name, description FROM hospital_facilities "
+                    "WHERE hospital_id = %s ORDER BY item_order, id",
+                    (hospital["id"],),
+                )
+            ]
         finally:
             db.close()
 
-        if hospital:
-            hospital["is_trauma"] = False
-            hospital["departments"] = HospitalModel._decode_json(
-                hospital["departments_json"]
-            )
-            hospital["facilities"] = HospitalModel._decode_json(
-                hospital["facilities_json"]
-            )
-            hospital["services"] = HospitalModel._decode_json(
-                hospital["services_json"]
-            )
+        hospital["is_trauma"] = False
         return hospital
-
-    @staticmethod
-    def _decode_json(value):
-        if isinstance(value, str):
-            return json.loads(value)
-        return value or []

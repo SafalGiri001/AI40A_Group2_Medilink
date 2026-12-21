@@ -1,4 +1,3 @@
-import json
 import re
 
 from app.models.base_model import BaseModel
@@ -34,7 +33,13 @@ class FacilityModel(BaseModel):
     ):
         query = """
             SELECT id AS hospital_id, id, name, facility_type, address, city,
-                   tags, entrance, hours_badge, services AS services_json,
+                   tags, entrance, hours_badge,
+                   (
+                       SELECT GROUP_CONCAT(hs.name ORDER BY hs.item_order, hs.id
+                                          SEPARATOR '\\n')
+                       FROM hospital_services hs
+                       WHERE hs.hospital_id = hospitals.id
+                   ) AS services_list,
                    (
                        6371 * ACOS(
                            COS(RADIANS(%s)) * COS(RADIANS(latitude))
@@ -69,16 +74,13 @@ class FacilityModel(BaseModel):
                 1,
                 round(float(facility["distance_km"]) * 3),
             )
-            facility["services"] = FacilityModel._decode_json(
-                facility["services_json"]
-            )
+            services = facility.pop("services_list", None) or ""
+            facility["services"] = [
+                service.strip()
+                for service in services.split("\n")
+                if service.strip()
+            ]
         return facilities
-
-    @staticmethod
-    def _decode_json(value):
-        if isinstance(value, str):
-            return json.loads(value)
-        return value or []
 
     def find_all_facilities(
         self, facility_type="", city="", q="", open_now=False, now=None
@@ -174,7 +176,11 @@ class FacilityModel(BaseModel):
         def fetch_hospital_rows(facility_type, conditions, params):
             query = (
                 "SELECT id, name, facility_type, address, city, phone, specialty, "
-                "hours_badge, er_hours, services, latitude, longitude FROM hospitals WHERE "
+                "hours_badge, er_hours, "
+                "(SELECT GROUP_CONCAT(hs.name ORDER BY hs.item_order, hs.id "
+                "SEPARATOR ', ') FROM hospital_services hs "
+                "WHERE hs.hospital_id = hospitals.id) AS services_summary, "
+                "latitude, longitude FROM hospitals WHERE "
                 + " AND ".join(conditions)
                 + " ORDER BY name"
             )
@@ -359,11 +365,7 @@ class FacilityModel(BaseModel):
         hours_badge = row["hours_badge"] or ""
         er_hours = row["er_hours"] or ""
         is_24 = "24" in hours_badge or "24" in er_hours
-        services = FacilityModel._decode_json(row["services"])
-        services_summary = ", ".join(
-            service if isinstance(service, str) else service.get("name", "")
-            for service in services
-        )
+        services_summary = (row.get("services_summary") or "").strip()
         return {
             "id": f"hospital-{row['id']}",
             "name": row["name"],

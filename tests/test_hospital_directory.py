@@ -1,5 +1,4 @@
 import datetime
-import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -82,7 +81,7 @@ def _hospital_row(**overrides):
         "specialty": "Multi-specialty & cardiac care",
         "hours_badge": "Open 24 hours",
         "er_hours": "Open 24 hours",
-        "services": json.dumps(["Cardiology", "Emergency"]),
+        "services_summary": "Cardiology, Emergency",
         "latitude": 27.7175,
         "longitude": 85.3455,
     }
@@ -101,7 +100,7 @@ def _pharmacy_row(**overrides):
         "specialty": "Pharmacy",
         "hours_badge": "Open 24 hours",
         "er_hours": "",
-        "services": json.dumps([]),
+        "services_summary": "",
         "latitude": 27.69,
         "longitude": 85.34,
     }
