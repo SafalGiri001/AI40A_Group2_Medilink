@@ -413,5 +413,17 @@ class PageMotionAndAccessibilityTests(unittest.TestCase):
             self.assertIn(token, base_css)
 
 
+    def test_signup_script_survives_missing_lucide_cdn(self):
+        script = read("app/static/js/signup.js")
+        template = read("app/templates/signup.html")
+        self.assertNotRegex(script, r"(?m)^lucide\.createIcons\(\)")
+        self.assertIn("if (window.lucide) {\n  lucide.createIcons();", script)
+        self.assertIn(
+            "if (window.lucide) {\n      lucide.createIcons({ nodes: [button.firstElementChild] });",
+            script,
+        )
+        self.assertIn("if (window.lucide) {\n      lucide.createIcons();", template)
+
+
 if __name__ == "__main__":
     unittest.main()

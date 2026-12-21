@@ -97,7 +97,9 @@
 
 {% block scripts %}
   <script>
-    lucide.createIcons();
+    if (window.lucide) {
+      lucide.createIcons();
+    }
   </script>
   <script src="{{ url_for('static', filename='js/signup.js') }}"></script>
 {% endblock %}
