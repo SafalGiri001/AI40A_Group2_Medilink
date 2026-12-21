@@ -274,5 +274,54 @@ class NotificationTestCase(unittest.TestCase):
         self.assertEqual(payload["counts"], {"direct": 0, "watching": 0})
 
 
+class NotificationAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.template = (
+            ROOT_PATH / "app" / "templates" / "partials" / "notification_center.html"
+        ).read_text(encoding="utf-8")
+        self.script = (
+            ROOT_PATH / "app" / "static" / "js" / "notifications.js"
+        ).read_text(encoding="utf-8")
+        self.styles = (
+            ROOT_PATH / "app" / "static" / "css" / "notifications.css"
+        ).read_text(encoding="utf-8")
+
+    def test_markup_has_badge_and_clear_all_controls(self):
+        for marker in (
+            'id="notificationBadge"',
+            'id="notificationReadAll"',
+            'id="notificationClearAll"',
+            "Mark all as read",
+            "Clear all",
+            'data-lucide="trash-2"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.template)
+
+    def test_client_clears_single_and_all_notifications(self):
+        for marker in (
+            'var CLEAR_ALL_URL = "/api/notifications/clear-all";',
+            "function clearNotification(id)",
+            "function clearAllNotifications()",
+            "optimisticRemove([id], false)",
+            "optimisticRemove([], true)",
+            '+ "/clear"',
+            "clearAll.addEventListener(\"click\", clearAllNotifications)",
+            'el("button", "notification-clear")',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+    def test_styles_cover_clear_actions(self):
+        for marker in (
+            ".notification-panel-actions",
+            ".notification-clear-all",
+            ".notification-clear",
+            ".notification-clear:hover",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.styles)
+
+
 if __name__ == "__main__":
     unittest.main()
