@@ -1,4 +1,5 @@
 import unittest
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -372,6 +373,44 @@ class ChangePasswordModelTests(unittest.TestCase):
         self.assertTrue(check_password_hash(stored_hash, "NewPass456"))
         self.assertEqual(user_id, 5)
         database.return_value.close.assert_called_once()
+
+
+class UserModelSaveTests(unittest.TestCase):
+    def test_save_creates_user_and_patient_in_one_transaction(self):
+        calls = []
+
+        class FakeDatabase:
+            def __init__(self):
+                self.transaction_entered = False
+                self.commits = 0
+
+            @contextmanager
+            def transaction(self):
+                self.transaction_entered = True
+                yield self
+                self.commits += 1
+
+            def execute(self, query, params=None):
+                calls.append((query, params))
+                return 42
+
+            def close(self):
+                pass
+
+        fake_db = FakeDatabase()
+        user = UserModel("Asha Rai", "asha@example.com", "Pass1234")
+        with patch("app.models.user_model.Database", return_value=fake_db):
+            user_id = user.save()
+
+        self.assertEqual(user_id, 42)
+        self.assertTrue(fake_db.transaction_entered)
+        self.assertEqual(fake_db.commits, 1)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("INSERT INTO users", calls[0][0])
+        self.assertIn("INSERT INTO patients", calls[1][0])
+        self.assertEqual(calls[1][1][0], 42)
+        self.assertEqual(calls[1][1][1], "ML-00042")
+        self.assertEqual(calls[1][1][2:], ("Asha Rai", "asha@example.com"))
 
 
 if __name__ == "__main__":

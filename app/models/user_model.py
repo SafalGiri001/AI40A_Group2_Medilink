@@ -61,15 +61,16 @@ class UserModel(BaseModel):
         """Insert this user and the patient record linked to it."""
         db = Database()
         try:
-            user_id = db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                (self.name, self.email, self.__password, self.role),
-            )
-            db.execute(
-                "INSERT INTO patients (user_id, patient_code, full_name, email) "
-                "VALUES (%s, %s, %s, %s)",
-                (user_id, f"ML-{user_id:05d}", self.name, self.email),
-            )
+            with db.transaction():
+                user_id = db.execute(
+                    "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+                    (self.name, self.email, self.__password, self.role),
+                )
+                db.execute(
+                    "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (user_id, f"ML-{user_id:05d}", self.name, self.email),
+                )
             return user_id
         finally:
             db.close()
