@@ -338,6 +338,14 @@ html[data-theme="dark"] .ec-tag-trauma {
   color: #fca5a5;
 }
 
+/* Facility map */
+
+html[data-theme="dark"] .filter-btn.active {
+  background-color: var(--brand-blue-soft);
+  color: var(--brand-blue);
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.35);
+}
+
 /* Hospital directory */
 
 html[data-theme="dark"] .facility-item {
