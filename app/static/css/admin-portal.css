@@ -233,11 +233,29 @@
     border-radius: var(--radius-md);
 }
 
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
 .admin-table th {
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--bg-subtle);
+    color: var(--text-secondary);
     font-size: 12px;
+    font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     white-space: nowrap;
+}
+
+.admin-table td {
+    padding: 15px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 13px;
 }
 
 .admin-table tbody tr:last-child td {
@@ -282,6 +300,14 @@
 
     .section-head {
         flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .admin-table th,
+    .admin-table td {
+        padding: 12px;
+        white-space: nowrap;
     }
 }
 

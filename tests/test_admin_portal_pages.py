@@ -451,6 +451,23 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         self.assertIn(".card-icon svg {", css)
         self.assertIn(".admin > span {", css)
 
+    def test_overview_table_uses_shared_admin_table_styles(self):
+        overview = (self.TEMPLATE_DIR / "adminmanagement.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('<div class="admin-table-wrap">', overview)
+        self.assertIn('<table class="admin-table">', overview)
+        self.assertNotIn("table-container", overview)
+        admin_css = (
+            ROOT / "app" / "static" / "css" / "admin-portal.css"
+        ).read_text(encoding="utf-8")
+        self.assertIn(".admin-table td {", admin_css)
+        ap_style = (
+            ROOT / "app" / "static" / "css" / "ap_style.css"
+        ).read_text(encoding="utf-8")
+        for legacy in (".table-container", "\n.active {", "\n.pending {"):
+            self.assertNotIn(legacy, ap_style)
+
     def test_admin_toolbar_controls_share_height_and_alignment(self):
         css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
             encoding="utf-8"

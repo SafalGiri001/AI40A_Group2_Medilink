@@ -245,46 +245,6 @@ body {
     margin-bottom: 24px;
 }
 
-.table-container {
-    overflow-x: auto;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-}
-
-th {
-    background-color: var(--bg-subtle);
-    color: var(--text-secondary);
-    font-weight: bold;
-}
-
-th, td {
-    padding: 15px;
-    border-bottom: 1px solid var(--border-color);
-    font-size: 13px;
-}
-
-td {
-    color: var(--text-secondary);
-}
-
-.active {
-    background-color: var(--success-bg);
-    color: var(--success-green);
-    padding: 6px 12px;
-    border-radius: var(--radius-pill);
-}
-
-.pending {
-    background-color: var(--warning-bg);
-    color: var(--warning-amber);
-    padding: 6px 12px;
-    border-radius: var(--radius-pill);
-}
-
 .empty-note {
     text-align: center;
     color: var(--text-muted);
@@ -365,10 +325,5 @@ td {
 
     .stat-card h2 {
         font-size: 23px;
-    }
-
-    th, td {
-        padding: 12px;
-        white-space: nowrap;
     }
 }
