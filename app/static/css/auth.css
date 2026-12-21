@@ -325,7 +325,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 46px;
+  height: 44px;
   background-color: var(--brand-blue);
   background-image: var(--brand-gradient);
   color: #ffffff;
