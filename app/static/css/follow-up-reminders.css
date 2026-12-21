@@ -3,11 +3,13 @@
 .followup-shell {
   --followup-teal: #0f766e;
   --followup-teal-soft: #e7f8f5;
+  --cal-border: #e6ecf4;
 }
 
 html[data-theme="dark"] .followup-shell {
   --followup-teal: #5eead4;
   --followup-teal-soft: rgba(20, 184, 166, 0.14);
+  --cal-border: #22324d;
 }
 
 .followup-eyebrow {
@@ -69,6 +71,13 @@ html[data-theme="dark"] .followup-shell {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+
+.followup-edit-btn {
+  height: 32px;
+  margin-left: auto;
+  padding: 0 10px;
+  font-size: 0.76rem;
 }
 
 .followup-reminder-details {
