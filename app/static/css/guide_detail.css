@@ -175,16 +175,25 @@
 .back-button {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 12px 20px;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
     background: var(--brand-blue);
     color: #ffffff;
     text-decoration: none;
     border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: var(--text-sm);
     font-weight: 600;
     transition: background-color var(--motion-base) var(--ease-standard),
         transform var(--motion-fast) var(--ease-standard),
         box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.back-button i,
+.back-button svg {
+    width: 16px;
+    height: 16px;
 }
 
 .back-button:hover {
