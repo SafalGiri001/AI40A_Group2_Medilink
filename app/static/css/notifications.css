@@ -34,6 +34,7 @@
 .notification-read-all:focus-visible,
 .notification-group-toggle:focus-visible,
 .notification-mark-read:focus-visible,
+.notification-clear:focus-visible,
 .notification-open:focus-visible,
 .notification-permission-note button:focus-visible {
     outline: 2px solid var(--brand-blue);
@@ -170,6 +171,26 @@
     color: var(--text-muted);
     cursor: default;
     opacity: 0.65;
+}
+
+.notification-panel-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.notification-panel-actions .notification-read-all {
+    margin-top: 0;
+}
+
+.notification-clear-all {
+    color: #b42318;
+}
+
+.notification-clear-all:hover:not(:disabled) {
+    background: #fef3f2;
 }
 
 .notification-toolbar {
@@ -503,6 +524,7 @@
 }
 
 .notification-mark-read,
+.notification-clear,
 .notification-open {
     display: inline-flex;
     align-items: center;
@@ -526,7 +548,8 @@
     color: var(--text-secondary);
 }
 
-.notification-mark-read svg {
+.notification-mark-read svg,
+.notification-clear svg {
     width: 13px;
     height: 13px;
 }
@@ -539,6 +562,20 @@
 
 .notification-card.is-read .notification-mark-read {
     opacity: 0.45;
+}
+
+.notification-clear {
+    width: 26px;
+    padding: 0;
+    border: 1px solid #dce6f2;
+    background: #ffffff;
+    color: var(--text-secondary);
+}
+
+.notification-clear:hover {
+    border-color: #f4c0ba;
+    background: #fef3f2;
+    color: #b42318;
 }
 
 .notification-open {
