@@ -165,6 +165,16 @@ class NotificationModel:
         finally:
             db.close()
 
+    def clear_all(self, user_id):
+        db = Database()
+        try:
+            db.execute(
+                "DELETE FROM notifications WHERE user_id = %s",
+                (int(user_id),),
+            )
+        finally:
+            db.close()
+
     def seed_demo_if_empty(self, user_id):
         db = Database()
         try:
