@@ -7,6 +7,7 @@
 {% block meta_description %}View your follow-up reminders with the date and time, what, where, and how details you added.{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/follow-up-reminders.css') }}" />
 {% endblock %}
 
@@ -29,91 +30,110 @@
           <i data-lucide="calendar-days" class="icon-xs" aria-hidden="true"></i>
           <span>Open calendar</span>
         </a>
-        <a href="{{ url_for('calendar.index', add='follow-up') }}" class="btn-primary-sm">
+        <button type="button" class="btn-primary-sm" data-open-followup-form>
           <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
           <span>Add follow-up</span>
-        </a>
+        </button>
       </div>
     </header>
 
-    {% if reminders %}
-      <section class="followup-reminder-list" aria-label="Your follow-up reminders" data-followup-list>
-        {% for item in reminders %}
-          <article
-            class="card followup-reminder-card"
-            data-followup-item
-            data-reminder-id="{{ item.record_id }}"
-            data-followup-date="{{ item.date }}"
-          >
-            <div class="followup-reminder-head">
-              <span class="followup-reminder-icon" aria-hidden="true">
-                <i data-lucide="bell-plus"></i>
-              </span>
-              <p class="followup-reminder-kicker">Follow-up reminder</p>
-            </div>
-
-            <dl class="followup-reminder-details">
-              <div class="followup-reminder-detail">
-                <dt>
-                  <i data-lucide="calendar-clock" aria-hidden="true"></i>
-                  <span>Date and time</span>
-                </dt>
-                <dd>
-                  <time datetime="{{ item.when_iso }}">{{ item.date_label }} · {{ item.time_label }}</time>
-                </dd>
+    <div id="followUpPageContent">
+      {% if reminders %}
+        <section class="followup-reminder-list" aria-label="Your follow-up reminders" data-followup-list>
+          {% for item in reminders %}
+            <article
+              class="card followup-reminder-card"
+              data-followup-item
+              data-reminder-id="{{ item.record_id }}"
+              data-followup-date="{{ item.date }}"
+            >
+              <div class="followup-reminder-head">
+                <span class="followup-reminder-icon" aria-hidden="true">
+                  <i data-lucide="bell-plus"></i>
+                </span>
+                <p class="followup-reminder-kicker">Follow-up reminder</p>
+                <button
+                  type="button"
+                  class="btn-outline-sm followup-edit-btn"
+                  data-edit-followup="{{ item.record_id }}"
+                  aria-label="Edit {{ item.what }}"
+                >
+                  <i data-lucide="pencil" class="icon-xs" aria-hidden="true"></i>
+                  <span>Edit</span>
+                </button>
               </div>
 
-              <div class="followup-reminder-detail">
-                <dt>
-                  <i data-lucide="clipboard-list" aria-hidden="true"></i>
-                  <span>What</span>
-                </dt>
-                <dd>
-                  {{ item.what }}
-                  {% if item.provider %}
-                    <span class="followup-reminder-sub">{{ item.provider }}</span>
-                  {% endif %}
-                </dd>
-              </div>
+              <dl class="followup-reminder-details">
+                <div class="followup-reminder-detail">
+                  <dt>
+                    <i data-lucide="calendar-clock" aria-hidden="true"></i>
+                    <span>Date and time</span>
+                  </dt>
+                  <dd>
+                    <time datetime="{{ item.when_iso }}">{{ item.date_label }} · {{ item.time_label }}</time>
+                  </dd>
+                </div>
 
-              <div class="followup-reminder-detail">
-                <dt>
-                  <i data-lucide="map-pin" aria-hidden="true"></i>
-                  <span>Where</span>
-                </dt>
-                <dd>{{ item.where }}</dd>
-              </div>
+                <div class="followup-reminder-detail">
+                  <dt>
+                    <i data-lucide="clipboard-list" aria-hidden="true"></i>
+                    <span>What</span>
+                  </dt>
+                  <dd>
+                    {{ item.what }}
+                    {% if item.provider %}
+                      <span class="followup-reminder-sub">{{ item.provider }}</span>
+                    {% endif %}
+                  </dd>
+                </div>
 
-              <div class="followup-reminder-detail">
-                <dt>
-                  <i data-lucide="list-checks" aria-hidden="true"></i>
-                  <span>How</span>
-                </dt>
-                <dd>{{ item.how }}</dd>
-              </div>
-            </dl>
-          </article>
-        {% endfor %}
-      </section>
-    {% else %}
-      <section class="card followup-empty-state" data-followup-empty aria-labelledby="followupEmptyTitle">
-        <span class="followup-empty-icon" aria-hidden="true">
-          <i data-lucide="calendar-x"></i>
-        </span>
-        <h2 id="followupEmptyTitle">No follow-up</h2>
-        <p>
-          No follow-up reminders have been added yet. Add one from your calendar and its date and time, what, where, and how will appear here.
-        </p>
-        <a href="{{ url_for('calendar.index', add='follow-up') }}" class="btn-primary-sm">
-          <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
-          <span>Add follow-up</span>
-        </a>
-      </section>
-    {% endif %}
+                <div class="followup-reminder-detail">
+                  <dt>
+                    <i data-lucide="map-pin" aria-hidden="true"></i>
+                    <span>Where</span>
+                  </dt>
+                  <dd>{{ item.where }}</dd>
+                </div>
+
+                <div class="followup-reminder-detail">
+                  <dt>
+                    <i data-lucide="list-checks" aria-hidden="true"></i>
+                    <span>How</span>
+                  </dt>
+                  <dd>{{ item.how }}</dd>
+                </div>
+              </dl>
+            </article>
+          {% endfor %}
+        </section>
+      {% else %}
+        <section class="card followup-empty-state" data-followup-empty aria-labelledby="followupEmptyTitle">
+          <span class="followup-empty-icon" aria-hidden="true">
+            <i data-lucide="calendar-x"></i>
+          </span>
+          <h2 id="followupEmptyTitle">No follow-up</h2>
+          <p>
+            No follow-up reminders have been added yet. Add one here and its date and time, what, where, and how will appear here and in your calendar.
+          </p>
+          <button type="button" class="btn-primary-sm" data-open-followup-form>
+            <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
+            <span>Add follow-up</span>
+          </button>
+        </section>
+      {% endif %}
+    </div>
+
+    {% include "partials/follow_up_form_modal.html" %}
+    <div class="cal-toast" id="followUpPageToast" role="status" aria-live="polite" hidden></div>
   </main>
 {% endblock %}
 
 {% block scripts %}
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
+    window.INITIAL_FOLLOW_UP_REMINDERS = {{ reminders | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/follow-up-page.js') }}" defer></script>
   <script>
     lucide.createIcons();
   </script>
