@@ -4,6 +4,7 @@
   <div class="portal-shell">
     {% include "partials/portal_menu.html" %}
     <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true"></div>
+    {% include "partials/reminder_alerts.html" %}
 
     <div class="portal-body">
       {% set portal_menu_toggle = true %}
@@ -23,4 +24,5 @@
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
   {% block page_scripts %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/follow-up-reminders.js') }}" defer></script>
 {% endblock %}
