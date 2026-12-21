@@ -47,6 +47,27 @@ Development-only package (`requirements-dev.txt`):
 | FOSSGIS OSRM demo servers (`routing.openstreetmap.de`) | Public demo service, OSRM (BSD-2-Clause) | Walking, cycling and driving routes |
 | OpenRouteService | API terms of the configured account | Optional directions provider when `OPENROUTE_API_KEY` is set |
 
+## External navigation links (Google Maps)
+
+The Facility Map's **Start Navigation** button (trauma centres) and the
+**Open in Navigation** / **Get directions** buttons on hospital profiles and
+emergency finder results open Google Maps in a new browser tab
+(`google.com/maps/dir/` or `google.com/maps/search/`). MediLink does not embed
+the Google Maps JavaScript SDK and does not send location data to Google from
+its server.
+
+The Facility Map builds the outbound URL in the user's browser. For **Start
+Navigation**, the `origin` parameter contains the user's latitude and longitude
+when they have shared their location, or Kathmandu's default coordinates
+(`27.688, 85.318`) when location is unavailable or denied, and `destination`
+contains the facility's latitude and longitude. The profile and emergency
+finder links send only the facility name and address as a search query, without
+the user's coordinates. Google receives these URL parameters and standard
+request data such as IP address and user agent when the link is clicked, under
+the [Google Maps Platform Terms of Service](https://cloud.google.com/maps-platform/terms)
+and [Google Privacy Policy](https://policies.google.com/privacy). Google Maps
+is a trademark of Google LLC.
+
 ## External AI service
 
 MediBot can forward a user's chat message to the Google Gemini API when

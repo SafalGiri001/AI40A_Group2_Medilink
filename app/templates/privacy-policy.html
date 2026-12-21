@@ -18,7 +18,7 @@
         </div>
 
         <h1 class="page-title">Privacy Policy</h1>
-        <p class="doc-meta">Last updated: November 2026 · Effective for MediLink Web Platform</p>
+        <p class="doc-meta">Last updated: December 2026 · Effective for MediLink Web Platform</p>
 
         <div class="notice-box">
           <strong>Your health information stays private and secure.</strong> MediLink only collects the data needed to help you locate healthcare facilities, manage your personal health records, and receive reminders.
@@ -48,10 +48,12 @@
         </section>
 
         <section class="legal-section">
-          <h2>3. Third-Party Services & APIs</h2>
-          <p>To deliver core functionality, MediLink integrates trusted external services:</p>
+          <h2>3. Third-Party Services &amp; APIs</h2>
+          <p>To deliver core functionality, MediLink uses the following external services and outbound links:</p>
           <ul>
-            <li><strong>Google Maps Platform:</strong> Receives location coordinates or search queries to display map markers, proximity distances, and directions.</li>
+            <li><strong>OpenStreetMap tiles:</strong> Your browser requests base-map tiles from OpenStreetMap servers, which receive standard request data such as your IP address.</li>
+            <li><strong>Routing providers (OSRM / OpenRouteService):</strong> When you request directions, location and facility coordinates are sent through MediLink's directions endpoint to the configured routing provider to calculate the route.</li>
+            <li><strong>Google Maps (external link only):</strong> MediLink does not embed Google Maps or send your location to Google from its server. Clicking <em>Start Navigation</em>, <em>Open in Navigation</em> or <em>Get directions</em> opens Google Maps in a new tab. For <em>Start Navigation</em>, the link contains your shared location coordinates as the origin (or Kathmandu's default coordinates if location is unavailable) and the facility coordinates as the destination. The profile and emergency finder links contain only the facility name and address as a search query. When you click, Google receives those URL parameters and standard browser request data under Google's Terms of Service and Privacy Policy.</li>
             <li><strong>MediBot AI Provider:</strong> Processes your chat messages to return general health information. Please avoid entering sensitive personal identifiers (such as full name, citizenship ID, or contact numbers) inside MediBot prompts.</li>
             <li><strong>Email Delivery Service:</strong> Used strictly for account verification and time-limited password reset links.</li>
           </ul>
