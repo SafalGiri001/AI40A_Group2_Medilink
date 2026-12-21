@@ -1,7 +1,7 @@
 from datetime import date
 from re import fullmatch, search
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, session, url_for
 from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
@@ -51,6 +51,8 @@ class ProfileController(BaseController):
                     profile=profile,
                 ), 400
             user.update_profile(user_id)
+            session["user_name"] = profile["name"]
+            session["user_email"] = profile["email"]
             flash("Your profile has been updated.", "success")
             return redirect(url_for("profile.profile"))
 

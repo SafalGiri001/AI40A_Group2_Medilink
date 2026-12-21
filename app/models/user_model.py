@@ -156,6 +156,10 @@ class UserModel(BaseModel):
                     "VALUES (%s, %s) ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
                     (user_id, allergies),
                 )
+                db.execute(
+                    "UPDATE patients SET full_name = %s, email = %s WHERE user_id = %s",
+                    (self.name, self.email, user_id),
+                )
         finally:
             db.close()
 

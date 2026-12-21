@@ -561,7 +561,7 @@ class EmergencyQRTests(unittest.TestCase):
             user.update_profile(7)
 
         self.assertTrue(fake_db.transaction_entered)
-        self.assertEqual(len(calls), 2)
+        self.assertEqual(len(calls), 3)
         self.assertIn("UPDATE users", calls[0][0])
         self.assertNotIn("allergies", calls[0][0])
         self.assertEqual(calls[0][1][-1], 7)
@@ -571,6 +571,8 @@ class EmergencyQRTests(unittest.TestCase):
             " ".join(calls[1][0].split()),
         )
         self.assertEqual(calls[1][1], (7, ""))
+        self.assertIn("UPDATE patients SET full_name", calls[2][0])
+        self.assertEqual(calls[2][1], ("Asha Rai", "asha@example.com", 7))
 
     def test_rotate_emergency_token_increments_version_in_database(self):
         calls = []

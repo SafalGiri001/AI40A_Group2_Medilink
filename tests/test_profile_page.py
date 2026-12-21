@@ -181,6 +181,9 @@ class ProfilePageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/profile", response.headers["Location"])
         user_model_class.return_value.update_profile.assert_called_once_with(1)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_name"], "Asha Rai")
+            self.assertEqual(session["user_email"], "asha@example.com")
 
     def test_overlong_profile_fields_are_rejected(self):
         self._log_in()
