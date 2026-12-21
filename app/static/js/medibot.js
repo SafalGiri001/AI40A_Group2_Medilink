@@ -1,0 +1,234 @@
+(function () {
+  "use strict";
+
+  const root = document.getElementById("medibot");
+  const launcher = document.getElementById("medibotLauncher");
+  const panel = document.getElementById("medibotPanel");
+  const closeButton = document.getElementById("medibotClose");
+  const form = document.getElementById("medibotForm");
+  const input = document.getElementById("medibotInput");
+  const sendButton = document.getElementById("medibotSend");
+  const csrfInput = document.getElementById("medibotCsrfToken");
+  const messagesEl = document.getElementById("medibotMessages");
+
+  if (!root || !launcher || !panel || !form || !input || !messagesEl) return;
+
+  const MAX_MESSAGE_LENGTH = 1000;
+  const UNAVAILABLE_REPLY =
+    "MediBot is temporarily unavailable. Please try again shortly. For urgent " +
+    "symptoms, call your local emergency number or use Emergency Support.";
+  const EMERGENCY_LINK = { label: "Emergency Support", url: "/emergency-support" };
+
+  const history = [];
+  let sending = false;
+  let typing = null;
+
+  function csrfToken() {
+    return csrfInput ? csrfInput.value : "";
+  }
+
+  function normalizeLink(link) {
+    if (!link || typeof link !== "object") return null;
+    if (typeof link.label !== "string" || typeof link.url !== "string") return null;
+    if (!link.url.startsWith("/") || link.url.startsWith("//")) return null;
+    return { label: link.label, url: link.url };
+  }
+
+  function scrollToBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function createMessageElement(message) {
+    const item = document.createElement("div");
+    item.className =
+      "medibot-message medibot-message-" +
+      (message.role === "user" ? "user" : "assistant");
+    if (message.emergency) item.classList.add("medibot-message-emergency");
+    if (message.error) item.classList.add("medibot-message-error");
+
+    const text = document.createElement("p");
+    text.className = "medibot-message-text";
+    text.textContent = message.text;
+    item.appendChild(text);
+
+    const link = normalizeLink(message.link);
+    if (link) {
+      const anchor = document.createElement("a");
+      anchor.className = "medibot-message-link";
+      anchor.href = link.url;
+      anchor.textContent = link.label;
+      item.appendChild(anchor);
+    }
+
+    return item;
+  }
+
+  function appendMessage(message) {
+    messagesEl.appendChild(createMessageElement(message));
+    history.push(message);
+    scrollToBottom();
+  }
+
+  function setBusy(busy) {
+    sendButton.disabled = busy;
+    sendButton.setAttribute(
+      "aria-label",
+      busy ? "Sending message" : "Send message"
+    );
+    form.setAttribute("aria-busy", String(busy));
+  }
+
+  function hideTyping() {
+    if (typing) {
+      typing.remove();
+      typing = null;
+    }
+  }
+
+  function showTyping() {
+    hideTyping();
+    typing = document.createElement("div");
+    typing.className =
+      "medibot-message medibot-message-assistant medibot-typing";
+    typing.setAttribute("role", "status");
+    typing.setAttribute("aria-label", "MediBot is thinking");
+    for (let index = 0; index < 3; index += 1) {
+      const dot = document.createElement("span");
+      dot.className = "medibot-typing-dot";
+      typing.appendChild(dot);
+    }
+    messagesEl.appendChild(typing);
+    scrollToBottom();
+  }
+
+  function autoResizeInput() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 110) + "px";
+  }
+
+  function isOpen() {
+    return !panel.hidden;
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    launcher.setAttribute("aria-expanded", String(open));
+    launcher.setAttribute(
+      "aria-label",
+      open ? "Close MediBot assistant" : "Open MediBot assistant"
+    );
+    if (open) {
+      scrollToBottom();
+      window.setTimeout(function () {
+        input.focus();
+      }, 0);
+    }
+  }
+
+  async function sendMessage(rawText) {
+    const messageText = String(rawText || "").trim();
+    if (!messageText || sending) return;
+
+    if (messageText.length > MAX_MESSAGE_LENGTH) {
+      appendMessage({
+        role: "assistant",
+        text: "Message must be " + MAX_MESSAGE_LENGTH + " characters or fewer.",
+        error: true,
+      });
+      return;
+    }
+
+    sending = true;
+    setBusy(true);
+    appendMessage({ role: "user", text: messageText });
+    input.value = "";
+    autoResizeInput();
+    showTyping();
+
+    try {
+      const response = await fetch("/api/medibot/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": csrfToken(),
+        },
+        body: JSON.stringify({ message: messageText }),
+      });
+      const data = await response.json().catch(function () {
+        return {};
+      });
+      hideTyping();
+
+      if (!response.ok) {
+        const fallbackLink = response.status === 503 ? EMERGENCY_LINK : null;
+        appendMessage({
+          role: "assistant",
+          text:
+            (typeof data.reply === "string" && data.reply.trim()) ||
+            data.error ||
+            UNAVAILABLE_REPLY,
+          link: normalizeLink(data.link) || fallbackLink,
+          emergency: Boolean(data.emergency),
+          error: true,
+        });
+        return;
+      }
+
+      appendMessage({
+        role: "assistant",
+        text:
+          (typeof data.reply === "string" && data.reply.trim()) ||
+          UNAVAILABLE_REPLY,
+        link: normalizeLink(data.link),
+        emergency: Boolean(data.emergency),
+      });
+    } catch (error) {
+      hideTyping();
+      appendMessage({
+        role: "assistant",
+        text: UNAVAILABLE_REPLY,
+        link: EMERGENCY_LINK,
+        error: true,
+      });
+    } finally {
+      sending = false;
+      setBusy(false);
+      if (isOpen()) input.focus();
+    }
+  }
+
+  launcher.addEventListener("click", function () {
+    setOpen(!isOpen());
+  });
+
+  if (closeButton) {
+    closeButton.addEventListener("click", function () {
+      setOpen(false);
+      launcher.focus();
+    });
+  }
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && isOpen()) {
+      setOpen(false);
+      launcher.focus();
+    }
+  });
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    sendMessage(input.value);
+  });
+
+  input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage(input.value);
+    }
+  });
+
+  input.addEventListener("input", autoResizeInput);
+
+  setOpen(false);
+  setBusy(false);
+})();
