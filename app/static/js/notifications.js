@@ -404,6 +404,20 @@
     });
     actions.appendChild(markButton);
 
+    var clearButton = el("button", "notification-clear");
+    clearButton.type = "button";
+    clearButton.title = "Clear notification";
+    clearButton.setAttribute(
+      "aria-label",
+      "Clear " + (item.group_code || "notification")
+    );
+    clearButton.appendChild(icon("trash-2"));
+    clearButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      clearNotification(item.id);
+    });
+    actions.appendChild(clearButton);
+
     if (link) {
       var openLink = el("a", "notification-open");
       openLink.href = link;
