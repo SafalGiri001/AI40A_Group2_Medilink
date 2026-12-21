@@ -34,11 +34,19 @@ python seed.py
 ```
 
 The script creates any missing tables, then inserts or updates in place 24
-sample doctors across 7 specialties, 12 sample trauma centers, the demo patient
-accounts, emergency contacts, drug interaction rules and first aid guides. It
-prints a confirmation when it finishes. Running it again updates those same
-rows in place instead of duplicating them, and rows that are not part of the
-sample data are left untouched.
+sample doctors across 7 specialties, 12 sample trauma centers, the checked
+hospital directory (92 hospitals with normalized services, departments and
+facilities), the demo patient accounts, emergency contacts, drug interaction
+rules and first aid guides. It prints a confirmation when it finishes. Running
+it again updates those same rows in place instead of duplicating them, and rows
+that are not part of the sample data are left untouched.
+
+The schema stores hospital services, departments and facilities in normalized
+child tables (`hospital_services`, `hospital_departments`,
+`hospital_facilities`), doctor specialties in `specialties` /
+`doctor_specialties`, and patient allergies only in
+`patient_health_profiles`. `python setup_db.py` migrates legacy duplicate
+columns and reruns safely.
 
 Pass `--reset` to delete the doctors, specialties and trauma centers that are
 not part of the sample data:
@@ -62,7 +70,9 @@ The Emergency QR page at `/emergency-qr` stores saved details in
 `patient_health_profiles` and the QR token version in
 `users.emergency_qr_version`. Existing databases need to run `python setup_db.py`
 once after pulling this update so the new columns and table are created in
-place and existing allergies are copied into `users.allergies`.
+place. Allergies are stored canonically in `patient_health_profiles`; any legacy
+`users.allergies` values are migrated there and the duplicate column is
+dropped.
 
 Audit events for the emergency QR page are written to `LOG_FILE` (default
 `instance/logs/medilink.log`) at `LOG_LEVEL` (default `INFO`). Both can be set
@@ -125,6 +135,31 @@ pip install -r requirements-dev.txt
 coverage run --source=app -m unittest discover -s tests -t . -q
 coverage report -m
 ```
+
+## Architecture and security
+
+MediLink follows a three-tier MVC layout: routes define URL maps, controllers
+handle request validation and responses, models own SQL through the shared
+database layer, and Jinja templates render pages. Blueprints group each feature
+(auth, dashboard, doctors, map, vault, prescriptions, emergency, admin and
+MediBot).
+
+Security and privacy controls include:
+
+- Secret-key validation and fail-fast startup checks; optional TLS for MySQL.
+- CSRF protection on every server POST form and JSON endpoint, session cookie
+  hardening (`HttpOnly`, `SameSite=Lax`, configurable `Secure`) and POST-only
+  logout.
+- Rate limits for login, signup, password change and MediBot chat.
+- Security headers on every response: CSP, `X-Content-Type-Options`,
+  `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`.
+- `Cache-Control: no-store` on authenticated and sensitive pages so personal
+  health data is not left in browser caches.
+- Private upload storage with file-signature, size and ownership validation.
+- Custom 403/404/405/413/500 pages for browsers and JSON error bodies for
+  `/api/` routes, with application errors written to `LOG_FILE`.
+- Passwords stored as Werkzeug hashes; the admin portal is role-guarded and
+  read-only.
 
 ## Licence and third-party notices
 
