@@ -440,6 +440,17 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         self.assertIn("top: 50%;\n    transform: translateY(-50%);", css)
         self.assertIn(".readonly-note i,\n.readonly-note svg {", css)
 
+    def test_stat_card_icons_use_soft_tile_and_mobile_hides_only_name(self):
+        css = (ROOT / "app" / "static" / "css" / "ap_style.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(
+            css,
+            r"\.card-icon\s*\{[^}]*display:\s*inline-flex;[^}]*width:\s*40px;[^}]*height:\s*40px;",
+        )
+        self.assertIn(".card-icon svg {", css)
+        self.assertIn(".admin > span {", css)
+
     def test_admin_toolbar_controls_share_height_and_alignment(self):
         css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
             encoding="utf-8"
