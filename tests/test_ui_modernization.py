@@ -166,7 +166,8 @@ class LiveIndicatorTests(unittest.TestCase):
         controller = read("app/controllers/emergency_controller.py")
         for token in (
             "from app.utils.opening_hours import NEPAL_TZ, is_open_now",
-            '"open_now": is_open_now(hospital.get("hours_badge") or "")',
+            'bool(hospital.get("emergency_24_7"))',
+            'is_open_now(hospital.get("hours_badge") or "")',
             "open_count=sum(",
         ):
             self.assertIn(token, controller)
