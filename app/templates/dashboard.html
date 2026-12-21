@@ -190,6 +190,65 @@
           </a>
         </section>
 
+        <!-- Active Follow-up Reminders -->
+        <section class="card section-card followup-card" id="activeFollowUpReminders" aria-labelledby="followup-heading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <span class="section-icon-badge" aria-hidden="true">
+                <i data-lucide="bell-plus" class="icon-sm"></i>
+              </span>
+              <div>
+                <h2 id="followup-heading" class="card-title">Active Follow-up Reminders</h2>
+                <p class="card-subtitle">Doctor-recommended check-ups you still need to attend</p>
+              </div>
+            </div>
+            <div class="followup-head-actions">
+              <span class="followup-count-badge"><span data-followup-count>{{ active_follow_up_reminders|length }}</span> active</span>
+              <a href="{{ url_for('calendar.index', add='follow-up') }}" class="btn-primary-sm" data-add-followup-link>
+                <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
+                <span>Add follow-up</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="followup-permission" data-reminder-permission>
+            <p class="followup-permission-note">Allow browser notifications to see follow-up alerts at the scheduled time.</p>
+          </div>
+
+          <div class="reminder-list followup-list" id="activeFollowUpList" data-followup-list{% if not active_follow_up_reminders %} hidden{% endif %}>
+            {% for item in active_follow_up_reminders %}
+              <article class="reminder-item followup-item" data-followup-item data-reminder-id="{{ item.record_id }}">
+                <div class="followup-item-main">
+                  <span class="status-pill {{ item.pill_class }}" data-followup-badge>{{ item.badge }}</span>
+                  <div class="reminder-title">{{ item.title }}</div>
+                  <div class="reminder-meta">{{ item.meta }}</div>
+                  <div class="followup-snoozed" data-followup-snoozed{% if not item.snoozed_meta %} hidden{% endif %}>{{ item.snoozed_meta }}</div>
+                </div>
+                <div class="followup-actions">
+                  <select class="followup-snooze-select" data-reminder-snooze-minutes aria-label="Snooze duration for {{ item.title }}">
+                    <option value="5">5 min</option>
+                    <option value="10" selected>10 min</option>
+                    <option value="15">15 min</option>
+                    <option value="30">30 min</option>
+                    <option value="60">1 hour</option>
+                  </select>
+                  <button type="button" class="btn-outline-sm" data-reminder-action="snooze">
+                    <i data-lucide="clock" class="icon-xs" aria-hidden="true"></i>
+                    <span>Snooze</span>
+                  </button>
+                  <button type="button" class="btn-outline-sm followup-dismiss-btn" data-reminder-action="dismiss">
+                    <i data-lucide="bell-off" class="icon-xs" aria-hidden="true"></i>
+                    <span>Dismiss</span>
+                  </button>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+          <p class="empty-state followup-empty" data-followup-empty{% if active_follow_up_reminders %} hidden{% endif %}>
+            No active follow-up reminders. Add one from your calendar so you remember your next check-up.
+          </p>
+        </section>
+
         <!-- Reminders Feed -->
         <section class="card section-card" aria-labelledby="reminders-heading">
           <div class="card-header">
