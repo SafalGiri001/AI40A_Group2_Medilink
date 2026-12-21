@@ -85,6 +85,13 @@ class ToolbarControlConsistencyTests(unittest.TestCase):
         self.assertNotIn("btn-secondary-sm", template)
         self.assertIn("btn-outline-sm", template)
 
+    def test_dark_theme_styles_file_buttons_and_active_map_filter(self):
+        theme = read("app/static/css/theme.css")
+        self.assertIn('html[data-theme="dark"] input[type="file"]::file-selector-button {', theme)
+        self.assertIn('html[data-theme="dark"] input[type="file"]::file-selector-button:hover {', theme)
+        active = rule_body(theme, 'html[data-theme="dark"] .filter-btn.active')
+        self.assertIn("background-color: var(--brand-blue-soft)", active)
+
 
 if __name__ == "__main__":
     unittest.main()
