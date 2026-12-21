@@ -64,6 +64,12 @@ def create_admin_test_app():
             [("/dashboard", "dashboard", "dashboard")],
         )
     )
+    app.register_blueprint(
+        _stub_blueprint(
+            "emergency",
+            [("/emergency-support", "emergency_support", "emergency-support")],
+        )
+    )
 
     admin_routes = AdminRoutes()
     admin_routes.register()
