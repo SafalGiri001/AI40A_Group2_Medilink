@@ -216,7 +216,7 @@
         '<h2 id="followupEmptyTitle">No follow-up</h2>' +
         "<p>No follow-up reminders have been added yet. Add one here and its date and time, what, where, and how will appear here and in your calendar.</p>" +
         '<button type="button" class="btn-primary-sm" data-open-followup-form>' +
-          '<i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i><span>Add follow-up</span>' +
+          '<i data-lucide="plus" class="icon-xs" aria-hidden="true"></i><span>Add follow-up</span>' +
         "</button>" +
       "</section>"
     );
