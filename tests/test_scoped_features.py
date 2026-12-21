@@ -152,8 +152,9 @@ class ScopedFeatureTests(unittest.TestCase):
             longitude=85.3240,
         )
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
+    def test_hospital_profile_uses_the_canonical_url(self, get_by_id, get_reviews):
         get_by_id.return_value = {
             "id": 4,
             "name": "Test Hospital",
@@ -172,6 +173,7 @@ class ScopedFeatureTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         get_by_id.assert_called_once_with(4)
+        get_reviews.assert_called_once_with(4, None)
         self.assertIn(b"Test Hospital", response.data)
 
 

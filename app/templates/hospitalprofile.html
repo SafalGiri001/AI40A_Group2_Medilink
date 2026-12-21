@@ -208,12 +208,114 @@
           </div>
         </div>
 
+        <section class="card section-card reviews-card" id="hospitalReviews" aria-labelledby="hospitalReviewsHeading">
+          <div class="reviews-header">
+            <div>
+              <h2 id="hospitalReviewsHeading">Patient Reviews</h2>
+              <p class="section-sub" id="hospitalReviewSummary">
+                {% if review_count %}
+                  Rated {{ '%.1f'|format(review_average) }} out of 5 from {{ review_count }} review{{ '' if review_count == 1 else 's' }}.
+                {% else %}
+                  Share your experience at this hospital.
+                {% endif %}
+              </p>
+            </div>
+          </div>
+
+          <div class="reviews-list" id="hospitalReviewsList">
+            {% for rev in reviews %}
+              <article class="review-item" data-review-id="{{ rev.id }}">
+                <div class="review-head">
+                  <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
+                    {% for _ in range(rev.rating) %}
+                      <span class="star-icon" aria-hidden="true">&#9733;</span>
+                    {% endfor %}
+                  </div>
+                  <span class="review-date">
+                    {{ rev.display_date }}{% if rev.edited %} &middot; Edited{% endif %}
+                  </span>
+                </div>
+                <p class="review-quote">"{{ rev.comment }}"</p>
+                <div class="reviewer-row">
+                  <span class="reviewer-avatar" aria-hidden="true">
+                    <i data-lucide="user" class="reviewer-user-icon"></i>
+                  </span>
+                  <span class="reviewer-name">- {{ rev.patient_name }}</span>
+                  {% if rev.is_own %}
+                    <span class="own-badge">Your review</span>
+                    <div class="review-actions">
+                      <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="{{ rev.id }}">
+                        <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
+                        Edit
+                      </button>
+                      <button type="button" class="review-action-btn review-action-danger" data-review-action="delete" data-review-id="{{ rev.id }}">
+                        <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
+                        Delete
+                      </button>
+                    </div>
+                  {% endif %}
+                </div>
+              </article>
+            {% else %}
+              <p class="reviews-empty">No patient reviews yet.</p>
+            {% endfor %}
+          </div>
+
+          {% if session.get('user_id') %}
+            <div id="hospitalReviewFormWrap"{% if own_review %} hidden{% endif %}>
+              <form class="hospital-review-form" id="hospitalReviewForm">
+                <h3 id="hospitalReviewFormTitle">{{ 'Edit your review' if own_review else 'Write a review' }}</h3>
+                <div class="star-picker" id="hospitalStarPicker" role="radiogroup" aria-label="Your rating">
+                  {% for value in [1, 2, 3, 4, 5] %}
+                    <label class="star-choice" title="{{ value }} star{{ '' if value == 1 else 's' }}">
+                      <input type="radio" name="rating" value="{{ value }}"{% if value == (own_review.rating if own_review else 5) %} checked{% endif %} />
+                      <span aria-hidden="true">&#9733;</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <textarea
+                  id="hospitalReviewComment"
+                  rows="3"
+                  maxlength="1000"
+                  required
+                  aria-label="Your review"
+                  placeholder="Share your experience at this hospital..."
+                >{{ own_review.comment if own_review else '' }}</textarea>
+                <div class="review-form-actions">
+                  <button type="submit" class="review-submit-btn" id="hospitalSubmitReviewBtn">
+                    {{ 'Save changes' if own_review else 'Submit review' }}
+                  </button>
+                  <button type="button" class="review-cancel-btn" id="hospitalCancelEditBtn"{% if not own_review %} hidden{% endif %}>
+                    Cancel edit
+                  </button>
+                </div>
+              </form>
+            </div>
+            <p class="review-own-note" id="hospitalReviewOwnNote"{% if not own_review %} hidden{% endif %}>
+              You have already reviewed this hospital. You can edit or delete your review above.
+            </p>
+            <div id="hospitalReviewStatus" class="review-status" role="status" aria-live="polite" hidden></div>
+          {% else %}
+            <p class="review-login-note">
+              <a href="{{ url_for('auth.login') }}">Log in</a> to write a review.
+            </p>
+          {% endif %}
+        </section>
+
       </main>
     </div>
   </div>
 {% endblock %}
 
 {% block scripts %}
+  <script>
+    window.HOSPITAL_ID = {{ hospital.id | tojson }};
+    window.INITIAL_HOSPITAL_REVIEWS = {{ reviews | tojson }};
+    window.HOSPITAL_REVIEW_SUMMARY = {{ {"rating_average": review_average, "review_count": review_count} | tojson }};
+    window.HOSPITAL_REVIEW_LOGGED_IN = {{ 'true' if session.get('user_id') else 'false' }};
+    window.CSRF_TOKEN = {{ csrf_token() | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/hospital-reviews.js') }}"></script>
   <script>
     lucide.createIcons();
   </script>
