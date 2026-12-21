@@ -857,7 +857,6 @@ def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, av
     return {
         "full_name": name,
         "short_name": name,
-        "specialty": specialty,
         "qualification": qualification,
         "hospital": hospital,
         "experience_years": years,
@@ -1034,7 +1033,7 @@ def seed_doctors(db=None, verbose=True):
             )
 
         doctor_columns = (
-            "hospital_id, full_name, short_name, specialty, qualification, rating, "
+            "hospital_id, full_name, short_name, qualification, rating, "
             "review_count, experience_years, experience_label, nmc_reg_no, license_no, "
             "languages, bio, image_url, opd_fee_usd, opd_fee_npr, followup_fee_usd, "
             "followup_fee_npr, followup_days, clinic_department, "
@@ -1060,7 +1059,6 @@ def seed_doctors(db=None, verbose=True):
                 hospital["id"],
                 doc["full_name"],
                 doc["short_name"],
-                doc["specialty"],
                 doc["qualification"],
                 doc["rating"],
                 doc["review_count"],
@@ -1102,13 +1100,24 @@ def seed_doctors(db=None, verbose=True):
                 added_doctors += 1
 
             for tag in doc["specialties"]:
+                specialty = db.fetch_one(
+                    "SELECT id FROM specialties WHERE name = %s", (tag,)
+                )
+                if not specialty:
+                    specialty_id = db.execute(
+                        "INSERT INTO specialties (name) VALUES (%s)", (tag,)
+                    )
+                else:
+                    specialty_id = specialty["id"]
                 if not db.fetch_one(
-                    "SELECT id FROM doctor_specialties WHERE doctor_id = %s AND tag_name = %s",
-                    (doctor_id, tag),
+                    "SELECT id FROM doctor_specialties "
+                    "WHERE doctor_id = %s AND specialty_id = %s",
+                    (doctor_id, specialty_id),
                 ):
                     db.execute(
-                        "INSERT INTO doctor_specialties (doctor_id, tag_name) VALUES (%s, %s)",
-                        (doctor_id, tag),
+                        "INSERT INTO doctor_specialties (doctor_id, specialty_id) "
+                        "VALUES (%s, %s)",
+                        (doctor_id, specialty_id),
                     )
 
             for icon, text in doc["education"]:

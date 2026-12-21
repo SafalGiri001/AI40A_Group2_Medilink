@@ -22,12 +22,19 @@ class DoctorModel(BaseModel):
 
         if keyword:
             clauses.append(
-                "(d.full_name LIKE %s OR d.short_name LIKE %s OR d.specialty LIKE %s OR h.name LIKE %s)"
+                "(d.full_name LIKE %s OR d.short_name LIKE %s OR h.name LIKE %s "
+                "OR EXISTS (SELECT 1 FROM doctor_specialties kds "
+                "JOIN specialties ks ON ks.id = kds.specialty_id "
+                "WHERE kds.doctor_id = d.id AND ks.name LIKE %s))"
             )
             params.extend([f"%{keyword}%"] * 4)
 
         if specialty:
-            clauses.append("d.specialty LIKE %s")
+            clauses.append(
+                "EXISTS (SELECT 1 FROM doctor_specialties fds "
+                "JOIN specialties fs ON fs.id = fds.specialty_id "
+                "WHERE fds.doctor_id = d.id AND fs.name LIKE %s)"
+            )
             params.append(f"%{specialty}%")
 
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
@@ -36,7 +43,12 @@ class DoctorModel(BaseModel):
         try:
             rows = db.fetch_all(
                 f"""
-                SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
+                SELECT d.id, d.full_name, d.short_name,
+                       (SELECT sp.name FROM doctor_specialties ds
+                        JOIN specialties sp ON sp.id = ds.specialty_id
+                        WHERE ds.doctor_id = d.id
+                        ORDER BY ds.id LIMIT 1) AS specialty,
+                       d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
                        h.id AS hospital_id, h.name AS hospital_name,
@@ -75,7 +87,10 @@ class DoctorModel(BaseModel):
         db = Database()
         try:
             rows = db.fetch_all(
-                "SELECT DISTINCT specialty FROM doctors ORDER BY specialty"
+                "SELECT DISTINCT sp.name AS specialty "
+                "FROM specialties sp "
+                "JOIN doctor_specialties ds ON ds.specialty_id = sp.id "
+                "ORDER BY sp.name"
             )
         finally:
             db.close()
@@ -93,7 +108,11 @@ class DoctorModel(BaseModel):
                 """
                 SELECT d.*, h.id AS hospital_id, h.name AS hospital_name,
                        h.address AS hospital_address,
-                       h.city AS hospital_city, h.phone AS hospital_phone
+                       h.city AS hospital_city, h.phone AS hospital_phone,
+                       (SELECT sp.name FROM doctor_specialties ds
+                        JOIN specialties sp ON sp.id = ds.specialty_id
+                        WHERE ds.doctor_id = d.id
+                        ORDER BY ds.id LIMIT 1) AS specialty
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 WHERE d.id = %s
@@ -106,7 +125,10 @@ class DoctorModel(BaseModel):
             specialties = [
                 row["tag_name"]
                 for row in db.fetch_all(
-                    "SELECT tag_name FROM doctor_specialties WHERE doctor_id = %s ORDER BY id",
+                    "SELECT sp.name AS tag_name "
+                    "FROM doctor_specialties ds "
+                    "JOIN specialties sp ON sp.id = ds.specialty_id "
+                    "WHERE ds.doctor_id = %s ORDER BY ds.id",
                     (doctor_id,),
                 )
             ]
@@ -281,7 +303,11 @@ class DoctorModel(BaseModel):
                 """
                 SELECT a.id, a.appointment_date, a.appointment_time,
                        a.consultation_type, a.fee_label, a.status,
-                       d.full_name AS doctor_name, d.specialty,
+                       d.full_name AS doctor_name,
+                       (SELECT sp.name FROM doctor_specialties ds
+                        JOIN specialties sp ON sp.id = ds.specialty_id
+                        WHERE ds.doctor_id = d.id
+                        ORDER BY ds.id LIMIT 1) AS specialty,
                        h.name AS hospital_name
                 FROM appointments a
                 JOIN patients p ON p.id = a.patient_id

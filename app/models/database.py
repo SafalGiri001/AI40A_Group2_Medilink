@@ -334,12 +334,18 @@ class Database:
                     )
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS specialties (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    name VARCHAR(160) NOT NULL UNIQUE
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS doctors (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     hospital_id INT NOT NULL,
                     full_name VARCHAR(140) NOT NULL,
                     short_name VARCHAR(120) NOT NULL,
-                    specialty VARCHAR(160) NOT NULL,
                     qualification VARCHAR(160) NOT NULL DEFAULT '',
                     rating DECIMAL(2, 1) NOT NULL DEFAULT 4.8,
                     review_count INT NOT NULL DEFAULT 0,
@@ -368,11 +374,15 @@ class Database:
                 CREATE TABLE IF NOT EXISTS doctor_specialties (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     doctor_id INT NOT NULL,
-                    tag_name VARCHAR(100) NOT NULL,
+                    specialty_id INT NOT NULL,
                     CONSTRAINT fk_specialties_doctor FOREIGN KEY (doctor_id)
-                        REFERENCES doctors (id) ON DELETE CASCADE
+                        REFERENCES doctors (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_doctor_specialties_specialty FOREIGN KEY (specialty_id)
+                        REFERENCES specialties (id) ON DELETE CASCADE,
+                    UNIQUE KEY uq_doctor_specialty (doctor_id, specialty_id)
                 )
             """)
+            cls._normalize_doctor_specialties(db)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS doctor_education (
@@ -456,13 +466,6 @@ class Database:
                         REFERENCES doctors (id) ON DELETE CASCADE,
                     CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id)
                         REFERENCES doctor_slots (id) ON DELETE CASCADE
-                )
-            """)
-
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS specialties (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    name VARCHAR(80) NOT NULL UNIQUE
                 )
             """)
 
@@ -807,6 +810,99 @@ class Database:
     def _drop_column_if_exists(db, table, column):
         if Database._column_exists(db, table, column):
             db.execute(f"ALTER TABLE {table} DROP COLUMN {column}")
+
+    @staticmethod
+    def _ensure_foreign_key(db, table, constraint_name, definition):
+        existing = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.TABLE_CONSTRAINTS "
+            "WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = %s "
+            "AND CONSTRAINT_NAME = %s AND CONSTRAINT_TYPE = 'FOREIGN KEY'",
+            (table, constraint_name),
+        )["total"]
+        if not existing:
+            db.execute(
+                f"ALTER TABLE {table} ADD CONSTRAINT {constraint_name} {definition}"
+            )
+
+    @classmethod
+    def _normalize_doctor_specialties(cls, db):
+        """Move doctor specialty strings into the lookup and join tables."""
+        has_doctor_specialty = cls._column_exists(db, "doctors", "specialty")
+        has_tag_column = cls._column_exists(db, "doctor_specialties", "tag_name")
+        if not has_doctor_specialty and not has_tag_column:
+            return
+
+        name_column = db.fetch_one("SHOW COLUMNS FROM specialties LIKE 'name'")
+        if name_column and "varchar(160)" not in str(
+            name_column.get("Type", "")
+        ).lower():
+            db.execute(
+                "ALTER TABLE specialties MODIFY COLUMN name VARCHAR(160) NOT NULL"
+            )
+
+        if has_doctor_specialty:
+            db.execute(
+                "INSERT IGNORE INTO specialties (name) "
+                "SELECT DISTINCT TRIM(specialty) FROM doctors "
+                "WHERE specialty IS NOT NULL AND TRIM(specialty) <> ''"
+            )
+        if has_tag_column:
+            db.execute(
+                "INSERT IGNORE INTO specialties (name) "
+                "SELECT DISTINCT TRIM(tag_name) FROM doctor_specialties "
+                "WHERE tag_name IS NOT NULL AND TRIM(tag_name) <> ''"
+            )
+
+        cls._ensure_columns(db, "doctor_specialties", {"specialty_id": "INT NULL"})
+
+        if has_tag_column:
+            db.execute("""
+                UPDATE doctor_specialties ds
+                JOIN specialties s ON s.name = TRIM(ds.tag_name)
+                SET ds.specialty_id = s.id
+                WHERE ds.specialty_id IS NULL
+                  AND ds.tag_name IS NOT NULL
+                  AND TRIM(ds.tag_name) <> ''
+            """)
+
+        if has_doctor_specialty:
+            db.execute("""
+                INSERT INTO doctor_specialties (doctor_id, specialty_id)
+                SELECT d.id, s.id
+                FROM doctors d
+                JOIN specialties s ON s.name = TRIM(d.specialty)
+                LEFT JOIN doctor_specialties ds
+                  ON ds.doctor_id = d.id AND ds.specialty_id = s.id
+                WHERE ds.id IS NULL
+                  AND d.specialty IS NOT NULL
+                  AND TRIM(d.specialty) <> ''
+            """)
+
+        db.execute("DELETE FROM doctor_specialties WHERE specialty_id IS NULL")
+        db.execute("""
+            DELETE ds
+            FROM doctor_specialties ds
+            JOIN doctor_specialties keep
+              ON keep.doctor_id = ds.doctor_id
+             AND keep.specialty_id = ds.specialty_id
+             AND keep.id < ds.id
+        """)
+        db.execute(
+            "ALTER TABLE doctor_specialties MODIFY COLUMN specialty_id INT NOT NULL"
+        )
+        _ensure_unique_key(
+            db, "doctor_specialties", "uq_doctor_specialty", "doctor_id, specialty_id"
+        )
+        cls._ensure_foreign_key(
+            db,
+            "doctor_specialties",
+            "fk_doctor_specialties_specialty",
+            "FOREIGN KEY (specialty_id) REFERENCES specialties (id) ON DELETE CASCADE",
+        )
+        if has_tag_column:
+            cls._drop_column_if_exists(db, "doctor_specialties", "tag_name")
+        if has_doctor_specialty:
+            cls._drop_column_if_exists(db, "doctors", "specialty")
 
     @classmethod
     def _prepare_prescription_tables(cls, db):
