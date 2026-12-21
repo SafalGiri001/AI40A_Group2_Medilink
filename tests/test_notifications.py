@@ -712,6 +712,141 @@ class NotificationTemplateTests(unittest.TestCase):
         self.assertIn("state.stream.close()", script)
 
 
+class InMemoryNotificationModel:
+    serialize = staticmethod(NotificationModel.serialize)
+
+    def __init__(self):
+        self.rows = [
+            notification_row(
+                id=1,
+                group_code="VAULT-02",
+                category="direct",
+                status="Completed",
+                message="Your health vault was updated.",
+                link="/vault",
+            ),
+            notification_row(
+                id=2,
+                group_code="MAP-04",
+                category="watching",
+                status="Completed",
+                message="A trauma centre is available on the map.",
+                link="/map",
+            ),
+        ]
+        self.next_id = 3
+
+    def seed_demo_if_empty(self, user_id):
+        return False
+
+    def list_for_user(self, user_id, limit=80):
+        return list(self.rows)
+
+    def create(
+        self,
+        user_id,
+        group_code="ML-01",
+        category="direct",
+        status="In progress",
+        message="",
+        link="",
+    ):
+        self.rows.append(
+            notification_row(
+                id=self.next_id,
+                group_code=group_code,
+                category=category,
+                status=status,
+                message=message,
+                link=link,
+                created_at=CREATED_AT + datetime.timedelta(minutes=self.next_id),
+            )
+        )
+        self.next_id += 1
+
+    def mark_read(self, notification_id, user_id):
+        for row in self.rows:
+            if row["id"] == notification_id:
+                row["read_at"] = READ_AT
+
+    def mark_all_read(self, user_id):
+        for row in self.rows:
+            row["read_at"] = READ_AT
+
+    def clear(self, notification_id, user_id):
+        self.rows = [row for row in self.rows if row["id"] != notification_id]
+
+    def clear_all(self, user_id):
+        self.rows = []
+
+
+class NotificationAcceptanceFlowTests(unittest.TestCase):
+    def setUp(self):
+        app = Flask(
+            "medilink-notification-acceptance-tests",
+            template_folder=str(ROOT_PATH / "app" / "templates"),
+            static_folder=str(ROOT_PATH / "app" / "static"),
+        )
+        app.secret_key = "test-secret"
+        app.config["WTF_CSRF_ENABLED"] = False
+        app.config["RATELIMIT_ENABLED"] = False
+        csrf.init_app(app)
+        limiter.init_app(app)
+
+        self.store = InMemoryNotificationModel()
+        routes = NotificationRoutes()
+        routes.controller.notification_model = self.store
+        routes.register()
+        app.register_blueprint(routes.bp)
+        self.client = app.test_client()
+        login(self.client, user_id=7)
+
+    def test_notification_acceptance_flow_end_to_end(self):
+        initial = self.client.get("/api/notifications").get_json()
+        self.assertEqual(initial["unread"], 2)
+        self.assertEqual(initial["counts"], {"direct": 1, "watching": 1})
+
+        created = self.client.post(
+            "/api/notifications/test",
+            json={
+                "group_code": "RX-09",
+                "category": "watching",
+                "status": "Action needed",
+                "message": "Urgent prescription alert.",
+                "link": "/prescriptions",
+            },
+        )
+        self.assertEqual(created.status_code, 201)
+        after_alert = created.get_json()
+        self.assertEqual(after_alert["unread"], 3)
+        self.assertEqual(after_alert["counts"], {"direct": 1, "watching": 2})
+        new_alert = after_alert["notifications"][-1]
+        self.assertEqual(new_alert["id"], 3)
+        self.assertEqual(new_alert["link"], "/prescriptions")
+        self.assertFalse(new_alert["is_read"])
+
+        marked = self.client.post("/api/notifications/3/read")
+        self.assertEqual(marked.status_code, 200)
+        after_read = marked.get_json()
+        self.assertEqual(after_read["unread"], 2)
+        self.assertTrue(after_read["notifications"][-1]["is_read"])
+
+        marked_all = self.client.post("/api/notifications/read-all")
+        self.assertEqual(marked_all.status_code, 200)
+        self.assertEqual(marked_all.get_json()["unread"], 0)
+
+        cleared = self.client.post("/api/notifications/3/clear")
+        self.assertEqual(cleared.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in cleared.get_json()["notifications"]], [1, 2]
+        )
+
+        cleared_all = self.client.post("/api/notifications/clear-all")
+        self.assertEqual(cleared_all.status_code, 200)
+        self.assertEqual(cleared_all.get_json()["notifications"], [])
+        self.assertEqual(cleared_all.get_json()["unread"], 0)
+
+
 class NotificationAssetTests(unittest.TestCase):
     def setUp(self):
         self.template = (
