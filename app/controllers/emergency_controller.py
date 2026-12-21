@@ -154,17 +154,29 @@ class EmergencyController(BaseController):
         if sort not in ("distance", "name"):
             sort = "distance"
 
+        using_user_location = (
+            latitude is not None
+            and longitude is not None
+            and -90 <= latitude <= 90
+            and -180 <= longitude <= 180
+        )
+        if not using_user_location:
+            latitude, longitude = 27.7172, 85.3240
+
         hospitals = FacilityModel.get_all(
             radius_km=radius,
             sort=sort,
-            latitude=latitude if latitude is not None else 27.7172,
-            longitude=longitude if longitude is not None else 85.3240,
+            latitude=latitude,
+            longitude=longitude,
         )
         return render_template(
             "emergencyfinder.html",
             hospitals=hospitals,
             radius=radius,
             sort=sort,
+            using_user_location=using_user_location,
+            latitude=latitude,
+            longitude=longitude,
         )
 
     def emergency_qr(self):

@@ -91,6 +91,19 @@ def create_vault_app():
     )
     app.register_blueprint(
         _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "auth",
             [
                 ("/login", "login", "login"),

@@ -33,6 +33,7 @@ class FacilityModel(BaseModel):
     ):
         query = """
             SELECT id AS hospital_id, id, name, facility_type, address, city,
+                   COALESCE(NULLIF(emergency_phone, ''), phone) AS phone,
                    tags, entrance, hours_badge, services AS services_json,
                    (
                        6371 * ACOS(

@@ -369,6 +369,7 @@ def create_hospital_search_app(model):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
             ],
         )
     )
@@ -378,7 +379,14 @@ def create_hospital_search_app(model):
     app.register_blueprint(
         _stub_blueprint(
             "hospital",
-            [("/hospitalprofile", "profile", "hospitalprofile")],
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
+            ],
         )
     )
 

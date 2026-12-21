@@ -69,7 +69,17 @@ def create_profile_app():
             [
                 ("/emergency-contact", "emergency_contact"),
                 ("/emergency-support", "emergency_support"),
+                ("/emergencyfinder", "emergency_finder"),
                 ("/emergency-qr", "emergency_qr"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile"),
+                ("/hospitalprofile/<int:hospital_id>", "profile_by_id"),
             ],
         )
     )

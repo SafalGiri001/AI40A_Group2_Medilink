@@ -76,6 +76,8 @@ def create_test_app():
     ):
         bp = Blueprint(name, __name__)
         bp.add_url_rule(rule, endpoint, lambda: name)
+        if name == "map":
+            bp.add_url_rule("/hospitalsearch", "hospital_search", lambda: "hospitalsearch")
         app.register_blueprint(bp)
 
     for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
@@ -153,6 +155,87 @@ class ScopedFeatureTests(unittest.TestCase):
             longitude=85.3240,
         )
 
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_renders_in_the_shared_portal_shell(self, get_all):
+        get_all.return_value = [
+            {
+                "hospital_id": 4,
+                "num": 1,
+                "radio_id": "facility-4",
+                "detail_id": "detail-4",
+                "name": "Test Hospital",
+                "facility_type": "hospital",
+                "address": "Test address, Kathmandu",
+                "tags": "Emergency · Surgery",
+                "entrance": "Emergency entrance on the east side.",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency", "Surgery"],
+                "distance_km": 2.46,
+                "drive_mins": 7,
+                "phone": "+977-01-1234567",
+            }
+        ]
+
+        response = self.client.get("/emergencyfinder?radius=10&sort=distance")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        for marker in (
+            'class="portal-shell"',
+            'id="portalMenu"',
+            'id="portalMenuHandle"',
+            'class="top-header"',
+            'class="page-footer"',
+            "css/portal.css",
+            "css/emergency-finder.css",
+            "js/portal-menu.js",
+            "js/emergency-finder.js",
+            'id="finderFilterForm"',
+            'id="finderLocationNote"',
+            'id="useLocationBtn"',
+            'id="finderLat"',
+            'id="finderLng"',
+            'id="facility-4"',
+            'id="detail-4"',
+            "Location: Kathmandu area",
+            "Sorted by distance",
+            "1 facility nearby",
+            "Test Hospital",
+            "Open 24 hours",
+            "View hospital profile",
+            "Get directions",
+            "View profile",
+            "href=\"tel:+977011234567\"",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+
+        self.assertIn(
+            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            html,
+        )
+        self.assertNotIn('class="sidebar"', html)
+        self.assertNotIn('class="topbar"', html)
+        self.assertNotIn('href="#"', html)
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_uses_supplied_coordinates(self, get_all):
+        get_all.return_value = []
+
+        response = self.client.get("/emergencyfinder?lat=27.7&lng=85.3")
+
+        self.assertEqual(response.status_code, 200)
+        get_all.assert_called_once_with(
+            radius_km=None,
+            sort="distance",
+            latitude=27.7,
+            longitude=85.3,
+        )
+        html = response.get_data(as_text=True)
+        self.assertIn("Distances from your location", html)
+        self.assertIn('value="27.7"', html)
+        self.assertIn('value="85.3"', html)
+
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
         get_by_id.return_value = {
@@ -174,6 +257,173 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         get_by_id.assert_called_once_with(4)
         self.assertIn(b"Test Hospital", response.data)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_hospital_profile_renders_in_the_shared_portal_shell(self, get_by_id):
+        get_by_id.return_value = {
+            "id": 4,
+            "name": "Test Hospital",
+            "facility_type": "hospital",
+            "city": "Kathmandu",
+            "overview": "A multidisciplinary hospital.",
+            "address": "Test address, Kathmandu",
+            "phone": "+977-01-1234567",
+            "opd_hours": "Sun-Fri, 8:00 AM - 5:00 PM",
+            "er_hours": "Open 24 hours",
+            "emergency_phone": "+977-01-9111111",
+            "departments": [
+                {
+                    "name": "Emergency & Trauma",
+                    "tags": "24/7 triage",
+                    "doctor": "Duty Medical Officer",
+                    "role": "Emergency Department",
+                }
+            ],
+            "facilities": [
+                {"name": "Pharmacy", "desc": "Prescription medicines available"}
+            ],
+        }
+
+        response = self.client.get("/hospitalprofile/4")
+
+        self.assertEqual(response.status_code, 200)
+        get_by_id.assert_called_once_with(4)
+        html = response.get_data(as_text=True)
+        for marker in (
+            'class="portal-shell"',
+            'id="portalMenu"',
+            'id="portalMenuHandle"',
+            'class="top-header"',
+            'class="page-footer"',
+            "css/portal.css",
+            "css/hp_style.css",
+            "js/portal-menu.js",
+            "Emergency &amp; Trauma",
+            "Duty Medical Officer",
+            "Pharmacy",
+            "Prescription medicines available",
+            "Sun-Fri, 8:00 AM - 5:00 PM",
+            'href="tel:+977011234567"',
+            'href="tel:+977019111111"',
+            "Open in Navigation",
+            "Find nearby emergency care",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+
+        self.assertIn(
+            'href="/hospitalprofile" class="menu-link active" aria-current="page"',
+            html,
+        )
+        self.assertIn('href="/emergencyfinder"', html)
+        self.assertIn('href="/hospitalsearch"', html)
+        self.assertNotIn('class="sidebar"', html)
+        self.assertNotIn('class="topbar"', html)
+        self.assertNotIn('href="#"', html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_default")
+    def test_default_hospital_profile_renders_empty_states(self, get_default):
+        get_default.return_value = {
+            "id": 1,
+            "name": "Default Hospital",
+            "facility_type": "hospital",
+            "city": "Lalitpur",
+            "overview": None,
+            "address": None,
+            "phone": None,
+            "opd_hours": None,
+            "er_hours": None,
+            "emergency_phone": None,
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile")
+
+        self.assertEqual(response.status_code, 200)
+        get_default.assert_called_once_with()
+        html = response.get_data(as_text=True)
+        self.assertIn("Default Hospital", html)
+        self.assertIn("Overview not available yet.", html)
+        self.assertIn("Department details are not listed", html)
+        self.assertIn("Facility details are not listed", html)
+        self.assertIn("Contact local emergency services", html)
+
+
+class FacilityPageAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.emergency_script = (
+            ROOT / "app" / "static" / "js" / "emergency-finder.js"
+        ).read_text(encoding="utf-8")
+        self.emergency_styles = (
+            ROOT / "app" / "static" / "css" / "emergency-finder.css"
+        ).read_text(encoding="utf-8")
+        self.profile_styles = (
+            ROOT / "app" / "static" / "css" / "hp_style.css"
+        ).read_text(encoding="utf-8")
+
+    def test_emergency_finder_script_syncs_detail_panel_and_location(self):
+        for marker in (
+            "data-detail-id",
+            "data-detail-panel",
+            "is-active",
+            "panel.hidden = !isActive",
+            "getUserLocation",
+            "finderFilterForm",
+            "useLocationBtn",
+            "finderLat",
+            "finderLng",
+            "requestSubmit",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.emergency_script)
+
+    def test_emergency_finder_styles_are_scoped_and_keep_selected_detail_visible(self):
+        for marker in (
+            ".emergency-finder-page",
+            ".detail.is-active",
+            ".facility:has(input:checked)",
+            "@media (max-width: 960px)",
+            "@media (max-width: 640px)",
+            "prefers-reduced-motion: reduce",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.emergency_styles)
+
+        self.assertNotIn("#f1:checked", self.emergency_styles)
+        self.assertNotIn("#detail-1", self.emergency_styles)
+        self.assertNotIn(".sidebar", self.emergency_styles)
+        self.assertNotIn("body {", self.emergency_styles)
+
+    def test_hospital_profile_styles_are_scoped_and_responsive(self):
+        for marker in (
+            ".hospital-profile-page",
+            ".profile-grid",
+            ".dept-table",
+            ".facility-grid",
+            ".emergency-card",
+            "@media (max-width: 1000px)",
+            "@media (max-width: 720px)",
+            "prefers-reduced-motion: reduce",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.profile_styles)
+
+        self.assertNotIn(".sidebar", self.profile_styles)
+        self.assertNotRegex(self.profile_styles, r"(?m)^body\s*\{")
+
+    def test_shared_header_and_homepage_link_to_both_pages(self):
+        header = (
+            ROOT / "app" / "templates" / "partials" / "site_header.html"
+        ).read_text(encoding="utf-8")
+        homepage = (
+            ROOT / "app" / "templates" / "homepage.html"
+        ).read_text(encoding="utf-8")
+
+        for source in (header, homepage):
+            with self.subTest(source=source[:40]):
+                self.assertIn("url_for('emergency.emergency_finder')", source)
+                self.assertIn("url_for('hospital.profile')", source)
 
 
 if __name__ == "__main__":
