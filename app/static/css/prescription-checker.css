@@ -126,7 +126,7 @@
 }
 
 .checker-field input {
-    height: 38px;
+    height: 40px;
     padding: 0 12px;
     border: 1px solid var(--border-input);
     border-radius: var(--radius-md);
