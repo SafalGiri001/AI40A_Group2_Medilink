@@ -80,7 +80,7 @@ MEDIBOT_API_URL = os.getenv(
     "MEDIBOT_API_URL",
     "https://generativelanguage.googleapis.com/v1beta",
 ).rstrip("/")
-MEDIBOT_MODEL = os.getenv("MEDIBOT_MODEL", "gemini-2.5-flash")
+MEDIBOT_MODEL = os.getenv("MEDIBOT_MODEL", "gemini-3.5-flash-lite")
 MEDIBOT_TIMEOUT = float(os.getenv("MEDIBOT_TIMEOUT", "10"))
 MEDIBOT_MAX_MESSAGE = int(os.getenv("MEDIBOT_MAX_MESSAGE", "1000"))
 MEDIBOT_RATE_LIMIT = os.getenv("MEDIBOT_RATE_LIMIT", "20 per minute")
