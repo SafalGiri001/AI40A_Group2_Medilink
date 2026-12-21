@@ -691,6 +691,7 @@ class DoctorReviewControllerTests(unittest.TestCase):
             "full_name": "Asha Rai",
             "patient_code": "P-001",
         }
+        self.controller.doctor_model.list_summaries.return_value = []
 
     def _log_in(self):
         with self.client.session_transaction() as session:
@@ -726,6 +727,88 @@ class DoctorReviewControllerTests(unittest.TestCase):
                     path, method=method, json={"rating": 5, "comment": "Good care"}
                 )
                 self.assertEqual(response.status_code, 401)
+
+    def test_doctor_profile_shows_review_dates_and_own_review_controls(self):
+        self._log_in()
+        profile = sample_profile()
+        profile["doctor"]["review_count"] = 2
+        profile["reviews"] = [
+            {
+                "id": 77,
+                "patient_name": "Asha Rai",
+                "rating": 4,
+                "comment": "My own updated experience.",
+                "created_at": "2026-12-21 10:00:00",
+                "updated_at": "2026-12-22 09:00:00",
+                "display_date": "21 Dec 2026",
+                "edited": True,
+                "is_own": True,
+            },
+            {
+                "id": 78,
+                "patient_name": "Other Patient",
+                "rating": 5,
+                "comment": "Another patient experience.",
+                "created_at": "2026-12-12 10:00:00",
+                "updated_at": None,
+                "display_date": "12 Dec 2026",
+                "edited": False,
+                "is_own": False,
+            },
+        ]
+        self.controller.doctor_model.get_profile.return_value = profile
+
+        response = self.client.get("/doctors/1")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.controller.doctor_model.get_profile.assert_called_once_with(
+            1, user_id=1
+        )
+        self.assertIn("21 Dec 2026", html)
+        self.assertIn("Edited", html)
+        self.assertIn("12 Dec 2026", html)
+        self.assertIn("My own updated experience.", html)
+        self.assertIn("Another patient experience.", html)
+        self.assertIn("Your review", html)
+        self.assertEqual(html.count('data-review-action="edit"'), 1)
+        self.assertEqual(html.count('data-review-action="delete"'), 1)
+        self.assertIn('<div id="reviewFormWrap" hidden>', html)
+        self.assertIn('id="reviewOwnNote">', html)
+        self.assertIn("Edit your review", html)
+        self.assertIn("Save changes", html)
+        self.assertIn("My own updated experience.</textarea>", html)
+
+    def test_doctor_profile_allows_review_form_without_existing_review(self):
+        self._log_in()
+        profile = sample_profile()
+        profile["doctor"]["review_count"] = 1
+        profile["reviews"] = [
+            {
+                "id": 78,
+                "patient_name": "Other Patient",
+                "rating": 5,
+                "comment": "Another patient experience.",
+                "created_at": "2026-12-12 10:00:00",
+                "updated_at": None,
+                "display_date": "12 Dec 2026",
+                "edited": False,
+                "is_own": False,
+            }
+        ]
+        self.controller.doctor_model.get_profile.return_value = profile
+
+        response = self.client.get("/doctors/1")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("12 Dec 2026", html)
+        self.assertIn('<div id="reviewFormWrap">', html)
+        self.assertIn('<p class="muted-note review-own-note" id="reviewOwnNote" hidden>', html)
+        self.assertIn("Write a review", html)
+        self.assertIn("Submit review", html)
+        self.assertNotIn('data-review-action="edit"', html)
+        self.assertIn('id="cancelEditBtn" hidden', html)
 
     def test_create_review_saves_for_the_signed_in_user(self):
         self._log_in()
