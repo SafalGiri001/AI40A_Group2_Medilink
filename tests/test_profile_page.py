@@ -4,8 +4,10 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from flask import Blueprint, Flask
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import csrf, limiter
+from app.models.user_model import UserModel
 from app.routes.profile_routes import ProfileRoutes
 
 
@@ -232,6 +234,141 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn('name="email" value="not-an-email"', html)
         self.assertNotIn('value="None"', html)
         self.assertIn("Enter a valid email address.", html)
+
+    def test_profile_page_includes_change_password_form(self):
+        self._log_in()
+        self.controller.user_model.find_by_id = lambda user_id: STORED_USER
+
+        response = self.client.get("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('action="/profile/password"', html)
+        self.assertIn('name="currentPassword"', html)
+        self.assertIn('name="newPassword"', html)
+        self.assertIn('name="confirmPassword"', html)
+        self.assertIn('name="csrf_token"', html)
+
+    def test_change_password_requires_login(self):
+        response = self.client.post(
+            "/profile/password",
+            data={
+                "currentPassword": "OldPass123",
+                "newPassword": "NewPass456",
+                "confirmPassword": "NewPass456",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_change_password_rejects_wrong_current_password(self):
+        self._log_in()
+        record = dict(STORED_USER, password=generate_password_hash("OldPass123"))
+        self.controller.user_model.find_by_id = lambda user_id: record
+
+        with patch.object(
+            self.controller.user_model, "change_password"
+        ) as change_password:
+            response = self.client.post(
+                "/profile/password",
+                data={
+                    "currentPassword": "WrongPass123",
+                    "newPassword": "NewPass456",
+                    "confirmPassword": "NewPass456",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Current password is incorrect.", response.get_data(as_text=True)
+        )
+        change_password.assert_not_called()
+
+    def test_change_password_validates_new_password_rules(self):
+        self._log_in()
+        record = dict(STORED_USER, password=generate_password_hash("OldPass123"))
+        self.controller.user_model.find_by_id = lambda user_id: record
+        cases = [
+            (
+                {
+                    "currentPassword": "OldPass123",
+                    "newPassword": "short",
+                    "confirmPassword": "short",
+                },
+                "New password must be at least 8 characters and include a letter and a number.",
+            ),
+            (
+                {
+                    "currentPassword": "OldPass123",
+                    "newPassword": "allletters",
+                    "confirmPassword": "allletters",
+                },
+                "New password must be at least 8 characters and include a letter and a number.",
+            ),
+            (
+                {
+                    "currentPassword": "OldPass123",
+                    "newPassword": "NewPass456",
+                    "confirmPassword": "Different456",
+                },
+                "New passwords do not match.",
+            ),
+            (
+                {
+                    "currentPassword": "OldPass123",
+                    "newPassword": "OldPass123",
+                    "confirmPassword": "OldPass123",
+                },
+                "New password must be different from your current password.",
+            ),
+        ]
+
+        for payload, message in cases:
+            with self.subTest(message=message):
+                with patch.object(
+                    self.controller.user_model, "change_password"
+                ) as change_password:
+                    response = self.client.post("/profile/password", data=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, response.get_data(as_text=True))
+                change_password.assert_not_called()
+
+    def test_change_password_updates_hash_for_valid_input(self):
+        self._log_in()
+        record = dict(STORED_USER, password=generate_password_hash("OldPass123"))
+        self.controller.user_model.find_by_id = lambda user_id: record
+
+        with patch.object(
+            self.controller.user_model, "change_password"
+        ) as change_password:
+            response = self.client.post(
+                "/profile/password",
+                data={
+                    "currentPassword": "OldPass123",
+                    "newPassword": "NewPass456",
+                    "confirmPassword": "NewPass456",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/profile", response.headers["Location"])
+        change_password.assert_called_once_with(1, "NewPass456")
+
+
+class ChangePasswordModelTests(unittest.TestCase):
+    @patch("app.models.user_model.Database")
+    def test_change_password_stores_a_hash_not_the_plain_text(self, database):
+        UserModel.change_password(5, "NewPass456")
+
+        sql, params = database.return_value.execute.call_args[0]
+        self.assertIn("UPDATE users SET password=%s WHERE id=%s", sql)
+        stored_hash, user_id = params
+        self.assertNotEqual(stored_hash, "NewPass456")
+        self.assertTrue(check_password_hash(stored_hash, "NewPass456"))
+        self.assertEqual(user_id, 5)
+        database.return_value.close.assert_called_once()
 
 
 if __name__ == "__main__":
