@@ -83,6 +83,8 @@ FAQ_RULES = (
             r"\b(?:facility|interactive) map\b",
             r"\b(?:nearest|closest|nearby)\b.{0,25}\b(?:hospital|pharmacy|clinic|"
             r"trauma cent(?:er|re)|facility)\b",
+            r"\b(?:hospital|pharmacy|clinic|trauma cent(?:er|re)|facility)\b"
+            r".{0,20}\b(?:near me|nearby|around me)\b",
             r"\b(?:find|search|show|locate)\b.{0,30}\b(?:hospital|pharmacy|clinic|"
             r"trauma cent(?:er|re)|facility)\b.{0,30}\b(?:near me|nearby|on the map|map)\b",
             r"\b(?:pharmacy|pharmacies|trauma cent(?:er|re))\b",
@@ -96,9 +98,11 @@ FAQ_RULES = (
     },
     {
         "patterns": _patterns(
-            r"\b(?:prescription|medicine|drug) (?:checker|check|interaction|conflict)\b",
-            r"\b(?:interaction|conflict)s?\b.{0,30}\b(?:medicine|drug|prescription)s?\b",
-            r"\b(?:medicine|drug)s?\b.{0,30}\b(?:interact|conflict|safe to (?:take|combine|mix))\b",
+            r"\b(?:prescription|medicine|drug)s?\s+"
+            r"(?:checker|check|interactions?|conflicts?)\b",
+            r"\b(?:interactions?|conflicts?)\b.{0,30}\b(?:medicines?|drugs?|prescriptions?)\b",
+            r"\b(?:medicines?|drugs?|prescriptions?)\b.{0,30}\b"
+            r"(?:interact\w*|conflicts?|safe to (?:take|combine|mix))\b",
         ),
         "reply": (
             "Open the Prescription Checker to compare medicines against your "
