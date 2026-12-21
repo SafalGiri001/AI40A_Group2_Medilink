@@ -1,3 +1,4 @@
+import datetime
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
@@ -10,6 +11,23 @@ from app.routes.notification_routes import NotificationRoutes
 
 
 ROOT_PATH = Path(__file__).resolve().parents[1]
+CREATED_AT = datetime.datetime(2026, 12, 18, 9, 30)
+READ_AT = datetime.datetime(2026, 12, 18, 9, 45)
+
+
+def notification_row(**overrides):
+    row = {
+        "id": 1,
+        "group_code": "VAULT-02",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A health vault record was updated.",
+        "link": "/vault",
+        "created_at": CREATED_AT,
+        "read_at": None,
+    }
+    row.update(overrides)
+    return row
 
 
 def create_notification_app(csrf_enabled=False):
@@ -55,6 +73,55 @@ class NotificationTestCase(unittest.TestCase):
         self.model.list_for_user.assert_not_called()
         self.model.mark_read.assert_not_called()
         self.model.mark_all_read.assert_not_called()
+
+    def test_list_returns_notifications_with_unread_counts(self):
+        login(self.client)
+        self.model.list_for_user.return_value = [
+            notification_row(id=1, category="direct"),
+            notification_row(id=2, category="watching", read_at=READ_AT),
+            notification_row(
+                id=3,
+                group_code="RX-01",
+                category="watching",
+                status="Action needed",
+                link="/prescriptions",
+            ),
+        ]
+
+        response = self.client.get("/api/notifications")
+
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.model.seed_demo_if_empty.assert_called_once_with(7)
+        self.model.list_for_user.assert_called_once_with(7)
+        self.assertEqual(payload["unread"], 2)
+        self.assertEqual(payload["counts"], {"direct": 1, "watching": 1})
+        self.assertEqual(len(payload["notifications"]), 3)
+        self.assertEqual(
+            payload["notifications"][1]["created_at"],
+            CREATED_AT.isoformat(),
+        )
+        self.assertTrue(payload["notifications"][1]["is_read"])
+
+    def test_list_filters_by_known_category_only(self):
+        login(self.client)
+        self.model.list_for_user.return_value = [
+            notification_row(id=1, category="direct"),
+            notification_row(id=2, category="watching"),
+        ]
+
+        filtered = self.client.get("/api/notifications?category=DIRECT")
+        ignored = self.client.get("/api/notifications?category=unknown")
+
+        self.assertEqual(filtered.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in filtered.get_json()["notifications"]], [1]
+        )
+        self.assertEqual(filtered.get_json()["unread"], 2)
+        self.assertEqual(ignored.status_code, 200)
+        self.assertEqual(
+            [item["id"] for item in ignored.get_json()["notifications"]], [1, 2]
+        )
 
 
 if __name__ == "__main__":
