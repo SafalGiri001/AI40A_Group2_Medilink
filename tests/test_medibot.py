@@ -340,6 +340,16 @@ class MediBotEndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("History must be a list", response.get_json()["error"])
 
+    def test_rejects_excessive_history_items(self):
+        history = [{"role": "user", "text": "hi"}] * (medibot.MAX_HISTORY_ITEMS + 1)
+
+        response = self.post(
+            {"message": "What helps a sore throat?", "history": history}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(str(medibot.MAX_HISTORY_ITEMS), response.get_json()["error"])
+
     def test_emergency_words_return_emergency_link_without_provider(self):
         with patch("app.utils.medibot.generate_reply") as provider:
             response = self.post(

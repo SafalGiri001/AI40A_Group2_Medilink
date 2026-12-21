@@ -305,6 +305,7 @@ class MediBotUnavailableError(RuntimeError):
 
 
 MAX_HISTORY_MESSAGES = 8
+MAX_HISTORY_ITEMS = 40
 
 
 def normalize_history(history):

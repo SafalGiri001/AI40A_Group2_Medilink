@@ -193,6 +193,10 @@ class EmergencyController(BaseController):
         sort = request.args.get("sort", "distance")
         latitude = request.args.get("lat", type=float)
         longitude = request.args.get("lng", type=float)
+        if latitude is None or not -90 <= latitude <= 90:
+            latitude = 27.7172
+        if longitude is None or not -180 <= longitude <= 180:
+            longitude = 85.3240
         if radius not in (None, 5, 10, 20):
             radius = None
         if sort not in ("distance", "name"):
@@ -201,8 +205,8 @@ class EmergencyController(BaseController):
         hospitals = FacilityModel.get_all(
             radius_km=radius,
             sort=sort,
-            latitude=latitude if latitude is not None else 27.7172,
-            longitude=longitude if longitude is not None else 85.3240,
+            latitude=latitude,
+            longitude=longitude,
         )
         hospitals = [
             {
@@ -398,14 +402,25 @@ class EmergencyController(BaseController):
         )
 
     @staticmethod
+    def _audit_value(value, limit=120):
+        text = "" if value is None else str(value)
+        cleaned = re.sub(r"[\r\n\t]+", " ", text).strip()
+        return cleaned[:limit]
+
+    @staticmethod
     def _audit(event, user_id, **fields):
         parts = [
-            f"event={event}",
-            f"user_id={user_id}",
-            f"ip={request.remote_addr or ''}",
-            f"user_agent={request.headers.get('User-Agent', '')}",
+            f"event={EmergencyController._audit_value(event, 60)}",
+            f"user_id={EmergencyController._audit_value(user_id, 40)}",
+            f"ip={EmergencyController._audit_value(request.remote_addr, 60)}",
+            "user_agent="
+            + EmergencyController._audit_value(request.headers.get("User-Agent", "")),
         ]
-        parts.extend(f"{key}={value}" for key, value in fields.items())
+        parts.extend(
+            f"{EmergencyController._audit_value(key, 40)}="
+            f"{EmergencyController._audit_value(value, 200)}"
+            for key, value in fields.items()
+        )
         logger.info(" ".join(parts))
 
     @staticmethod

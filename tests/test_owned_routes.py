@@ -1,4 +1,5 @@
 import unittest
+import pymysql
 from datetime import datetime as real_datetime
 from datetime import timedelta
 from email.utils import parsedate_to_datetime
@@ -655,6 +656,87 @@ class OwnedRouteTests(unittest.TestCase):
             with self.subTest(method=method, path=path):
                 response = self.client.open(path, method=method)
                 self.assertEqual(response.status_code, 401)
+
+
+    def test_api_register_rejects_null_and_non_text_fields(self):
+        base = {
+            "fullName": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "Secret123",
+            "confirmPassword": "Secret123",
+            "terms": True,
+        }
+        cases = (
+            ("fullName", None, "fullName"),
+            ("fullName", 123, "fullName"),
+            ("email", ["asha@example.com"], "email"),
+            ("password", None, "password"),
+            ("confirmPassword", 99, "confirmPassword"),
+        )
+        for field, value, error_key in cases:
+            with self.subTest(field=field, value=value):
+                payload = dict(base)
+                payload[field] = value
+                with patch(
+                    "app.controllers.auth_controller.UserModel"
+                ) as user_model_class:
+                    response = self.client.post("/api/register", json=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error_key, response.get_json()["errors"])
+                user_model_class.assert_not_called()
+
+    def test_signup_and_api_register_return_conflict_on_email_race(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.side_effect = pymysql.err.IntegrityError(
+                1062, "Duplicate entry"
+            )
+            response = self.client.post(
+                "/signup",
+                data={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "on",
+                },
+            )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn(
+            "An account with this email already exists.",
+            response.get_data(as_text=True),
+        )
+
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.side_effect = pymysql.err.IntegrityError(
+                1062, "Duplicate entry"
+            )
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("email", response.get_json()["errors"])
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_clamps_invalid_coordinates(self, get_all):
+        get_all.return_value = []
+
+        response = self.client.get("/emergencyfinder?lat=999&lng=-999")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertAlmostEqual(get_all.call_args.kwargs["latitude"], 27.7172)
+        self.assertAlmostEqual(get_all.call_args.kwargs["longitude"], 85.3240)
 
 
 class EmergencyFinderAssetTests(unittest.TestCase):

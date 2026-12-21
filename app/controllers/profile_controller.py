@@ -2,7 +2,10 @@ from datetime import date
 from re import fullmatch, search
 
 from flask import flash, redirect, render_template, request, session, url_for
+
+import config
 from app.controllers.base_controller import BaseController
+from app.extensions import limiter
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
 
@@ -69,6 +72,7 @@ class ProfileController(BaseController):
             profile=profile,
         )
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def change_password(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(

@@ -8,6 +8,15 @@ from app.models.database import Database
 REVIEW_ALREADY_EXISTS_ERROR = "You have already reviewed this doctor."
 
 
+def _slot_sort_key(slot):
+    value = str(slot.get("slot_time") or "").strip()
+    try:
+        parsed = datetime.strptime(value, "%I:%M %p")
+    except ValueError:
+        return (1, value)
+    return (0, parsed.strftime("%H:%M"))
+
+
 class DoctorModel(BaseModel):
     """Doctors, their profile content, and appointment booking."""
 
@@ -208,9 +217,7 @@ class DoctorModel(BaseModel):
             )
 
         for day in dates.values():
-            day["slots"].sort(
-                key=lambda s: datetime.strptime(s["slot_time"], "%I:%M %p")
-            )
+            day["slots"].sort(key=_slot_sort_key)
 
         return {
             "doctor": doctor,

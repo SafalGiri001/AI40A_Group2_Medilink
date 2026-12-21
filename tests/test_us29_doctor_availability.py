@@ -669,6 +669,44 @@ class DoctorModelAvailabilityTests(unittest.TestCase):
         self.assertEqual(profile["doctor"]["review_count"], 2)
         self.assertEqual(profile["doctor"]["rating"], 4.5)
 
+
+    @patch("app.models.doctor_model.Database")
+    def test_get_profile_sorts_malformed_slot_times_last(self, database_class):
+        doctor = {"id": 1, "rating": 4.8, "review_count": 0}
+        today = date.today().isoformat()
+        slots = [
+            {
+                "id": 1,
+                "slot_date": today,
+                "slot_month": "Dec",
+                "slot_day": "1",
+                "slot_month_short": "Dec",
+                "slot_time": "not a time",
+                "slot_status": "available",
+                "consultation_type": "In-person OPD",
+            },
+            {
+                "id": 2,
+                "slot_date": today,
+                "slot_month": "Dec",
+                "slot_day": "1",
+                "slot_month_short": "Dec",
+                "slot_time": "09:00 AM",
+                "slot_status": "available",
+                "consultation_type": "In-person OPD",
+            },
+        ]
+        db = FakeDatabase(
+            one_rows=[doctor],
+            all_rows=[[], [], [], [], slots],
+        )
+        database_class.return_value = db
+
+        profile = DoctorModel().get_profile(1)
+
+        times = [slot["slot_time"] for slot in profile["dates"][0]["slots"]]
+        self.assertEqual(times, ["09:00 AM", "not a time"])
+
     @patch("app.models.doctor_model.Database")
     def test_book_appointment_reserves_slot_atomically(self, database_class):
         db = FakeDatabase(one_rows=[self._future_slot()], affected=1, lastrowid=99)

@@ -5,6 +5,7 @@ and owns a UserModel instance to talk to the users table (composition).
 
 import re
 
+import pymysql
 from flask import jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
@@ -123,7 +124,18 @@ class AuthController(BaseController):
                 409,
             )
 
-        user.save()
+        try:
+            user.save()
+        except pymysql.err.IntegrityError:
+            return (
+                render_template(
+                    "signup.html",
+                    errors={},
+                    form=form_data,
+                    duplicate="An account with this email already exists.",
+                ),
+                409,
+            )
 
         return render_template("signup.html", errors={}, form={}, success=True)
 
@@ -133,10 +145,26 @@ class AuthController(BaseController):
         if not isinstance(data, dict):
             data = {}
 
-        full_name = str(data.get("fullName", "")).strip()
-        email = str(data.get("email", "")).strip().lower()
-        password = str(data.get("password", ""))
-        confirm_password = str(data.get("confirmPassword", ""))
+        raw_fields = {
+            "fullName": data.get("fullName", ""),
+            "email": data.get("email", ""),
+            "password": data.get("password", ""),
+            "confirmPassword": data.get("confirmPassword", ""),
+        }
+        field_errors = {}
+        for field in raw_fields:
+            value = raw_fields[field]
+            if value is None:
+                raw_fields[field] = ""
+            elif not isinstance(value, str):
+                field_errors[field] = "Please enter text for this field."
+        if field_errors:
+            return jsonify({"errors": field_errors}), 400
+
+        full_name = raw_fields["fullName"].strip()
+        email = raw_fields["email"].strip().lower()
+        password = raw_fields["password"]
+        confirm_password = raw_fields["confirmPassword"]
         terms_accepted = _is_terms_accepted(data.get("terms"))
 
         errors = self.validate_registration(
@@ -154,7 +182,12 @@ class AuthController(BaseController):
                 {"errors": {"email": "An account with this email already exists."}}
             ), 409
 
-        user.save()
+        try:
+            user.save()
+        except pymysql.err.IntegrityError:
+            return jsonify(
+                {"errors": {"email": "An account with this email already exists."}}
+            ), 409
 
         return jsonify(
             {
