@@ -912,6 +912,23 @@ SPECIALTIES = (
 SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
 SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
 SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
+SLOT_LOOKAHEAD_DAYS = 4
+
+
+def _missing_slot_entries(today, existing_slots):
+    """Return (date, time) pairs missing from the next few days."""
+    existing = {
+        (str(row["slot_date"])[:10], row["slot_time"])
+        for row in existing_slots
+    }
+    missing = []
+    for offset in range(1, SLOT_LOOKAHEAD_DAYS + 1):
+        day = today + timedelta(days=offset)
+        day_iso = day.isoformat()
+        for slot_time in SLOT_TIMES:
+            if (day_iso, slot_time) not in existing:
+                missing.append((day, slot_time))
+    return missing
 
 
 def seed_users():
@@ -1188,35 +1205,33 @@ def seed_doctors(db=None, verbose=True):
                 ),
             )
 
-            has_future_slots = db.fetch_one(
-                "SELECT id FROM doctor_slots WHERE doctor_id = %s AND slot_date >= %s LIMIT 1",
+            existing_slots = db.fetch_all(
+                "SELECT slot_date, slot_time FROM doctor_slots "
+                "WHERE doctor_id = %s AND slot_date >= %s",
                 (doctor_id, today),
             )
-            if not has_future_slots:
-                slot_index = 0
-                for offset in range(1, 5):
-                    day = date.today() + timedelta(days=offset)
-                    for slot_time in SLOT_TIMES:
-                        slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
-                        slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
-                        db.execute(
-                            "INSERT INTO doctor_slots "
-                            "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
-                            " slot_time, slot_status, consultation_type) "
-                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                            (
-                                doctor_id,
-                                day.strftime("%B"),
-                                str(day.day),
-                                day.strftime("%b"),
-                                day.isoformat(),
-                                slot_time,
-                                slot_status,
-                                slot_type,
-                            ),
-                        )
-                        slot_index += 1
-                        added_slots += 1
+            slot_index = 0
+            for day, slot_time in _missing_slot_entries(date.today(), existing_slots):
+                slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
+                slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
+                db.execute(
+                    "INSERT INTO doctor_slots "
+                    "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
+                    " slot_time, slot_status, consultation_type) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                    (
+                        doctor_id,
+                        day.strftime("%B"),
+                        str(day.day),
+                        day.strftime("%b"),
+                        day.isoformat(),
+                        slot_time,
+                        slot_status,
+                        slot_type,
+                    ),
+                )
+                slot_index += 1
+                added_slots += 1
 
         if verbose:
             print(
