@@ -1,12 +1,12 @@
 import datetime
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock, patch
 
 from flask import Flask
 
 from app.extensions import csrf, limiter
-from app.models.notification_model import NotificationModel
+from app.models.notification_model import DEMO_NOTIFICATIONS, NotificationModel
 from app.routes.notification_routes import NotificationRoutes
 
 
@@ -272,6 +272,163 @@ class NotificationTestCase(unittest.TestCase):
         self.assertEqual(payload["notifications"], [])
         self.assertEqual(payload["unread"], 0)
         self.assertEqual(payload["counts"], {"direct": 0, "watching": 0})
+
+
+class NotificationModelTests(unittest.TestCase):
+    def test_serialize_handles_timestamps_and_defaults(self):
+        unread = NotificationModel.serialize(
+            {"id": 5, "created_at": CREATED_AT, "read_at": None}
+        )
+        read = NotificationModel.serialize(
+            {
+                "id": "6",
+                "group_code": "RX-01",
+                "category": "watching",
+                "status": "Action needed",
+                "message": "Check prescription.",
+                "link": "/prescriptions",
+                "created_at": None,
+                "read_at": READ_AT,
+            }
+        )
+
+        self.assertEqual(
+            unread,
+            {
+                "id": 5,
+                "group_code": "ML-01",
+                "category": "direct",
+                "status": "In progress",
+                "message": "",
+                "link": "",
+                "created_at": CREATED_AT.isoformat(),
+                "read_at": None,
+                "is_read": False,
+            },
+        )
+        self.assertEqual(read["id"], 6)
+        self.assertEqual(read["group_code"], "RX-01")
+        self.assertIsNone(read["created_at"])
+        self.assertEqual(read["read_at"], READ_AT.isoformat())
+        self.assertTrue(read["is_read"])
+
+    def test_list_for_user_orders_by_newest_and_limits(self):
+        db = Mock()
+        db.fetch_all.return_value = [{"id": 1}]
+        with patch("app.models.notification_model.Database", return_value=db):
+            rows = NotificationModel().list_for_user(7, limit=25)
+
+        self.assertEqual(rows, [{"id": 1}])
+        query, params = db.fetch_all.call_args.args
+        self.assertIn("ORDER BY created_at DESC, id DESC", query)
+        self.assertIn("LIMIT %s", query)
+        self.assertEqual(params, (7, 25))
+        db.close.assert_called_once_with()
+
+    def test_count_all_returns_an_integer(self):
+        db = Mock()
+        db.fetch_one.return_value = {"total": "4"}
+        with patch("app.models.notification_model.Database", return_value=db):
+            total = NotificationModel().count_all(7)
+
+        self.assertEqual(total, 4)
+        db.fetch_one.assert_called_once()
+        db.close.assert_called_once_with()
+
+    def test_create_normalizes_and_truncates_values(self):
+        db = Mock()
+        with patch("app.models.notification_model.Database", return_value=db):
+            NotificationModel().create(
+                7,
+                group_code="G" * 40,
+                category="invalid",
+                status="S" * 50,
+                message="M" * 600,
+                link="/" + "x" * 300,
+            )
+
+        query, params = db.execute.call_args.args
+        self.assertIn("INSERT INTO notifications", query)
+        self.assertEqual(params[0], 7)
+        self.assertEqual(len(params[1]), 30)
+        self.assertEqual(params[2], "direct")
+        self.assertEqual(len(params[3]), 40)
+        self.assertEqual(len(params[4]), 500)
+        self.assertEqual(len(params[5]), 255)
+        db.close.assert_called_once_with()
+
+    def test_create_uses_fallbacks_for_blank_fields(self):
+        db = Mock()
+        with patch("app.models.notification_model.Database", return_value=db):
+            NotificationModel().create(
+                7, group_code="", status="", message="", link=""
+            )
+
+        _, params = db.execute.call_args.args
+        self.assertEqual(params[1], "ML-01")
+        self.assertEqual(params[2], "direct")
+        self.assertEqual(params[3], "In progress")
+        self.assertEqual(params[4], "You have a new MediLink update.")
+        self.assertEqual(params[5], "")
+
+    def test_mark_read_and_mark_all_read_scope_to_user(self):
+        db = Mock()
+        with patch("app.models.notification_model.Database", return_value=db):
+            model = NotificationModel()
+            model.mark_read(9, 7)
+            model.mark_all_read(7)
+
+        first_query, first_params = db.execute.call_args_list[0].args
+        second_query, second_params = db.execute.call_args_list[1].args
+        self.assertIn("WHERE id = %s AND user_id = %s", first_query)
+        self.assertEqual(first_params, (9, 7))
+        self.assertIn("WHERE user_id = %s AND read_at IS NULL", second_query)
+        self.assertEqual(second_params, (7,))
+        self.assertEqual(db.close.call_count, 2)
+
+    def test_clear_and_clear_all_scope_to_user(self):
+        db = Mock()
+        with patch("app.models.notification_model.Database", return_value=db):
+            model = NotificationModel()
+            model.clear(9, 7)
+            model.clear_all(7)
+
+        first_query, first_params = db.execute.call_args_list[0].args
+        second_query, second_params = db.execute.call_args_list[1].args
+        self.assertIn("DELETE FROM notifications", first_query)
+        self.assertIn("WHERE id = %s AND user_id = %s", first_query)
+        self.assertEqual(first_params, (9, 7))
+        self.assertIn("DELETE FROM notifications WHERE user_id = %s", second_query)
+        self.assertEqual(second_params, (7,))
+        self.assertEqual(db.close.call_count, 2)
+
+    def test_seed_demo_if_empty_skips_existing_notifications(self):
+        db = MagicMock()
+        db.transaction.return_value.__enter__.return_value = db
+        db.fetch_one.side_effect = [{"id": 7}, {"total": 3}]
+        with patch("app.models.notification_model.Database", return_value=db):
+            seeded = NotificationModel().seed_demo_if_empty(7)
+
+        self.assertFalse(seeded)
+        db.execute.assert_not_called()
+        db.close.assert_called_once_with()
+
+    def test_seed_demo_if_empty_inserts_demo_rows(self):
+        db = MagicMock()
+        db.transaction.return_value.__enter__.return_value = db
+        db.fetch_one.side_effect = [{"id": 7}, {"total": 0}]
+        with patch("app.models.notification_model.Database", return_value=db):
+            seeded = NotificationModel().seed_demo_if_empty(7)
+
+        self.assertTrue(seeded)
+        self.assertEqual(db.execute.call_count, len(DEMO_NOTIFICATIONS))
+        query, params = db.execute.call_args_list[0].args
+        self.assertIn("INTERVAL %s MINUTE", query)
+        self.assertEqual(params[0], 7)
+        self.assertEqual(params[1], DEMO_NOTIFICATIONS[0]["group_code"])
+        self.assertEqual(params[2], DEMO_NOTIFICATIONS[0]["category"])
+        self.assertEqual(params[6], DEMO_NOTIFICATIONS[0]["minutes_ago"])
+        db.close.assert_called_once_with()
 
 
 class NotificationAssetTests(unittest.TestCase):
