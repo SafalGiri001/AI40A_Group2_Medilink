@@ -495,18 +495,34 @@
     meta.appendChild(actions);
     card.appendChild(meta);
 
+    var openCard = function () {
+      markRead(item.id, { silent: true }).then(function () {
+        if (link) {
+          window.location.href = link;
+        }
+      });
+    };
+
+    if (link) {
+      card.setAttribute("role", "link");
+      card.setAttribute("tabindex", "0");
+      card.setAttribute(
+        "aria-label",
+        "Open " + (item.group_code || "notification")
+      );
+      card.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openCard();
+        }
+      });
+    }
+
     card.addEventListener("click", function (event) {
       if (event.target.closest && event.target.closest("button, a")) {
         return;
       }
-      var open = function () {
-        markRead(item.id, { silent: true }).then(function () {
-          if (link) {
-            window.location.href = link;
-          }
-        });
-      };
-      open();
+      openCard();
     });
     return card;
   }
