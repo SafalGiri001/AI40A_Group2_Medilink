@@ -322,6 +322,48 @@ class NotificationAssetTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.styles)
 
+    def test_markup_has_accessible_alert_banner_region(self):
+        for marker in (
+            'id="notificationBannerRegion"',
+            'class="notification-banner-region"',
+            'role="region"',
+            'aria-label="New alert banners"',
+            'aria-live="assertive"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.template)
+
+    def test_client_shows_clickable_dismissible_banners(self):
+        for marker in (
+            "function showBanner(item)",
+            "function dismissBanner(banner)",
+            "notification-banner-main",
+            "notification-banner-close",
+            "showDeviceAlert(item);",
+            "showBanner(item);",
+            "markRead(item.id, { silent: true })",
+            "window.location.href = link",
+            "}, 8000);",
+            "bannerRegion.firstElementChild",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+    def test_styles_cover_alert_banners_and_responsive_rules(self):
+        for marker in (
+            ".notification-banner-region",
+            ".notification-banner {",
+            ".notification-banner-main",
+            ".notification-banner-close",
+            "@keyframes notification-banner-in",
+            "    .notification-banner-region {",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.styles)
+
+        reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]
+        self.assertIn(".notification-banner", reduced)
+
 
 if __name__ == "__main__":
     unittest.main()
