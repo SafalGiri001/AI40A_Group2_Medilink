@@ -158,6 +158,10 @@ class MediBotHelperTests(unittest.TestCase):
         self.assertIn("test-key", request.full_url)
         self.assertIn("Never diagnose", body["systemInstruction"]["parts"][0]["text"])
         self.assertIn(
+            "does not book appointments",
+            body["systemInstruction"]["parts"][0]["text"],
+        )
+        self.assertIn(
             "do not add another disclaimer",
             body["systemInstruction"]["parts"][0]["text"],
         )
