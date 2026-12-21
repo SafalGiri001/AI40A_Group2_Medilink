@@ -17,7 +17,7 @@
   {% block styles %}{% endblock %}
   {% block head_scripts %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}{% if has_portal_sidebar %} has-portal-nav{% endif %}">
+<body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 
@@ -53,10 +53,6 @@
       {% endblock %}
     </div>
   </div>
-
-  {% if has_portal_sidebar %}
-    {% include "partials/portal_bottom_nav.html" %}
-  {% endif %}
 
   <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
   <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>

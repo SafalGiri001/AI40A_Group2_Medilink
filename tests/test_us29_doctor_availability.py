@@ -79,6 +79,7 @@ def create_doctor_app(csrf_enabled=False):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )

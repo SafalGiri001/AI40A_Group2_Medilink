@@ -1,5 +1,4 @@
 {# The one sliding menu, shared by every portal page. #}
-<div class="portal-backdrop" id="portalBackdrop" aria-hidden="true" hidden></div>
 <aside class="portal-menu" id="portalMenu" aria-label="Portal navigation">
   <button
     type="button"
@@ -13,7 +12,6 @@
   </button>
 
   <nav class="menu-nav">
-    <span class="menu-indicator" id="portalMenuIndicator" aria-hidden="true"></span>
     <span class="menu-group-label">MENU</span>
     <a href="{{ url_for('dashboard.dashboard') }}" class="menu-link{% if active_page == 'dashboard' %} active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %} title="Dashboard">
       <i data-lucide="layout-dashboard" class="menu-icon" aria-hidden="true"></i>
@@ -46,6 +44,10 @@
     <a href="{{ url_for('vault.vault') }}" class="menu-link{% if active_page == 'vault' %} active{% endif %}"{% if active_page == 'vault' %} aria-current="page"{% endif %} title="My Health">
       <i data-lucide="folder-heart" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">My Health</span>
+    </a>
+    <a href="{{ url_for('emergency.emergency_qr') }}" class="menu-link{% if active_page == 'emergency_qr' %} active{% endif %}"{% if active_page == 'emergency_qr' %} aria-current="page"{% endif %} title="Emergency QR">
+      <i data-lucide="qr-code" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">Emergency QR</span>
     </a>
     <a href="{{ url_for('emergency.emergency_support') }}" class="menu-link menu-link-emergency{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %} title="Emergency Support">
       <i data-lucide="siren" class="menu-icon" aria-hidden="true"></i>

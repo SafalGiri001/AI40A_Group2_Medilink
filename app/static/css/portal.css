@@ -1,5 +1,5 @@
-/* Shared portal layout: a rounded floating menu and the content area it
-   resizes. Used by every portal page. */
+/* Shared portal layout: the sliding menu and the content area it resizes.
+   Used by the dashboard and the profile page. */
 
 :root {
   --emergency-red: #dc2626;
@@ -7,34 +7,18 @@
   --menu-open-w: 248px;
   --menu-closed-w: 64px;
   --menu-speed: 260ms;
-  --menu-gutter: 18px;
-  --menu-radius: 26px;
-  --menu-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --menu-indicator-speed: 320ms;
-}
-
-html[data-theme="dark"] {
-  --emergency-bg: rgba(220, 38, 38, 0.16);
 }
 
 .portal-shell {
   display: flex;
-  align-items: flex-start;
   min-height: calc(100vh - var(--site-header-h, 65px));
-  padding: var(--menu-gutter) 20px 24px var(--menu-gutter);
 }
 
 .portal-body {
   flex: 1;
   min-width: 0;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-}
-
-/* Align portal page content with the floating menu's top edge. */
-.portal-shell .page-shell {
-  padding-top: var(--menu-gutter);
 }
 
 /* The footer lives inside the content column, so it resizes with the menu. */
@@ -42,11 +26,7 @@ html[data-theme="dark"] {
   padding-left: clamp(20px, 3vw, 32px);
   padding-right: clamp(20px, 3vw, 32px);
   border-top: 1px solid var(--border-color);
-  background-color: rgba(255, 255, 255, 0.62);
-}
-
-html[data-theme="dark"] .portal-body > .page-footer {
-  background-color: rgba(15, 26, 46, 0.62);
+  background-color: rgba(255, 255, 255, 0.55);
 }
 
 /* Content shell: one column and one spacing rhythm for every portal page. */
@@ -65,18 +45,16 @@ html[data-theme="dark"] .portal-body > .page-footer {
 
 .card {
   background-color: var(--bg-surface);
-  background-image: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
-  border: 1px solid rgba(214, 226, 242, 0.9);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: border-color var(--motion-base) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* Static cards stay still; only the surface responds so dense pages do not
    shift while the pointer moves across them. */
 .card:hover {
-  border-color: var(--border-strong);
+  border-color: #d9e3ef;
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -103,10 +81,8 @@ html[data-theme="dark"] .portal-body > .page-footer {
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  background-color: var(--brand-blue-soft);
-  background-image: var(--brand-gradient-soft);
+  background-color: var(--bg-subtle);
   color: var(--brand-blue);
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -136,88 +112,40 @@ html[data-theme="dark"] .portal-body > .page-footer {
   text-decoration: underline;
 }
 
-/* Mobile drawer backdrop: sits between the page and the off-canvas menu. */
-
-.portal-backdrop {
-  display: none;
-}
-
-.portal-backdrop:not([hidden]) {
-  display: block;
-  position: fixed;
-  inset: var(--site-header-h, 65px) 0 0 0;
-  z-index: 85;
-  background-color: rgba(22, 34, 56, 0.42);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  animation: portal-backdrop-in var(--motion-fast, 120ms) ease both;
-}
-
-@keyframes portal-backdrop-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* Menu: a floating rounded surface with an icon-only collapsed rail. */
+/* Menu */
 
 .portal-menu {
   position: sticky;
-  top: calc(var(--site-header-h, 65px) + var(--menu-gutter));
-  align-self: flex-start;
-  height: calc(100vh - var(--site-header-h, 65px) - (var(--menu-gutter) * 2));
+  top: var(--site-header-h, 65px);
+  height: calc(100vh - var(--site-header-h, 65px));
   flex-shrink: 0;
   width: var(--menu-open-w);
   display: flex;
   flex-direction: column;
   background-color: var(--bg-surface);
-  background-image: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
-  border: 1px solid rgba(214, 226, 242, 0.9);
-  border-radius: var(--menu-radius);
-  box-shadow: 0 22px 48px -28px rgba(15, 28, 51, 0.42),
-    0 4px 14px -8px rgba(37, 99, 235, 0.22);
-  transition: width var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
-    border-radius var(--menu-speed) var(--menu-ease),
-    box-shadow var(--menu-speed) var(--menu-ease),
-    background-color var(--motion-base, 200ms) var(--ease-standard, cubic-bezier(0.4, 0, 0.2, 1));
+  border-right: 1px solid var(--border-color);
+  transition: width var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .portal-menu.is-collapsed {
   width: var(--menu-closed-w);
-  border-radius: 24px;
-}
-
-html[data-theme="dark"] .portal-menu {
-  background-color: var(--bg-surface);
-  background-image: linear-gradient(180deg, #101c32 0%, #0b1528 100%);
-  border-color: var(--border-color);
-  box-shadow: 0 22px 48px -28px rgba(0, 0, 0, 0.85),
-    0 4px 14px -8px rgba(37, 99, 235, 0.35);
 }
 
 .menu-nav {
-  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 16px 12px 14px;
+  gap: 4px;
+  padding: 16px 14px;
   overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.menu-nav::-webkit-scrollbar {
-  display: none;
 }
 
 .menu-footer {
-  padding: 12px;
+  padding: 14px;
   border-top: 1px solid var(--border-color);
 }
 
 .menu-group-label {
-  flex-shrink: 0;
   max-width: 200px;
   padding: 12px 12px 4px;
   overflow: hidden;
@@ -240,49 +168,19 @@ html[data-theme="dark"] .portal-menu {
   border-top: 1px solid var(--border-color);
 }
 
-/* Thin blue active marker that slides between navigation items. */
-.menu-indicator {
-  position: absolute;
-  left: 2px;
-  top: 0;
-  width: 3px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background-image: linear-gradient(180deg, #60a5fa, #2563eb);
-  box-shadow: 0 0 12px rgba(37, 99, 235, 0.65);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 2;
-  transform: translate3d(0, var(--indicator-y, 0px), 0);
-  transition: transform var(--menu-indicator-speed) var(--menu-ease),
-    opacity 180ms ease;
-}
-
-.menu-indicator.is-ready {
-  opacity: 1;
-}
-
 .menu-link {
   position: relative;
-  width: 100%;
-  min-height: 42px;
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 10px 12px;
-  border: 0;
-  border-radius: 14px;
-  background-color: transparent;
-  text-align: left;
+  border-radius: var(--radius-md);
   text-decoration: none;
-  font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary);
-  cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease,
-    gap var(--menu-speed) ease, padding var(--menu-speed) ease,
-    box-shadow 0.2s ease;
+    gap var(--menu-speed) ease, padding var(--menu-speed) ease;
 }
 
 .menu-link:hover {
@@ -290,58 +188,21 @@ html[data-theme="dark"] .portal-menu {
   color: var(--text-primary);
 }
 
-.menu-link:active {
-  background-color: var(--brand-blue-soft);
-}
-
-.menu-link:focus-visible {
-  outline: 2px solid var(--brand-blue);
-  outline-offset: -2px;
-}
-
 .menu-link.active {
   background-color: var(--brand-blue-soft);
-  background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(13, 148, 136, 0.07));
   color: var(--brand-blue);
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.14),
-    0 6px 14px -10px rgba(37, 99, 235, 0.5);
 }
 
-/* Smooth tooltip for the collapsed icon-only rail. JS sets --tooltip-x/y
-   from the hovered item so the tooltip can escape the scrolling menu. */
-.portal-menu.is-collapsed .menu-link[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: fixed;
-  left: var(--tooltip-x, 0px);
-  top: var(--tooltip-y, 0px);
-  z-index: 130;
-  max-width: 220px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  background-color: #0f172a;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  color: #f8fafc;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.55);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(-6px, -50%, 0);
-  transition: opacity 180ms ease, transform 220ms var(--menu-ease);
-}
-
-.portal-menu.is-collapsed .menu-link[data-tooltip]:hover::after,
-.portal-menu.is-collapsed .menu-link[data-tooltip]:focus-visible::after {
-  opacity: 1;
-  transform: translate3d(0, -50%, 0);
-}
-
-html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::after {
-  background-color: #1e293b;
-  border-color: rgba(148, 163, 184, 0.28);
+.menu-link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue);
 }
 
 .menu-link-emergency,
@@ -359,24 +220,12 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   height: 18px;
   flex-shrink: 0;
   color: var(--text-muted);
-  transition: color 0.2s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 0.2s ease;
 }
 
 .menu-link:hover .menu-icon,
 .menu-link.active .menu-icon {
   color: currentColor;
-}
-
-.menu-link:hover .menu-icon {
-  transform: scale(1.08);
-}
-
-.menu-link.active .menu-icon {
-  transform: scale(1.06);
-}
-
-.menu-link:active .menu-icon {
-  transform: scale(0.94);
 }
 
 .menu-label {
@@ -386,12 +235,12 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   transition: max-width var(--menu-speed) ease, opacity 200ms ease;
 }
 
-/* Collapsed rail: icons only, centred in the narrower floating column. */
+/* Collapsed rail: icons only, centred in the narrower column. */
 
 .portal-menu.is-collapsed .menu-nav,
 .portal-menu.is-collapsed .menu-footer {
-  padding-left: 8px;
-  padding-right: 8px;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 .portal-menu.is-collapsed .menu-link {
@@ -399,6 +248,10 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   padding-left: 0;
   padding-right: 0;
   justify-content: center;
+}
+
+.portal-menu.is-collapsed .menu-link.active::before {
+  left: -2px;
 }
 
 .portal-menu.is-collapsed .menu-label,
@@ -412,7 +265,7 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   padding-right: 0;
 }
 
-/* Handle: a round button on the menu edge that collapses it to icons. */
+/* Handle: a round button on the menu edge that slides it open or closed. */
 
 .menu-handle {
   position: absolute;
@@ -429,24 +282,18 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   border: 1px solid var(--border-color);
   border-radius: 50%;
   background-color: var(--bg-surface);
-  color: var(--brand-blue);
-  box-shadow: 0 2px 4px rgba(15, 28, 51, 0.06), 0 8px 20px -6px rgba(37, 99, 235, 0.32);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease,
-    border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .menu-handle:hover {
-  background-color: var(--bg-surface);
-  border-color: rgba(37, 99, 235, 0.35);
+  background-color: var(--surface-hover);
+  border-color: #c8d3e2;
   color: var(--brand-blue);
-  transform: translateY(-50%) scale(1.05);
-  box-shadow: 0 3px 6px rgba(15, 28, 51, 0.08), 0 10px 24px -6px rgba(37, 99, 235, 0.4);
-}
-
-.menu-handle:active {
-  transform: translateY(-50%) scale(0.95);
-  box-shadow: 0 1px 3px rgba(22, 34, 56, 0.12);
+  box-shadow: 0 2px 4px rgba(22, 34, 56, 0.1), 0 6px 16px rgba(22, 34, 56, 0.18);
 }
 
 .menu-handle:focus-visible {
@@ -461,88 +308,8 @@ html[data-theme="dark"] .portal-menu.is-collapsed .menu-link[data-tooltip]::afte
   transition: transform var(--menu-speed) ease;
 }
 
-.menu-handle:hover .handle-icon {
-  transform: rotate(-10deg);
-}
-
 .portal-menu.is-collapsed .handle-icon {
   transform: rotate(180deg);
-}
-
-.portal-menu.is-collapsed .menu-handle:hover .handle-icon {
-  transform: rotate(180deg) scale(1.08);
-}
-
-/* Animated hamburger in the header toggles the rail / mobile drawer. */
-
-.portal-nav-toggle {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 4px;
-  width: 40px;
-  height: 40px;
-  padding: 0 10px;
-  flex-shrink: 0;
-  border: 1px solid rgba(214, 226, 242, 0.95);
-  border-radius: 13px;
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  box-shadow: 0 6px 16px -12px rgba(15, 28, 51, 0.4);
-  cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease,
-    background-color 0.2s ease, box-shadow 0.2s ease,
-    transform 180ms var(--menu-ease);
-}
-
-.portal-nav-toggle:hover {
-  border-color: rgba(37, 99, 235, 0.4);
-  color: var(--brand-blue);
-  transform: translateY(-1px);
-  box-shadow: 0 10px 20px -14px rgba(37, 99, 235, 0.5);
-}
-
-.portal-nav-toggle:active {
-  transform: scale(0.95);
-}
-
-.portal-nav-toggle:focus-visible {
-  outline: 2px solid var(--brand-blue);
-  outline-offset: 2px;
-}
-
-.nav-toggle-bar {
-  display: block;
-  width: 100%;
-  height: 2px;
-  border-radius: var(--radius-pill);
-  background-color: currentColor;
-  transform-origin: center;
-  transition: transform 240ms var(--menu-ease), opacity 180ms ease,
-    background-color 0.2s ease;
-}
-
-.portal-nav-toggle:hover .nav-toggle-bar:nth-child(1) {
-  transform: translateX(2px);
-}
-
-.portal-nav-toggle:hover .nav-toggle-bar:nth-child(3) {
-  transform: translateX(-2px);
-}
-
-.portal-nav-toggle[aria-expanded="false"] .nav-toggle-bar:nth-child(2) {
-  transform: scaleX(0.55);
-}
-
-html[data-theme="dark"] .portal-nav-toggle {
-  border-color: var(--border-color);
-  box-shadow: 0 6px 16px -12px rgba(0, 0, 0, 0.6);
-}
-
-/* Mobile bottom navigation: hidden until the narrow breakpoint below. */
-.portal-bottom-nav {
-  display: none;
 }
 
 .icon-sm {
@@ -552,102 +319,11 @@ html[data-theme="dark"] .portal-nav-toggle {
 
 /* Responsive */
 
-/* Desktop keeps the sidebar's own edge handle, so the header hamburger is
-   only needed below the drawer breakpoint. */
-@media (min-width: 821px) {
-  .has-portal-nav .portal-nav-toggle {
-    display: none;
-  }
-}
-
-/* Tablet and below: the sidebar already carries the destinations, so keep
-   the header on one line instead of wrapping the duplicate top nav. */
-@media (max-width: 960px) {
-  .has-portal-nav .header-container {
-    flex-wrap: nowrap;
-    row-gap: 0;
-    gap: 12px;
-  }
-
-  .has-portal-nav .main-nav {
-    display: none;
-  }
-}
-
-/* Narrow screens: the floating menu becomes a rounded overlay drawer, while
-   the primary destinations live in the bottom navigation bar. */
+/* Narrow screens: the menu becomes an overlay drawer instead of taking
+   layout width away from the page content. */
 @media (max-width: 820px) {
   :root {
     --menu-open-w: min(248px, 82vw);
-  }
-
-  .has-portal-nav .top-header {
-    padding: 10px 16px;
-  }
-
-  .has-portal-nav .header-container {
-    gap: 10px;
-  }
-
-  .has-portal-nav .header-start {
-    min-width: 0;
-    gap: 8px;
-  }
-
-  .has-portal-nav .brand {
-    min-width: 0;
-  }
-
-  .has-portal-nav .user-chip {
-    max-width: none;
-    padding: 3px;
-    gap: 0;
-  }
-
-  .has-portal-nav .user-name {
-    display: none;
-  }
-
-  .has-portal-nav .portal-nav-toggle,
-  .has-portal-nav .command-trigger,
-  .has-portal-nav .motion-theme-toggle {
-    width: 38px;
-    height: 38px;
-  }
-
-  .has-portal-nav .portal-nav-toggle {
-    padding: 0 9px;
-  }
-
-  body.portal-drawer-open {
-    overflow: hidden;
-  }
-
-  .portal-shell {
-    padding: 0;
-  }
-
-  .portal-shell .page-shell {
-    padding-top: var(--space-5, 20px);
-  }
-
-  .portal-body {
-    padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Keep floating page controls above the bottom bar. */
-  .portal-bottom-nav ~ .back-to-top {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-    right: 20px;
-  }
-
-  .portal-bottom-nav ~ .toast-region {
-    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .portal-backdrop:not([hidden]) {
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
   }
 
   .portal-menu {
@@ -657,11 +333,8 @@ html[data-theme="dark"] .portal-nav-toggle {
     z-index: 90;
     height: calc(100vh - var(--site-header-h, 65px));
     width: var(--menu-open-w);
-    margin-top: 0;
-    border-left: 0;
-    border-radius: 0 26px 26px 0;
     transform: translateX(0);
-    box-shadow: 4px 24px 48px -24px rgba(22, 34, 56, 0.35);
+    box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
     transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
       box-shadow var(--menu-speed) ease;
   }
@@ -686,19 +359,9 @@ html[data-theme="dark"] .portal-nav-toggle {
   .portal-menu.is-collapsed .menu-handle {
     right: -35px;
   }
-
-  /* The header hamburger drives the drawer on mobile. */
-  .portal-menu .menu-handle {
-    display: none;
-  }
 }
 
 @media (max-width: 560px) {
-  .has-portal-nav .top-header {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;
@@ -728,162 +391,6 @@ html[data-theme="dark"] .portal-nav-toggle {
   }
 }
 
-@media (max-width: 380px) {
-  .has-portal-nav .top-header {
-    padding: 10px 12px;
-  }
-
-  .has-portal-nav .header-container {
-    gap: 6px;
-  }
-
-  .has-portal-nav .header-start {
-    gap: 6px;
-  }
-
-  .has-portal-nav .header-actions {
-    gap: 5px;
-  }
-
-  .has-portal-nav .portal-nav-toggle {
-    width: 36px;
-    height: 36px;
-    padding: 0 9px;
-  }
-
-  .has-portal-nav .command-trigger,
-  .has-portal-nav .motion-theme-toggle {
-    width: 34px;
-    height: 34px;
-  }
-}
-
-/* Mobile bottom bar + hamburger morph. */
-@media (max-width: 820px) {
-  .portal-nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(1) {
-    transform: translateY(6px) rotate(45deg);
-  }
-
-  .portal-nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(2) {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-
-  .portal-nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(3) {
-    transform: translateY(-6px) rotate(-45deg);
-  }
-
-  .portal-bottom-nav {
-    display: flex;
-    align-items: stretch;
-    gap: 4px;
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    z-index: 80;
-    padding: 8px 8px 6px;
-    border: 1px solid rgba(214, 226, 242, 0.9);
-    border-radius: 24px;
-    background-color: var(--surface-glass);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(245, 249, 255, 0.9));
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    box-shadow: 0 18px 42px -20px rgba(15, 28, 51, 0.45),
-      0 4px 12px -8px rgba(37, 99, 235, 0.22);
-  }
-
-  html[data-theme="dark"] .portal-bottom-nav {
-    background-image: linear-gradient(180deg, rgba(18, 31, 54, 0.96), rgba(12, 22, 40, 0.92));
-    border-color: var(--border-color);
-  }
-
-  .bottom-nav-indicator {
-    position: absolute;
-    top: 4px;
-    left: 0;
-    width: 24px;
-    height: 3px;
-    border-radius: var(--radius-pill);
-    background-image: linear-gradient(90deg, #60a5fa, #2563eb);
-    box-shadow: 0 0 10px rgba(37, 99, 235, 0.6);
-    opacity: 0;
-    pointer-events: none;
-    transform: translate3d(var(--bottom-indicator-x, 0px), 0, 0);
-    transition: transform var(--menu-indicator-speed) var(--menu-ease),
-      opacity 180ms ease;
-  }
-
-  .bottom-nav-indicator.is-ready {
-    opacity: 1;
-  }
-
-  .bottom-nav-link {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 10px 4px 8px;
-    border-radius: 16px;
-    text-decoration: none;
-    color: var(--text-muted);
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    -webkit-tap-highlight-color: transparent;
-    transition: color 0.2s ease, background-color 0.2s ease,
-      transform 180ms var(--menu-ease);
-  }
-
-  .bottom-nav-link:hover {
-    color: var(--text-primary);
-  }
-
-  .bottom-nav-link:active {
-    transform: scale(0.95);
-  }
-
-  .bottom-nav-link.active {
-    color: var(--brand-blue);
-    background-color: var(--brand-blue-soft);
-  }
-
-  .bottom-nav-icon {
-    width: 19px;
-    height: 19px;
-    transition: transform 180ms var(--menu-ease);
-  }
-
-  .bottom-nav-link.active .bottom-nav-icon {
-    transform: translateY(-1px) scale(1.06);
-  }
-
-  .bottom-nav-label {
-    max-width: 100%;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-}
-
-@media (max-width: 380px) {
-  .portal-bottom-nav {
-    left: 8px;
-    right: 8px;
-    gap: 2px;
-    padding: 6px 4px 4px;
-  }
-
-  .bottom-nav-link {
-    padding: 8px 2px 6px;
-    font-size: 0.6rem;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
@@ -897,34 +404,8 @@ html[data-theme="dark"] .portal-nav-toggle {
   .menu-link,
   .menu-label,
   .menu-group-label,
-  .menu-icon,
   .menu-handle,
-  .handle-icon,
-  .portal-backdrop:not([hidden]),
-  .menu-indicator,
-  .portal-nav-toggle,
-  .nav-toggle-bar,
-  .bottom-nav-indicator,
-  .bottom-nav-link,
-  .bottom-nav-icon,
-  .portal-menu.is-collapsed .menu-link[data-tooltip]::after {
-    animation: none;
+  .handle-icon {
     transition-duration: 0.01ms !important;
-  }
-
-  .menu-handle:hover,
-  .menu-handle:active,
-  .menu-link:hover .menu-icon,
-  .menu-link.active .menu-icon,
-  .menu-link:active .menu-icon,
-  .portal-nav-toggle:hover,
-  .portal-nav-toggle:active,
-  .bottom-nav-link:active,
-  .bottom-nav-link.active .bottom-nav-icon {
-    transform: none;
-  }
-
-  .menu-handle:hover {
-    transform: translateY(-50%);
   }
 }

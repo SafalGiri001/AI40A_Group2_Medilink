@@ -6,20 +6,6 @@
 <header class="top-header">
   <div class="header-container">
     <div class="header-start">
-      {% if (portal_layout|default(false)) and session.get('user_id') %}
-        <button
-          type="button"
-          class="portal-nav-toggle"
-          id="portalNavToggle"
-          aria-controls="portalMenu"
-          aria-expanded="true"
-          aria-label="Collapse navigation menu"
-        >
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-          <span class="nav-toggle-bar" aria-hidden="true"></span>
-        </button>
-      {% endif %}
       <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
         <span class="brand-name">MediLink</span>

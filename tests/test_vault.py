@@ -55,6 +55,7 @@ def create_vault_app():
                 ("/emergencyfinder", "emergency_finder", "emergency-finder"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
