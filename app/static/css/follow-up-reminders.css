@@ -80,6 +80,13 @@ html[data-theme="dark"] .followup-shell {
   font-size: 0.76rem;
 }
 
+.followup-active-tab,
+.followup-active-tab:hover {
+  border-color: var(--followup-teal);
+  background: var(--followup-teal-soft);
+  color: var(--followup-teal);
+}
+
 .followup-reminder-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
