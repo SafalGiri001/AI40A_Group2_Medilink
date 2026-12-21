@@ -669,6 +669,8 @@ class FollowUpPageTests(unittest.TestCase):
             'id="eventNotes"',
             'id="saveEventBtn"',
             'id="followUpPageToast"',
+            "followup-active-tab",
+            'href="/calendar?view=follow-up"',
             "window.INITIAL_FOLLOW_UP_REMINDERS",
             "window.CSRF_TOKEN",
             "js/follow-up-page.js",
@@ -687,6 +689,14 @@ class FollowUpPageTests(unittest.TestCase):
         self.assertNotRegex(
             html,
             r"<a\b[^>]*href=\"/calendar\?add=follow-up\"[^>]*>[\s\S]*?Add follow-up",
+        )
+        self.assertRegex(
+            html,
+            r'<a href="/calendar" class="btn-outline-sm">[\s\S]*?Open calendar'
+            r'[\s\S]*?</a>\s*<a\s+href="/calendar\?view=follow-up"\s+'
+            r'class="btn-outline-sm followup-active-tab"\s+aria-current="page"\s*>'
+            r'[\s\S]*?<span>Follow-up</span>[\s\S]*?</a>\s*'
+            r'<button\b[^>]*data-open-followup-form[^>]*>[\s\S]*?Add follow-up',
         )
 
     def test_smart_reminders_page_shows_no_follow_up_when_empty(self):
@@ -774,6 +784,9 @@ class FollowUpPageTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         for marker in (
             'id="addFollowUpBtn"',
+            'href="/calendar?view=follow-up"',
+            "<span>Follow-up</span>",
+            "<span>Add follow-up</span>",
             '<option value="follow_up">Follow-up reminder</option>',
             'id="eventProviderRequired"',
             'id="eventFollowUpHint"',
@@ -786,6 +799,11 @@ class FollowUpPageTests(unittest.TestCase):
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
+        self.assertRegex(
+            html,
+            r'<a href="/calendar\?view=follow-up" class="btn-outline-sm" '
+            r'id="addFollowUpBtn">[\s\S]*?<span>Follow-up</span>',
+        )
         self.assertRegex(html, r'"type":\s*"follow_up"')
         self.assertIn("Follow-up check-up with Dr. Aarav Shrestha", html)
         self.assertIn("Dr. Aarav Shrestha", html)
@@ -880,7 +898,8 @@ class FollowUpAssetTests(unittest.TestCase):
         for marker in (
             '"follow_up"',
             "FOLLOW_UP_CATEGORIES",
-            "addFollowUpBtn",
+            "addEventBtn",
+            'fillForm(null, "follow_up")',
             "syncTypeFields",
             "eventProviderRequired",
             'data-detail-action="snooze"',
@@ -1013,6 +1032,7 @@ class FollowUpAssetTests(unittest.TestCase):
         for marker in (
             "--cal-border",
             ".followup-edit-btn",
+            ".followup-active-tab",
             ".followup-empty-state",
             ".followup-reminder-details",
             "@media (max-width: 640px)",
