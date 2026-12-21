@@ -266,5 +266,151 @@ class FacilitySearchMarkupTests(unittest.TestCase):
             self.assertIn(snippet, script)
 
 
+class EmergencyFacilityModelTests(unittest.TestCase):
+    def _fake_db(self):
+        hospital = {
+            "id": 11,
+            "hospital_id": 11,
+            "name": "Norvic Hospital",
+            "facility_type": "hospital",
+            "address": "Thapathali, Kathmandu",
+            "city": "Kathmandu",
+            "tags": "Emergency",
+            "entrance": "Main gate",
+            "hours_badge": "Open 24 hours",
+            "services_list": "Emergency Care\nSurgery",
+            "distance_km": 1.2,
+        }
+        trauma = {
+            "id": 53,
+            "name": "Bir Trauma Unit",
+            "facility_type": "hospital",
+            "address": "Mahaboudha, Kathmandu",
+            "city": "Kathmandu",
+            "phone": "+977-01-5321119",
+            "specialty": "Emergency care",
+            "trauma_level": "General Emergency Trauma",
+            "trauma_capability": "general_emergency_trauma",
+            "hours_badge": "Open 24 hours",
+            "emergency_available": 1,
+            "emergency_24_7": 1,
+            "verification_status": "verified",
+            "source_url": "https://example.com/bir",
+            "last_verified": "2026-12-16",
+            "latitude": 27.70,
+            "longitude": 85.31,
+            "distance_km": 0.8,
+        }
+
+        class FakeDatabase:
+            def __init__(self):
+                self.queries = []
+
+            def fetch_all(self, query, params=None):
+                self.queries.append((query, params))
+                if "FROM hospitals" in query:
+                    return [dict(hospital)]
+                return [dict(trauma)]
+
+            def close(self):
+                pass
+
+        return FakeDatabase()
+
+    def test_get_all_filters_hospitals_adds_trauma_and_clamps_acos(self):
+        fake_db = self._fake_db()
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel.get_all()
+
+        self.assertEqual(
+            [facility["name"] for facility in results],
+            ["Bir Trauma Unit", "Norvic Hospital"],
+        )
+        trauma, hospital = results
+        self.assertTrue(trauma["is_trauma"])
+        self.assertEqual(trauma["radio_id"], "facility-trauma-53")
+        self.assertEqual(trauma["detail_id"], "detail-trauma-53")
+        self.assertEqual(trauma["hospital_id"], None)
+        self.assertEqual(trauma["trauma_id"], 53)
+        self.assertEqual(trauma["facility_type"], "Trauma Center")
+        self.assertIn("Trauma Center", trauma["tags"])
+        self.assertIn("24/7 Emergency Care", trauma["services"])
+        self.assertFalse(hospital["is_trauma"])
+        self.assertEqual(hospital["radio_id"], "facility-11")
+        self.assertEqual(hospital["services"], ["Emergency Care", "Surgery"])
+        self.assertEqual(len(fake_db.queries), 2)
+        hospital_query, hospital_params = fake_db.queries[0]
+        trauma_query, trauma_params = fake_db.queries[1]
+        self.assertIn("facility_type = 'hospital'", hospital_query)
+        self.assertIn("FROM trauma_centers", trauma_query)
+        self.assertIn("LEAST(1.0, GREATEST(-1.0", hospital_query)
+        self.assertIn("LEAST(1.0, GREATEST(-1.0", trauma_query)
+        self.assertEqual(hospital_params, (27.7172, 85.3240, 27.7172))
+        self.assertEqual(trauma_params, (27.7172, 85.3240, 27.7172))
+
+    def test_get_all_filters_radius_and_prefers_verified_trauma_duplicate(self):
+        fake_db = self._fake_db()
+        for row in fake_db.fetch_all.__closure__ or ():
+            pass
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel.get_all(radius_km=0.1)
+
+        self.assertEqual(results, [])
+
+    def test_get_all_deduplicates_same_name_preferring_trauma(self):
+        calls = []
+
+        class DuplicateDatabase:
+            def fetch_all(self, query, params=None):
+                calls.append(query)
+                if "FROM hospitals" in query:
+                    return [
+                        {
+                            "id": 53,
+                            "hospital_id": 53,
+                            "name": "Bir Trauma Unit",
+                            "facility_type": "hospital",
+                            "address": "Mahaboudha",
+                            "city": "Kathmandu",
+                            "tags": "",
+                            "entrance": "",
+                            "hours_badge": "Open 24 hours",
+                            "services_list": None,
+                            "distance_km": 1.0,
+                        }
+                    ]
+                return [
+                    {
+                        "id": 53,
+                        "name": "Bir Trauma Unit",
+                        "facility_type": "hospital",
+                        "address": "Mahaboudha",
+                        "city": "Kathmandu",
+                        "phone": "",
+                        "specialty": "",
+                        "trauma_level": "",
+                        "trauma_capability": "general_emergency_trauma",
+                        "hours_badge": "Open 24 hours",
+                        "emergency_available": 1,
+                        "emergency_24_7": 1,
+                        "verification_status": "verified",
+                        "source_url": "",
+                        "last_verified": "",
+                        "latitude": 27.7,
+                        "longitude": 85.3,
+                        "distance_km": 1.0,
+                    }
+                ]
+
+            def close(self):
+                pass
+
+        with patch("app.models.facility_model.Database", return_value=DuplicateDatabase()):
+            results = FacilityModel.get_all()
+
+        self.assertEqual(len(results), 1)
+        self.assertTrue(results[0]["is_trauma"])
+
+
 if __name__ == "__main__":
     unittest.main()

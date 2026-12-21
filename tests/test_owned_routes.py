@@ -72,7 +72,14 @@ def create_owned_routes_app():
     app.register_blueprint(
         _stub_blueprint(
             "hospital",
-            [("/hospitalprofile/<hospital_id>", "profile_by_id", "hospital")],
+            [
+                ("/hospitalprofile/<hospital_id>", "profile_by_id", "hospital"),
+                (
+                    "/hospitalprofile/trauma/<int:trauma_id>",
+                    "profile_trauma",
+                    "hospital-trauma",
+                ),
+            ],
         )
     )
     app.register_blueprint(
@@ -591,6 +598,44 @@ class OwnedRouteTests(unittest.TestCase):
             r'<a href="/emergency-support" class="menu-link menu-link-emergency active" aria-current="page"',
         )
         self.assertNotRegex(html, r'<a href="/map" class="menu-link active"')
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_links_trauma_centers_and_keeps_247_open(self, get_all):
+        get_all.return_value = [
+            {
+                "id": "trauma-53",
+                "hospital_id": None,
+                "trauma_id": 53,
+                "num": 1,
+                "radio_id": "facility-trauma-53",
+                "detail_id": "detail-trauma-53",
+                "name": "Bir Trauma Unit",
+                "facility_type": "Trauma Center",
+                "address": "Mahaboudha, Kathmandu",
+                "tags": "Hospital · Trauma Center · Verified",
+                "entrance": "Emergency department",
+                "hours_badge": "Emergency hours",
+                "services": ["General Emergency Trauma", "24/7 Emergency Care"],
+                "distance_km": 0.8,
+                "drive_mins": 2,
+                "is_trauma": True,
+                "emergency_24_7": True,
+            }
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        response = self.client.get("/emergencyfinder")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+
+        self.assertIn('data-detail-target="detail-trauma-53"', html)
+        self.assertIn('href="/hospitalprofile/trauma/53"', html)
+        self.assertIn("View trauma center profile", html)
+        self.assertIn("Open now", html)
+        self.assertIn("1 of 1 facility open now", html)
 
     def test_doctor_routes_require_login(self):
         for path in ("/doctors", "/find-hospital", "/doctors/1"):

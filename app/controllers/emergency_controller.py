@@ -207,7 +207,8 @@ class EmergencyController(BaseController):
         hospitals = [
             {
                 **hospital,
-                "open_now": is_open_now(hospital.get("hours_badge") or ""),
+                "open_now": bool(hospital.get("emergency_24_7"))
+                or is_open_now(hospital.get("hours_badge") or ""),
             }
             for hospital in hospitals
         ]

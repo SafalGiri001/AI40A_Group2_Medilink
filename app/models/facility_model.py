@@ -31,7 +31,16 @@ class FacilityModel(BaseModel):
         latitude=27.7172,
         longitude=85.3240,
     ):
-        query = """
+        distance_sql = """
+            6371 * ACOS(
+                LEAST(1.0, GREATEST(-1.0,
+                    COS(RADIANS(%s)) * COS(RADIANS(latitude))
+                    * COS(RADIANS(longitude) - RADIANS(%s))
+                    + SIN(RADIANS(%s)) * SIN(RADIANS(latitude))
+                ))
+            )
+        """
+        hospital_query = f"""
             SELECT id AS hospital_id, id, name, facility_type, address, city,
                    tags, entrance, hours_badge,
                    (
@@ -40,46 +49,117 @@ class FacilityModel(BaseModel):
                        FROM hospital_services hs
                        WHERE hs.hospital_id = hospitals.id
                    ) AS services_list,
-                   (
-                       6371 * ACOS(
-                           COS(RADIANS(%s)) * COS(RADIANS(latitude))
-                           * COS(RADIANS(longitude) - RADIANS(%s))
-                           + SIN(RADIANS(%s)) * SIN(RADIANS(latitude))
-                       )
-                   ) AS distance_km
+                   {distance_sql} AS distance_km
             FROM hospitals
+            WHERE facility_type = 'hospital'
         """
-        params = [latitude, longitude, latitude]
-
-        if radius_km is not None:
-            query += " HAVING distance_km <= %s"
-            params.append(radius_km)
-
-        if sort == "name":
-            query += " ORDER BY name ASC"
-        else:
-            query += " ORDER BY distance_km ASC, name ASC"
+        trauma_query = f"""
+            SELECT id, name, facility_type, address, city, phone, specialty,
+                   trauma_level, trauma_capability, hours_badge,
+                   emergency_available, emergency_24_7, verification_status,
+                   source_url, last_verified, latitude, longitude,
+                   {distance_sql} AS distance_km
+            FROM trauma_centers
+        """
+        params = (latitude, longitude, latitude)
 
         db = Database()
         try:
-            facilities = db.fetch_all(query, tuple(params))
+            hospital_rows = [dict(row) for row in db.fetch_all(hospital_query, params)]
+            trauma_rows = [dict(row) for row in db.fetch_all(trauma_query, params)]
         finally:
             db.close()
 
-        for index, facility in enumerate(facilities, start=1):
-            facility["num"] = index
-            facility["radio_id"] = f"facility-{facility['hospital_id']}"
-            facility["detail_id"] = f"detail-{facility['hospital_id']}"
-            facility["drive_mins"] = max(
-                1,
-                round(float(facility["distance_km"]) * 3),
-            )
-            services = facility.pop("services_list", None) or ""
-            facility["services"] = [
+        facilities = []
+        for hospital in hospital_rows:
+            services = hospital.pop("services_list", None) or ""
+            hospital["services"] = [
                 service.strip()
                 for service in services.split("\n")
                 if service.strip()
             ]
+            hospital["distance_km"] = float(hospital.get("distance_km") or 0)
+            hospital["is_trauma"] = False
+            facilities.append(hospital)
+
+        for trauma in trauma_rows:
+            capability = trauma.get("trauma_capability") or "unverified"
+            capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
+            verification = trauma.get("verification_status") or "unverified"
+            verification_label = VERIFICATION_LABELS.get(verification, "Unverified")
+            tags = trauma_facility_tags(capability)
+            emergency_24_7 = bool(trauma.get("emergency_24_7"))
+            emergency_available = bool(trauma.get("emergency_available"))
+            hours = trauma.get("hours_badge") or (
+                "Open 24 Hours (Emergency)"
+                if emergency_24_7
+                else "Emergency hours"
+            )
+            services = [capability_label]
+            if emergency_24_7:
+                services.append("24/7 Emergency Care")
+            elif emergency_available:
+                services.append("Emergency Department")
+            tag_labels = []
+            if "hospital" in tags:
+                tag_labels.append("Hospital")
+            if "trauma" in tags:
+                tag_labels.append("Trauma Center")
+            tag_labels.append(verification_label)
+            facilities.append(
+                {
+                    "id": f"trauma-{trauma['id']}",
+                    "hospital_id": None,
+                    "trauma_id": trauma["id"],
+                    "name": trauma["name"],
+                    "facility_type": "Trauma Center",
+                    "address": trauma.get("address") or "",
+                    "city": trauma.get("city") or "",
+                    "tags": " · ".join(tag_labels),
+                    "entrance": "Emergency department",
+                    "hours_badge": hours,
+                    "services": services,
+                    "distance_km": float(trauma.get("distance_km") or 0),
+                    "is_trauma": True,
+                    "emergency_24_7": emergency_24_7,
+                }
+            )
+
+        deduped = {}
+        for facility in facilities:
+            if radius_km is not None and facility["distance_km"] > radius_km:
+                continue
+            key = (facility.get("name") or "").strip().lower()
+            existing = deduped.get(key)
+            if existing is None or (
+                facility.get("is_trauma") and not existing.get("is_trauma")
+            ):
+                deduped[key] = facility
+
+        facilities = list(deduped.values())
+        if sort == "name":
+            facilities.sort(key=lambda facility: (facility["name"] or "").lower())
+        else:
+            facilities.sort(
+                key=lambda facility: (
+                    facility["distance_km"],
+                    (facility["name"] or "").lower(),
+                )
+            )
+
+        for index, facility in enumerate(facilities, start=1):
+            facility["num"] = index
+            token = (
+                f"trauma-{facility['trauma_id']}"
+                if facility["is_trauma"]
+                else facility["hospital_id"]
+            )
+            facility["radio_id"] = f"facility-{token}"
+            facility["detail_id"] = f"detail-{token}"
+            facility["drive_mins"] = max(
+                1,
+                round(float(facility["distance_km"]) * 3),
+            )
         return facilities
 
     def find_all_facilities(

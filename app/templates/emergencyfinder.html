@@ -106,7 +106,7 @@
         </span>
         <span class="selected-label">Selected</span>
         <a
-          href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+          href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
           class="link"
           aria-label="View {{ h.name }} profile"
         >View profile</a>
@@ -145,10 +145,10 @@
         </span>
 
         <a
-          href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+          href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
           class="btn-directions"
         >
-          View hospital profile
+          {% if h.is_trauma|default(false) %}View trauma center profile{% else %}View hospital profile{% endif %}
           <i data-lucide="arrow-right"></i>
         </a>
         <a
