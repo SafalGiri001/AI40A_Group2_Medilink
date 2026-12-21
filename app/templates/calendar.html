@@ -29,13 +29,13 @@
               <span class="cal-sync-dot" aria-hidden="true"></span>
               Saved to your account
             </span>
-            <button type="button" class="btn-outline-sm" id="addFollowUpBtn">
-              <i data-lucide="bell-plus" class="icon-xs" aria-hidden="true"></i>
-              <span>Follow-up reminder</span>
-            </button>
+            <a href="{{ url_for('calendar.index', view='follow-up') }}" class="btn-outline-sm" id="addFollowUpBtn">
+              <i data-lucide="bell-ring" class="icon-xs" aria-hidden="true"></i>
+              <span>Follow-up</span>
+            </a>
             <button type="button" class="btn-primary-sm" id="addEventBtn">
               <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
-              <span>Add event</span>
+              <span>Add follow-up</span>
             </button>
           </div>
         </header>
@@ -109,7 +109,7 @@
                 </li>
               </ul>
               <p class="cal-legend-note">
-                Click any event to see its full details. Booked appointments appear automatically; use <strong>Add event</strong> to save a new appointment or reminder to your account.
+                Click any event to see its full details. Booked appointments appear automatically; use <strong>Add follow-up</strong> to save a new follow-up reminder, appointment, or reminder to your account.
               </p>
             </section>
           </aside>
