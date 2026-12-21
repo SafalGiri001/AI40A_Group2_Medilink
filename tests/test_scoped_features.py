@@ -65,6 +65,7 @@ def create_test_app():
 
     # The shared header, footer and menu link to these on every page.
     for name, rule, endpoint in (
+        ("calendar", "/calendar", "index"),
         ("doctors", "/doctors", "search"),
         ("map", "/map", "facility_map"),
         ("prescriptions", "/prescription-checker", "checker"),

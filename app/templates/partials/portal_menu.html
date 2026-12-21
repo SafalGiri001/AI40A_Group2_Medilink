@@ -6,6 +6,8 @@
     {% set current_section = 'prescriptions' %}
   {% elif endpoint == 'dashboard.dashboard' %}
     {% set current_section = 'dashboard' %}
+  {% elif endpoint.startswith('calendar.') %}
+    {% set current_section = 'calendar' %}
   {% elif endpoint.startswith('doctors.') %}
     {% set current_section = 'doctors' %}
   {% elif endpoint == 'map.facility_map' %}
@@ -49,6 +51,10 @@
     <a href="{{ url_for('dashboard.dashboard') }}" class="menu-link{% if current_section == 'dashboard' %} active{% endif %}"{% if current_section == 'dashboard' %} aria-current="page"{% endif %}>
       <i data-lucide="layout-dashboard" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Dashboard</span>
+    </a>
+    <a href="{{ url_for('calendar.index') }}" class="menu-link{% if current_section == 'calendar' %} active{% endif %}"{% if current_section == 'calendar' %} aria-current="page"{% endif %}>
+      <i data-lucide="calendar-days" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">Calendar</span>
     </a>
     <a href="{{ url_for('doctors.search') }}" class="menu-link{% if current_section == 'doctors' %} active{% endif %}"{% if current_section == 'doctors' %} aria-current="page"{% endif %}>
       <i data-lucide="stethoscope" class="menu-icon" aria-hidden="true"></i>

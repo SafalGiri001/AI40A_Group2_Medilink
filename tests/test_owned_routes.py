@@ -68,6 +68,9 @@ def create_owned_routes_app():
     doctor_routes.register()
     app.register_blueprint(doctor_routes.bp)
 
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
     app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])

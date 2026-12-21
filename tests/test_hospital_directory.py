@@ -373,6 +373,9 @@ def create_hospital_search_app(model):
         )
     )
     app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "hospital",
             [("/hospitalprofile", "profile", "hospitalprofile")],

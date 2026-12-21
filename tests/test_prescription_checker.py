@@ -64,6 +64,9 @@ def create_prescription_app(csrf_enabled=False):
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
         _stub_blueprint("map", [("/map", "facility_map", "map")])
     )
     app.register_blueprint(

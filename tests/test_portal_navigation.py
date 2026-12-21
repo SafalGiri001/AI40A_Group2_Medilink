@@ -17,6 +17,7 @@ MENU = "partials/portal_menu.html"
 # plus the prescription records page the menu now links to.
 EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
+    ("calendar.index", "Calendar"),
     ("doctors.search", "Find a Doctor"),
     ("map.facility_map", "Interactive Map"),
     ("prescription_records.dashboard", "Prescription Records"),
@@ -32,6 +33,7 @@ EXPECTED_DESTINATIONS = [
 # Every page that renders the shared portal shell.
 PORTAL_TEMPLATES = (
     "dashboard.html",
+    "calendar.html",
     "health-history.html",
     "profilemanagement.html",
     "prescription-records.html",
@@ -112,6 +114,9 @@ def create_portal_nav_app():
                 ("/doctors/<int:doctor_id>", "doctor_detail", "doctor-detail"),
             ],
         )
+    )
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
     )
     app.register_blueprint(
         _stub_blueprint("map", [("/map", "facility_map", "map")])
@@ -229,6 +234,7 @@ class PortalNavigationTests(unittest.TestCase):
     def test_active_page_is_marked_for_each_section(self):
         for active_page, label in (
             ("dashboard", "Dashboard"),
+            ("calendar", "Calendar"),
             ("doctors", "Find a Doctor"),
             ("map", "Interactive Map"),
             ("prescriptions", "Prescription Records"),
@@ -262,6 +268,20 @@ class PortalNavigationTests(unittest.TestCase):
         )
         self.assertIsNotNone(match)
         self.assertIn("Health History", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_calendar_route(self):
+        with self.app.test_request_context("/calendar"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Calendar", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 

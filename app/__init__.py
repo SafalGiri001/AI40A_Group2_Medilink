@@ -134,6 +134,11 @@ def create_app():
     dashboard_routes.register()
     app.register_blueprint(dashboard_routes.bp)
 
+    from app.routes.calendar_routes import CalendarRoutes
+    calendar_routes = CalendarRoutes()
+    calendar_routes.register()
+    app.register_blueprint(calendar_routes.bp)
+
     from app.routes.doctor_routes import DoctorRoutes
     doctor_routes = DoctorRoutes()
     doctor_routes.register()
