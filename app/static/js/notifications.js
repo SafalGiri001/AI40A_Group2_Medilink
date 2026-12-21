@@ -287,9 +287,11 @@
       return;
     }
     var code = item.group_code || "UPDATE";
+    var link = safeLink(item.link);
     var banner = el("article", "notification-banner");
     banner.setAttribute("role", "alert");
-    var main = el("div", "notification-banner-main");
+    var main = el("button", "notification-banner-main");
+    main.type = "button";
     main.appendChild(el("span", "notification-banner-code", code));
     main.appendChild(
       el(
@@ -298,6 +300,14 @@
         item.message || "You have a new MediLink update."
       )
     );
+    main.addEventListener("click", function () {
+      dismissBanner(banner);
+      markRead(item.id, { silent: true }).then(function () {
+        if (link) {
+          window.location.href = link;
+        }
+      });
+    });
     banner.appendChild(main);
 
     var close = el("button", "notification-banner-close");
