@@ -219,8 +219,8 @@ class MedicineReminderAssetTests(unittest.TestCase):
             "resetDemoBtn",
             'data-action="take"',
             'data-action="skip"',
-            "recordHistory(item, "taken")",
-            "recordHistory(item, "skipped")",
+            'recordHistory(item, "taken")',
+            'recordHistory(item, "skipped")',
             "removeTodayHistory(item.id)",
         ):
             with self.subTest(marker=marker):
