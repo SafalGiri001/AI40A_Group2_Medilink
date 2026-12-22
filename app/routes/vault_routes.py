@@ -1,12 +1,10 @@
-from flask import Blueprint
-
 from app.controllers import VaultController
+from app.routes import BaseRoutes
 
 
-class VaultRoutes:
-    def __init__(self):
-        self.bp = Blueprint("vault", __name__)
-        self.controller = VaultController()
+class VaultRoutes(BaseRoutes):
+    blueprint_name = "vault"
+    controller_class = VaultController
 
     def register(self):
         self.bp.add_url_rule("/vault", "vault", self.controller.vault)

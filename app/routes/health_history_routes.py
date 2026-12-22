@@ -1,12 +1,10 @@
-from flask import Blueprint
-
 from app.controllers import HealthHistoryController
+from app.routes import BaseRoutes
 
 
-class HealthHistoryRoutes:
-    def __init__(self):
-        self.bp = Blueprint("health_history", __name__)
-        self.controller = HealthHistoryController()
+class HealthHistoryRoutes(BaseRoutes):
+    blueprint_name = "health_history"
+    controller_class = HealthHistoryController
 
     def register(self):
         self.bp.add_url_rule(

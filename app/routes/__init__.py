@@ -1,3 +1,4 @@
+from app.routes.base_routes import BaseRoutes
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
 from app.routes.dashboard_routes import DashboardRoutes

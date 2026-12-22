@@ -1,12 +1,10 @@
-from flask import Blueprint
 from app.controllers import EmergencyController
+from app.routes import BaseRoutes
 
 
-class EmergencyRoutes:
-
-    def __init__(self):
-        self.bp = Blueprint("emergency", __name__)
-        self.controller = EmergencyController()
+class EmergencyRoutes(BaseRoutes):
+    blueprint_name = "emergency"
+    controller_class = EmergencyController
 
     def register(self):
         self.bp.add_url_rule(

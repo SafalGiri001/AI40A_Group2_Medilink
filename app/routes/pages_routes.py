@@ -1,11 +1,10 @@
-from flask import Blueprint
 from app.controllers import PagesController
+from app.routes import BaseRoutes
 
 
-class PagesRoutes:
-    def __init__(self):
-        self.bp = Blueprint("pages", __name__)
-        self.controller = PagesController()
+class PagesRoutes(BaseRoutes):
+    blueprint_name = "pages"
+    controller_class = PagesController
 
     def register(self):
         self.bp.add_url_rule("/", "home", self.controller.home)

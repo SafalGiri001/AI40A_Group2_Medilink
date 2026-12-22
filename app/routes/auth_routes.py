@@ -1,12 +1,10 @@
-from flask import Blueprint
 from app.controllers import AuthController
+from app.routes import BaseRoutes
 
 
-class AuthRoutes:
-
-    def __init__(self):
-        self.bp = Blueprint("auth", __name__)
-        self.controller = AuthController()
+class AuthRoutes(BaseRoutes):
+    blueprint_name = "auth"
+    controller_class = AuthController
 
     def register(self):
         self.bp.add_url_rule(

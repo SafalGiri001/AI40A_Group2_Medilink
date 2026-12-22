@@ -1,12 +1,10 @@
-from flask import Blueprint
 from app.controllers import MapController
+from app.routes import BaseRoutes
 
 
-class MapRoutes:
-
-    def __init__(self):
-        self.bp = Blueprint("map", __name__)
-        self.controller = MapController()
+class MapRoutes(BaseRoutes):
+    blueprint_name = "map"
+    controller_class = MapController
 
     def register(self):
         self.bp.add_url_rule("/map", "facility_map", self.controller.facility_map)

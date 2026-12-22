@@ -1,12 +1,10 @@
-from flask import Blueprint
-
 from app.controllers import PrescriptionController
+from app.routes import BaseRoutes
 
 
-class PrescriptionRoutes:
-    def __init__(self):
-        self.bp = Blueprint("prescriptions", __name__)
-        self.controller = PrescriptionController()
+class PrescriptionRoutes(BaseRoutes):
+    blueprint_name = "prescriptions"
+    controller_class = PrescriptionController
 
     def register(self):
         self.bp.add_url_rule(

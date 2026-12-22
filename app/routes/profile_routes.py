@@ -1,12 +1,10 @@
-from flask import Blueprint
 from app.controllers import ProfileController
+from app.routes import BaseRoutes
 
 
-class ProfileRoutes:
-
-    def __init__(self):
-        self.bp = Blueprint("profile", __name__)
-        self.controller = ProfileController()
+class ProfileRoutes(BaseRoutes):
+    blueprint_name = "profile"
+    controller_class = ProfileController
 
     def register(self):
         self.bp.add_url_rule(

@@ -1,13 +1,12 @@
-from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
+from flask import flash, jsonify, redirect, request, session, url_for
 
 from app.controllers import DoctorController
+from app.routes import BaseRoutes
 
 
-class DoctorRoutes:
-
-    def __init__(self):
-        self.bp = Blueprint("doctors", __name__)
-        self.controller = DoctorController()
+class DoctorRoutes(BaseRoutes):
+    blueprint_name = "doctors"
+    controller_class = DoctorController
 
     def _require_login(self):
         if session.get("user_id"):

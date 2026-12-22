@@ -1,12 +1,10 @@
-from flask import Blueprint
-
 from app.controllers import HospitalController
+from app.routes import BaseRoutes
 
 
-class HospitalRoutes:
-    def __init__(self):
-        self.bp = Blueprint("hospital", __name__)
-        self.controller = HospitalController()
+class HospitalRoutes(BaseRoutes):
+    blueprint_name = "hospital"
+    controller_class = HospitalController
 
     def register(self):
         self.bp.add_url_rule(

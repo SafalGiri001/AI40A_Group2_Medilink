@@ -1,12 +1,10 @@
-from flask import Blueprint
-
 from app.controllers import MediBotController
+from app.routes import BaseRoutes
 
 
-class MediBotRoutes:
-    def __init__(self):
-        self.bp = Blueprint("medibot", __name__)
-        self.controller = MediBotController()
+class MediBotRoutes(BaseRoutes):
+    blueprint_name = "medibot"
+    controller_class = MediBotController
 
     def register(self):
         self.bp.add_url_rule(
