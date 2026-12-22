@@ -141,7 +141,8 @@ class MedicineReminderTests(unittest.TestCase):
         html = self.client.get("/medicine-reminder").get_data(as_text=True)
 
         self.assertIn("Demo only", html)
-        self.assertIn("does not send real notifications", html)
+        self.assertIn("does not run a server notification service", html)
+        self.assertIn("Optional browser notifications are demo-only", html)
         self.assertIn("saved only in this browser", html)
         self.assertIn('role="note"', html)
         self.assertIn("localStorage", html)
@@ -168,6 +169,15 @@ class MedicineReminderTests(unittest.TestCase):
             "medicineTime",
             "medicineInstruction",
             "reminderFormStatus",
+            "enableNotificationsBtn",
+            "testNotificationBtn",
+            "notificationStatus",
+            "reminderHistoryList",
+            "historyTotal",
+            "historyTaken",
+            "historySkipped",
+            "historyAdherence",
+            "reminderHistoryStatus",
             "resetDemoBtn",
         ):
             with self.subTest(element_id=element_id):
@@ -188,13 +198,13 @@ class MedicineReminderAssetTests(unittest.TestCase):
 
     def test_script_keeps_demo_state_browser_only(self):
         self.assertIn("medilink.medicineReminder.demo.v1", self.script)
+        self.assertIn("medilink.medicineReminder.demo.history.v1", self.script)
         self.assertIn("localStorage.getItem", self.script)
         self.assertIn("localStorage.setItem", self.script)
         self.assertIn("try {", self.script)
         self.assertIn("catch (error)", self.script)
         self.assertNotIn("fetch(", self.script)
-        self.assertNotIn("Notification", self.script)
-        self.assertNotIn("setInterval", self.script)
+        self.assertNotIn("serviceWorker", self.script)
 
     def test_script_escapes_user_supplied_text(self):
         self.assertIn("escapeHtml", self.script)
@@ -209,12 +219,49 @@ class MedicineReminderAssetTests(unittest.TestCase):
             "resetDemoBtn",
             'data-action="take"',
             'data-action="skip"',
+            "recordHistory(item, "taken")",
+            "recordHistory(item, "skipped")",
+            "removeTodayHistory(item.id)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+    def test_script_logs_dated_history_and_adherence(self):
+        for marker in (
+            "reminderHistoryList",
+            "historyTotal",
+            "historyTaken",
+            "historySkipped",
+            "historyAdherence",
+            "todayKey()",
+            "recordedAt",
+            "scheduledTime",
+            "Date.parse(b.recordedAt) - Date.parse(a.recordedAt)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.script)
+
+    def test_script_uses_browser_notifications_only_while_page_is_open(self):
+        for marker in (
+            '"Notification" in window',
+            "Notification.requestPermission",
+            "new window.Notification",
+            "setInterval(checkDueReminders, 5000)",
+            "checkDueReminders",
+            "item.time !== currentTime",
+            "notifiedKeys",
+            "Medicine reminder (Demo)",
+            "testNotificationBtn",
+            "notificationStatus",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.script)
 
     def test_styles_are_responsive_and_share_shell_spacing(self):
         self.assertIn(".reminder-shell", self.styles)
+        self.assertIn(".reminder-notify-card", self.styles)
+        self.assertIn(".reminder-history-card", self.styles)
+        self.assertIn(".reminder-history-item", self.styles)
         self.assertIn("@media (max-width: 980px)", self.styles)
         self.assertIn("@media (max-width: 640px)", self.styles)
         self.assertIn("prefers-reduced-motion: reduce", self.styles)
