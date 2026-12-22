@@ -54,6 +54,8 @@ class AuthController(BaseController):
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
             session["role"] = user["role"]
+            if user["role"] == "admin":
+                return redirect(url_for("admin.admin"))
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")
