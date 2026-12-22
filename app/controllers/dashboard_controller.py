@@ -6,67 +6,69 @@ from app.controllers import BaseController
 from app.models import DoctorModel, PrescriptionModel, VaultModel
 
 
-def _parse_date(value):
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return None
-
-
-def _format_date(value):
-    parsed = _parse_date(value)
-    return parsed.strftime("%d %b %Y") if parsed else (str(value) if value else "")
-
-
-def _join(parts):
-    return " · ".join(
-        str(part).strip() for part in parts if part and str(part).strip()
-    )
-
-
-def _parse_time_24h(value):
-    raw = str(value or "").strip().lower()
-    if not raw:
-        return ""
-    period = ""
-    if raw.endswith("am") or raw.endswith("pm"):
-        period = raw[-2:]
-        raw = raw[:-2].strip()
-    parts = raw.split(":")
-    try:
-        hour = int(parts[0])
-        minute = int(parts[1]) if len(parts) > 1 else 0
-    except (TypeError, ValueError):
-        return ""
-    if not 0 <= minute <= 59:
-        return ""
-    if period:
-        if not 1 <= hour <= 12:
-            return ""
-        if period == "am":
-            hour = 0 if hour == 12 else hour
-        else:
-            hour = 12 if hour == 12 else hour + 12
-    elif not 0 <= hour <= 23:
-        return ""
-    return f"{hour:02d}:{minute:02d}"
-
-
-def _next_appointment_iso(appointment):
-    day = _parse_date(appointment.get("appointment_date"))
-    time_24 = _parse_time_24h(appointment.get("appointment_time"))
-    if not day or not time_24:
-        return ""
-    return f"{day.isoformat()}T{time_24}:00"
-
-
 class DashboardController(BaseController):
     def __init__(self):
         self.vault_model = VaultModel()
         self.prescription_model = PrescriptionModel()
         self.doctor_model = DoctorModel()
+
+    @staticmethod
+    def _parse_date(value):
+        if not value:
+            return None
+        try:
+            return date.fromisoformat(str(value)[:10])
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _format_date(value):
+        parsed = DashboardController._parse_date(value)
+        return parsed.strftime("%d %b %Y") if parsed else (str(value) if value else "")
+
+    @staticmethod
+    def _join(parts):
+        return " · ".join(
+            str(part).strip() for part in parts if part and str(part).strip()
+        )
+
+    @staticmethod
+    def _parse_time_24h(value):
+        raw = str(value or "").strip().lower()
+        if not raw:
+            return ""
+        period = ""
+        if raw.endswith("am") or raw.endswith("pm"):
+            period = raw[-2:]
+            raw = raw[:-2].strip()
+        parts = raw.split(":")
+        try:
+            hour = int(parts[0])
+            minute = int(parts[1]) if len(parts) > 1 else 0
+        except (TypeError, ValueError):
+            return ""
+        if not 0 <= minute <= 59:
+            return ""
+        if period:
+            if not 1 <= hour <= 12:
+                return ""
+            if period == "am":
+                hour = 0 if hour == 12 else hour
+            else:
+                hour = 12 if hour == 12 else hour + 12
+        elif not 0 <= hour <= 23:
+            return ""
+        return f"{hour:02d}:{minute:02d}"
+
+    @staticmethod
+    def _next_appointment_iso(appointment):
+        day = DashboardController._parse_date(appointment.get("appointment_date"))
+        time_24 = DashboardController._parse_time_24h(
+            appointment.get("appointment_time")
+        )
+        if not day or not time_24:
+            return ""
+        return f"{day.isoformat()}T{time_24}:00"
 
     def dashboard(self):
         denied = self.require_login("Please log in to view your dashboard.")
@@ -242,3 +244,10 @@ class DashboardController(BaseController):
             reminders=reminders,
             activity=activity[:6],
         )
+
+
+_parse_date = DashboardController._parse_date
+_format_date = DashboardController._format_date
+_join = DashboardController._join
+_parse_time_24h = DashboardController._parse_time_24h
+_next_appointment_iso = DashboardController._next_appointment_iso

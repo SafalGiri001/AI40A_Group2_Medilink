@@ -5,19 +5,19 @@ from app.controllers import BaseController
 from app.models import DoctorModel, REVIEW_ALREADY_EXISTS_ERROR
 
 
-def _format_slot_date(value):
-    if not value:
-        return ""
-    try:
-        day = date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return ""
-    return day.strftime("%a, %d %b")
-
-
 class DoctorController(BaseController):
     def __init__(self):
         self.doctor_model = DoctorModel()
+
+    @staticmethod
+    def _format_slot_date(value):
+        if not value:
+            return ""
+        try:
+            day = date.fromisoformat(str(value)[:10])
+        except ValueError:
+            return ""
+        return day.strftime("%a, %d %b")
 
     def _patient(self):
         user_id = self.get_current_user_id()
@@ -155,3 +155,6 @@ class DoctorController(BaseController):
             return jsonify({"error": error}), status
 
         return jsonify({"review": review}), 201
+
+
+_format_slot_date = DoctorController._format_slot_date

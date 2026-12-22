@@ -15,20 +15,20 @@ from app.extensions import limiter
 from app.models import UserModel
 
 
-def _is_terms_accepted(value):
-    """Only real booleans or explicit true-like strings count as acceptance."""
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return value == 1
-    if isinstance(value, str):
-        return value.strip().lower() in ("true", "1", "yes", "on")
-    return False
-
-
 class AuthController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
+
+    @staticmethod
+    def _is_terms_accepted(value):
+        """Only real booleans or explicit true-like strings count as acceptance."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return value == 1
+        if isinstance(value, str):
+            return value.strip().lower() in ("true", "1", "yes", "on")
+        return False
 
     @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def login(self):
@@ -210,3 +210,6 @@ class AuthController(BaseController):
 
     def reset_password(self):
         return render_template("reset-password.html")
+
+
+_is_terms_accepted = AuthController._is_terms_accepted

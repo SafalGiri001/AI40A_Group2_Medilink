@@ -32,48 +32,48 @@ RECORD_TYPE_OPTIONS = [
 ]
 
 
-def _format_date(value):
-    if not value:
-        return ""
-    if hasattr(value, "strftime"):
-        return value.strftime("%d %b %Y")
-    try:
-        return datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime("%d %b %Y")
-    except ValueError:
-        return str(value)
-
-
-def _record_icon(record_type):
-    value = (record_type or "").lower()
-    if "lab" in value:
-        return "file-text", "blue"
-    if "imag" in value or "scan" in value or "x-ray" in value:
-        return "scan-line", "purple"
-    if "prescription" in value:
-        return "clipboard-list", "green"
-    if "medical" in value or "checkup" in value:
-        return "file-heart", "green"
-    return "file-text", "blue"
-
-
-def _as_date(value):
-    if isinstance(value, datetime):
-        return value.date()
-    if isinstance(value, date):
-        return value
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return None
-
-
 class VaultController(BaseController):
     def __init__(self):
         self.vault_model = VaultModel()
         self.prescription_model = PrescriptionModel()
         self.user_model = UserModel()
+
+    @staticmethod
+    def _format_date(value):
+        if not value:
+            return ""
+        if hasattr(value, "strftime"):
+            return value.strftime("%d %b %Y")
+        try:
+            return datetime.strptime(str(value)[:10], "%Y-%m-%d").strftime("%d %b %Y")
+        except ValueError:
+            return str(value)
+
+    @staticmethod
+    def _record_icon(record_type):
+        value = (record_type or "").lower()
+        if "lab" in value:
+            return "file-text", "blue"
+        if "imag" in value or "scan" in value or "x-ray" in value:
+            return "scan-line", "purple"
+        if "prescription" in value:
+            return "clipboard-list", "green"
+        if "medical" in value or "checkup" in value:
+            return "file-heart", "green"
+        return "file-text", "blue"
+
+    @staticmethod
+    def _as_date(value):
+        if isinstance(value, datetime):
+            return value.date()
+        if isinstance(value, date):
+            return value
+        if not value:
+            return None
+        try:
+            return date.fromisoformat(str(value)[:10])
+        except ValueError:
+            return None
 
     def _is_admin(self, user_row):
         return str((user_row or {}).get("role") or "").strip().lower() == "admin"
@@ -676,3 +676,8 @@ class VaultController(BaseController):
         else:
             flash("Share link not found.", "error")
         return redirect(url_for("vault.vault"))
+
+
+_format_date = VaultController._format_date
+_record_icon = VaultController._record_icon
+_as_date = VaultController._as_date

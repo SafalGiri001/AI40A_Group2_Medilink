@@ -42,83 +42,87 @@ class _RouteUnavailable(Exception):
     pass
 
 
-def _parse_lat_lng(value):
-    if not value:
-        return None
-    parts = value.split(",")
-    if len(parts) != 2:
-        return None
-    try:
-        latitude = float(parts[0])
-        longitude = float(parts[1])
-    except ValueError:
-        return None
-    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
-        return None
-    return latitude, longitude
-
-
-def _ssl_context():
-    """Use certifi or the OS CA bundle when Python's default store is missing."""
-    cafile = None
-    try:
-        import certifi
-
-        cafile = certifi.where()
-    except ImportError:
-        defaults = ssl.get_default_verify_paths().cafile
-        if not (defaults and os.path.exists(defaults)):
-            for candidate in (
-                "/etc/ssl/cert.pem",
-                "/etc/ssl/certs/ca-certificates.crt",
-            ):
-                if os.path.exists(candidate):
-                    cafile = candidate
-                    break
-    return ssl.create_default_context(cafile=cafile)
-
-
-def _fetch_json(url, data=None, headers=None):
-    request_headers = {"Accept": "application/json"}
-    if headers:
-        request_headers.update(headers)
-    req = urllib.request.Request(url, data=data, headers=request_headers)
-    with urllib.request.urlopen(
-        req, timeout=config.ROUTE_REQUEST_TIMEOUT, context=_ssl_context()
-    ) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
-def _extract_osrm_route(payload):
-    if payload.get("code") != "Ok" or not payload.get("routes"):
-        raise _RouteUnavailable("No route available for this mode.")
-    route = payload["routes"][0]
-    try:
-        distance = float(route["distance"])
-        duration = float(route["duration"])
-        coordinates = route["geometry"]["coordinates"]
-    except (KeyError, TypeError, ValueError) as error:
-        raise _RouteUnavailable("Routing engine returned an incomplete route.") from error
-    return distance, duration, coordinates
-
-
-def _extract_ors_route(payload):
-    try:
-        feature = payload["features"][0]
-        summary = feature["properties"]["summary"]
-        return (
-            float(summary["distance"]),
-            float(summary["duration"]),
-            feature["geometry"]["coordinates"],
-        )
-    except (KeyError, IndexError, TypeError, ValueError) as error:
-        raise _RouteUnavailable("Routing engine returned an incomplete route.") from error
-
-
 class MapController(BaseController):
     def __init__(self):
         self.facility_model = FacilityModel()
         self.trauma_center_model = TraumaCenterModel()
+
+    @staticmethod
+    def _parse_lat_lng(value):
+        if not value:
+            return None
+        parts = value.split(",")
+        if len(parts) != 2:
+            return None
+        try:
+            latitude = float(parts[0])
+            longitude = float(parts[1])
+        except ValueError:
+            return None
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            return None
+        return latitude, longitude
+
+    @staticmethod
+    def _ssl_context():
+        """Use certifi or the OS CA bundle when Python's default store is missing."""
+        cafile = None
+        try:
+            import certifi
+
+            cafile = certifi.where()
+        except ImportError:
+            defaults = ssl.get_default_verify_paths().cafile
+            if not (defaults and os.path.exists(defaults)):
+                for candidate in (
+                    "/etc/ssl/cert.pem",
+                    "/etc/ssl/certs/ca-certificates.crt",
+                ):
+                    if os.path.exists(candidate):
+                        cafile = candidate
+                        break
+        return ssl.create_default_context(cafile=cafile)
+
+    @staticmethod
+    def _fetch_json(url, data=None, headers=None):
+        request_headers = {"Accept": "application/json"}
+        if headers:
+            request_headers.update(headers)
+        req = urllib.request.Request(url, data=data, headers=request_headers)
+        with urllib.request.urlopen(
+            req, timeout=config.ROUTE_REQUEST_TIMEOUT, context=_ssl_context()
+        ) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    @staticmethod
+    def _extract_osrm_route(payload):
+        if payload.get("code") != "Ok" or not payload.get("routes"):
+            raise _RouteUnavailable("No route available for this mode.")
+        route = payload["routes"][0]
+        try:
+            distance = float(route["distance"])
+            duration = float(route["duration"])
+            coordinates = route["geometry"]["coordinates"]
+        except (KeyError, TypeError, ValueError) as error:
+            raise _RouteUnavailable(
+                "Routing engine returned an incomplete route."
+            ) from error
+        return distance, duration, coordinates
+
+    @staticmethod
+    def _extract_ors_route(payload):
+        try:
+            feature = payload["features"][0]
+            summary = feature["properties"]["summary"]
+            return (
+                float(summary["distance"]),
+                float(summary["duration"]),
+                feature["geometry"]["coordinates"],
+            )
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            raise _RouteUnavailable(
+                "Routing engine returned an incomplete route."
+            ) from error
 
     def facility_map(self):
         return render_template("map.html")
@@ -292,3 +296,10 @@ class MapController(BaseController):
             open24=open24,
         )
         return jsonify({"hospitals": hospitals}), 200
+
+
+_parse_lat_lng = MapController._parse_lat_lng
+_ssl_context = MapController._ssl_context
+_fetch_json = MapController._fetch_json
+_extract_osrm_route = MapController._extract_osrm_route
+_extract_ors_route = MapController._extract_ors_route

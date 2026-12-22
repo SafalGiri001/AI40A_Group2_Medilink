@@ -44,96 +44,103 @@ PHONE_PATTERN = re.compile(r"\+?[0-9][0-9\s()-]{6,24}")
 logger = logging.getLogger("medilink.emergency_qr")
 
 
-def _serializer():
-    return URLSafeSerializer(current_app.secret_key, salt="medilink-emergency-card")
-
-
-def make_emergency_token(user_id, version):
-    return _serializer().dumps({"uid": int(user_id), "v": int(version)})
-
-
-def read_emergency_token(token):
-    try:
-        data = _serializer().loads(token)
-    except BadData:
-        return None
-    if not isinstance(data, dict):
-        return None
-    uid = data.get("uid")
-    version = data.get("v")
-    if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
-        return None
-    if (
-        isinstance(version, bool)
-        or not isinstance(version, int)
-        or version < 0
-    ):
-        return None
-    return uid, version
-
-
-def _emergency_qr_text(profile):
-    lines = [
-        "MediLink Emergency Medical Info",
-        f"Name: {profile.get('name') or 'MediLink Patient'}",
-    ]
-    for field, label in (
-        ("blood_group", "Blood group"),
-        ("allergies", "Allergies"),
-        ("medical_conditions", "Medical conditions"),
-        ("medications", "Medications"),
-    ):
-        value = (profile.get(field) or "").strip()
-        if value:
-            lines.append(f"{label}: {value}")
-
-    contact_name = (profile.get("emergency_contact_name") or "").strip()
-    contact_phone = (profile.get("emergency_contact_phone") or "").strip()
-    if contact_name and contact_phone:
-        lines.append(f"Emergency contact: {contact_name} - {contact_phone}")
-    elif contact_name or contact_phone:
-        lines.append(f"Emergency contact: {contact_name or contact_phone}")
-
-    lines.append(
-        "In a serious emergency, contact local emergency services immediately."
-    )
-    updated = profile.get("emergency_updated_at")
-    if updated:
-        stamp = (
-            updated.strftime("%Y-%m-%d %H:%M:%S")
-            if hasattr(updated, "strftime")
-            else str(updated)
-        )
-        lines.append(f"Last updated: {stamp}")
-    return "\n".join(lines)
-
-
-def _qr_png_bytes(matrix, scale=10):
-    width = len(matrix[0]) * scale
-    height = len(matrix) * scale
-    rows = []
-    for row in matrix:
-        pixels = b"".join((b"\x00" if cell else b"\xff") * scale for cell in row)
-        line = b"\x00" + pixels
-        rows.extend([line] * scale)
-    raw = b"".join(rows)
-
-    def chunk(tag, data):
-        checksum = zlib.crc32(tag + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", checksum)
-
-    header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", header)
-        + chunk(b"IDAT", zlib.compress(raw, 9))
-        + chunk(b"IEND", b"")
-    )
-
-
 class EmergencyController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
+
+    @staticmethod
+    def _serializer():
+        return URLSafeSerializer(
+            current_app.secret_key, salt="medilink-emergency-card"
+        )
+
+    @staticmethod
+    def make_emergency_token(user_id, version):
+        return _serializer().dumps({"uid": int(user_id), "v": int(version)})
+
+    @staticmethod
+    def read_emergency_token(token):
+        try:
+            data = _serializer().loads(token)
+        except BadData:
+            return None
+        if not isinstance(data, dict):
+            return None
+        uid = data.get("uid")
+        version = data.get("v")
+        if isinstance(uid, bool) or not isinstance(uid, int) or uid <= 0:
+            return None
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version < 0
+        ):
+            return None
+        return uid, version
+
+    @staticmethod
+    def _emergency_qr_text(profile):
+        lines = [
+            "MediLink Emergency Medical Info",
+            f"Name: {profile.get('name') or 'MediLink Patient'}",
+        ]
+        for field, label in (
+            ("blood_group", "Blood group"),
+            ("allergies", "Allergies"),
+            ("medical_conditions", "Medical conditions"),
+            ("medications", "Medications"),
+        ):
+            value = (profile.get(field) or "").strip()
+            if value:
+                lines.append(f"{label}: {value}")
+
+        contact_name = (profile.get("emergency_contact_name") or "").strip()
+        contact_phone = (profile.get("emergency_contact_phone") or "").strip()
+        if contact_name and contact_phone:
+            lines.append(f"Emergency contact: {contact_name} - {contact_phone}")
+        elif contact_name or contact_phone:
+            lines.append(f"Emergency contact: {contact_name or contact_phone}")
+
+        lines.append(
+            "In a serious emergency, contact local emergency services immediately."
+        )
+        updated = profile.get("emergency_updated_at")
+        if updated:
+            stamp = (
+                updated.strftime("%Y-%m-%d %H:%M:%S")
+                if hasattr(updated, "strftime")
+                else str(updated)
+            )
+            lines.append(f"Last updated: {stamp}")
+        return "\n".join(lines)
+
+    @staticmethod
+    def _qr_png_bytes(matrix, scale=10):
+        width = len(matrix[0]) * scale
+        height = len(matrix) * scale
+        rows = []
+        for row in matrix:
+            pixels = b"".join((b"\x00" if cell else b"\xff") * scale for cell in row)
+            line = b"\x00" + pixels
+            rows.extend([line] * scale)
+        raw = b"".join(rows)
+
+        def chunk(tag, data):
+            checksum = zlib.crc32(tag + data) & 0xFFFFFFFF
+            return (
+                struct.pack(">I", len(data))
+                + tag
+                + data
+                + struct.pack(">I", checksum)
+            )
+
+        header = struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0)
+        return (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(raw, 9))
+            + chunk(b"IEND", b"")
+        )
 
     def emergency_contact(self):
         return render_template("emergency-contact.html")
@@ -474,3 +481,10 @@ class EmergencyController(BaseController):
             ).strip(),
             "emergency_updated_at": row.get("emergency_updated_at"),
         }
+
+
+_serializer = EmergencyController._serializer
+make_emergency_token = EmergencyController.make_emergency_token
+read_emergency_token = EmergencyController.read_emergency_token
+_emergency_qr_text = EmergencyController._emergency_qr_text
+_qr_png_bytes = EmergencyController._qr_png_bytes
