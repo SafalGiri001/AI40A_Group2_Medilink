@@ -45,213 +45,243 @@ SENSITIVE_PATH_PREFIXES = (
 )
 
 
-def add_security_headers(response):
-    for header, value in SECURITY_HEADERS.items():
-        response.headers.setdefault(header, value)
-    path = request.path or ""
-    is_static = path.startswith("/static/")
-    is_sensitive = session.get("user_id") is not None or path.startswith(
-        SENSITIVE_PATH_PREFIXES
-    )
-    if not is_static and is_sensitive and "Cache-Control" not in response.headers:
-        response.headers["Cache-Control"] = "no-store"
-    return response
+class AppFactory:
+    """Build the Flask app and handle its security headers and error pages."""
 
+    CONTENT_SECURITY_POLICY = CONTENT_SECURITY_POLICY
+    SECURITY_HEADERS = SECURITY_HEADERS
+    SENSITIVE_PATH_PREFIXES = SENSITIVE_PATH_PREFIXES
 
-def _wants_json():
-    if request.path.startswith("/api/"):
-        return True
-    best = request.accept_mimetypes.best
-    if best == "application/json":
-        return request.accept_mimetypes[best] > request.accept_mimetypes["text/html"]
-    return False
+    @staticmethod
+    def add_security_headers(response):
+        for header, value in SECURITY_HEADERS.items():
+            response.headers.setdefault(header, value)
+        path = request.path or ""
+        is_static = path.startswith("/static/")
+        is_sensitive = session.get("user_id") is not None or path.startswith(
+            SENSITIVE_PATH_PREFIXES
+        )
+        if not is_static and is_sensitive and "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
+    @staticmethod
+    def _wants_json():
+        if request.path.startswith("/api/"):
+            return True
+        best = request.accept_mimetypes.best
+        if best == "application/json":
+            return request.accept_mimetypes[best] > request.accept_mimetypes["text/html"]
+        return False
 
-def _json_error(status, code, message):
-    return jsonify({"errors": {code: message}}), status
+    @staticmethod
+    def _json_error(status, code, message):
+        return jsonify({"errors": {code: message}}), status
 
-
-def too_many_requests(error):
-    """Keep the login page for browser form posts, return JSON for API clients."""
-    if _wants_json():
-        return jsonify(
-            {
-                "errors": {
-                    "rate_limit": "Too many requests. Please wait a minute and try again."
+    @staticmethod
+    def too_many_requests(error):
+        """Keep the login page for browser form posts, return JSON for API clients."""
+        if _wants_json():
+            return jsonify(
+                {
+                    "errors": {
+                        "rate_limit": "Too many requests. Please wait a minute and try again."
+                    }
                 }
-            }
+            ), 429
+        return render_template(
+            "login-page.html",
+            error="Too many login attempts. Please wait a minute and try again.",
         ), 429
-    return render_template(
-        "login-page.html",
-        error="Too many login attempts. Please wait a minute and try again.",
-    ), 429
 
+    @staticmethod
+    def configure_logging(app):
+        level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
+        level = getattr(logging, level_name, logging.INFO)
+        medilink_logger = logging.getLogger("medilink")
+        medilink_logger.setLevel(level)
+        app.logger.setLevel(level)
 
-def configure_logging(app):
-    level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
-    level = getattr(logging, level_name, logging.INFO)
-    medilink_logger = logging.getLogger("medilink")
-    medilink_logger.setLevel(level)
-    app.logger.setLevel(level)
+        log_file = app.config.get("LOG_FILE")
+        if not log_file:
+            return medilink_logger
 
-    log_file = app.config.get("LOG_FILE")
-    if not log_file:
+        log_path = os.path.abspath(log_file)
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+
+        loggers = (medilink_logger, app.logger)
+        handler = next(
+            (
+                existing
+                for logger in loggers
+                for existing in logger.handlers
+                if isinstance(existing, RotatingFileHandler)
+                and getattr(existing, "baseFilename", None) == log_path
+            ),
+            None,
+        )
+        if handler is None:
+            handler = RotatingFileHandler(
+                log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+            )
+            handler.setLevel(level)
+            handler.setFormatter(
+                logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+            )
+
+        for logger in loggers:
+            if handler not in logger.handlers:
+                logger.addHandler(handler)
         return medilink_logger
 
-    log_path = os.path.abspath(log_file)
-    os.makedirs(os.path.dirname(log_path), exist_ok=True)
-
-    loggers = (medilink_logger, app.logger)
-    handler = next(
-        (
-            existing
-            for logger in loggers
-            for existing in logger.handlers
-            if isinstance(existing, RotatingFileHandler)
-            and getattr(existing, "baseFilename", None) == log_path
-        ),
-        None,
-    )
-    if handler is None:
-        handler = RotatingFileHandler(
-            log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+    @staticmethod
+    def create_app():
+        if not config.SECRET_KEY:
+            raise RuntimeError(
+                "SECRET_KEY is not set. Copy .env.example to .env and set a secret value."
+            )
+        app = Flask(__name__)
+        app.secret_key = config.SECRET_KEY
+        app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
+            days=config.REMEMBER_SESSION_DAYS
         )
-        handler.setLevel(level)
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+        app.config["SESSION_COOKIE_HTTPONLY"] = True
+        app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+        app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+        app.config["LOG_LEVEL"] = config.LOG_LEVEL
+        app.config["LOG_FILE"] = config.LOG_FILE
+        max_upload_mb = max(int(config.MAX_CONTENT_LENGTH_MB), 1)
+        app.config["MAX_CONTENT_LENGTH"] = max_upload_mb * 1024 * 1024
+        app.after_request(add_security_headers)
+
+        app.teardown_appcontext(close_request_connection)
+
+        csrf.init_app(app)
+        limiter.init_app(app)
+
+        @app.context_processor
+        def inject_current_year():
+            return {"current_year": datetime.now().year}
+
+        app.register_error_handler(429, too_many_requests)
+
+        @app.errorhandler(CSRFError)
+        def csrf_error(error):
+            if _wants_json():
+                return _json_error(
+                    403,
+                    "csrf",
+                    "Your session expired or the request could not be verified.",
+                )
+            return render_template("errors/403.html"), 403
+
+        @app.errorhandler(400)
+        def bad_request(error):
+            if _wants_json():
+                return _json_error(
+                    400, "bad_request", "The request could not be processed."
+                )
+            return error
+
+        @app.errorhandler(403)
+        def forbidden(error):
+            if _wants_json():
+                return _json_error(
+                    403, "forbidden", "You do not have access to this resource."
+                )
+            return render_template("errors/403.html"), 403
+
+        @app.errorhandler(404)
+        def page_not_found(error):
+            if _wants_json():
+                return _json_error(
+                    404, "not_found", "The requested resource was not found."
+                )
+            return render_template("errors/404.html"), 404
+
+        @app.errorhandler(405)
+        def method_not_allowed(error):
+            if _wants_json():
+                return _json_error(
+                    405, "method_not_allowed", "That HTTP method is not allowed here."
+                )
+            return render_template("errors/405.html"), 405
+
+        @app.errorhandler(413)
+        def payload_too_large(error):
+            if _wants_json():
+                return _json_error(
+                    413,
+                    "payload_too_large",
+                    "The uploaded file or request is too large.",
+                )
+            return render_template("errors/413.html"), 413
+
+        @app.errorhandler(500)
+        def internal_server_error(error):
+            original = getattr(error, "original_exception", None)
+            app.logger.error(
+                "Unhandled error on %s: %s",
+                request.path,
+                original or error,
+                exc_info=original,
+            )
+            if _wants_json():
+                return _json_error(
+                    500,
+                    "server_error",
+                    "Something went wrong on our side. Please try again.",
+                )
+            return render_template("errors/500.html"), 500
+
+        @app.errorhandler(ProgrammingError)
+        @app.errorhandler(OperationalError)
+        def setup_required(error):
+            code = error.args[0] if error.args else None
+            if code not in (1146, 1054):
+                return internal_server_error(error)
+
+            if _wants_json():
+                return _json_error(
+                    503,
+                    "setup_required",
+                    "The database setup is incomplete. Please contact support.",
+                )
+            return render_template("setup-required.html"), 503
+
+        from app.routes import register_routes
+
+        register_routes(app)
+
+        @app.cli.command("seed")
+        @click.option(
+            "--reset",
+            is_flag=True,
+            help="Delete doctors, specialties and trauma centers that are not sample data.",
         )
+        def seed_command(reset):
+            """Insert or update the sample doctor and trauma center data."""
+            from seed import seed_database
 
-    for logger in loggers:
-        if handler not in logger.handlers:
-            logger.addHandler(handler)
-    return medilink_logger
+            seed_database(reset=reset)
+
+        configure_logging(app)
+
+        if config.SYNC_SEED_ON_START:
+            from seed import sync_seed_data
+
+            try:
+                sync_seed_data()
+            except Exception:
+                app.logger.exception("Seed sync failed; starting without it.")
+
+        return app
 
 
-def create_app():
-    if not config.SECRET_KEY:
-        raise RuntimeError(
-            "SECRET_KEY is not set. Copy .env.example to .env and set a secret value."
-        )
-    app = Flask(__name__)
-    app.secret_key = config.SECRET_KEY
-    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
-        days=config.REMEMBER_SESSION_DAYS
-    )
-    app.config["SESSION_REFRESH_EACH_REQUEST"] = True
-    app.config["SESSION_COOKIE_HTTPONLY"] = True
-    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-    app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
-    app.config["LOG_LEVEL"] = config.LOG_LEVEL
-    app.config["LOG_FILE"] = config.LOG_FILE
-    max_upload_mb = max(int(config.MAX_CONTENT_LENGTH_MB), 1)
-    app.config["MAX_CONTENT_LENGTH"] = max_upload_mb * 1024 * 1024
-    app.after_request(add_security_headers)
-
-    app.teardown_appcontext(close_request_connection)
-
-    csrf.init_app(app)
-    limiter.init_app(app)
-
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": datetime.now().year}
-
-    app.register_error_handler(429, too_many_requests)
-
-    @app.errorhandler(CSRFError)
-    def csrf_error(error):
-        if _wants_json():
-            return _json_error(
-                403, "csrf", "Your session expired or the request could not be verified."
-            )
-        return render_template("errors/403.html"), 403
-
-    @app.errorhandler(400)
-    def bad_request(error):
-        if _wants_json():
-            return _json_error(400, "bad_request", "The request could not be processed.")
-        return error
-
-    @app.errorhandler(403)
-    def forbidden(error):
-        if _wants_json():
-            return _json_error(403, "forbidden", "You do not have access to this resource.")
-        return render_template("errors/403.html"), 403
-
-    @app.errorhandler(404)
-    def page_not_found(error):
-        if _wants_json():
-            return _json_error(404, "not_found", "The requested resource was not found.")
-        return render_template("errors/404.html"), 404
-
-    @app.errorhandler(405)
-    def method_not_allowed(error):
-        if _wants_json():
-            return _json_error(
-                405, "method_not_allowed", "That HTTP method is not allowed here."
-            )
-        return render_template("errors/405.html"), 405
-
-    @app.errorhandler(413)
-    def payload_too_large(error):
-        if _wants_json():
-            return _json_error(
-                413, "payload_too_large", "The uploaded file or request is too large."
-            )
-        return render_template("errors/413.html"), 413
-
-    @app.errorhandler(500)
-    def internal_server_error(error):
-        original = getattr(error, "original_exception", None)
-        app.logger.error(
-            "Unhandled error on %s: %s",
-            request.path,
-            original or error,
-            exc_info=original,
-        )
-        if _wants_json():
-            return _json_error(
-                500, "server_error", "Something went wrong on our side. Please try again."
-            )
-        return render_template("errors/500.html"), 500
-
-    @app.errorhandler(ProgrammingError)
-    @app.errorhandler(OperationalError)
-    def setup_required(error):
-        code = error.args[0] if error.args else None
-        if code not in (1146, 1054):
-            return internal_server_error(error)
-
-        if _wants_json():
-            return _json_error(
-                503, "setup_required", "The database setup is incomplete. Please contact support."
-            )
-        return render_template("setup-required.html"), 503
-
-    from app.routes import register_routes
-
-    register_routes(app)
-
-    @app.cli.command("seed")
-    @click.option(
-        "--reset",
-        is_flag=True,
-        help="Delete doctors, specialties and trauma centers that are not sample data.",
-    )
-    def seed_command(reset):
-        """Insert or update the sample doctor and trauma center data."""
-        from seed import seed_database
-
-        seed_database(reset=reset)
-
-    configure_logging(app)
-
-    if config.SYNC_SEED_ON_START:
-        from seed import sync_seed_data
-
-        try:
-            sync_seed_data()
-        except Exception:
-            app.logger.exception("Seed sync failed; starting without it.")
-
-    return app
+add_security_headers = AppFactory.add_security_headers
+_wants_json = AppFactory._wants_json
+_json_error = AppFactory._json_error
+too_many_requests = AppFactory.too_many_requests
+configure_logging = AppFactory.configure_logging
+create_app = AppFactory.create_app
