@@ -10,6 +10,15 @@ def read(relative):
 
 
 class HomepageMediBotCardTests(unittest.TestCase):
+    def test_homepage_feature_links_only_advertise_delivered_features(self):
+        homepage = read("app/templates/homepage.html")
+        self.assertIn(
+            "{{ url_for('emergency.emergency_qr') }}\" class=\"feature-card\">",
+            homepage,
+        )
+        self.assertIn("Emergency QR", homepage)
+        self.assertNotIn("Smart Reminders", homepage)
+
     def test_homepage_medibot_card_opens_the_shared_chat(self):
         homepage = read("app/templates/homepage.html")
         self.assertIn(

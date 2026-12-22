@@ -92,13 +92,13 @@
             <p class="feature-desc">Quick access to urgent care and emergency contacts.</p>
           </a>
 
-          <article class="feature-card">
+          <a href="{{ url_for('emergency.emergency_qr') }}" class="feature-card">
             <div class="feature-icon-badge" aria-hidden="true">
-              <i data-lucide="bell-ring"></i>
+              <i data-lucide="qr-code"></i>
             </div>
-            <h3 class="feature-title">Smart Reminders</h3>
-            <p class="feature-desc">Never miss your upcoming checkups or medications.</p>
-          </article>
+            <h3 class="feature-title">Emergency QR</h3>
+            <p class="feature-desc">Share a revocable QR card with emergency health details.</p>
+          </a>
         </div>
       </section>
 
