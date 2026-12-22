@@ -1593,67 +1593,74 @@ SEED_REVIEWS = (
 )
 
 
-def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, available):
-    """Fill the full doctor row from the compact search-page data."""
-    fee_usd = max(10, round(fee_npr / 30))
-    reviews = list(SEED_REVIEWS)
-    return {
-        "full_name": name,
-        "short_name": name,
-        "qualification": qualification,
-        "hospital": hospital,
-        "experience_years": years,
-        "experience_label": f"{years} years experience",
-        "available": available,
-        "rating": round(
-            sum(rating for _, rating, _ in reviews) / len(reviews), 1
-        ),
-        "review_count": len(reviews),
-        "nmc_reg_no": f"NMC-{years:02d}{fee_npr}",
-        "license_no": f"LIC-{fee_npr}-{years}",
-        "languages": "English, Nepali",
-        "bio": f"{name} is a {specialty.lower()} specialist practising at {hospital}.",
-        "image_url": DOCTOR_IMAGE,
-        "opd_fee_usd": fee_usd,
-        "opd_fee_npr": fee_npr,
-        "followup_fee_usd": max(5, round(fee_usd * 0.6)),
-        "followup_fee_npr": round(fee_npr * 0.6),
-        "followup_days": 10,
-        "clinic_department": "Outpatient Department",
-        "clinic_phone_primary": "",
-        "clinic_phone_local": "",
-        "clinic_hours": "Sun-Fri, 9:00 AM - 4:00 PM",
-        "specialties": [specialty],
-        "education": [("graduation-cap", part.strip()) for part in qualification.split(",")],
-        "insurances": [],
-        "reviews": reviews,
-    }
+class DoctorCatalog:
+    """Build doctor rows and hospital departments from the compact seed data."""
+
+    @staticmethod
+    def _doctor_profile(name, specialty, qualification, hospital, years, fee_npr, available):
+        """Fill the full doctor row from the compact search-page data."""
+        fee_usd = max(10, round(fee_npr / 30))
+        reviews = list(SEED_REVIEWS)
+        return {
+            "full_name": name,
+            "short_name": name,
+            "qualification": qualification,
+            "hospital": hospital,
+            "experience_years": years,
+            "experience_label": f"{years} years experience",
+            "available": available,
+            "rating": round(
+                sum(rating for _, rating, _ in reviews) / len(reviews), 1
+            ),
+            "review_count": len(reviews),
+            "nmc_reg_no": f"NMC-{years:02d}{fee_npr}",
+            "license_no": f"LIC-{fee_npr}-{years}",
+            "languages": "English, Nepali",
+            "bio": f"{name} is a {specialty.lower()} specialist practising at {hospital}.",
+            "image_url": DOCTOR_IMAGE,
+            "opd_fee_usd": fee_usd,
+            "opd_fee_npr": fee_npr,
+            "followup_fee_usd": max(5, round(fee_usd * 0.6)),
+            "followup_fee_npr": round(fee_npr * 0.6),
+            "followup_days": 10,
+            "clinic_department": "Outpatient Department",
+            "clinic_phone_primary": "",
+            "clinic_phone_local": "",
+            "clinic_hours": "Sun-Fri, 9:00 AM - 4:00 PM",
+            "specialties": [specialty],
+            "education": [("graduation-cap", part.strip()) for part in qualification.split(",")],
+            "insurances": [],
+            "reviews": reviews,
+        }
+
+    @staticmethod
+    def _doctor_hospital_departments():
+        """Department rows for hospitals that only exist to host seeded doctors."""
+        rows = []
+        seen = set()
+        for doctor in DOCTORS:
+            specialties = doctor.get("specialties") or ["General Medicine"]
+            department = f"{specialties[0]} Department"
+            key = (doctor["hospital"], department, doctor["full_name"])
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(
+                {
+                    "hospital": doctor["hospital"],
+                    "name": department,
+                    "tags": doctor["qualification"],
+                    "doctor": doctor["full_name"],
+                    "role": "Consultant",
+                }
+            )
+        return rows
 
 
+_doctor_profile = DoctorCatalog._doctor_profile
 DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
+_doctor_hospital_departments = DoctorCatalog._doctor_hospital_departments
 
-
-def _doctor_hospital_departments():
-    """Department rows for hospitals that only exist to host seeded doctors."""
-    rows = []
-    seen = set()
-    for doctor in DOCTORS:
-        specialties = doctor.get("specialties") or ["General Medicine"]
-        department = f"{specialties[0]} Department"
-        key = (doctor["hospital"], department, doctor["full_name"])
-        if key in seen:
-            continue
-        seen.add(key)
-        rows.append(
-            {
-                "hospital": doctor["hospital"],
-                "name": department,
-                "tags": doctor["qualification"],
-                "doctor": doctor["full_name"],
-                "role": "Consultant",
-            }
-        )
-    return rows
 
 SPECIALTIES = (
     "Cardiology",
@@ -1665,760 +1672,800 @@ SPECIALTIES = (
     "ENT",
 )
 
-SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
-SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
-SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
-SLOT_LOOKAHEAD_DAYS = 4
+
+class DoctorSlotSchedule:
+    """Roll out upcoming doctor slots for the seeded doctors."""
+
+    SLOT_TIMES = ["09:00 AM", "10:30 AM", "01:30 PM", "03:30 PM"]
+    SLOT_TYPES = ("In-person OPD", "Online / Virtual Consultation")
+    SLOT_STATUS_CYCLE = ("available", "available", "booked", "available", "unavailable")
+    SLOT_LOOKAHEAD_DAYS = 4
+
+    @classmethod
+    def _missing_slot_entries(cls, today, existing_slots):
+        """Return (date, time) pairs missing from the next few days."""
+        existing = {
+            (str(row["slot_date"])[:10], row["slot_time"])
+            for row in existing_slots
+        }
+        missing = []
+        for offset in range(1, cls.SLOT_LOOKAHEAD_DAYS + 1):
+            day = today + timedelta(days=offset)
+            day_iso = day.isoformat()
+            for slot_time in cls.SLOT_TIMES:
+                if (day_iso, slot_time) not in existing:
+                    missing.append((day, slot_time))
+        return missing
 
 
-def _missing_slot_entries(today, existing_slots):
-    """Return (date, time) pairs missing from the next few days."""
-    existing = {
-        (str(row["slot_date"])[:10], row["slot_time"])
-        for row in existing_slots
-    }
-    missing = []
-    for offset in range(1, SLOT_LOOKAHEAD_DAYS + 1):
-        day = today + timedelta(days=offset)
-        day_iso = day.isoformat()
-        for slot_time in SLOT_TIMES:
-            if (day_iso, slot_time) not in existing:
-                missing.append((day, slot_time))
-    return missing
+SLOT_TIMES = DoctorSlotSchedule.SLOT_TIMES
+SLOT_TYPES = DoctorSlotSchedule.SLOT_TYPES
+SLOT_STATUS_CYCLE = DoctorSlotSchedule.SLOT_STATUS_CYCLE
+SLOT_LOOKAHEAD_DAYS = DoctorSlotSchedule.SLOT_LOOKAHEAD_DAYS
+_missing_slot_entries = DoctorSlotSchedule._missing_slot_entries
 
 
-def seed_users():
-    db = Database()
-    try:
-        for name, email, password, role in DEMO_USERS:
-            if db.fetch_one("SELECT id FROM users WHERE email = %s", (email,)):
-                print(f"skip  {email} (already exists)")
-                continue
+class DatabaseSeeder:
+    """Insert or update every seeded table in the MediLink database."""
 
-            user_id = UserModel(name, email, password, role).save()
-            print(f"added {email} (user id={user_id})")
-    finally:
-        db.close()
+    @staticmethod
+    def seed_users():
+        db = Database()
+        try:
+            for name, email, password, role in DEMO_USERS:
+                if db.fetch_one("SELECT id FROM users WHERE email = %s", (email,)):
+                    print(f"skip  {email} (already exists)")
+                    continue
 
+                user_id = UserModel(name, email, password, role).save()
+                print(f"added {email} (user id={user_id})")
+        finally:
+            db.close()
 
-def link_missing_patients():
-    """Give every non-admin user a patient row if they do not have one."""
-    db = Database()
-    try:
-        users = db.fetch_all(
-            """
-            SELECT u.id, u.name, u.email
-            FROM users u
-            LEFT JOIN patients p ON p.user_id = u.id
-            WHERE p.id IS NULL AND u.role != 'admin'
-            """
-        )
-        for user in users:
-            db.execute(
-                "INSERT INTO patients (user_id, patient_code, full_name, email) "
-                "VALUES (%s, %s, %s, %s)",
-                (
-                    user["id"],
-                    f"ML-{user['id']:05d}",
-                    user["name"],
-                    user["email"],
-                ),
+    @staticmethod
+    def link_missing_patients():
+        """Give every non-admin user a patient row if they do not have one."""
+        db = Database()
+        try:
+            users = db.fetch_all(
+                """
+                SELECT u.id, u.name, u.email
+                FROM users u
+                LEFT JOIN patients p ON p.user_id = u.id
+                WHERE p.id IS NULL AND u.role != 'admin'
+                """
             )
-            print(f"linked patient for {user['email']}")
-        if not users:
-            print("all users already have a patient record")
-    finally:
-        db.close()
+            for user in users:
+                db.execute(
+                    "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (
+                        user["id"],
+                        f"ML-{user['id']:05d}",
+                        user["name"],
+                        user["email"],
+                    ),
+                )
+                print(f"linked patient for {user['email']}")
+            if not users:
+                print("all users already have a patient record")
+        finally:
+            db.close()
 
+    @staticmethod
+    def seed_emergency_contacts(verbose=True):
+        """Insert any missing emergency contacts. Safe to run on every startup."""
+        db = Database()
+        try:
+            added = 0
+            for category, category_order, items in EMERGENCY_CONTACTS:
+                for title, description, phone, item_order in items:
+                    if db.fetch_one(
+                        "SELECT id FROM emergency_contacts WHERE category = %s AND title = %s",
+                        (category, title),
+                    ):
+                        continue
 
-def seed_emergency_contacts(verbose=True):
-    """Insert any missing emergency contacts. Safe to run on every startup."""
-    db = Database()
-    try:
-        added = 0
-        for category, category_order, items in EMERGENCY_CONTACTS:
-            for title, description, phone, item_order in items:
+                    db.execute(
+                        "INSERT INTO emergency_contacts "
+                        "(category, title, description, phone, category_order, item_order) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)",
+                        (category, title, description, phone, category_order, item_order),
+                    )
+                    added += 1
+
+            if verbose:
+                if added:
+                    print(f"added {added} emergency contacts")
+                else:
+                    print("emergency contacts already seeded")
+
+            return added
+        finally:
+            db.close()
+
+    @staticmethod
+    def seed_doctors(db=None, verbose=True):
+        """Insert or update hospitals, doctors, profile content and upcoming slots."""
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            verified_hospitals = {item["name"]: item for item in TRAUMA_HOSPITALS}
+            for old_name, new_name in HOSPITAL_RENAMES.items():
+                old_row = db.fetch_one(
+                    "SELECT id FROM hospitals WHERE name = %s", (old_name,)
+                )
+                if not old_row:
+                    continue
+                new_row = db.fetch_one(
+                    "SELECT id FROM hospitals WHERE name = %s", (new_name,)
+                )
+                if new_row:
+                    db.execute(
+                        "UPDATE doctors SET hospital_id = %s WHERE hospital_id = %s",
+                        (new_row["id"], old_row["id"]),
+                    )
+                    db.execute("DELETE FROM hospitals WHERE id = %s", (old_row["id"],))
+                else:
+                    db.execute(
+                        "UPDATE hospitals SET name = %s WHERE id = %s",
+                        (new_name, old_row["id"]),
+                    )
+
+            for name in DOCTOR_HOSPITAL_NAMES:
+                item = verified_hospitals[name]
+                db.execute(
+                    "INSERT INTO hospitals "
+                    "(name, facility_type, address, city, phone, specialty, latitude, "
+                    "longitude, hours_badge, er_hours) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                    "ON DUPLICATE KEY UPDATE "
+                    "facility_type = new.facility_type, address = new.address, "
+                    "city = new.city, phone = new.phone, specialty = new.specialty, "
+                    "latitude = new.latitude, longitude = new.longitude, "
+                    "hours_badge = new.hours_badge, er_hours = new.er_hours",
+                    (
+                        name,
+                        item["facility_type"],
+                        item["address"],
+                        item["city"],
+                        item["phone"],
+                        item["specialty"],
+                        item["latitude"],
+                        item["longitude"],
+                        item["hours_badge"],
+                        item["hours_badge"],
+                    ),
+                )
+
+            doctor_columns = (
+                "hospital_id, full_name, short_name, qualification, rating, "
+                "review_count, experience_years, experience_label, nmc_reg_no, license_no, "
+                "languages, bio, image_url, opd_fee_usd, opd_fee_npr, followup_fee_usd, "
+                "followup_fee_npr, followup_days, clinic_department, "
+                "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
+            )
+            column_names = [column.strip() for column in doctor_columns.split(",")]
+            update_columns = ", ".join(
+                f"{column} = %s"
+                for column in column_names[1:]
+                if column not in ("rating", "review_count")
+            )
+
+            added_doctors = 0
+            added_slots = 0
+            today = date.today().isoformat()
+
+            for doc in DOCTORS:
+                hospital = db.fetch_one(
+                    "SELECT id FROM hospitals WHERE name = %s", (doc["hospital"],)
+                )
+
+                if not hospital:
+                    continue
+
+                values = (
+                    hospital["id"],
+                    doc["full_name"],
+                    doc["short_name"],
+                    doc["qualification"],
+                    doc["rating"],
+                    doc["review_count"],
+                    doc["experience_years"],
+                    doc["experience_label"],
+                    doc["nmc_reg_no"],
+                    doc["license_no"],
+                    doc["languages"],
+                    doc["bio"],
+                    doc.get("image_url", DOCTOR_IMAGE),
+                    doc["opd_fee_usd"],
+                    doc["opd_fee_npr"],
+                    doc["followup_fee_usd"],
+                    doc["followup_fee_npr"],
+                    doc["followup_days"],
+                    doc["clinic_department"],
+                    doc["clinic_phone_primary"],
+                    doc["clinic_phone_local"],
+                    doc["clinic_hours"],
+                    doc["available"],
+                )
+
+                existing = db.fetch_one(
+                    "SELECT id FROM doctors WHERE full_name = %s", (doc["full_name"],)
+                )
+                if existing:
+                    doctor_id = existing["id"]
+                    update_values = tuple(
+                        value
+                        for column, value in zip(column_names, values)
+                        if column != "hospital_id"
+                        and column not in ("rating", "review_count")
+                    )
+                    db.execute(
+                        f"UPDATE doctors SET {update_columns} WHERE id = %s",
+                        update_values + (doctor_id,),
+                    )
+                else:
+                    doctor_id = db.execute(
+                        f"INSERT INTO doctors ({doctor_columns}) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
+                        "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                        values,
+                    )
+                    added_doctors += 1
+
+                for tag in doc["specialties"]:
+                    specialty = db.fetch_one(
+                        "SELECT id FROM specialties WHERE name = %s", (tag,)
+                    )
+                    if not specialty:
+                        specialty_id = db.execute(
+                            "INSERT INTO specialties (name) VALUES (%s)", (tag,)
+                        )
+                    else:
+                        specialty_id = specialty["id"]
+                    if not db.fetch_one(
+                        "SELECT id FROM doctor_specialties "
+                        "WHERE doctor_id = %s AND specialty_id = %s",
+                        (doctor_id, specialty_id),
+                    ):
+                        db.execute(
+                            "INSERT INTO doctor_specialties (doctor_id, specialty_id) "
+                            "VALUES (%s, %s)",
+                            (doctor_id, specialty_id),
+                        )
+
+                for icon, text in doc["education"]:
+                    if not db.fetch_one(
+                        "SELECT id FROM doctor_education WHERE doctor_id = %s AND credential_text = %s",
+                        (doctor_id, text),
+                    ):
+                        db.execute(
+                            "INSERT INTO doctor_education (doctor_id, icon_name, credential_text) "
+                            "VALUES (%s, %s, %s)",
+                            (doctor_id, icon, text),
+                        )
+
+                for insurance in doc["insurances"]:
+                    if not db.fetch_one(
+                        "SELECT id FROM doctor_insurances WHERE doctor_id = %s AND insurance_name = %s",
+                        (doctor_id, insurance),
+                    ):
+                        db.execute(
+                            "INSERT INTO doctor_insurances (doctor_id, insurance_name) "
+                            "VALUES (%s, %s)",
+                            (doctor_id, insurance),
+                        )
+
+                for patient_name, rating, comment in doc["reviews"]:
+                    if not db.fetch_one(
+                        "SELECT id FROM doctor_reviews WHERE doctor_id = %s AND patient_name = %s",
+                        (doctor_id, patient_name),
+                    ):
+                        db.execute(
+                            "INSERT INTO doctor_reviews (doctor_id, patient_name, rating, comment) "
+                            "VALUES (%s, %s, %s, %s)",
+                            (doctor_id, patient_name, rating, comment),
+                        )
+
+                summary = db.fetch_one(
+                    "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+                    "FROM doctor_reviews WHERE doctor_id = %s",
+                    (doctor_id,),
+                )
+                db.execute(
+                    "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
+                    (
+                        summary["total"],
+                        round(float(summary["average"]), 1),
+                        doctor_id,
+                    ),
+                )
+
+                existing_slots = db.fetch_all(
+                    "SELECT slot_date, slot_time FROM doctor_slots "
+                    "WHERE doctor_id = %s AND slot_date >= %s",
+                    (doctor_id, today),
+                )
+                slot_index = 0
+                for day, slot_time in _missing_slot_entries(date.today(), existing_slots):
+                    slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
+                    slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
+                    db.execute(
+                        "INSERT INTO doctor_slots "
+                        "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
+                        " slot_time, slot_status, consultation_type) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+                        (
+                            doctor_id,
+                            day.strftime("%B"),
+                            str(day.day),
+                            day.strftime("%b"),
+                            day.isoformat(),
+                            slot_time,
+                            slot_status,
+                            slot_type,
+                        ),
+                    )
+                    slot_index += 1
+                    added_slots += 1
+
+            department_orders = {}
+            for department in _doctor_hospital_departments():
+                hospital = db.fetch_one(
+                    "SELECT id FROM hospitals WHERE name = %s",
+                    (department["hospital"],),
+                )
+                if not hospital:
+                    continue
+                doctor_id = department["doctor"]
                 if db.fetch_one(
-                    "SELECT id FROM emergency_contacts WHERE category = %s AND title = %s",
-                    (category, title),
+                    "SELECT id FROM hospital_departments "
+                    "WHERE hospital_id = %s AND name = %s AND doctor = %s",
+                    (hospital["id"], department["name"], doctor_id),
+                ):
+                    continue
+                if hospital["id"] not in department_orders:
+                    row = db.fetch_one(
+                        "SELECT COALESCE(MAX(item_order), 0) AS max_order "
+                        "FROM hospital_departments WHERE hospital_id = %s",
+                        (hospital["id"],),
+                    )
+                    department_orders[hospital["id"]] = int(row["max_order"]) + 1
+                db.execute(
+                    "INSERT INTO hospital_departments "
+                    "(hospital_id, item_order, name, tags, doctor, role) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (
+                        hospital["id"],
+                        department_orders[hospital["id"]],
+                        department["name"],
+                        department["tags"],
+                        department["doctor"],
+                        department["role"],
+                    ),
+                )
+                department_orders[hospital["id"]] += 1
+
+            if verbose:
+                print(
+                    f"doctors: {len(DOCTORS)} available "
+                    f"({added_doctors} added, {added_slots} slots added)"
+                )
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def seed_trauma_centers(db=None, verbose=True):
+        """Insert or update the verified trauma facilities shown on the facility map."""
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            Database.ensure_trauma_centers_schema(db)
+            current_names = {item["name"] for item in TRAUMA_HOSPITALS}
+            legacy_to_remove = [
+                name for name in LEGACY_TRAUMA_CENTER_NAMES if name not in current_names
+            ]
+            if legacy_to_remove:
+                placeholders = ", ".join(["%s"] * len(legacy_to_remove))
+                db.execute(
+                    f"DELETE FROM trauma_centers WHERE name IN ({placeholders})",
+                    tuple(legacy_to_remove),
+                )
+
+            for item in TRAUMA_HOSPITALS:
+                capability = item["trauma_capability"]
+                capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
+                db.execute(
+                    "INSERT INTO trauma_centers "
+                    "(name, facility_type, address, city, latitude, longitude, phone, "
+                    "specialty, trauma_level, trauma_capability, hours_badge, "
+                    "emergency_available, emergency_24_7, verification_status, "
+                    "source_url, last_verified) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                    "ON DUPLICATE KEY UPDATE "
+                    "facility_type = new.facility_type, address = new.address, city = new.city, "
+                    "latitude = new.latitude, longitude = new.longitude, phone = new.phone, "
+                    "specialty = new.specialty, trauma_level = new.trauma_level, "
+                    "trauma_capability = new.trauma_capability, hours_badge = new.hours_badge, "
+                    "emergency_available = new.emergency_available, "
+                    "emergency_24_7 = new.emergency_24_7, "
+                    "verification_status = new.verification_status, "
+                    "source_url = new.source_url, last_verified = new.last_verified",
+                    (
+                        item["name"],
+                        item["facility_type"],
+                        item["address"],
+                        item["city"],
+                        item["latitude"],
+                        item["longitude"],
+                        item["phone"],
+                        item["specialty"],
+                        capability_label,
+                        capability,
+                        item["hours_badge"],
+                        1 if item["emergency_available"] else 0,
+                        1 if item["emergency_24_7"] else 0,
+                        item["verification_status"],
+                        item["source_url"],
+                        item["last_verified"],
+                    ),
+                )
+
+            if verbose:
+                print(f"synced {len(TRAUMA_HOSPITALS)} trauma centers")
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def _sync_directory_hospital_children(db, hospital_id, item):
+        db.execute("DELETE FROM hospital_services WHERE hospital_id = %s", (hospital_id,))
+        db.execute("DELETE FROM hospital_departments WHERE hospital_id = %s", (hospital_id,))
+        db.execute("DELETE FROM hospital_facilities WHERE hospital_id = %s", (hospital_id,))
+
+        for order, entry in enumerate(item.get("services") or [], start=1):
+            name = entry.get("name") if isinstance(entry, dict) else entry
+            name = str(name or "").strip()[:200]
+            if name:
+                db.execute(
+                    "INSERT INTO hospital_services (hospital_id, item_order, name) "
+                    "VALUES (%s, %s, %s)",
+                    (hospital_id, order, name),
+                )
+
+        for order, entry in enumerate(item.get("departments") or [], start=1):
+            if isinstance(entry, dict):
+                name = entry.get("name")
+                tags = entry.get("tags") or ""
+                doctor = entry.get("doctor") or ""
+                role = entry.get("role") or ""
+            else:
+                name, tags, doctor, role = entry, "", "", ""
+            if isinstance(tags, (list, tuple)):
+                tags = ", ".join(str(tag) for tag in tags if tag)
+            name = str(name or "").strip()[:200]
+            if name:
+                db.execute(
+                    "INSERT INTO hospital_departments "
+                    "(hospital_id, item_order, name, tags, doctor, role) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (
+                        hospital_id,
+                        order,
+                        name,
+                        str(tags).strip()[:255],
+                        str(doctor).strip()[:160],
+                        str(role).strip()[:160],
+                    ),
+                )
+
+        for order, entry in enumerate(item.get("facilities") or [], start=1):
+            if isinstance(entry, dict):
+                name = entry.get("name")
+                description = entry.get("desc") or entry.get("description") or ""
+            else:
+                name, description = entry, ""
+            name = str(name or "").strip()[:200]
+            if name:
+                db.execute(
+                    "INSERT INTO hospital_facilities "
+                    "(hospital_id, item_order, name, description) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (
+                        hospital_id,
+                        order,
+                        name,
+                        str(description).strip()[:500],
+                    ),
+                )
+
+    @staticmethod
+    def seed_directory_hospitals(db=None, verbose=True):
+        """Insert or update the verified hospital listings in the hospitals table."""
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            for item in DIRECTORY_HOSPITALS:
+                db.execute(
+                    "INSERT INTO hospitals "
+                    "(name, facility_type, address, city, phone, emergency_phone, overview, "
+                    "specialty, latitude, longitude, hours_badge, opd_hours, er_hours, "
+                    "entrance, tags) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                    "ON DUPLICATE KEY UPDATE "
+                    "facility_type = new.facility_type, address = new.address, city = new.city, "
+                    "phone = new.phone, emergency_phone = new.emergency_phone, "
+                    "overview = new.overview, specialty = new.specialty, "
+                    "latitude = new.latitude, longitude = new.longitude, "
+                    "hours_badge = new.hours_badge, opd_hours = new.opd_hours, "
+                    "er_hours = new.er_hours, entrance = new.entrance, tags = new.tags",
+                    (
+                        item["name"],
+                        item["facility_type"],
+                        item["address"],
+                        item["city"],
+                        item.get("phone"),
+                        item.get("emergency_phone"),
+                        item.get("overview"),
+                        item.get("specialty"),
+                        item.get("latitude"),
+                        item.get("longitude"),
+                        item.get("hours_badge"),
+                        item.get("opd_hours"),
+                        item.get("er_hours"),
+                        item.get("entrance"),
+                        item.get("tags"),
+                    ),
+                )
+                hospital = db.fetch_one(
+                    "SELECT id FROM hospitals WHERE name = %s", (item["name"],)
+                )
+                if not hospital:
+                    raise RuntimeError(
+                        f"directory hospital missing after upsert: {item['name']}"
+                    )
+                _sync_directory_hospital_children(db, hospital["id"], item)
+
+            if verbose:
+                print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def seed_specialties(db=None):
+        """Insert or update the sample specialty names."""
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            for name in SPECIALTIES:
+                db.execute(
+                    "INSERT INTO specialties (name) VALUES (%s) AS new "
+                    "ON DUPLICATE KEY UPDATE name = new.name",
+                    (name,),
+                )
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def _delete_missing_rows(db, table, column, names):
+        placeholders = ", ".join(["%s"] * len(names))
+        db.execute(
+            f"DELETE FROM {table} WHERE {column} NOT IN ({placeholders})",
+            tuple(names),
+        )
+
+    @staticmethod
+    def _remove_non_sample_rows(db):
+        """Delete seeded rows that are not part of the sample data."""
+        _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
+        _delete_missing_rows(
+            db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
+        )
+        _delete_missing_rows(
+            db, "trauma_centers", "name", [item["name"] for item in TRAUMA_HOSPITALS]
+        )
+
+    @staticmethod
+    def _remove_stale_hospital_duplicates(db):
+        """Delete hospital rows duplicating a trauma center with no linked doctors."""
+        db.execute(
+            "DELETE h FROM hospitals h "
+            "JOIN trauma_centers t ON t.name = h.name "
+            "LEFT JOIN doctors d ON d.hospital_id = h.id "
+            "WHERE d.id IS NULL"
+        )
+
+    @staticmethod
+    def sync_seed_data(reset=False):
+        """Insert or update the sample specialties, doctors and trauma centers.
+
+        Rows that are not part of the sample data are removed only when reset is True.
+        """
+        db = Database()
+        try:
+            with db.transaction():
+                if reset:
+                    _remove_non_sample_rows(db)
+                seed_specialties(db)
+                seed_doctors(db, verbose=False)
+                seed_trauma_centers(db, verbose=False)
+                seed_directory_hospitals(db, verbose=False)
+                _remove_stale_hospital_duplicates(db)
+        finally:
+            db.close()
+
+    @staticmethod
+    def seed_first_aid_guides():
+        """Insert missing first aid guides and their steps."""
+        db = Database()
+        try:
+            for guide in FIRST_AID_GUIDES:
+                row = db.fetch_one(
+                    "SELECT guide_id FROM first_aid_guides WHERE slug = %s",
+                    (guide["slug"],),
+                )
+                if row:
+                    guide_id = row["guide_id"]
+                else:
+                    guide_id = db.execute(
+                        "INSERT INTO first_aid_guides "
+                        "(slug, title, category, icon, description, introduction, warning) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        (
+                            guide["slug"],
+                            guide["title"],
+                            guide["category"],
+                            guide["icon"],
+                            guide["description"],
+                            guide["introduction"],
+                            guide["warning"],
+                        ),
+                    )
+
+                if db.fetch_one(
+                    "SELECT item_id FROM first_aid_guide_items WHERE guide_id = %s LIMIT 1",
+                    (guide_id,),
                 ):
                     continue
 
+                for order, content in enumerate(guide["steps"], start=1):
+                    db.execute(
+                        "INSERT INTO first_aid_guide_items "
+                        "(guide_id, item_type, item_order, content) VALUES (%s, 'step', %s, %s)",
+                        (guide_id, order, content),
+                    )
+                for order, content in enumerate(guide["avoid"], start=1):
+                    db.execute(
+                        "INSERT INTO first_aid_guide_items "
+                        "(guide_id, item_type, item_order, content) VALUES (%s, 'avoid', %s, %s)",
+                        (guide_id, order, content),
+                    )
+
+            print("first aid guides are seeded")
+        finally:
+            db.close()
+
+    @staticmethod
+    def seed_drug_interactions():
+        """Seed the reference interaction rules used by the conflict checker."""
+        db = Database()
+        try:
+            added = 0
+            for drug_a, drug_b, severity, description in DRUG_INTERACTIONS:
+                if db.fetch_one(
+                    "SELECT id FROM drug_interactions WHERE drug_a = %s AND drug_b = %s",
+                    (drug_a, drug_b),
+                ):
+                    continue
                 db.execute(
-                    "INSERT INTO emergency_contacts "
-                    "(category, title, description, phone, category_order, item_order) "
-                    "VALUES (%s, %s, %s, %s, %s, %s)",
-                    (category, title, description, phone, category_order, item_order),
+                    "INSERT INTO drug_interactions (drug_a, drug_b, severity, description) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (drug_a, drug_b, severity, description),
                 )
                 added += 1
 
-        if verbose:
             if added:
-                print(f"added {added} emergency contacts")
+                print(f"added {added} drug interaction rules")
             else:
-                print("emergency contacts already seeded")
+                print("drug interaction rules already seeded")
+        finally:
+            db.close()
 
-        return added
-    finally:
-        db.close()
-
-
-def seed_doctors(db=None, verbose=True):
-    """Insert or update hospitals, doctors, profile content and upcoming slots."""
-    owns_connection = db is None
-    if owns_connection:
+    @staticmethod
+    def seed_health_history():
+        """Insert sample health history records for the demo patient."""
         db = Database()
-    try:
-        verified_hospitals = {item["name"]: item for item in TRAUMA_HOSPITALS}
-        for old_name, new_name in HOSPITAL_RENAMES.items():
-            old_row = db.fetch_one(
-                "SELECT id FROM hospitals WHERE name = %s", (old_name,)
+        try:
+            user = db.fetch_one(
+                "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
             )
-            if not old_row:
-                continue
-            new_row = db.fetch_one(
-                "SELECT id FROM hospitals WHERE name = %s", (new_name,)
-            )
-            if new_row:
-                db.execute(
-                    "UPDATE doctors SET hospital_id = %s WHERE hospital_id = %s",
-                    (new_row["id"], old_row["id"]),
-                )
-                db.execute("DELETE FROM hospitals WHERE id = %s", (old_row["id"],))
-            else:
-                db.execute(
-                    "UPDATE hospitals SET name = %s WHERE id = %s",
-                    (new_name, old_row["id"]),
-                )
+            if not user:
+                print("demo user not found; skipping health history")
+                return
 
-        for name in DOCTOR_HOSPITAL_NAMES:
-            item = verified_hospitals[name]
-            db.execute(
-                "INSERT INTO hospitals "
-                "(name, facility_type, address, city, phone, specialty, latitude, "
-                "longitude, hours_badge, er_hours) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
-                "ON DUPLICATE KEY UPDATE "
-                "facility_type = new.facility_type, address = new.address, "
-                "city = new.city, phone = new.phone, specialty = new.specialty, "
-                "latitude = new.latitude, longitude = new.longitude, "
-                "hours_badge = new.hours_badge, er_hours = new.er_hours",
-                (
-                    name,
-                    item["facility_type"],
-                    item["address"],
-                    item["city"],
-                    item["phone"],
-                    item["specialty"],
-                    item["latitude"],
-                    item["longitude"],
-                    item["hours_badge"],
-                    item["hours_badge"],
-                ),
-            )
-
-        doctor_columns = (
-            "hospital_id, full_name, short_name, qualification, rating, "
-            "review_count, experience_years, experience_label, nmc_reg_no, license_no, "
-            "languages, bio, image_url, opd_fee_usd, opd_fee_npr, followup_fee_usd, "
-            "followup_fee_npr, followup_days, clinic_department, "
-            "clinic_phone_primary, clinic_phone_local, clinic_hours, available"
-        )
-        column_names = [column.strip() for column in doctor_columns.split(",")]
-        update_columns = ", ".join(
-            f"{column} = %s"
-            for column in column_names[1:]
-            if column not in ("rating", "review_count")
-        )
-
-        added_doctors = 0
-        added_slots = 0
-        today = date.today().isoformat()
-
-        for doc in DOCTORS:
-            hospital = db.fetch_one(
-                "SELECT id FROM hospitals WHERE name = %s", (doc["hospital"],)
-            )
-
-            if not hospital:
-                continue
-
-            values = (
-                hospital["id"],
-                doc["full_name"],
-                doc["short_name"],
-                doc["qualification"],
-                doc["rating"],
-                doc["review_count"],
-                doc["experience_years"],
-                doc["experience_label"],
-                doc["nmc_reg_no"],
-                doc["license_no"],
-                doc["languages"],
-                doc["bio"],
-                doc.get("image_url", DOCTOR_IMAGE),
-                doc["opd_fee_usd"],
-                doc["opd_fee_npr"],
-                doc["followup_fee_usd"],
-                doc["followup_fee_npr"],
-                doc["followup_days"],
-                doc["clinic_department"],
-                doc["clinic_phone_primary"],
-                doc["clinic_phone_local"],
-                doc["clinic_hours"],
-                doc["available"],
-            )
-
-            existing = db.fetch_one(
-                "SELECT id FROM doctors WHERE full_name = %s", (doc["full_name"],)
-            )
-            if existing:
-                doctor_id = existing["id"]
-                update_values = tuple(
-                    value
-                    for column, value in zip(column_names, values)
-                    if column != "hospital_id"
-                    and column not in ("rating", "review_count")
-                )
-                db.execute(
-                    f"UPDATE doctors SET {update_columns} WHERE id = %s",
-                    update_values + (doctor_id,),
-                )
-            else:
-                doctor_id = db.execute(
-                    f"INSERT INTO doctors ({doctor_columns}) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, "
-                    "%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                    values,
-                )
-                added_doctors += 1
-
-            for tag in doc["specialties"]:
-                specialty = db.fetch_one(
-                    "SELECT id FROM specialties WHERE name = %s", (tag,)
-                )
-                if not specialty:
-                    specialty_id = db.execute(
-                        "INSERT INTO specialties (name) VALUES (%s)", (tag,)
-                    )
-                else:
-                    specialty_id = specialty["id"]
-                if not db.fetch_one(
-                    "SELECT id FROM doctor_specialties "
-                    "WHERE doctor_id = %s AND specialty_id = %s",
-                    (doctor_id, specialty_id),
+            added = 0
+            for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
+                if db.fetch_one(
+                    "SELECT id FROM health_history "
+                    "WHERE user_id = %s AND title = %s AND record_date = %s",
+                    (user["id"], title, record_date),
                 ):
-                    db.execute(
-                        "INSERT INTO doctor_specialties (doctor_id, specialty_id) "
-                        "VALUES (%s, %s)",
-                        (doctor_id, specialty_id),
-                    )
-
-            for icon, text in doc["education"]:
-                if not db.fetch_one(
-                    "SELECT id FROM doctor_education WHERE doctor_id = %s AND credential_text = %s",
-                    (doctor_id, text),
-                ):
-                    db.execute(
-                        "INSERT INTO doctor_education (doctor_id, icon_name, credential_text) "
-                        "VALUES (%s, %s, %s)",
-                        (doctor_id, icon, text),
-                    )
-
-            for insurance in doc["insurances"]:
-                if not db.fetch_one(
-                    "SELECT id FROM doctor_insurances WHERE doctor_id = %s AND insurance_name = %s",
-                    (doctor_id, insurance),
-                ):
-                    db.execute(
-                        "INSERT INTO doctor_insurances (doctor_id, insurance_name) "
-                        "VALUES (%s, %s)",
-                        (doctor_id, insurance),
-                    )
-
-            for patient_name, rating, comment in doc["reviews"]:
-                if not db.fetch_one(
-                    "SELECT id FROM doctor_reviews WHERE doctor_id = %s AND patient_name = %s",
-                    (doctor_id, patient_name),
-                ):
-                    db.execute(
-                        "INSERT INTO doctor_reviews (doctor_id, patient_name, rating, comment) "
-                        "VALUES (%s, %s, %s, %s)",
-                        (doctor_id, patient_name, rating, comment),
-                    )
-
-            summary = db.fetch_one(
-                "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
-                "FROM doctor_reviews WHERE doctor_id = %s",
-                (doctor_id,),
-            )
-            db.execute(
-                "UPDATE doctors SET review_count = %s, rating = %s WHERE id = %s",
-                (
-                    summary["total"],
-                    round(float(summary["average"]), 1),
-                    doctor_id,
-                ),
-            )
-
-            existing_slots = db.fetch_all(
-                "SELECT slot_date, slot_time FROM doctor_slots "
-                "WHERE doctor_id = %s AND slot_date >= %s",
-                (doctor_id, today),
-            )
-            slot_index = 0
-            for day, slot_time in _missing_slot_entries(date.today(), existing_slots):
-                slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
-                slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
+                    continue
                 db.execute(
-                    "INSERT INTO doctor_slots "
-                    "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
-                    " slot_time, slot_status, consultation_type) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        doctor_id,
-                        day.strftime("%B"),
-                        str(day.day),
-                        day.strftime("%b"),
-                        day.isoformat(),
-                        slot_time,
-                        slot_status,
-                        slot_type,
-                    ),
+                    "INSERT INTO health_history "
+                    "(user_id, record_type, title, description, provider, record_date) "
+                    "VALUES (%s, %s, %s, %s, %s, %s)",
+                    (user["id"], record_type, title, description, provider, record_date),
                 )
-                slot_index += 1
-                added_slots += 1
+                added += 1
 
-        department_orders = {}
-        for department in _doctor_hospital_departments():
-            hospital = db.fetch_one(
-                "SELECT id FROM hospitals WHERE name = %s",
-                (department["hospital"],),
-            )
-            if not hospital:
-                continue
-            doctor_id = department["doctor"]
-            if db.fetch_one(
-                "SELECT id FROM hospital_departments "
-                "WHERE hospital_id = %s AND name = %s AND doctor = %s",
-                (hospital["id"], department["name"], doctor_id),
-            ):
-                continue
-            if hospital["id"] not in department_orders:
-                row = db.fetch_one(
-                    "SELECT COALESCE(MAX(item_order), 0) AS max_order "
-                    "FROM hospital_departments WHERE hospital_id = %s",
-                    (hospital["id"],),
-                )
-                department_orders[hospital["id"]] = int(row["max_order"]) + 1
-            db.execute(
-                "INSERT INTO hospital_departments "
-                "(hospital_id, item_order, name, tags, doctor, role) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (
-                    hospital["id"],
-                    department_orders[hospital["id"]],
-                    department["name"],
-                    department["tags"],
-                    department["doctor"],
-                    department["role"],
-                ),
-            )
-            department_orders[hospital["id"]] += 1
-
-        if verbose:
             print(
-                f"doctors: {len(DOCTORS)} available "
-                f"({added_doctors} added, {added_slots} slots added)"
+                f"added {added} health history records"
+                if added
+                else "health history already seeded"
             )
-    finally:
-        if owns_connection:
+        finally:
             db.close()
 
-
-def seed_trauma_centers(db=None, verbose=True):
-    """Insert or update the verified trauma facilities shown on the facility map."""
-    owns_connection = db is None
-    if owns_connection:
-        db = Database()
-    try:
-        Database.ensure_trauma_centers_schema(db)
-        current_names = {item["name"] for item in TRAUMA_HOSPITALS}
-        legacy_to_remove = [
-            name for name in LEGACY_TRAUMA_CENTER_NAMES if name not in current_names
-        ]
-        if legacy_to_remove:
-            placeholders = ", ".join(["%s"] * len(legacy_to_remove))
-            db.execute(
-                f"DELETE FROM trauma_centers WHERE name IN ({placeholders})",
-                tuple(legacy_to_remove),
-            )
-
-        for item in TRAUMA_HOSPITALS:
-            capability = item["trauma_capability"]
-            capability_label = TRAUMA_CAPABILITY_LABELS.get(capability, "Unverified")
-            db.execute(
-                "INSERT INTO trauma_centers "
-                "(name, facility_type, address, city, latitude, longitude, phone, "
-                "specialty, trauma_level, trauma_capability, hours_badge, "
-                "emergency_available, emergency_24_7, verification_status, "
-                "source_url, last_verified) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
-                "ON DUPLICATE KEY UPDATE "
-                "facility_type = new.facility_type, address = new.address, city = new.city, "
-                "latitude = new.latitude, longitude = new.longitude, phone = new.phone, "
-                "specialty = new.specialty, trauma_level = new.trauma_level, "
-                "trauma_capability = new.trauma_capability, hours_badge = new.hours_badge, "
-                "emergency_available = new.emergency_available, "
-                "emergency_24_7 = new.emergency_24_7, "
-                "verification_status = new.verification_status, "
-                "source_url = new.source_url, last_verified = new.last_verified",
-                (
-                    item["name"],
-                    item["facility_type"],
-                    item["address"],
-                    item["city"],
-                    item["latitude"],
-                    item["longitude"],
-                    item["phone"],
-                    item["specialty"],
-                    capability_label,
-                    capability,
-                    item["hours_badge"],
-                    1 if item["emergency_available"] else 0,
-                    1 if item["emergency_24_7"] else 0,
-                    item["verification_status"],
-                    item["source_url"],
-                    item["last_verified"],
-                ),
-            )
-
-        if verbose:
-            print(f"synced {len(TRAUMA_HOSPITALS)} trauma centers")
-    finally:
-        if owns_connection:
-            db.close()
-
-
-def _sync_directory_hospital_children(db, hospital_id, item):
-    db.execute("DELETE FROM hospital_services WHERE hospital_id = %s", (hospital_id,))
-    db.execute("DELETE FROM hospital_departments WHERE hospital_id = %s", (hospital_id,))
-    db.execute("DELETE FROM hospital_facilities WHERE hospital_id = %s", (hospital_id,))
-
-    for order, entry in enumerate(item.get("services") or [], start=1):
-        name = entry.get("name") if isinstance(entry, dict) else entry
-        name = str(name or "").strip()[:200]
-        if name:
-            db.execute(
-                "INSERT INTO hospital_services (hospital_id, item_order, name) "
-                "VALUES (%s, %s, %s)",
-                (hospital_id, order, name),
-            )
-
-    for order, entry in enumerate(item.get("departments") or [], start=1):
-        if isinstance(entry, dict):
-            name = entry.get("name")
-            tags = entry.get("tags") or ""
-            doctor = entry.get("doctor") or ""
-            role = entry.get("role") or ""
-        else:
-            name, tags, doctor, role = entry, "", "", ""
-        if isinstance(tags, (list, tuple)):
-            tags = ", ".join(str(tag) for tag in tags if tag)
-        name = str(name or "").strip()[:200]
-        if name:
-            db.execute(
-                "INSERT INTO hospital_departments "
-                "(hospital_id, item_order, name, tags, doctor, role) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (
-                    hospital_id,
-                    order,
-                    name,
-                    str(tags).strip()[:255],
-                    str(doctor).strip()[:160],
-                    str(role).strip()[:160],
-                ),
-            )
-
-    for order, entry in enumerate(item.get("facilities") or [], start=1):
-        if isinstance(entry, dict):
-            name = entry.get("name")
-            description = entry.get("desc") or entry.get("description") or ""
-        else:
-            name, description = entry, ""
-        name = str(name or "").strip()[:200]
-        if name:
-            db.execute(
-                "INSERT INTO hospital_facilities "
-                "(hospital_id, item_order, name, description) "
-                "VALUES (%s, %s, %s, %s)",
-                (
-                    hospital_id,
-                    order,
-                    name,
-                    str(description).strip()[:500],
-                ),
-            )
-
-
-def seed_directory_hospitals(db=None, verbose=True):
-    """Insert or update the verified hospital listings in the hospitals table."""
-    owns_connection = db is None
-    if owns_connection:
-        db = Database()
-    try:
-        for item in DIRECTORY_HOSPITALS:
-            db.execute(
-                "INSERT INTO hospitals "
-                "(name, facility_type, address, city, phone, emergency_phone, overview, "
-                "specialty, latitude, longitude, hours_badge, opd_hours, er_hours, "
-                "entrance, tags) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
-                "ON DUPLICATE KEY UPDATE "
-                "facility_type = new.facility_type, address = new.address, city = new.city, "
-                "phone = new.phone, emergency_phone = new.emergency_phone, "
-                "overview = new.overview, specialty = new.specialty, "
-                "latitude = new.latitude, longitude = new.longitude, "
-                "hours_badge = new.hours_badge, opd_hours = new.opd_hours, "
-                "er_hours = new.er_hours, entrance = new.entrance, tags = new.tags",
-                (
-                    item["name"],
-                    item["facility_type"],
-                    item["address"],
-                    item["city"],
-                    item.get("phone"),
-                    item.get("emergency_phone"),
-                    item.get("overview"),
-                    item.get("specialty"),
-                    item.get("latitude"),
-                    item.get("longitude"),
-                    item.get("hours_badge"),
-                    item.get("opd_hours"),
-                    item.get("er_hours"),
-                    item.get("entrance"),
-                    item.get("tags"),
-                ),
-            )
-            hospital = db.fetch_one(
-                "SELECT id FROM hospitals WHERE name = %s", (item["name"],)
-            )
-            if not hospital:
-                raise RuntimeError(
-                    f"directory hospital missing after upsert: {item['name']}"
-                )
-            _sync_directory_hospital_children(db, hospital["id"], item)
-
-        if verbose:
-            print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
-    finally:
-        if owns_connection:
-            db.close()
-
-
-def seed_specialties(db=None):
-    """Insert or update the sample specialty names."""
-    owns_connection = db is None
-    if owns_connection:
-        db = Database()
-    try:
-        for name in SPECIALTIES:
-            db.execute(
-                "INSERT INTO specialties (name) VALUES (%s) AS new "
-                "ON DUPLICATE KEY UPDATE name = new.name",
-                (name,),
-            )
-    finally:
-        if owns_connection:
-            db.close()
-
-
-def _delete_missing_rows(db, table, column, names):
-    placeholders = ", ".join(["%s"] * len(names))
-    db.execute(
-        f"DELETE FROM {table} WHERE {column} NOT IN ({placeholders})",
-        tuple(names),
-    )
-
-
-def _remove_non_sample_rows(db):
-    """Delete seeded rows that are not part of the sample data."""
-    _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
-    _delete_missing_rows(
-        db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
-    )
-    _delete_missing_rows(
-        db, "trauma_centers", "name", [item["name"] for item in TRAUMA_HOSPITALS]
-    )
-
-
-def _remove_stale_hospital_duplicates(db):
-    """Delete hospital rows duplicating a trauma center with no linked doctors."""
-    db.execute(
-        "DELETE h FROM hospitals h "
-        "JOIN trauma_centers t ON t.name = h.name "
-        "LEFT JOIN doctors d ON d.hospital_id = h.id "
-        "WHERE d.id IS NULL"
-    )
-
-
-def sync_seed_data(reset=False):
-    """Insert or update the sample specialties, doctors and trauma centers.
-
-    Rows that are not part of the sample data are removed only when reset is True.
-    """
-    db = Database()
-    try:
-        with db.transaction():
-            if reset:
-                _remove_non_sample_rows(db)
-            seed_specialties(db)
-            seed_doctors(db, verbose=False)
-            seed_trauma_centers(db, verbose=False)
-            seed_directory_hospitals(db, verbose=False)
-            _remove_stale_hospital_duplicates(db)
-    finally:
-        db.close()
-def seed_first_aid_guides():
-    """Insert missing first aid guides and their steps."""
-    db = Database()
-    try:
-        for guide in FIRST_AID_GUIDES:
-            row = db.fetch_one(
-                "SELECT guide_id FROM first_aid_guides WHERE slug = %s",
-                (guide["slug"],),
-            )
-            if row:
-                guide_id = row["guide_id"]
-            else:
-                guide_id = db.execute(
-                    "INSERT INTO first_aid_guides "
-                    "(slug, title, category, icon, description, introduction, warning) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                    (
-                        guide["slug"],
-                        guide["title"],
-                        guide["category"],
-                        guide["icon"],
-                        guide["description"],
-                        guide["introduction"],
-                        guide["warning"],
-                    ),
-                )
-
-            if db.fetch_one(
-                "SELECT item_id FROM first_aid_guide_items WHERE guide_id = %s LIMIT 1",
-                (guide_id,),
-            ):
-                continue
-
-            for order, content in enumerate(guide["steps"], start=1):
-                db.execute(
-                    "INSERT INTO first_aid_guide_items "
-                    "(guide_id, item_type, item_order, content) VALUES (%s, 'step', %s, %s)",
-                    (guide_id, order, content),
-                )
-            for order, content in enumerate(guide["avoid"], start=1):
-                db.execute(
-                    "INSERT INTO first_aid_guide_items "
-                    "(guide_id, item_type, item_order, content) VALUES (%s, 'avoid', %s, %s)",
-                    (guide_id, order, content),
-                )
-
-        print("first aid guides are seeded")
-    finally:
-        db.close()
-
-def seed_drug_interactions():
-    """Seed the reference interaction rules used by the conflict checker."""
-    db = Database()
-    try:
-        added = 0
-        for drug_a, drug_b, severity, description in DRUG_INTERACTIONS:
-            if db.fetch_one(
-                "SELECT id FROM drug_interactions WHERE drug_a = %s AND drug_b = %s",
-                (drug_a, drug_b),
-            ):
-                continue
-            db.execute(
-                "INSERT INTO drug_interactions (drug_a, drug_b, severity, description) "
-                "VALUES (%s, %s, %s, %s)",
-                (drug_a, drug_b, severity, description),
-            )
-            added += 1
-
-        if added:
-            print(f"added {added} drug interaction rules")
-        else:
-            print("drug interaction rules already seeded")
-    finally:
-        db.close()
-
-
-def seed_health_history():
-    """Insert sample health history records for the demo patient."""
-    db = Database()
-    try:
-        user = db.fetch_one(
-            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
-        )
-        if not user:
-            print("demo user not found; skipping health history")
-            return
-
-        added = 0
-        for record_type, title, description, provider, record_date in HEALTH_HISTORY_SAMPLES:
-            if db.fetch_one(
-                "SELECT id FROM health_history "
-                "WHERE user_id = %s AND title = %s AND record_date = %s",
-                (user["id"], title, record_date),
-            ):
-                continue
-            db.execute(
-                "INSERT INTO health_history "
-                "(user_id, record_type, title, description, provider, record_date) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (user["id"], record_type, title, description, provider, record_date),
-            )
-            added += 1
+    @staticmethod
+    def seed_database(reset=False):
+        """Create any missing tables, then insert or update the sample data."""
+        Database.create_tables()
+        sync_seed_data(reset=reset)
+        seed_users()
+        link_missing_patients()
+        seed_emergency_contacts()
+        seed_drug_interactions()
+        seed_first_aid_guides()
+        seed_health_history()
 
         print(
-            f"added {added} health history records"
-            if added
-            else "health history already seeded"
+            f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties and "
+            f"{len(TRAUMA_HOSPITALS)} trauma centers."
         )
-    finally:
-        db.close()
 
-def seed_database(reset=False):
-    """Create any missing tables, then insert or update the sample data."""
-    Database.create_tables()
-    sync_seed_data(reset=reset)
-    seed_users()
-    link_missing_patients()
-    seed_emergency_contacts()
-    seed_drug_interactions()
-    seed_first_aid_guides()
-    seed_health_history()
+class SeedCli:
+    """Command-line entry point for running the seed script."""
 
-    print(
-        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties and "
-        f"{len(TRAUMA_HOSPITALS)} trauma centers."
-    )
+    @staticmethod
+    def main():
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Delete doctors, specialties and trauma centers that are not sample data.",
+        )
+        seed_database(reset=parser.parse_args().reset)
+        print("\nDemo logins:")
+        for name, email, password, role in DEMO_USERS:
+            print(f"  {email} / {password}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--reset",
-        action="store_true",
-        help="Delete doctors, specialties and trauma centers that are not sample data.",
-    )
-    seed_database(reset=parser.parse_args().reset)
-
-    print("\nDemo logins:")
-    for name, email, password, role in DEMO_USERS:
-        print(f"  {email} / {password}")
+seed_users = DatabaseSeeder.seed_users
+link_missing_patients = DatabaseSeeder.link_missing_patients
+seed_emergency_contacts = DatabaseSeeder.seed_emergency_contacts
+seed_doctors = DatabaseSeeder.seed_doctors
+seed_trauma_centers = DatabaseSeeder.seed_trauma_centers
+seed_directory_hospitals = DatabaseSeeder.seed_directory_hospitals
+seed_specialties = DatabaseSeeder.seed_specialties
+sync_seed_data = DatabaseSeeder.sync_seed_data
+seed_first_aid_guides = DatabaseSeeder.seed_first_aid_guides
+seed_drug_interactions = DatabaseSeeder.seed_drug_interactions
+seed_health_history = DatabaseSeeder.seed_health_history
+seed_database = DatabaseSeeder.seed_database
+_sync_directory_hospital_children = DatabaseSeeder._sync_directory_hospital_children
+_delete_missing_rows = DatabaseSeeder._delete_missing_rows
+_remove_non_sample_rows = DatabaseSeeder._remove_non_sample_rows
+_remove_stale_hospital_duplicates = DatabaseSeeder._remove_stale_hospital_duplicates
+main = SeedCli.main
 
 
 if __name__ == "__main__":
