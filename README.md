@@ -34,9 +34,9 @@ python seed.py
 ```
 
 The script creates any missing tables, then inserts or updates in place 24
-sample doctors across 7 specialties, 28 verified trauma centers (8 of which are
-also mirrored into `hospitals` for doctor links), 26 non-trauma directory
-hospitals with normalized services, departments and facilities, 58 pharmacies,
+sample doctors across 7 specialties, 28 verified trauma centers, 26 non-trauma
+directory hospitals with normalized services, departments and facilities, 8
+doctor-linked mirror rows and 58 pharmacies (92 rows in `hospitals` in total),
 the demo patient accounts, emergency contacts, 61 drug interaction rules and
 first aid guides. It prints a confirmation when it finishes. Running it again
 updates those same rows in place instead of duplicating them, and rows that are

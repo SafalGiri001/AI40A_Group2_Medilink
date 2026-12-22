@@ -1845,7 +1845,7 @@ class DatabaseSeeder:
             column_names = [column.strip() for column in doctor_columns.split(",")]
             update_columns = ", ".join(
                 f"{column} = %s"
-                for column in column_names[1:]
+                for column in column_names
                 if column not in ("rating", "review_count")
             )
 
@@ -1895,8 +1895,7 @@ class DatabaseSeeder:
                     update_values = tuple(
                         value
                         for column, value in zip(column_names, values)
-                        if column != "hospital_id"
-                        and column not in ("rating", "review_count")
+                        if column not in ("rating", "review_count")
                     )
                     db.execute(
                         f"UPDATE doctors SET {update_columns} WHERE id = %s",

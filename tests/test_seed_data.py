@@ -1,9 +1,43 @@
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class _FakeDoctorSeedDB:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, query, params=None):
+        self.calls.append((query, params))
+        return 1
+
+    def fetch_one(self, query, params=None):
+        self.calls.append((query, params))
+        if query.startswith("SELECT id FROM hospitals"):
+            return {"id": 901}
+        if query.startswith("SELECT id FROM doctors"):
+            return {"id": 7}
+        if query.startswith("SELECT id FROM specialties"):
+            return {"id": 1}
+        if query.startswith("SELECT id FROM doctor_specialties"):
+            return {"id": 1}
+        if query.startswith("SELECT id FROM doctor_education"):
+            return {"id": 1}
+        if query.startswith("SELECT id FROM doctor_reviews"):
+            return {"id": 1}
+        if "COUNT(*) AS total" in query and "FROM doctor_reviews" in query:
+            return {"total": 5, "average": 5.0}
+        raise AssertionError(f"unexpected query: {query}")
+
+    def fetch_all(self, query, params=None):
+        self.calls.append((query, params))
+        if "FROM doctor_slots" in query:
+            return []
+        raise AssertionError(f"unexpected query: {query}")
 
 
 class SeedReviewConsistencyTests(unittest.TestCase):
@@ -24,6 +58,40 @@ class SeedReviewConsistencyTests(unittest.TestCase):
         source = (ROOT / "seed.py").read_text(encoding="utf-8")
         self.assertIn('if column not in ("rating", "review_count")', source)
         self.assertIn("UPDATE doctors SET review_count = %s, rating = %s", source)
+
+    def test_existing_doctor_is_relinked_to_seeded_hospital(self):
+        import seed
+
+        doctor = seed.DoctorCatalog._doctor_profile(*seed.DOCTOR_ROWS[0])
+        fake_db = _FakeDoctorSeedDB()
+        with (
+            patch.multiple(
+                seed,
+                HOSPITAL_RENAMES={},
+                DOCTOR_HOSPITAL_NAMES=(doctor["hospital"],),
+                DOCTORS=[doctor],
+            ),
+            patch.object(
+                seed.DoctorSlotSchedule,
+                "_missing_slot_entries",
+                return_value=[],
+            ),
+            patch.object(
+                seed.DoctorCatalog,
+                "_doctor_hospital_departments",
+                return_value=[],
+            ),
+        ):
+            seed.DatabaseSeeder.seed_doctors(db=fake_db, verbose=False)
+
+        updates = [
+            params
+            for query, params in fake_db.calls
+            if query.startswith("UPDATE doctors SET") and "hospital_id = %s" in query
+        ]
+        self.assertEqual(len(updates), 1)
+        self.assertEqual(updates[0][0], 901)
+        self.assertEqual(updates[0][-1], 7)
 
 
 class SeedHospitalDepartmentTests(unittest.TestCase):
