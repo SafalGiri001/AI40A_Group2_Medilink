@@ -125,9 +125,12 @@ yet.
 
 ## Running the tests
 
-The automated tests use Python's built-in `unittest` module, so no extra
-packages or running services are needed. They mock the database and external
-HTTP calls and use Flask's test client to exercise the routes.
+The automated tests use Python's built-in `unittest` module. Most route
+tests mock the database and external HTTP calls and use Flask's test client.
+The integration tests in `tests/test_model_mysql_integration.py` exercise the
+shared `Database` layer, `VaultModel` and `PrescriptionModel` against a real
+MySQL database; they run automatically when MySQL is reachable and the schema
+has been created with `python setup_db.py`, and skip otherwise.
 
 With the virtual environment active, run the whole suite from the project root:
 
@@ -144,8 +147,10 @@ python -m unittest tests.test_login -v
 ### Continuous integration and coverage
 
 GitHub Actions runs the same test suite on every push and pull request
-(`.github/workflows/tests.yml`). To measure test coverage locally, install the
-development requirements and run the suite under `coverage`:
+(`.github/workflows/tests.yml`), provisioning a MySQL 8.0 service and running
+`python setup_db.py` first so the integration tests execute there too. To
+measure test coverage locally, install the development requirements and run
+the suite under `coverage`:
 
 ```
 pip install -r requirements-dev.txt
@@ -180,7 +185,9 @@ Security and privacy controls include:
 
 ## Data verification
 
-Dataset audits and their limitations are documented separately:
+Dataset audits and their limitations are documented separately. They record
+internal consistency checks and explicit manual follow-ups, not full clinical
+validation or first-party confirmation of every row:
 
 - [TRAUMA_DATA_VERIFICATION.md](TRAUMA_DATA_VERIFICATION.md) — 28 trauma center
   rows with per-facility sources, verification dates and manual confirmation
