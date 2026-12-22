@@ -1,0 +1,211 @@
+{% extends "portal_base.html" %}
+{% set active_page = "medicine_reminder" %}
+
+{% block title %}Medicine Reminder (Demo) — MediLink{% endblock %}
+
+{% block meta_description %}Demo medicine reminder schedule with sample medicines and browser-only dose tracking.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/medicine-reminder.css') }}" />
+{% endblock %}
+
+{% block main_class %}reminder-shell{% endblock %}
+
+{% block content %}
+        <header class="page-header">
+          <span class="reminder-badge">
+            <i data-lucide="pill" class="icon-xs" aria-hidden="true"></i>
+            <span>Demo Feature</span>
+          </span>
+          <h1 class="page-title">Medicine Reminder</h1>
+          <p class="page-subtitle">
+            Plan a daily medicine schedule and mark doses as taken or skipped in this demo.
+          </p>
+        </header>
+
+        <section class="reminder-demo-note" role="note">
+          <span class="reminder-demo-icon" aria-hidden="true">
+            <i data-lucide="info" class="icon-sm"></i>
+          </span>
+          <p>
+            <strong>Demo only</strong> — sample reminders are saved only in this browser
+            (localStorage). MediLink does not send real notifications, SMS, emails, or alarms,
+            and this page is not connected to doctors or pharmacies. Do not rely on it for real
+            medication.
+          </p>
+        </section>
+
+        <section class="reminder-kpi-grid" aria-label="Today's medicine summary">
+          <article class="card reminder-kpi-card">
+            <div class="reminder-kpi-top">
+              <span class="reminder-kpi-label">Today's doses</span>
+              <span class="reminder-kpi-icon" aria-hidden="true">
+                <i data-lucide="calendar-days"></i>
+              </span>
+            </div>
+            <div class="reminder-kpi-bottom">
+              <span class="reminder-kpi-value" id="reminderTotal">0</span>
+              <span class="reminder-kpi-meta" id="reminderTodayLabel">Today</span>
+            </div>
+          </article>
+
+          <article class="card reminder-kpi-card">
+            <div class="reminder-kpi-top">
+              <span class="reminder-kpi-label">Taken</span>
+              <span class="reminder-kpi-icon reminder-kpi-icon-green" aria-hidden="true">
+                <i data-lucide="check-circle"></i>
+              </span>
+            </div>
+            <div class="reminder-kpi-bottom">
+              <span class="reminder-kpi-value" id="reminderTaken">0</span>
+              <span class="reminder-kpi-meta">marked as taken</span>
+            </div>
+          </article>
+
+          <article class="card reminder-kpi-card">
+            <div class="reminder-kpi-top">
+              <span class="reminder-kpi-label">Still due</span>
+              <span class="reminder-kpi-icon reminder-kpi-icon-amber" aria-hidden="true">
+                <i data-lucide="clock"></i>
+              </span>
+            </div>
+            <div class="reminder-kpi-bottom">
+              <span class="reminder-kpi-value" id="reminderPending">0</span>
+              <span class="reminder-kpi-meta" id="reminderSkippedMeta">0 skipped</span>
+            </div>
+          </article>
+
+          <article class="card reminder-kpi-card">
+            <div class="reminder-kpi-top">
+              <span class="reminder-kpi-label">Adherence</span>
+              <span class="reminder-kpi-icon" aria-hidden="true">
+                <i data-lucide="activity"></i>
+              </span>
+            </div>
+            <div class="reminder-kpi-bottom">
+              <span class="reminder-kpi-value" id="reminderAdherence">0%</span>
+              <span class="reminder-kpi-meta">of today's doses</span>
+            </div>
+            <div class="reminder-progress" aria-hidden="true">
+              <span class="reminder-progress-bar" id="reminderProgressBar"></span>
+            </div>
+          </article>
+        </section>
+
+        <div class="reminder-layout">
+          <section class="card reminder-schedule-card" aria-labelledby="scheduleHeading">
+            <div class="reminder-card-head">
+              <div>
+                <h2 id="scheduleHeading" class="reminder-card-title">Today's schedule</h2>
+                <p class="reminder-card-hint">
+                  Mark each sample dose as taken or skipped. Changes stay in this browser.
+                </p>
+              </div>
+              <button type="button" class="btn-outline-sm" id="resetDemoBtn">
+                <i data-lucide="rotate-ccw" class="icon-xs" aria-hidden="true"></i>
+                <span>Reset demo data</span>
+              </button>
+            </div>
+
+            <ul class="reminder-list" id="reminderList"></ul>
+
+            <p class="reminder-status" id="reminderListStatus" role="status" aria-live="polite"></p>
+
+            <noscript>
+              <p class="reminder-noscript">
+                This demo schedule needs JavaScript enabled to show and track sample reminders.
+              </p>
+            </noscript>
+          </section>
+
+          <aside class="reminder-side">
+            <section class="card reminder-form-card" aria-labelledby="addReminderHeading">
+              <h2 id="addReminderHeading" class="reminder-card-title">Add a sample reminder</h2>
+              <p class="reminder-card-hint">
+                Create your own sample medicine entry. Nothing is sent to a doctor, pharmacy,
+                or notification service.
+              </p>
+
+              <form class="reminder-form" id="medicineReminderForm" novalidate>
+                <div class="reminder-field">
+                  <label for="medicineName">Medicine name</label>
+                  <input
+                    id="medicineName"
+                    name="medicine"
+                    type="text"
+                    maxlength="80"
+                    placeholder="e.g. Paracetamol"
+                    required
+                    autocomplete="off"
+                  />
+                </div>
+
+                <div class="reminder-field">
+                  <label for="medicineDose">Dose</label>
+                  <input
+                    id="medicineDose"
+                    name="dose"
+                    type="text"
+                    maxlength="40"
+                    placeholder="e.g. 500 mg"
+                    required
+                    autocomplete="off"
+                  />
+                </div>
+
+                <div class="reminder-form-row">
+                  <div class="reminder-field">
+                    <label for="medicineTime">Time</label>
+                    <input id="medicineTime" name="time" type="time" required />
+                  </div>
+
+                  <div class="reminder-field">
+                    <label for="medicineInstruction">Instruction</label>
+                    <select id="medicineInstruction" name="instruction">
+                      <option value="After breakfast">After breakfast</option>
+                      <option value="After lunch">After lunch</option>
+                      <option value="After dinner">After dinner</option>
+                      <option value="Before bed">Before bed</option>
+                      <option value="With food">With food</option>
+                      <option value="On empty stomach">On empty stomach</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-primary-sm reminder-submit">
+                  <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
+                  <span>Add reminder</span>
+                </button>
+
+                <p class="reminder-status" id="reminderFormStatus" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="card reminder-legend-card" aria-labelledby="legendHeading">
+              <h2 id="legendHeading" class="reminder-card-title">Status guide</h2>
+              <ul class="reminder-legend-list">
+                <li>
+                  <span class="reminder-pill pill-pending">Pending</span>
+                  <span>Not marked yet today</span>
+                </li>
+                <li>
+                  <span class="reminder-pill pill-taken">Taken</span>
+                  <span>Marked as taken in this demo</span>
+                </li>
+                <li>
+                  <span class="reminder-pill pill-skipped">Skipped</span>
+                  <span>Marked as skipped in this demo</span>
+                </li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script>
+    window.MEDICINE_REMINDER_SAMPLES = {{ sample_reminders | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/medicine-reminder.js') }}"></script>
+{% endblock %}

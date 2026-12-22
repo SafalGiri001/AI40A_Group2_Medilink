@@ -154,6 +154,11 @@ def create_app():
     health_history_routes.register()
     app.register_blueprint(health_history_routes.bp)
 
+    from app.routes.medicine_reminder_routes import MedicineReminderRoutes
+    medicine_reminder_routes = MedicineReminderRoutes()
+    medicine_reminder_routes.register()
+    app.register_blueprint(medicine_reminder_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()

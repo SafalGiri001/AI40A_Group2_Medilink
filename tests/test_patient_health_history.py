@@ -94,6 +94,12 @@ def create_health_history_app():
         )
     )
     app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
 
     health_history_routes = HealthHistoryRoutes()
     health_history_routes.register()

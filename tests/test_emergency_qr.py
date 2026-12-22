@@ -119,6 +119,12 @@ def create_emergency_qr_app():
             [("/health-history", "index", "health-history")],
         )
     )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
 
     emergency_routes = EmergencyRoutes()
     emergency_routes.register()

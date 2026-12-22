@@ -63,6 +63,9 @@ def create_profile_app():
         _stub_blueprint("health_history", [("/health-history", "index")])
     )
     app.register_blueprint(
+        _stub_blueprint("medicine_reminder", [("/medicine-reminder", "index")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [

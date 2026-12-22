@@ -21,6 +21,7 @@ EXPECTED_DESTINATIONS = [
     ("map.facility_map", "Interactive Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
+    ("medicine_reminder.index", "Medicine Reminder"),
     ("health_history.index", "Health History"),
     ("vault.vault", "My Health"),
     ("emergency.emergency_support", "Emergency Support"),
@@ -33,6 +34,7 @@ EXPECTED_DESTINATIONS = [
 PORTAL_TEMPLATES = (
     "dashboard.html",
     "health-history.html",
+    "medicine-reminder.html",
     "profilemanagement.html",
     "prescription-records.html",
     "prescription-upload.html",
@@ -142,6 +144,12 @@ def create_portal_nav_app():
     )
     app.register_blueprint(
         _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
@@ -233,6 +241,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("map", "Interactive Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
+            ("medicine_reminder", "Medicine Reminder"),
             ("health_history", "Health History"),
             ("vault", "My Health"),
             ("emergency", "Emergency Support"),
