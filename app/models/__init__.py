@@ -12,6 +12,7 @@ from app.models.conflict_override_model import ConflictOverrideModel
 from app.models.doctor_model import REVIEW_ALREADY_EXISTS_ERROR, DoctorModel
 from app.models.drug_interaction_model import DrugInteractionModel
 from app.models.emergency_contact_model import EmergencyContactModel
+from app.models.email_verification_model import EmailVerificationModel
 from app.models.facility_model import FacilityModel
 from app.models.first_aid_model import FirstAidModel
 from app.models.health_history_model import RECORD_TYPES, HealthHistoryModel
