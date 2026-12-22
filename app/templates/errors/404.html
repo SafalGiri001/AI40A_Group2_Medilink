@@ -26,7 +26,11 @@
 
         <div class="error-page-actions">
           <a href="{{ url_for('pages.home') }}" class="btn-primary">Back to homepage</a>
-          <a href="{{ url_for('auth.login') }}" class="btn-secondary">Sign in</a>
+          {% if session.get('user_id') %}
+            <a href="{{ url_for('dashboard.dashboard') }}" class="btn-secondary">Go to Dashboard</a>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn-secondary">Sign in</a>
+          {% endif %}
         </div>
       </article>
     </main>
