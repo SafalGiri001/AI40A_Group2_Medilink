@@ -314,6 +314,39 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn(b"Test Hospital", response.data)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_hospital_profile_renders_photo_from_static_assets(self, get_by_id):
+        get_by_id.return_value = {
+            "id": 4,
+            "name": "Test Hospital",
+            "facility_type": "hospital",
+            "city": "Kathmandu",
+            "overview": "Overview",
+            "address": "Test address",
+            "phone": "123",
+            "opd_hours": "8-5",
+            "er_hours": "24 hours",
+            "emergency_phone": "911",
+            "photo": "images/hospitals/norvic-international-hospital.jpg",
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile/4")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn(
+            'class="hospital-cover hospital-cover-photo"',
+            html,
+        )
+        self.assertIn(
+            'src="/static/images/hospitals/norvic-international-hospital.jpg"',
+            html,
+        )
+        self.assertIn('alt="Photo of Test Hospital"', html)
+        self.assertNotIn('class="hospital-cover" aria-hidden="true"', html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_hospital_profile_renders_in_the_shared_portal_shell(self, get_by_id):
         get_by_id.return_value = {
             "id": 4,
@@ -414,6 +447,8 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn("Department details are not listed", html)
         self.assertIn("Facility details are not listed", html)
         self.assertIn("Contact local emergency services", html)
+        self.assertIn('class="hospital-cover" aria-hidden="true"', html)
+        self.assertNotIn("hospital-cover-photo", html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_pharmacy_profile_renders_pharmacy_specific_sections(self, get_by_id):
@@ -516,6 +551,8 @@ class FacilityPageAssetTests(unittest.TestCase):
     def test_hospital_profile_styles_are_scoped_and_responsive(self):
         for marker in (
             ".hospital-profile-page",
+            ".hospital-cover-photo",
+            "object-fit: cover",
             ".profile-grid",
             ".dept-table",
             ".facility-grid",

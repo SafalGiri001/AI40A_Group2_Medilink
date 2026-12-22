@@ -306,6 +306,7 @@ class Database:
                     overview TEXT NULL,
                     city VARCHAR(100) NOT NULL DEFAULT 'Kathmandu',
                     specialty VARCHAR(255) DEFAULT NULL,
+                    photo VARCHAR(255) DEFAULT NULL,
                     latitude DECIMAL(10, 7) NOT NULL,
                     longitude DECIMAL(10, 7) NOT NULL,
                     hours_badge VARCHAR(100) NOT NULL DEFAULT 'Hours not confirmed',
@@ -323,7 +324,10 @@ class Database:
             cls._ensure_columns(
                 db,
                 "hospitals",
-                {"specialty": "VARCHAR(255) DEFAULT NULL"},
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
 
             cls._seed_hospitals(db)
@@ -797,6 +801,26 @@ class Database:
                 return
             Database._ensure_columns(
                 db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS
+            )
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def ensure_hospital_columns(db=None):
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            if not Database._table_exists(db, "hospitals"):
+                return
+            Database._ensure_columns(
+                db,
+                "hospitals",
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
         finally:
             if owns_connection:

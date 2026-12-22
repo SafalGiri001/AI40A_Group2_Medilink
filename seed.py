@@ -906,6 +906,41 @@ HOSPITALS = [
     ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
 ]
 
+# Local copies of real hospital photos sourced from official hospital sites
+# and Wikimedia Commons.
+HOSPITAL_PHOTOS = {
+    "Norvic International Hospital": "images/hospitals/norvic-international-hospital.jpg",
+    "Grande International Hospital": "images/hospitals/grande-international-hospital.jpg",
+    "Bir Hospital": "images/hospitals/bir-hospital.jpg",
+    "Teaching Hospital, Maharajgunj": "images/hospitals/teaching-hospital-maharajgunj.jpg",
+    "Patan Academy of Health Sciences": "images/hospitals/patan-academy-health-sciences.jpg",
+    "KIST Medical College": "images/hospitals/kist-medical-college.jpg",
+    "Civil Service Hospital": "images/hospitals/civil-service-hospital.jpg",
+    "B&B Hospital": "images/hospitals/bb-hospital.jpg",
+    "Kathmandu Model Hospital": "images/hospitals/kathmandu-model-hospital.jpg",
+    "Om Hospital & Research Centre": "images/hospitals/om-hospital.jpg",
+    "Vayodha Hospital": "images/hospitals/vayodha-hospital.jpg",
+    "Sukraraj Tropical & Infectious Disease Hospital": "images/hospitals/sukraraj-hospital.jpg",
+    "Paropakar Maternity & Women's Hospital": "images/hospitals/paropakar-hospital.jpg",
+    "Nepal Cancer Hospital & Research Centre": "images/hospitals/nepal-cancer-hospital.jpg",
+    "Bhaktapur Cancer Hospital": "images/hospitals/bhaktapur-cancer-hospital.jpg",
+    "Siddhi Memorial Hospital": "images/hospitals/siddhi-memorial-hospital.jpg",
+    "Kanti Children's Hospital": "images/hospitals/kanti-childrens-hospital.jpg",
+    "Shahid Gangalal National Heart Centre": "images/hospitals/shahid-gangalal-heart-centre.jpg",
+}
+
+HOSPITAL_PHOTO_ALIASES = {
+    "Tribhuvan University Teaching Hospital (TUTH)": "Teaching Hospital, Maharajgunj",
+    "Patan Hospital": "Patan Academy of Health Sciences",
+    "KIST Medical College Teaching Hospital": "KIST Medical College",
+    "Civil Service Hospital of Nepal": "Civil Service Hospital",
+}
+
+
+def hospital_photo(name):
+    target = HOSPITAL_PHOTO_ALIASES.get(name, name)
+    return HOSPITAL_PHOTOS.get(target)
+
 HOSPITAL_PROFILES = {
     "Norvic International Hospital": {
         "overview": (
@@ -2193,6 +2228,7 @@ def seed_doctors(db=None, verbose=True):
                         "UPDATE hospitals SET "
                         "overview = COALESCE(NULLIF(overview, ''), %s), "
                         "emergency_phone = COALESCE(NULLIF(emergency_phone, ''), %s), "
+                        "photo = %s, "
                         "hours_badge = %s, opd_hours = %s, er_hours = %s, "
                         "entrance = COALESCE(NULLIF(entrance, ''), %s), "
                         "tags = COALESCE(NULLIF(tags, ''), %s), services = %s, "
@@ -2200,6 +2236,7 @@ def seed_doctors(db=None, verbose=True):
                         (
                             profile["overview"],
                             profile["emergency_phone"],
+                            hospital_photo(name),
                             profile["hours_badge"],
                             profile["opd_hours"],
                             profile["er_hours"],
@@ -2216,8 +2253,8 @@ def seed_doctors(db=None, verbose=True):
                 "INSERT INTO hospitals "
                 "(name, facility_type, address, city, phone, emergency_phone, overview, "
                 " latitude, longitude, hours_badge, opd_hours, er_hours, entrance, tags, "
-                " services, departments, facilities) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                " services, departments, facilities, photo) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (
                     name,
                     "hospital",
@@ -2236,8 +2273,17 @@ def seed_doctors(db=None, verbose=True):
                     json.dumps(profile.get("services")) if profile else None,
                     json.dumps(profile.get("departments")) if profile else None,
                     json.dumps(profile.get("facilities")) if profile else None,
+                    hospital_photo(name),
                 ),
             )
+
+        for alias, canonical in HOSPITAL_PHOTO_ALIASES.items():
+            photo = HOSPITAL_PHOTOS.get(canonical)
+            if photo:
+                db.execute(
+                    "UPDATE hospitals SET photo = %s WHERE name = %s",
+                    (photo, alias),
+                )
 
         doctor_columns = (
             "hospital_id, full_name, short_name, specialty, qualification, rating, "
@@ -2465,15 +2511,15 @@ def seed_directory_hospitals(db=None, verbose=True):
                 "INSERT INTO hospitals "
                 "(name, facility_type, address, city, phone, specialty, latitude, longitude, "
                 "hours_badge, opd_hours, er_hours, tags, services, overview, departments, "
-                " facilities) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                " facilities, photo) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
                 "ON DUPLICATE KEY UPDATE "
                 "facility_type = new.facility_type, address = new.address, city = new.city, "
                 "phone = new.phone, specialty = new.specialty, latitude = new.latitude, "
                 "longitude = new.longitude, hours_badge = new.hours_badge, "
                 "opd_hours = new.opd_hours, er_hours = new.er_hours, "
                 "tags = new.tags, services = new.services, overview = new.overview, "
-                "departments = new.departments, facilities = new.facilities",
+                "departments = new.departments, facilities = new.facilities, photo = new.photo",
                 (
                     item["name"],
                     item["facility_type"],
@@ -2491,6 +2537,7 @@ def seed_directory_hospitals(db=None, verbose=True):
                     item["overview"],
                     json.dumps(item["departments"]),
                     json.dumps(item["facilities"]),
+                    hospital_photo(item["name"]),
                 ),
             )
 
@@ -2603,6 +2650,7 @@ def sync_seed_data(reset=False):
     """
     db = Database()
     try:
+        Database.ensure_hospital_columns(db)
         with db.transaction():
             if reset:
                 _remove_non_sample_rows(db)

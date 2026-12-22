@@ -18,6 +18,7 @@
   {% set emergency_href = emergency_number|replace(' ', '')|replace('-', '') if emergency_number else '' %}
   {% set has_navigation_coords = hospital.latitude is defined and hospital.longitude is defined and hospital.latitude is not none and hospital.longitude is not none and hospital.latitude != '' and hospital.longitude != '' %}
   {% set is_pharmacy = (hospital.facility_type or '')|lower == 'pharmacy' %}
+  {% set hospital_photo = hospital.photo if hospital.photo is defined and hospital.photo else none %}
 
   <nav class="breadcrumb" aria-label="Breadcrumb">
     <a href="{{ url_for('pages.home') }}">Home</a>
@@ -28,8 +29,16 @@
   </nav>
 
   <section class="card hospital-head">
-    <div class="hospital-cover" aria-hidden="true">
-      <i data-lucide="building-2"></i>
+    <div class="hospital-cover{% if hospital_photo %} hospital-cover-photo{% endif %}"{% if not hospital_photo %} aria-hidden="true"{% endif %}>
+      {% if hospital_photo %}
+        <img
+          src="{{ url_for('static', filename=hospital_photo) }}"
+          alt="Photo of {{ hospital.name }}"
+          decoding="async"
+        />
+      {% else %}
+        <i data-lucide="building-2"></i>
+      {% endif %}
     </div>
 
     <div class="head-body">

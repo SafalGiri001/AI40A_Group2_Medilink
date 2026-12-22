@@ -77,6 +77,27 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
                 self.assertTrue(profile["entrance"].strip())
                 self.assertTrue(profile["emergency_phone"].startswith("+977"))
 
+    def test_every_seeded_hospital_has_a_local_photo_asset(self):
+        hospital_names = {item[0] for item in seed.HOSPITALS}
+        directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
+        self.assertEqual(set(seed.HOSPITAL_PHOTOS), hospital_names | directory_names)
+
+        for name in sorted(hospital_names | directory_names):
+            with self.subTest(hospital=name):
+                photo = seed.hospital_photo(name)
+                self.assertTrue(photo.startswith("images/hospitals/"))
+                asset = ROOT / "app" / "static" / photo
+                self.assertTrue(asset.is_file(), asset)
+                self.assertGreater(asset.stat().st_size, 1000)
+
+    def test_stale_hospital_aliases_share_the_canonical_photo(self):
+        for alias, canonical in seed.HOSPITAL_PHOTO_ALIASES.items():
+            with self.subTest(alias=alias):
+                self.assertEqual(
+                    seed.hospital_photo(alias),
+                    seed.hospital_photo(canonical),
+                )
+
     def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
         trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
         directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
@@ -142,13 +163,15 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         for query, params in fake_db.calls:
             self.assertTrue(query.startswith("INSERT INTO hospitals"))
             self.assertIn("ON DUPLICATE KEY UPDATE", query)
-            self.assertEqual(query.count("%s"), 16)
-            self.assertEqual(len(params), 16)
+            self.assertIn("photo = new.photo", query)
+            self.assertEqual(query.count("%s"), 17)
+            self.assertEqual(len(params), 17)
             self.assertNotIn("pharmacy", query.lower())
             self.assertIsInstance(json.loads(params[12]), list)
             self.assertTrue(params[13])
             self.assertIsInstance(json.loads(params[14]), list)
             self.assertIsInstance(json.loads(params[15]), list)
+            self.assertTrue(params[16].startswith("images/hospitals/"))
 
         names = {params[0] for _, params in fake_db.calls}
         self.assertEqual(names, MISSING_HOSPITALS)
@@ -169,15 +192,19 @@ class HospitalDirectorySeedTests(unittest.TestCase):
                 pass
 
         fake_db = _TransactionDB()
-        with patch.object(seed, "Database", return_value=fake_db), patch.object(
+        with patch.object(seed, "Database") as database_cls, patch.object(
             seed, "seed_specialties"
-        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
+        ) as specialties, patch.object(
+            seed, "seed_doctors"
+        ) as doctors, patch.object(
             seed, "seed_trauma_centers"
         ) as trauma, patch.object(
             seed, "seed_directory_hospitals"
         ) as directory:
+            database_cls.return_value = fake_db
             seed.sync_seed_data()
 
+        database_cls.ensure_hospital_columns.assert_called_once_with(fake_db)
         specialties.assert_called_once_with(fake_db)
         doctors.assert_called_once_with(fake_db, verbose=False)
         trauma.assert_called_once_with(fake_db, verbose=False)
