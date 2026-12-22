@@ -163,7 +163,24 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
             by_name["Ayurveda Hospital Naradevi"]["phone"],
             "+977-01-5356883",
         )
-        self.assertIsNone(by_name["Ayurveda Hospital Naradevi"]["er_hours"])
+        self.assertEqual(
+            by_name["Ayurveda Hospital Naradevi"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Ayurveda Hospital Naradevi"]["er_hours"],
+            "Open 24 hours",
+        )
+
+        kanti = by_name["Kanti Children's Hospital"]
+        self.assertEqual(
+            kanti["address"],
+            "P8MH+V9H, महाराजगन्ज सडक, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(kanti["phone"], "+977-01-4511550")
+        self.assertEqual(kanti["hours_badge"], "Open 24 hours")
+        self.assertEqual(kanti["opd_hours"], "Open 24 hours")
+        self.assertEqual(kanti["er_hours"], "Open 24 hours")
         self.assertEqual(
             by_name["Blue Cross Hospital"]["address"],
             "Tripura Marg, Kathmandu, Bagmati Province 44600",
