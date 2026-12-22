@@ -1,7 +1,7 @@
 from flask import current_app, jsonify, request, url_for
 
 import config
-from app.controllers.base_controller import BaseController
+from app.controllers import BaseController
 from app.extensions import limiter
 from app.utils.medibot import (
     DISCLAIMER,

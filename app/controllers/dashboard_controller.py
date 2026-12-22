@@ -2,10 +2,8 @@ from datetime import date, datetime
 
 from flask import current_app, render_template, session, url_for
 
-from app.controllers.base_controller import BaseController
-from app.models.doctor_model import DoctorModel
-from app.models.prescription_model import PrescriptionModel
-from app.models.vault_model import VaultModel
+from app.controllers import BaseController
+from app.models import DoctorModel, PrescriptionModel, VaultModel
 
 
 def _parse_date(value):

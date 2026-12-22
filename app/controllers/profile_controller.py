@@ -4,10 +4,9 @@ from re import fullmatch, search
 from flask import flash, redirect, render_template, request, session, url_for
 
 import config
-from app.controllers.base_controller import BaseController
+from app.controllers import BaseController
 from app.extensions import limiter
-from app.models.user_model import UserModel
-from app.models.vault_model import VaultModel
+from app.models import UserModel, VaultModel
 
 
 class ProfileController(BaseController):

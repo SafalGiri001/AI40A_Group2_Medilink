@@ -1,8 +1,8 @@
 from datetime import date
 from flask import abort, jsonify, render_template, request, session
 
-from app.controllers.base_controller import BaseController
-from app.models.doctor_model import DoctorModel, REVIEW_ALREADY_EXISTS_ERROR
+from app.controllers import BaseController
+from app.models import DoctorModel, REVIEW_ALREADY_EXISTS_ERROR
 
 
 def _format_slot_date(value):

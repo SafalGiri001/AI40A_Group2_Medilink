@@ -2,8 +2,8 @@ from datetime import date, datetime
 
 from flask import abort, flash, redirect, render_template, request, send_file, session, url_for
 
-from app.controllers.base_controller import BaseController
-from app.models.prescription_model import PrescriptionModel
+from app.controllers import BaseController
+from app.models import PrescriptionModel
 from app.utils import prescription_files
 from app.utils.prescription_files import UploadError
 

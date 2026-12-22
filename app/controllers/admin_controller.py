@@ -1,10 +1,12 @@
 from flask import render_template, session
 
-from app.controllers.base_controller import BaseController
-from app.models.doctor_model import DoctorModel
-from app.models.emergency_contact_model import EmergencyContactModel
-from app.models.facility_model import FacilityModel
-from app.models.user_model import UserModel
+from app.controllers import BaseController
+from app.models import (
+    DoctorModel,
+    EmergencyContactModel,
+    FacilityModel,
+    UserModel,
+)
 
 
 class AdminController(BaseController):

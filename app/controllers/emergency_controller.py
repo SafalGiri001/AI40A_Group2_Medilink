@@ -20,10 +20,8 @@ from flask import (
 )
 from itsdangerous import BadData, URLSafeSerializer
 
-from app.controllers.base_controller import BaseController
-from app.models.emergency_contact_model import EmergencyContactModel
-from app.models.facility_model import FacilityModel
-from app.models.user_model import UserModel
+from app.controllers import BaseController
+from app.models import EmergencyContactModel, FacilityModel, UserModel
 from app.utils.opening_hours import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")

@@ -10,9 +10,9 @@ from flask import jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 import config
-from app.controllers.base_controller import BaseController
+from app.controllers import BaseController
 from app.extensions import limiter
-from app.models.user_model import UserModel
+from app.models import UserModel
 
 
 def _is_terms_accepted(value):

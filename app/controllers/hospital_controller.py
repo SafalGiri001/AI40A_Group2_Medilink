@@ -1,7 +1,7 @@
 from flask import abort, render_template
 
-from app.controllers.base_controller import BaseController
-from app.models.hospital_model import HospitalModel
+from app.controllers import BaseController
+from app.models import HospitalModel
 
 
 class HospitalController(BaseController):

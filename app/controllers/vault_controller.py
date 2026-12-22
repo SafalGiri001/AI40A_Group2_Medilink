@@ -18,10 +18,8 @@ from flask import (
     url_for,
 )
 
-from app.controllers.base_controller import BaseController
-from app.models.prescription_model import PrescriptionModel
-from app.models.user_model import UserModel
-from app.models.vault_model import VaultModel
+from app.controllers import BaseController
+from app.models import PrescriptionModel, UserModel, VaultModel
 from app.utils.pdf_export import build_encrypted_pdf
 from app.utils.vault_files import validate_upload
 

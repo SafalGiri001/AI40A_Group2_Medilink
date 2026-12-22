@@ -7,9 +7,8 @@ import urllib.request
 from flask import current_app, jsonify, render_template, request
 
 import config
-from app.controllers.base_controller import BaseController
-from app.models.facility_model import FacilityModel
-from app.models.trauma_center_model import TraumaCenterModel
+from app.controllers import BaseController
+from app.models import FacilityModel, TraumaCenterModel
 
 # Raw routing times assume free-flow traffic, which overstates speeds in the
 # Kathmandu valley. Keep these named so they can be tuned independently.

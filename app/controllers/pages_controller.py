@@ -1,7 +1,7 @@
 from flask import abort, render_template
 
-from app.controllers.base_controller import BaseController
-from app.models.first_aid_model import FirstAidModel
+from app.controllers import BaseController
+from app.models import FirstAidModel
 
 
 class PagesController(BaseController):

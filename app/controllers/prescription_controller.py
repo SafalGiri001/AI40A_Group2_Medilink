@@ -1,10 +1,12 @@
 from flask import jsonify, render_template, request
 
-from app.controllers.base_controller import BaseController
-from app.models.conflict_override_model import ConflictOverrideModel
-from app.models.drug_interaction_model import DrugInteractionModel
-from app.models.prescription_model import PrescriptionModel
-from app.models.user_model import UserModel
+from app.controllers import BaseController
+from app.models import (
+    ConflictOverrideModel,
+    DrugInteractionModel,
+    PrescriptionModel,
+    UserModel,
+)
 
 CONSULT_ADVISORY = (
     "Always consult a healthcare professional (doctor or pharmacist) before "

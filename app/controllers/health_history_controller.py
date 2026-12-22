@@ -1,7 +1,7 @@
 from flask import render_template, request
 
-from app.controllers.base_controller import BaseController
-from app.models.health_history_model import HealthHistoryModel, RECORD_TYPES
+from app.controllers import BaseController
+from app.models import HealthHistoryModel, RECORD_TYPES
 
 
 class HealthHistoryController(BaseController):
