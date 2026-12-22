@@ -315,199 +315,228 @@ MAX_HISTORY_MESSAGES = 8
 MAX_HISTORY_ITEMS = 40
 
 
-def normalize_history(history):
-    if not isinstance(history, list):
-        return []
+class MediBot:
+    """Rule-based safety checks, FAQ routing and AI replies for MediBot."""
 
-    normalized = []
-    for item in history:
-        if not isinstance(item, dict):
-            continue
-        role = item.get("role")
-        text = item.get("text")
-        if role not in ("user", "assistant") or not isinstance(text, str):
-            continue
-        text = text.strip()
-        if not text:
-            continue
-        normalized.append(
-            {
-                "role": role,
-                "text": text[: config.MEDIBOT_MAX_MESSAGE],
-            }
-        )
-    return normalized[-MAX_HISTORY_MESSAGES:]
+    DISCLAIMER = DISCLAIMER
+    EMERGENCY_REPLY = EMERGENCY_REPLY
+    UNAVAILABLE_REPLY = UNAVAILABLE_REPLY
+    SYSTEM_PROMPT = SYSTEM_PROMPT
+    MAX_HISTORY_MESSAGES = MAX_HISTORY_MESSAGES
+    MAX_HISTORY_ITEMS = MAX_HISTORY_ITEMS
 
+    @staticmethod
+    def normalize_history(history):
+        if not isinstance(history, list):
+            return []
 
-def _normalize(message):
-    text = str(message or "").strip().lower().replace("\u2019", "'")
-    return re.sub(r"\s+", " ", text)
-
-
-def _matching_emergency_rules(text):
-    return [
-        rule
-        for rule in EMERGENCY_RULES
-        if any(pattern.search(text) for pattern in rule["patterns"])
-    ]
-
-
-def is_emergency(message):
-    text = _normalize(message)
-    return any(pattern.search(text) for pattern in EMERGENCY_PATTERNS) or bool(
-        _matching_emergency_rules(text)
-    )
-
-
-def emergency_reply(message):
-    rules = _matching_emergency_rules(_normalize(message))
-    if not rules:
-        return EMERGENCY_REPLY
-
-    parts = [rules[0]["lead"]]
-    seen_services = set()
-    for rule in rules:
-        for service in rule["services"]:
-            if service["key"] in seen_services:
+        normalized = []
+        for item in history:
+            if not isinstance(item, dict):
                 continue
-            seen_services.add(service["key"])
-            parts.append(service["sentence"])
+            role = item.get("role")
+            text = item.get("text")
+            if role not in ("user", "assistant") or not isinstance(text, str):
+                continue
+            text = text.strip()
+            if not text:
+                continue
+            normalized.append(
+                {
+                    "role": role,
+                    "text": text[: config.MEDIBOT_MAX_MESSAGE],
+                }
+            )
+        return normalized[-MAX_HISTORY_MESSAGES:]
 
-    seen_advice = set()
-    for rule in rules:
-        advice = rule.get("advice")
-        if advice and advice not in seen_advice:
-            seen_advice.add(advice)
-            parts.append(advice)
-    parts.append("Go to the nearest emergency department immediately.")
-    return " ".join(parts)
+    @staticmethod
+    def _normalize(message):
+        text = str(message or "").strip().lower().replace("\u2019", "'")
+        return re.sub(r"\s+", " ", text)
 
+    @staticmethod
+    def _matching_emergency_rules(text):
+        return [
+            rule
+            for rule in EMERGENCY_RULES
+            if any(pattern.search(text) for pattern in rule["patterns"])
+        ]
 
-def find_faq(message):
-    text = _normalize(message)
-    for rule in FAQ_RULES:
-        if any(pattern.search(text) for pattern in rule["patterns"]):
-            return rule
-    return None
-
-
-def answer_message(message, history=None):
-    if is_emergency(message):
-        return {
-            "reply": emergency_reply(message),
-            "intent": "emergency",
-            "emergency": True,
-            "link_endpoint": "emergency.emergency_support",
-            "link_label": "Open Emergency Support",
-            "source": "safety_rules",
-        }
-
-    faq = find_faq(message)
-    if faq:
-        return {
-            "reply": faq["reply"],
-            "intent": "faq",
-            "emergency": False,
-            "link_endpoint": faq["endpoint"],
-            "link_label": faq["label"],
-            "source": "faq",
-        }
-
-    return {
-        "reply": generate_reply(message, history),
-        "intent": "health",
-        "emergency": False,
-        "link_endpoint": None,
-        "link_label": None,
-        "source": "provider",
-    }
-
-
-def _ssl_context():
-    cafile = None
-    try:
-        import certifi
-
-        cafile = certifi.where()
-    except ImportError:
-        defaults = ssl.get_default_verify_paths().cafile
-        if not (defaults and os.path.exists(defaults)):
-            for candidate in (
-                "/etc/ssl/cert.pem",
-                "/etc/ssl/certs/ca-certificates.crt",
-            ):
-                if os.path.exists(candidate):
-                    cafile = candidate
-                    break
-    return ssl.create_default_context(cafile=cafile)
-
-
-def _provider_url():
-    model = urllib.parse.quote(config.MEDIBOT_MODEL, safe="")
-    key = urllib.parse.quote(config.MEDIBOT_API_KEY, safe="")
-    return (
-        f"{config.MEDIBOT_API_URL.rstrip('/')}/models/{model}"
-        f":generateContent?key={key}"
-    )
-
-
-def _build_payload(message, history=None):
-    contents = []
-    for item in normalize_history(history):
-        contents.append(
-            {
-                "role": "model" if item["role"] == "assistant" else "user",
-                "parts": [{"text": item["text"]}],
-            }
+    @classmethod
+    def is_emergency(cls, message):
+        text = cls._normalize(message)
+        return any(pattern.search(text) for pattern in EMERGENCY_PATTERNS) or bool(
+            cls._matching_emergency_rules(text)
         )
-    contents.append({"role": "user", "parts": [{"text": message}]})
-    return {
-        "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-        "contents": contents,
-        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 256},
-    }
+
+    @classmethod
+    def emergency_reply(cls, message):
+        rules = cls._matching_emergency_rules(cls._normalize(message))
+        if not rules:
+            return EMERGENCY_REPLY
+
+        parts = [rules[0]["lead"]]
+        seen_services = set()
+        for rule in rules:
+            for service in rule["services"]:
+                if service["key"] in seen_services:
+                    continue
+                seen_services.add(service["key"])
+                parts.append(service["sentence"])
+
+        seen_advice = set()
+        for rule in rules:
+            advice = rule.get("advice")
+            if advice and advice not in seen_advice:
+                seen_advice.add(advice)
+                parts.append(advice)
+        parts.append("Go to the nearest emergency department immediately.")
+        return " ".join(parts)
+
+    @classmethod
+    def find_faq(cls, message):
+        text = cls._normalize(message)
+        for rule in FAQ_RULES:
+            if any(pattern.search(text) for pattern in rule["patterns"]):
+                return rule
+        return None
+
+    @classmethod
+    def answer_message(cls, message, history=None):
+        if cls.is_emergency(message):
+            return {
+                "reply": cls.emergency_reply(message),
+                "intent": "emergency",
+                "emergency": True,
+                "link_endpoint": "emergency.emergency_support",
+                "link_label": "Open Emergency Support",
+                "source": "safety_rules",
+            }
+
+        faq = cls.find_faq(message)
+        if faq:
+            return {
+                "reply": faq["reply"],
+                "intent": "faq",
+                "emergency": False,
+                "link_endpoint": faq["endpoint"],
+                "link_label": faq["label"],
+                "source": "faq",
+            }
+
+        return {
+            "reply": generate_reply(message, history),
+            "intent": "health",
+            "emergency": False,
+            "link_endpoint": None,
+            "link_label": None,
+            "source": "provider",
+        }
+
+    @staticmethod
+    def _ssl_context():
+        cafile = None
+        try:
+            import certifi
+
+            cafile = certifi.where()
+        except ImportError:
+            defaults = ssl.get_default_verify_paths().cafile
+            if not (defaults and os.path.exists(defaults)):
+                for candidate in (
+                    "/etc/ssl/cert.pem",
+                    "/etc/ssl/certs/ca-certificates.crt",
+                ):
+                    if os.path.exists(candidate):
+                        cafile = candidate
+                        break
+        return ssl.create_default_context(cafile=cafile)
+
+    @staticmethod
+    def _provider_url():
+        model = urllib.parse.quote(config.MEDIBOT_MODEL, safe="")
+        key = urllib.parse.quote(config.MEDIBOT_API_KEY, safe="")
+        return (
+            f"{config.MEDIBOT_API_URL.rstrip('/')}/models/{model}"
+            f":generateContent?key={key}"
+        )
+
+    @classmethod
+    def _build_payload(cls, message, history=None):
+        contents = []
+        for item in cls.normalize_history(history):
+            contents.append(
+                {
+                    "role": "model" if item["role"] == "assistant" else "user",
+                    "parts": [{"text": item["text"]}],
+                }
+            )
+        contents.append({"role": "user", "parts": [{"text": message}]})
+        return {
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": contents,
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 256},
+        }
+
+    @staticmethod
+    def _extract_reply(payload):
+        try:
+            candidates = payload["candidates"]
+            parts = candidates[0]["content"]["parts"]
+            reply = " ".join(
+                part["text"].strip()
+                for part in parts
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            ).strip()
+        except (KeyError, IndexError, TypeError) as error:
+            raise MediBotUnavailableError(
+                "MediBot provider returned an invalid reply."
+            ) from error
+
+        if not reply:
+            raise MediBotUnavailableError("MediBot provider returned an empty reply.")
+        return reply
+
+    @classmethod
+    def generate_reply(cls, message, history=None):
+        if not (
+            config.MEDIBOT_API_KEY and config.MEDIBOT_API_URL and config.MEDIBOT_MODEL
+        ):
+            raise MediBotUnavailableError("MediBot provider is not configured.")
+
+        request = urllib.request.Request(
+            cls._provider_url(),
+            data=json.dumps(cls._build_payload(message, history)).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(
+                request, timeout=config.MEDIBOT_TIMEOUT, context=cls._ssl_context()
+            ) as response:
+                raw = response.read().decode("utf-8")
+            payload = json.loads(raw)
+        except (
+            urllib.error.HTTPError,
+            urllib.error.URLError,
+            TimeoutError,
+            OSError,
+            ValueError,
+        ) as error:
+            raise MediBotUnavailableError("MediBot provider is unavailable.") from error
+
+        return cls._extract_reply(payload)
 
 
-def _extract_reply(payload):
-    try:
-        candidates = payload["candidates"]
-        parts = candidates[0]["content"]["parts"]
-        reply = " ".join(
-            part["text"].strip()
-            for part in parts
-            if isinstance(part, dict) and isinstance(part.get("text"), str)
-        ).strip()
-    except (KeyError, IndexError, TypeError) as error:
-        raise MediBotUnavailableError("MediBot provider returned an invalid reply.") from error
-
-    if not reply:
-        raise MediBotUnavailableError("MediBot provider returned an empty reply.")
-    return reply
-
-
-def generate_reply(message, history=None):
-    if not (config.MEDIBOT_API_KEY and config.MEDIBOT_API_URL and config.MEDIBOT_MODEL):
-        raise MediBotUnavailableError("MediBot provider is not configured.")
-
-    request = urllib.request.Request(
-        _provider_url(),
-        data=json.dumps(_build_payload(message, history)).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(
-            request, timeout=config.MEDIBOT_TIMEOUT, context=_ssl_context()
-        ) as response:
-            raw = response.read().decode("utf-8")
-        payload = json.loads(raw)
-    except (
-        urllib.error.HTTPError,
-        urllib.error.URLError,
-        TimeoutError,
-        OSError,
-        ValueError,
-    ) as error:
-        raise MediBotUnavailableError("MediBot provider is unavailable.") from error
-
-    return _extract_reply(payload)
+normalize_history = MediBot.normalize_history
+_normalize = MediBot._normalize
+_matching_emergency_rules = MediBot._matching_emergency_rules
+is_emergency = MediBot.is_emergency
+emergency_reply = MediBot.emergency_reply
+find_faq = MediBot.find_faq
+answer_message = MediBot.answer_message
+_ssl_context = MediBot._ssl_context
+_provider_url = MediBot._provider_url
+_build_payload = MediBot._build_payload
+_extract_reply = MediBot._extract_reply
+generate_reply = MediBot.generate_reply
