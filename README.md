@@ -26,7 +26,7 @@ place; without them the dashboard and vault pages return a "setup required"
 
 ## Seeding the database
 
-The Doctor Search page and the Interactive Map read their data from the
+The Doctor Search page and the Facility Map read their data from the
 database. To fill it with sample data, run this from the project root:
 
 ```
@@ -97,7 +97,7 @@ in `.env`.
 
 ## Finding nearby trauma centers
 
-Open the Interactive Map and choose the **Trauma Centers** filter. The page asks
+Open the Facility Map and choose the **Trauma Centers** filter. The page asks
 for your location, then lists the trauma centers nearest to you with the
 distance in kilometres and marks each one on the map in red.
 
