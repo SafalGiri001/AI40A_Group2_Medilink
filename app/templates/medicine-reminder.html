@@ -3,7 +3,7 @@
 
 {% block title %}Medicine Reminder (Demo) — MediLink{% endblock %}
 
-{% block meta_description %}Demo medicine reminder schedule with sample medicines and browser-only dose tracking.{% endblock %}
+{% block meta_description %}Medicine reminder schedule with database-backed reminders, adherence history, and optional browser notifications.{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
@@ -30,11 +30,11 @@
             <i data-lucide="info" class="icon-sm"></i>
           </span>
           <p>
-            <strong>Demo only</strong> — sample reminders and history are saved only in this browser
-            (localStorage). Optional browser notifications are demo-only and only fire
-            while this page stays open; MediLink does not run a server notification service,
-            send SMS or emails, or alert doctors and pharmacies. Do not rely on it for real
-            medication.
+            <strong>Demo only</strong> — reminder schedules and adherence history are saved to your
+            MediLink demo account in the database. Optional browser notifications are demo-only
+            and only fire while this page stays open; MediLink does not run a server notification
+            service, send SMS or emails, or alert doctors and pharmacies. Do not rely on it for
+            real medication.
           </p>
         </section>
 
@@ -101,7 +101,7 @@
               <div>
                 <h2 id="scheduleHeading" class="reminder-card-title">Today's schedule</h2>
                 <p class="reminder-card-hint">
-                  Mark each sample dose as taken or skipped. Changes stay in this browser.
+                  Mark each sample dose as taken or skipped. Changes are saved to your account.
                 </p>
               </div>
               <button type="button" class="btn-outline-sm" id="resetDemoBtn">
@@ -125,8 +125,8 @@
             <section class="card reminder-form-card" aria-labelledby="addReminderHeading">
               <h2 id="addReminderHeading" class="reminder-card-title">Add a sample reminder</h2>
               <p class="reminder-card-hint">
-                Create your own sample medicine entry. Nothing is sent to a doctor, pharmacy,
-                or notification service.
+                Create your own reminder. It is saved to your MediLink demo account and nothing
+                is sent to a doctor, pharmacy, or notification service.
               </p>
 
               <form class="reminder-form" id="medicineReminderForm" novalidate>
@@ -136,7 +136,7 @@
                     id="medicineName"
                     name="medicine"
                     type="text"
-                    maxlength="80"
+                    maxlength="150"
                     placeholder="e.g. Paracetamol"
                     required
                     autocomplete="off"
@@ -149,7 +149,7 @@
                     id="medicineDose"
                     name="dose"
                     type="text"
-                    maxlength="40"
+                    maxlength="80"
                     placeholder="e.g. 500 mg"
                     required
                     autocomplete="off"
@@ -232,8 +232,8 @@
             <div>
               <h2 id="historyHeading" class="reminder-card-title">Medication history</h2>
               <p class="reminder-card-hint">
-                Each taken or skipped dose is logged with a date and timestamp in this browser
-                to track demo medication adherence.
+                Each taken or skipped dose is logged in your demo account with a date and
+                timestamp to track medication adherence.
               </p>
             </div>
             <div class="reminder-history-stats" aria-label="Medication history summary">
@@ -264,7 +264,9 @@
 
 {% block page_scripts %}
   <script>
-    window.MEDICINE_REMINDER_SAMPLES = {{ sample_reminders | tojson }};
+    window.INITIAL_MEDICINE_REMINDERS = {{ initial_reminders | tojson }};
+    window.INITIAL_MEDICINE_HISTORY = {{ initial_history | tojson }};
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
   </script>
   <script src="{{ url_for('static', filename='js/medicine-reminder.js') }}"></script>
 {% endblock %}
