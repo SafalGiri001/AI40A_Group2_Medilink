@@ -23,25 +23,6 @@ VERIFICATION_LABELS = {
 DEDICATED_TRAUMA_CAPABILITY = "dedicated_trauma_center"
 
 
-def trauma_facility_tags(capability):
-    """Filter tags for a trauma center; general trauma hospitals are also hospitals."""
-    capability = (capability or "unverified").strip().lower()
-    if capability == DEDICATED_TRAUMA_CAPABILITY:
-        return ["trauma"]
-    return ["hospital", "trauma"]
-
-
-def haversine_km(lat1, lng1, lat2, lng2):
-    """Straight-line distance between two coordinates, in kilometres."""
-    d_lat = radians(lat2 - lat1)
-    d_lng = radians(lng2 - lng1)
-    a = (
-        sin(d_lat / 2) ** 2
-        + cos(radians(lat1)) * cos(radians(lat2)) * sin(d_lng / 2) ** 2
-    )
-    return EARTH_RADIUS_KM * 2 * atan2(sqrt(a), sqrt(1 - a))
-
-
 class TraumaCenterModel(BaseModel):
     """A trauma center shown on the interactive map."""
 
@@ -49,6 +30,25 @@ class TraumaCenterModel(BaseModel):
     def table(self):
         """Tell BaseModel which table to use (overrides the abstract one)."""
         return "trauma_centers"
+
+    @staticmethod
+    def trauma_facility_tags(capability):
+        """Filter tags for a trauma center; general trauma hospitals are also hospitals."""
+        capability = (capability or "unverified").strip().lower()
+        if capability == DEDICATED_TRAUMA_CAPABILITY:
+            return ["trauma"]
+        return ["hospital", "trauma"]
+
+    @staticmethod
+    def haversine_km(lat1, lng1, lat2, lng2):
+        """Straight-line distance between two coordinates, in kilometres."""
+        d_lat = radians(lat2 - lat1)
+        d_lng = radians(lng2 - lng1)
+        a = (
+            sin(d_lat / 2) ** 2
+            + cos(radians(lat1)) * cos(radians(lat2)) * sin(d_lng / 2) ** 2
+        )
+        return EARTH_RADIUS_KM * 2 * atan2(sqrt(a), sqrt(1 - a))
 
     def nearby(self, latitude, longitude):
         """Every trauma center with its distance from a point, nearest first."""
@@ -71,7 +71,7 @@ class TraumaCenterModel(BaseModel):
             )
             center["trauma_capability"] = capability
             center["trauma_capability_label"] = capability_label
-            center["tags"] = trauma_facility_tags(capability)
+            center["tags"] = self.trauma_facility_tags(capability)
             center["trauma_level"] = center.get("trauma_level") or capability_label
             center["verification_status"] = verification
             center["verification_label"] = VERIFICATION_LABELS.get(
@@ -83,8 +83,12 @@ class TraumaCenterModel(BaseModel):
             ) or OpeningHours.is_open_now(
                 center.get("hours_badge")
             )
-            center["distance_km"] = haversine_km(
+            center["distance_km"] = self.haversine_km(
                 latitude, longitude, center["latitude"], center["longitude"]
             )
 
         return sorted(centers, key=lambda center: center["distance_km"])
+
+
+trauma_facility_tags = TraumaCenterModel.trauma_facility_tags
+haversine_km = TraumaCenterModel.haversine_km

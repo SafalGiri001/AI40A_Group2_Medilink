@@ -8,50 +8,6 @@ from werkzeug.security import generate_password_hash
 import config
 
 
-def _ssl_options():
-    """Build the pymysql ssl argument, or None when TLS is not configured."""
-    if not (config.MYSQL_SSL_CA or config.MYSQL_SSL_CERT or config.MYSQL_SSL_KEY):
-        return None
-
-    options = {
-        "check_hostname": config.MYSQL_SSL_VERIFY,
-        "verify_mode": config.MYSQL_SSL_VERIFY,
-    }
-
-    if config.MYSQL_SSL_CA:
-        options["ca"] = config.MYSQL_SSL_CA
-
-    if config.MYSQL_SSL_CERT:
-        options["cert"] = config.MYSQL_SSL_CERT
-
-    if config.MYSQL_SSL_KEY:
-        options["key"] = config.MYSQL_SSL_KEY
-
-    return options
-
-
-def _connect():
-    """Open a connection to the configured MySQL server."""
-    return pymysql.connect(                      # NEW
-        host=config.MYSQL_HOST,                  # NEW
-        port=config.MYSQL_PORT,                  # NEW
-        user=config.MYSQL_USER,                  # NEW
-        password=config.MYSQL_PASSWORD,          # NEW
-        database=config.MYSQL_DATABASE,          # NEW
-        charset=config.MYSQL_CHARSET,
-        connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
-        cursorclass=pymysql.cursors.DictCursor,  # NEW
-        ssl=_ssl_options(),
-    )
-
-
-def close_request_connection(exception=None):
-    """Close the connection that was opened for the current request."""
-    connection = g.pop("database_connection", None)
-    if connection is not None:
-        connection.close()
-
-
 TRAUMA_CENTER_EXTRA_COLUMNS = {
     "facility_type": "VARCHAR(40) NOT NULL DEFAULT 'hospital'",
     "city": "VARCHAR(80) NOT NULL DEFAULT ''",
@@ -63,50 +19,6 @@ TRAUMA_CENTER_EXTRA_COLUMNS = {
     "source_url": "VARCHAR(500) NULL",
     "last_verified": "VARCHAR(20) NULL",
 }
-
-
-def _check_schema_conflict(db):
-    """Stop before altering a table that a different schema already created."""
-    for table, column in (
-        ("doctors", "full_name"),
-        ("specialties", "name"),
-        ("trauma_centers", "name"),
-        ("drug_interactions", "drug_a"),
-        ("health_history", "record_type"),
-    ):
-        table_exists = db.fetch_one(
-            "SELECT COUNT(*) AS total FROM information_schema.TABLES "
-            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
-            (table,),
-        )["total"]
-
-        if not table_exists:
-            continue
-
-        column_exists = db.fetch_one(
-            "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
-            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
-            (table, column),
-        )["total"]
-
-        if not column_exists:
-            raise RuntimeError(
-                f"The '{table}' table already exists without a '{column}' column, so it "
-                f"was created by a different schema. Drop it (this deletes its rows) or "
-                f"migrate it to the MediLink schema, then run this again."
-            )
-
-
-def _ensure_unique_key(db, table, key_name, columns):
-    """Add a unique key to a table that was created before the key existed."""
-    existing = db.fetch_one(
-        "SELECT COUNT(*) AS total FROM information_schema.STATISTICS "
-        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND INDEX_NAME = %s",
-        (table, key_name),
-    )["total"]
-
-    if not existing:
-        db.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {key_name} ({columns})")
 
 
 PRESCRIPTION_TABLES_SQL = (
@@ -146,15 +58,103 @@ PRESCRIPTION_TABLES_SQL = (
 class Database:
     """Handles all MySQL work for the app."""
 
+    @staticmethod
+    def _ssl_options():
+        """Build the pymysql ssl argument, or None when TLS is not configured."""
+        if not (config.MYSQL_SSL_CA or config.MYSQL_SSL_CERT or config.MYSQL_SSL_KEY):
+            return None
+
+        options = {
+            "check_hostname": config.MYSQL_SSL_VERIFY,
+            "verify_mode": config.MYSQL_SSL_VERIFY,
+        }
+
+        if config.MYSQL_SSL_CA:
+            options["ca"] = config.MYSQL_SSL_CA
+
+        if config.MYSQL_SSL_CERT:
+            options["cert"] = config.MYSQL_SSL_CERT
+
+        if config.MYSQL_SSL_KEY:
+            options["key"] = config.MYSQL_SSL_KEY
+
+        return options
+
+    @staticmethod
+    def _connect():
+        """Open a connection to the configured MySQL server."""
+        return pymysql.connect(                      # NEW
+            host=config.MYSQL_HOST,                  # NEW
+            port=config.MYSQL_PORT,                  # NEW
+            user=config.MYSQL_USER,                  # NEW
+            password=config.MYSQL_PASSWORD,          # NEW
+            database=config.MYSQL_DATABASE,          # NEW
+            charset=config.MYSQL_CHARSET,
+            connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
+            cursorclass=pymysql.cursors.DictCursor,  # NEW
+            ssl=Database._ssl_options(),
+        )
+
+    @staticmethod
+    def close_request_connection(exception=None):
+        """Close the connection that was opened for the current request."""
+        connection = g.pop("database_connection", None)
+        if connection is not None:
+            connection.close()
+
+    @staticmethod
+    def _check_schema_conflict(db):
+        """Stop before altering a table that a different schema already created."""
+        for table, column in (
+            ("doctors", "full_name"),
+            ("specialties", "name"),
+            ("trauma_centers", "name"),
+            ("drug_interactions", "drug_a"),
+            ("health_history", "record_type"),
+        ):
+            table_exists = db.fetch_one(
+                "SELECT COUNT(*) AS total FROM information_schema.TABLES "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+                (table,),
+            )["total"]
+
+            if not table_exists:
+                continue
+
+            column_exists = db.fetch_one(
+                "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
+                (table, column),
+            )["total"]
+
+            if not column_exists:
+                raise RuntimeError(
+                    f"The '{table}' table already exists without a '{column}' column, so it "
+                    f"was created by a different schema. Drop it (this deletes its rows) or "
+                    f"migrate it to the MediLink schema, then run this again."
+                )
+
+    @staticmethod
+    def _ensure_unique_key(db, table, key_name, columns):
+        """Add a unique key to a table that was created before the key existed."""
+        existing = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM information_schema.STATISTICS "
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND INDEX_NAME = %s",
+            (table, key_name),
+        )["total"]
+
+        if not existing:
+            db.execute(f"ALTER TABLE {table} ADD UNIQUE KEY {key_name} ({columns})")
+
     def __init__(self):
         """Reuse the current request's connection, or open a new one."""
         if has_app_context():
             if "database_connection" not in g:
-                g.database_connection = _connect()
+                g.database_connection = Database._connect()
             self.__connection = g.database_connection
             self.__owns_connection = False
         else:
-            self.__connection = _connect()
+            self.__connection = Database._connect()
             self.__owns_connection = True
 
         self.__in_transaction = False
@@ -213,7 +213,7 @@ class Database:
             password=config.MYSQL_PASSWORD,
             charset=config.MYSQL_CHARSET,
             connect_timeout=config.MYSQL_CONNECT_TIMEOUT,
-            ssl=_ssl_options(),
+            ssl=cls._ssl_options(),
         )
         try:
             with connection.cursor() as cursor:
@@ -229,7 +229,7 @@ class Database:
 
         db = cls()
         try:
-            _check_schema_conflict(db)
+            cls._check_schema_conflict(db)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -460,7 +460,7 @@ class Database:
                 )
             """)
             cls._ensure_columns(db, "doctor_reviews", {"user_id": "INT NULL"})
-            _ensure_unique_key(
+            cls._ensure_unique_key(
                 db, "doctor_reviews", "uq_doctor_review_user", "doctor_id, user_id"
             )
             cls._ensure_foreign_key(
@@ -808,7 +808,9 @@ class Database:
                     "ALTER TABLE doctors ADD COLUMN qualification VARCHAR(160) NOT NULL DEFAULT ''"
                 )
 
-            _ensure_unique_key(db, "trauma_centers", "uq_trauma_centers_name", "name")
+            cls._ensure_unique_key(
+                db, "trauma_centers", "uq_trauma_centers_name", "name"
+            )
             cls._ensure_columns(db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS)
         finally:
             db.close()
@@ -942,7 +944,7 @@ class Database:
         db.execute(
             "ALTER TABLE doctor_specialties MODIFY COLUMN specialty_id INT NOT NULL"
         )
-        _ensure_unique_key(
+        cls._ensure_unique_key(
             db, "doctor_specialties", "uq_doctor_specialty", "doctor_id, specialty_id"
         )
         cls._ensure_foreign_key(
@@ -1852,3 +1854,10 @@ class Database:
                 """,
                 tuple(hospital.get(column) for column in columns),
             )
+
+
+_ssl_options = Database._ssl_options
+_connect = Database._connect
+close_request_connection = Database.close_request_connection
+_check_schema_conflict = Database._check_schema_conflict
+_ensure_unique_key = Database._ensure_unique_key
