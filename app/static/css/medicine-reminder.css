@@ -146,7 +146,9 @@
 
 .reminder-schedule-card,
 .reminder-form-card,
-.reminder-legend-card {
+.reminder-notify-card,
+.reminder-legend-card,
+.reminder-history-card {
   padding: var(--space-5);
 }
 
@@ -401,6 +403,81 @@
   color: #991b1b;
 }
 
+.reminder-notify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.reminder-notify-actions .btn-outline-sm:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.reminder-notify-card .reminder-status {
+  margin-top: var(--space-3);
+}
+
+.reminder-history-head {
+  flex-wrap: wrap;
+}
+
+.reminder-history-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.reminder-history-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.reminder-history-stat strong {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.reminder-history-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.reminder-history-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: #f9fbfd;
+}
+
+.reminder-history-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.reminder-history-meta {
+  margin-top: 3px;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
 .reminder-legend-list {
   list-style: none;
   display: flex;
@@ -430,6 +507,15 @@
 @media (max-width: 640px) {
   .reminder-card-head {
     flex-direction: column;
+  }
+
+  .reminder-history-stats {
+    width: 100%;
+  }
+
+  .reminder-history-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .reminder-item {
