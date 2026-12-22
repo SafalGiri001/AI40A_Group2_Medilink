@@ -20,7 +20,8 @@
           </span>
           <h1 class="page-title">Medicine Reminder</h1>
           <p class="page-subtitle">
-            Plan a daily medicine schedule and mark doses as taken or skipped in this demo.
+            Plan a daily medicine schedule, mark doses as taken or skipped, and review your
+            demo adherence history.
           </p>
         </header>
 
@@ -29,9 +30,10 @@
             <i data-lucide="info" class="icon-sm"></i>
           </span>
           <p>
-            <strong>Demo only</strong> — sample reminders are saved only in this browser
-            (localStorage). MediLink does not send real notifications, SMS, emails, or alarms,
-            and this page is not connected to doctors or pharmacies. Do not rely on it for real
+            <strong>Demo only</strong> — sample reminders and history are saved only in this
+            browser (localStorage). Optional browser notifications are demo-only and only fire
+            while this page stays open; MediLink does not run a server notification service,
+            send SMS or emails, or alert doctors and pharmacies. Do not rely on it for real
             medication.
           </p>
         </section>
@@ -182,6 +184,29 @@
               </form>
             </section>
 
+            <section class="card reminder-notify-card" aria-labelledby="notifyHeading">
+              <h2 id="notifyHeading" class="reminder-card-title">Demo browser notifications</h2>
+              <p class="reminder-card-hint">
+                While this page stays open, the browser can show a local notification at each
+                scheduled time. No background or server-side alert is sent.
+              </p>
+
+              <div class="reminder-notify-actions">
+                <button type="button" class="btn-outline-sm" id="enableNotificationsBtn">
+                  <i data-lucide="bell" class="icon-xs" aria-hidden="true"></i>
+                  <span>Enable demo notifications</span>
+                </button>
+                <button type="button" class="btn-outline-sm" id="testNotificationBtn" disabled>
+                  <i data-lucide="send" class="icon-xs" aria-hidden="true"></i>
+                  <span>Send test notification</span>
+                </button>
+              </div>
+
+              <p class="reminder-status" id="notificationStatus" role="status" aria-live="polite">
+                Browser notifications are off.
+              </p>
+            </section>
+
             <section class="card reminder-legend-card" aria-labelledby="legendHeading">
               <h2 id="legendHeading" class="reminder-card-title">Status guide</h2>
               <ul class="reminder-legend-list">
@@ -201,6 +226,40 @@
             </section>
           </aside>
         </div>
+
+        <section class="card reminder-history-card" aria-labelledby="historyHeading">
+          <div class="reminder-card-head reminder-history-head">
+            <div>
+              <h2 id="historyHeading" class="reminder-card-title">Medication history</h2>
+              <p class="reminder-card-hint">
+                Each taken or skipped dose is logged with a date and timestamp in this browser
+                to track demo medication adherence.
+              </p>
+            </div>
+            <div class="reminder-history-stats" aria-label="Medication history summary">
+              <span class="reminder-history-stat">
+                <span>Logged</span>
+                <strong id="historyTotal">0</strong>
+              </span>
+              <span class="reminder-history-stat">
+                <span>Taken</span>
+                <strong id="historyTaken">0</strong>
+              </span>
+              <span class="reminder-history-stat">
+                <span>Skipped</span>
+                <strong id="historySkipped">0</strong>
+              </span>
+              <span class="reminder-history-stat">
+                <span>Adherence</span>
+                <strong id="historyAdherence">0%</strong>
+              </span>
+            </div>
+          </div>
+
+          <ul class="reminder-history-list" id="reminderHistoryList"></ul>
+
+          <p class="reminder-status" id="reminderHistoryStatus" role="status" aria-live="polite"></p>
+        </section>
 {% endblock %}
 
 {% block page_scripts %}
