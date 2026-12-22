@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from app.controllers.hospital_controller import HospitalController
+from app.controllers import HospitalController
 
 
 class HospitalRoutes:

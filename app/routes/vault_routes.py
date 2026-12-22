@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from app.controllers.vault_controller import VaultController
+from app.controllers import VaultController
 
 
 class VaultRoutes:

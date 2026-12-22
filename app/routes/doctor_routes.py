@@ -1,6 +1,6 @@
 from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
 
-from app.controllers.doctor_controller import DoctorController
+from app.controllers import DoctorController
 
 
 class DoctorRoutes:

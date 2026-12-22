@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.admin_controller import AdminController
+from app.controllers import AdminController
 
 
 class AdminRoutes:

@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.map_controller import MapController
+from app.controllers import MapController
 
 
 class MapRoutes:

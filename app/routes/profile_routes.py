@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.profile_controller import ProfileController
+from app.controllers import ProfileController
 
 
 class ProfileRoutes:

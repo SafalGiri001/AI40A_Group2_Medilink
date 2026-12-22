@@ -1,8 +1,6 @@
 from flask import Blueprint
 
-from app.controllers.prescription_records_controller import (
-    PrescriptionRecordsController,
-)
+from app.controllers import PrescriptionRecordsController
 
 
 class PrescriptionRecordsRoutes:

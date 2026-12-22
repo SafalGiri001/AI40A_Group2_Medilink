@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from app.controllers.health_history_controller import HealthHistoryController
+from app.controllers import HealthHistoryController
 
 
 class HealthHistoryRoutes:

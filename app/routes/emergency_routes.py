@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.emergency_controller import EmergencyController
+from app.controllers import EmergencyController
 
 
 class EmergencyRoutes:

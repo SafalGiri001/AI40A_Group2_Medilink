@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.pages_controller import PagesController
+from app.controllers import PagesController
 
 
 class PagesRoutes:

@@ -228,75 +228,9 @@ def create_app():
             )
         return render_template("setup-required.html"), 503
 
-    from app.routes.admin_routes import AdminRoutes
-    admin_routes = AdminRoutes()
-    admin_routes.register()  
-    app.register_blueprint(admin_routes.bp)
+    from app.routes import register_routes
 
-    from app.routes.auth_routes import AuthRoutes
-    auth_routes = AuthRoutes()
-    auth_routes.register()
-    app.register_blueprint(auth_routes.bp)
-
-    from app.routes.dashboard_routes import DashboardRoutes
-    dashboard_routes = DashboardRoutes()
-    dashboard_routes.register()
-    app.register_blueprint(dashboard_routes.bp)
-
-    from app.routes.doctor_routes import DoctorRoutes
-    doctor_routes = DoctorRoutes()
-    doctor_routes.register()
-    app.register_blueprint(doctor_routes.bp)
-
-    from app.routes.emergency_routes import EmergencyRoutes
-    emergency_routes = EmergencyRoutes()
-    emergency_routes.register()
-    app.register_blueprint(emergency_routes.bp)
-
-    from app.routes.hospital_routes import HospitalRoutes
-    hospital_routes = HospitalRoutes()
-    hospital_routes.register()
-    app.register_blueprint(hospital_routes.bp)
-
-    from app.routes.health_history_routes import HealthHistoryRoutes
-    health_history_routes = HealthHistoryRoutes()
-    health_history_routes.register()
-    app.register_blueprint(health_history_routes.bp)
-
-    from app.routes.map_routes import MapRoutes
-    map_routes = MapRoutes()
-    map_routes.register()
-    app.register_blueprint(map_routes.bp)
-
-    from app.routes.medibot_routes import MediBotRoutes
-    medibot_routes = MediBotRoutes()
-    medibot_routes.register()
-    app.register_blueprint(medibot_routes.bp)
-
-    from app.routes.pages_routes import PagesRoutes
-    pages_routes = PagesRoutes()
-    pages_routes.register()
-    app.register_blueprint(pages_routes.bp)
-
-    from app.routes.prescription_routes import PrescriptionRoutes
-    prescription_routes = PrescriptionRoutes()
-    prescription_routes.register()
-    app.register_blueprint(prescription_routes.bp)
-
-    from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
-    prescription_records_routes = PrescriptionRecordsRoutes()
-    prescription_records_routes.register()
-    app.register_blueprint(prescription_records_routes.bp)
-
-    from app.routes.profile_routes import ProfileRoutes
-    profile_routes = ProfileRoutes()
-    profile_routes.register()
-    app.register_blueprint(profile_routes.bp)
-
-    from app.routes.vault_routes import VaultRoutes
-    vault_routes = VaultRoutes()
-    vault_routes.register()
-    app.register_blueprint(vault_routes.bp)
+    register_routes(app)
 
     @app.cli.command("seed")
     @click.option(

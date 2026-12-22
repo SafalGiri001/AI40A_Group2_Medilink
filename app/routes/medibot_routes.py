@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from app.controllers.medibot_controller import MediBotController
+from app.controllers import MediBotController
 
 
 class MediBotRoutes:

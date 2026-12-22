@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.auth_controller import AuthController
+from app.controllers import AuthController
 
 
 class AuthRoutes:

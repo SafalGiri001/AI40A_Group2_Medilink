@@ -1,5 +1,5 @@
 from flask import Blueprint
-from app.controllers.dashboard_controller import DashboardController
+from app.controllers import DashboardController
 
 
 class DashboardRoutes:
