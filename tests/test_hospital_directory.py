@@ -23,6 +23,8 @@ DIRECTORY_HOSPITALS = {
     "Bhaktapur Cancer Hospital",
     "Blue Cross Hospital",
     "Chirayu National Hospital & Medical Institute",
+    "Civil Service Hospital of Nepal",
+    "Patan Academy of Health Sciences",
     "Green City Hospital",
     "Helping Hands Community Hospital",
     "Kanti Children's Hospital",
@@ -41,6 +43,7 @@ DIRECTORY_HOSPITALS = {
     "Siddhi Memorial Hospital",
     "Sukraraj Tropical & Infectious Disease Hospital",
     "Sumeru Hospital",
+    "Teaching Hospital, Maharajgunj",
     "Tilganga Institute of Ophthalmology",
     "Vayodha Hospital",
 }
@@ -49,7 +52,7 @@ DIRECTORY_HOSPITALS = {
 class HospitalDirectoryDatasetTests(unittest.TestCase):
     def test_directory_hospitals_are_seeded_as_valid_hospitals(self):
         facilities = seed.DIRECTORY_HOSPITALS
-        self.assertEqual(len(facilities), 26)
+        self.assertEqual(len(facilities), 29)
         self.assertEqual({item["name"] for item in facilities}, DIRECTORY_HOSPITALS)
 
         for item in facilities:
@@ -78,7 +81,11 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         by_name = {item["name"]: item for item in seed.DIRECTORY_HOSPITALS}
         bhaktapur_cancer = by_name["Bhaktapur Cancer Hospital"]
         self.assertEqual(bhaktapur_cancer["phone"], "+977-01-6611532")
-        self.assertEqual(bhaktapur_cancer["emergency_phone"], "+977-01-6611533")
+        self.assertIsNone(bhaktapur_cancer["emergency_phone"])
+        self.assertEqual(
+            bhaktapur_cancer["opd_hours"],
+            "Mon-Fri, 8:30 AM - 4:00 PM; closed Sat-Sun",
+        )
         self.assertEqual(bhaktapur_cancer["latitude"], 27.6715)
         self.assertEqual(bhaktapur_cancer["longitude"], 85.4243)
 
@@ -89,17 +96,67 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         self.assertEqual(om["tags"], "hospital, general")
 
         anandaban = by_name["Anandaban Hospital"]
-        self.assertIsNone(anandaban["phone"])
-        self.assertIsNone(anandaban["er_hours"])
-        self.assertNotIn("24", anandaban["hours_badge"])
+        self.assertEqual(
+            anandaban["address"],
+            "9, Nepal, Ekantakuna-Tikabhairab Rd, Lalitpur",
+        )
+        self.assertEqual(anandaban["phone"], "+977-976-0814792")
+        self.assertEqual(anandaban["hours_badge"], "Open 24 hours")
+        self.assertEqual(anandaban["opd_hours"], "Open 24 hours")
+        self.assertEqual(anandaban["er_hours"], "Open 24 hours")
+
+        self.assertEqual(
+            by_name["Tilganga Institute of Ophthalmology"]["opd_hours"],
+            "Sun-Fri, 8:00 AM - 7:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Nepal Eye Hospital"]["opd_hours"],
+            "Sun-Fri, 9:00 AM - 3:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Shahid Dharmabhakta National Transplant Center"]["opd_hours"],
+            "Sun-Fri, 9:00 AM - 5:00 PM; closed Sat",
+        )
+        self.assertEqual(
+            by_name["Nepal Cancer Hospital & Research Centre"]["phone"],
+            "+977-01-5971666",
+        )
+        self.assertEqual(
+            by_name["Kathmandu Model Hospital"]["address"],
+            "Red Cross Marg, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(
+            by_name["Kathmandu Model Hospital"]["phone"],
+            "+977-01-5340806",
+        )
+        self.assertEqual(
+            by_name["Kathmandu Model Hospital"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Kathmandu Model Hospital"]["er_hours"],
+            "Open 24 hours",
+        )
 
         self.assertEqual(
             by_name["Paropakar Maternity & Women's Hospital"]["address"],
             "Thapathali, Kathmandu",
         )
         self.assertEqual(
+            by_name["MIDAT Hospital"]["address"],
+            "Karuna Rd, Lalitpur, Bagmati Province 44700",
+        )
+        self.assertEqual(
             by_name["MIDAT Hospital"]["phone"],
             "+977-01-5447370",
+        )
+        self.assertEqual(
+            by_name["MIDAT Hospital"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["MIDAT Hospital"]["er_hours"],
+            "Open 24 hours",
         )
 
         self.assertEqual(
@@ -108,28 +165,84 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         )
         self.assertIsNone(by_name["Ayurveda Hospital Naradevi"]["er_hours"])
         self.assertEqual(
+            by_name["Blue Cross Hospital"]["address"],
+            "Tripura Marg, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(
             by_name["Blue Cross Hospital"]["phone"],
-            "+977-01-5319227",
+            "+977-01-5362027",
+        )
+        self.assertEqual(
+            by_name["Blue Cross Hospital"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Blue Cross Hospital"]["er_hours"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Chirayu National Hospital & Medical Institute"]["address"],
+            "03 रिङ्ग रोड, Kathmandu, Bagmati Province 44600",
         )
         self.assertEqual(
             by_name["Chirayu National Hospital & Medical Institute"]["phone"],
-            "+977-01-5905888",
+            "+977-01-5902888",
+        )
+        self.assertEqual(
+            by_name["Chirayu National Hospital & Medical Institute"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Chirayu National Hospital & Medical Institute"]["er_hours"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Green City Hospital"]["address"],
+            "P8PF+V59, Ring Rd, Tokha, Bagmati Province 44600",
         )
         self.assertEqual(
             by_name["Green City Hospital"]["phone"],
-            "+977-01-4981133",
+            "+977-01-4952248",
+        )
+        self.assertEqual(
+            by_name["Green City Hospital"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Green City Hospital"]["er_hours"],
+            "Open 24 hours",
         )
         self.assertEqual(
             by_name["Green City Hospital"]["latitude"],
             27.737187,
         )
         self.assertEqual(
+            by_name["Helping Hands Community Hospital"]["address"],
+            "Rishi Bhakta Marg, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(
             by_name["Helping Hands Community Hospital"]["phone"],
-            "+977-01-4573518",
+            "+977-01-4596807",
+        )
+        self.assertEqual(
+            by_name["Helping Hands Community Hospital"]["hours_badge"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Helping Hands Community Hospital"]["er_hours"],
+            "Open 24 hours",
+        )
+        self.assertEqual(
+            by_name["Bajrabarahi Chapagaun Hospital"]["address"],
+            "J83H+H2V, Satdobato-Tikabhairab Rd, Chapagaun, Bagmati Province 44700",
         )
         self.assertEqual(
             by_name["Bajrabarahi Chapagaun Hospital"]["phone"],
-            "+977-01-5574035",
+            "+977-01-5570524",
+        )
+        self.assertEqual(
+            by_name["Bajrabarahi Chapagaun Hospital"]["hours_badge"],
+            "Open 24 hours",
         )
         self.assertEqual(
             by_name["Bajrabarahi Chapagaun Hospital"]["er_hours"],
@@ -144,10 +257,53 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
             "Kathmandu",
         )
 
-    def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
+        civil_service = by_name["Civil Service Hospital of Nepal"]
+        self.assertEqual(
+            civil_service["address"],
+            "Minbhawan Marg, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(civil_service["phone"], "+977-01-4107000")
+        self.assertEqual(civil_service["hours_badge"], "Open 24 hours")
+        self.assertEqual(civil_service["opd_hours"], "Open 24 hours")
+        self.assertEqual(civil_service["er_hours"], "Open 24 hours")
+        self.assertEqual(
+            civil_service["services"],
+            ["Emergency", "Cardiology", "Dermatology", "ICU"],
+        )
+
+        teaching = by_name["Teaching Hospital, Maharajgunj"]
+        self.assertEqual(teaching["address"], "Kathmandu, Bagmati Province 44600")
+        self.assertEqual(teaching["phone"], "+977-01-4512505")
+        self.assertEqual(teaching["hours_badge"], "Closed · Opens 8 AM")
+        self.assertEqual(
+            teaching["services"],
+            ["Emergency Medicine", "Orthopedics & Trauma Surgery", "Neurosurgery"],
+        )
+
+        vayodha = by_name["Vayodha Hospital"]
+        self.assertEqual(vayodha["address"], "Kathmandu, Bagmati Province 44600")
+        self.assertEqual(vayodha["phone"], "+977-980-2341882")
+        self.assertEqual(vayodha["hours_badge"], "Open 24 hours")
+        self.assertEqual(vayodha["er_hours"], "Open 24 hours")
+
+    def test_directory_only_overlaps_trauma_for_civil_service_hospital(self):
         trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
         directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
-        self.assertEqual(len(trauma_names & directory_names), 0)
+        self.assertEqual(
+            trauma_names & directory_names,
+            {"Civil Service Hospital of Nepal"},
+        )
+
+    def test_patan_academy_directory_entry_uses_provided_values(self):
+        by_name = {item["name"]: item for item in seed.DIRECTORY_HOSPITALS}
+        patan = by_name["Patan Academy of Health Sciences"]
+        self.assertEqual(patan["address"], "Lagankhel, Lalitpur, Bagmati Province, Nepal")
+        self.assertEqual(patan["phone"], "+977-01-5445112")
+        self.assertEqual(patan["emergency_phone"], "+977-01-5522295")
+        self.assertEqual(patan["hours_badge"], "Open 24 hours")
+        self.assertEqual(patan["er_hours"], "Open 24 hours")
+        self.assertIn("Outpatient Clinics (OPD)", patan["services"])
+        self.assertIn("Diagnostics & Support Services", patan["services"])
 
     def test_seed_hospital_and_doctor_names_use_canonical_trauma_names(self):
         trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
@@ -161,7 +317,13 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
         by_name = {item["name"]: item for item in seed.TRAUMA_HOSPITALS}
 
         self.assertEqual(by_name["Bir Hospital"]["phone"], "+977-01-5321119")
-        self.assertEqual(by_name["Patan Hospital"]["phone"], "+977-01-5422278")
+        self.assertEqual(by_name["Patan Hospital"]["phone"], "+977-01-5445112")
+        self.assertEqual(
+            by_name["Patan Hospital"]["address"],
+            "Lagankhel, Lalitpur, Bagmati Province, Nepal",
+        )
+        self.assertEqual(by_name["Patan Hospital"]["hours_badge"], "Open 24 hours")
+        self.assertIn("24/7 emergency & ambulance", by_name["Patan Hospital"]["specialty"])
         self.assertEqual(
             by_name["Kathmandu Medical College Teaching Hospital"]["phone"],
             "+977-01-4576152",
@@ -180,6 +342,14 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
             by_name["Bhaktapur Hospital"]["address"],
             "Dudhpati, Bhaktapur",
         )
+        civil_service = by_name["Civil Service Hospital of Nepal"]
+        self.assertEqual(
+            civil_service["address"],
+            "Minbhawan Marg, Kathmandu, Bagmati Province 44600",
+        )
+        self.assertEqual(civil_service["phone"], "+977-01-4107000")
+        self.assertEqual(civil_service["hours_badge"], "Open 24 hours")
+        self.assertTrue(civil_service["emergency_24_7"])
         for name in (
             "Bir Hospital",
             "Patan Hospital",
@@ -212,7 +382,7 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         fake_db = _FakeSeedDB()
         seed.seed_directory_hospitals(db=fake_db, verbose=False)
 
-        self.assertEqual(len(fake_db.calls), 26)
+        self.assertEqual(len(fake_db.calls), 29)
         self.assertFalse(fake_db.closed)
         for query, params in fake_db.calls:
             self.assertTrue(query.startswith("INSERT INTO hospitals"))
@@ -226,7 +396,9 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         names = {params[0] for _, params in fake_db.calls}
         self.assertEqual(names, DIRECTORY_HOSPITALS)
         params_by_name = {params[0]: params for _, params in fake_db.calls}
-        self.assertIsNone(params_by_name["Anandaban Hospital"][4])
+        self.assertEqual(
+            params_by_name["Anandaban Hospital"][4], "+977-976-0814792"
+        )
         self.assertEqual(
             params_by_name["Om Hospital & Research Centre"][5],
             "+977-01-4580000",
@@ -239,13 +411,18 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         fake_db = _FakeSeedDB()
         seed._remove_stale_hospital_duplicates(fake_db)
 
-        self.assertEqual(len(fake_db.calls), 1)
+        self.assertEqual(len(fake_db.calls), 2)
         query, params = fake_db.calls[0]
         self.assertTrue(query.startswith("DELETE h FROM hospitals h"))
         self.assertIn("JOIN trauma_centers t ON t.name = h.name", query)
         self.assertIn("LEFT JOIN doctors d ON d.hospital_id = h.id", query)
         self.assertIn("WHERE d.id IS NULL", query)
         self.assertIsNone(params)
+        alias_query, alias_params = fake_db.calls[1]
+        self.assertTrue(alias_query.startswith("DELETE h FROM hospitals h"))
+        self.assertIn("LEFT JOIN doctors d ON d.hospital_id = h.id", alias_query)
+        self.assertIn("AND d.id IS NULL", alias_query)
+        self.assertIn("Civil Service Hospital", alias_params)
 
     def test_sync_seed_data_invokes_directory_hospital_sync(self):
         class _TransactionDB:
@@ -283,8 +460,9 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         doctors.assert_called_once_with(fake_db, verbose=False)
         trauma.assert_called_once_with(fake_db, verbose=False)
         directory.assert_called_once_with(fake_db, verbose=False)
-        self.assertEqual(len(fake_db.calls), 1)
+        self.assertEqual(len(fake_db.calls), 2)
         self.assertTrue(fake_db.calls[0][0].startswith("DELETE h FROM hospitals h"))
+        self.assertTrue(fake_db.calls[1][0].startswith("DELETE h FROM hospitals h"))
 
 
 class _FakeFacilityDB:
@@ -421,6 +599,7 @@ class HospitalDirectorySearchTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["category"], "trauma")
         self.assertEqual(results[0]["phone"], "+977-01-5321119")
+        self.assertEqual(results[0]["services_summary"], "Cardiology, Emergency")
 
 
 def _stub_blueprint(name, routes):

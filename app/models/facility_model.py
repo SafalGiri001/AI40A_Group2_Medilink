@@ -247,13 +247,25 @@ class FacilityModel(BaseModel):
         results.sort(key=lambda facility: facility["name"])
         # The same hospital can exist in both tables; keep the verified trauma row.
         deduped = {}
+        alias_keys = {
+            "patan academy of health sciences": "patan hospital",
+        }
         for facility in results:
-            key = (facility.get("name") or "").strip().lower()
+            raw_key = (facility.get("name") or "").strip().lower()
+            key = alias_keys.get(raw_key, raw_key)
             existing = deduped.get(key)
-            if existing is None or (
+            if existing is None:
+                deduped[key] = facility
+            elif (
                 facility.get("category") == "trauma"
                 and existing.get("category") != "trauma"
             ):
+                directory_services = existing.get("services_summary")
+                if (
+                    directory_services
+                    and directory_services != existing.get("hours_text")
+                ):
+                    facility["services_summary"] = directory_services
                 deduped[key] = facility
         return sorted(deduped.values(), key=lambda facility: facility["name"])
 
