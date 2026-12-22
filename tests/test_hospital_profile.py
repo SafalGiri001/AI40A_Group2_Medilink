@@ -5,24 +5,13 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf
-from app.routes.emergency_routes import EmergencyRoutes
 from app.routes.hospital_routes import HospitalRoutes
-from app.routes.profile_routes import ProfileRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def create_test_app():
-    app = Flask(
-        "medilink-tests",
-        template_folder=str(ROOT / "app" / "templates"),
-        static_folder=str(ROOT / "app" / "static"),
-    )
-    app.secret_key = "test-secret"
-    app.config["WTF_CSRF_ENABLED"] = False
-    csrf.init_app(app)
-
+def _stub_pages(app):
     auth = Blueprint("auth", __name__)
 
     @auth.get("/login")
@@ -63,7 +52,6 @@ def create_test_app():
 
     app.register_blueprint(pages)
 
-    # The shared header, footer and menu link to these on every page.
     for name, rule, endpoint in (
         ("doctors", "/doctors", "search"),
         ("prescriptions", "/prescription-checker", "checker"),
@@ -71,6 +59,7 @@ def create_test_app():
         ("dashboard", "/dashboard", "dashboard"),
         ("health_history", "/health-history", "index"),
         ("vault", "/vault", "vault"),
+        ("profile", "/profile", "profile"),
     ):
         bp = Blueprint(name, __name__)
         bp.add_url_rule(rule, endpoint, lambda: name)
@@ -81,80 +70,35 @@ def create_test_app():
     map_bp.add_url_rule("/hospitalsearch", "hospital_search", lambda: "hospitalsearch")
     app.register_blueprint(map_bp)
 
-    for routes_class in (ProfileRoutes, EmergencyRoutes, HospitalRoutes):
-        routes = routes_class()
-        routes.register()
-        app.register_blueprint(routes.bp)
+    emergency_bp = Blueprint("emergency", __name__)
+    emergency_bp.add_url_rule("/emergency-support", "emergency_support", lambda: "support")
+    emergency_bp.add_url_rule("/emergency-contact", "emergency_contact", lambda: "contact")
+    emergency_bp.add_url_rule("/emergency-qr", "emergency_qr", lambda: "qr")
+    app.register_blueprint(emergency_bp)
+
+
+def create_hospital_profile_app():
+    app = Flask(
+        "medilink-hospital-profile-tests",
+        template_folder=str(ROOT / "app" / "templates"),
+        static_folder=str(ROOT / "app" / "static"),
+    )
+    app.secret_key = "test-secret"
+    app.config["WTF_CSRF_ENABLED"] = False
+    csrf.init_app(app)
+    _stub_pages(app)
+
+    hospital_routes = HospitalRoutes()
+    hospital_routes.register()
+    app.register_blueprint(hospital_routes.bp)
 
     return app
 
 
-class ScopedFeatureTests(unittest.TestCase):
+class HospitalProfileTests(unittest.TestCase):
     def setUp(self):
-        self.app = create_test_app()
+        self.app = create_hospital_profile_app()
         self.client = self.app.test_client()
-
-    def test_profile_requires_a_server_session(self):
-        response = self.client.get("/profile")
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/login", response.headers["Location"])
-
-    @patch("app.controllers.profile_controller.UserModel")
-    def test_profile_updates_the_current_user(self, user_model_class):
-        user_model = user_model_class.return_value
-        user_model.email_exists.return_value = False
-        with self.client.session_transaction() as session:
-            session["user_id"] = 7
-
-        response = self.client.post(
-            "/profile",
-            data={
-                "name": "Asha Rai",
-                "email": "asha@example.com",
-                "dob": "1995-04-12",
-                "phone": "+977 9812345678",
-                "address": "Lalitpur",
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        user_model.email_exists.assert_called_once_with(exclude_id=7)
-        user_model.update_profile.assert_called_once_with(7)
-
-    @patch("app.controllers.profile_controller.UserModel")
-    def test_profile_rejects_invalid_values(self, user_model_class):
-        with self.client.session_transaction() as session:
-            session["user_id"] = 7
-
-        response = self.client.post(
-            "/profile",
-            data={
-                "name": "",
-                "email": "not-an-email",
-                "dob": "2099-01-01",
-                "phone": "abc",
-                "address": "",
-            },
-        )
-
-        self.assertEqual(response.status_code, 400)
-        user_model_class.return_value.email_exists.assert_not_called()
-        user_model_class.return_value.update_profile.assert_not_called()
-
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_passes_filters_to_the_model(self, get_all):
-        get_all.return_value = []
-
-        response = self.client.get("/emergencyfinder?radius=5&sort=name")
-
-        self.assertEqual(response.status_code, 200)
-        get_all.assert_called_once_with(
-            radius_km=5,
-            sort="name",
-            latitude=27.7172,
-            longitude=85.3240,
-        )
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_hospital_profile_uses_the_canonical_url(self, get_by_id):

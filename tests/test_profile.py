@@ -360,6 +360,54 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn("/profile", response.headers["Location"])
         change_password.assert_called_once_with(1, "NewPass456")
 
+    def test_profile_requires_a_server_session(self):
+        response = self.client.get("/profile")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    @patch("app.controllers.profile_controller.UserModel")
+    def test_profile_updates_the_current_user(self, user_model_class):
+        user_model = user_model_class.return_value
+        user_model.email_exists.return_value = False
+        with self.client.session_transaction() as session:
+            session["user_id"] = 7
+
+        response = self.client.post(
+            "/profile",
+            data={
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "dob": "1995-04-12",
+                "phone": "+977 9812345678",
+                "address": "Lalitpur",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        user_model.email_exists.assert_called_once_with(exclude_id=7)
+        user_model.update_profile.assert_called_once_with(7)
+
+    @patch("app.controllers.profile_controller.UserModel")
+    def test_profile_rejects_invalid_values(self, user_model_class):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 7
+
+        response = self.client.post(
+            "/profile",
+            data={
+                "name": "",
+                "email": "not-an-email",
+                "dob": "2099-01-01",
+                "phone": "abc",
+                "address": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        user_model_class.return_value.email_exists.assert_not_called()
+        user_model_class.return_value.update_profile.assert_not_called()
+
 
 class ChangePasswordModelTests(unittest.TestCase):
     @patch("app.models.user_model.Database")

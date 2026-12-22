@@ -1,5 +1,7 @@
 import re
 import unittest
+from datetime import datetime as real_datetime
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -115,6 +117,106 @@ def create_dashboard_app():
     app.register_blueprint(dashboard_routes.bp)
 
     return app
+
+
+class DashboardPageTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_dashboard_app()
+        self.client = self.app.test_client()
+
+    def test_dashboard_requires_login(self):
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_dashboard_uses_time_of_day_greeting_and_real_links(self):
+        cases = [
+            (real_datetime(2026, 12, 14, 9, 0), "Good morning"),
+            (real_datetime(2026, 12, 14, 14, 0), "Good afternoon"),
+            (real_datetime(2026, 12, 14, 20, 0), "Good evening"),
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        for now, expected_greeting in cases:
+            with self.subTest(greeting=expected_greeting):
+                with patch("app.controllers.dashboard_controller.datetime") as dt, patch(
+                    "app.controllers.dashboard_controller.VaultModel.records_for_user",
+                    return_value=[],
+                ), patch(
+                    "app.controllers.dashboard_controller.PrescriptionModel.active_for_user",
+                    return_value=[],
+                ), patch(
+                    "app.controllers.dashboard_controller.DoctorModel.appointments_for",
+                    return_value=[],
+                ):
+                    dt.now.return_value = now
+                    response = self.client.get("/dashboard")
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(f"{expected_greeting}, Asha Rai".encode(), response.data)
+                self.assertNotIn(b'href="#"', response.data)
+
+    def test_dashboard_renders_user_reports_prescriptions_and_appointments(self):
+        upcoming_date = (real_datetime.now().date() + timedelta(days=3)).isoformat()
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+        with patch(
+            "app.controllers.dashboard_controller.VaultModel.records_for_user",
+            return_value=[
+                {
+                    "id": 1,
+                    "title": "Blood test report",
+                    "record_type": "Laboratory report",
+                    "facility": "City Care Hospital",
+                    "record_date": "2025-08-12",
+                    "ocr_status": "indexed",
+                }
+            ],
+        ), patch(
+            "app.controllers.dashboard_controller.PrescriptionModel.active_for_user",
+            return_value=[
+                {
+                    "id": 1,
+                    "medicine_name": "Atorvastatin",
+                    "dosage": "10 mg",
+                    "frequency": "Once daily at night",
+                    "prescribed_by": "Dr. Aarav Shrestha",
+                    "prescribed_date": "2025-08-12",
+                    "status": "active",
+                }
+            ],
+        ), patch(
+            "app.controllers.dashboard_controller.DoctorModel.appointments_for",
+            return_value=[
+                {
+                    "id": 1,
+                    "appointment_date": upcoming_date,
+                    "appointment_time": "09:00 AM",
+                    "consultation_type": "OPD Consultation",
+                    "doctor_name": "Dr. Sunita Maharjan",
+                    "hospital_name": "City General Hospital",
+                    "status": "Confirmed",
+                }
+            ],
+        ):
+            response = self.client.get("/dashboard")
+
+        html = response.data.decode()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Blood test report", html)
+        self.assertIn("Atorvastatin", html)
+        self.assertIn("Dr. Sunita Maharjan", html)
+        self.assertIn("City General Hospital", html)
+        self.assertIn("12 Aug 2025", html)
+        self.assertIn("Next:", html)
+        self.assertNotIn("not available yet", html)
+        self.assertNotIn('href="#"', html)
 
 
 class DashboardSliderMarkupTests(unittest.TestCase):

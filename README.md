@@ -122,7 +122,7 @@ python -m unittest discover -s tests -t . -q
 To run a single module while working on one area:
 
 ```
-python -m unittest tests.test_session_config -q
+python -m unittest tests.test_login -v
 ```
 
 ### Continuous integration and coverage

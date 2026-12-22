@@ -2,107 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from flask import Blueprint, Flask
-
-from app.extensions import csrf, limiter
-from app.routes.emergency_routes import EmergencyRoutes
-
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
-
-    return bp
-
-
-def create_emergency_test_app():
-    app = Flask(
-        "medilink-emergency-tests",
-        template_folder=str(ROOT / "app" / "templates"),
-        static_folder=str(ROOT / "app" / "static"),
-    )
-    app.secret_key = "test-secret"
-    app.config["WTF_CSRF_ENABLED"] = False
-    app.config["RATELIMIT_ENABLED"] = False
-    csrf.init_app(app)
-    limiter.init_app(app)
-
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
-
-    app.register_blueprint(
-        _stub_blueprint(
-            "pages",
-            [
-                ("/", "home", "home"),
-                ("/about", "about", "about"),
-                ("/privacy-policy", "privacy", "privacy"),
-                ("/terms-of-use", "terms", "terms"),
-                ("/first-aid", "first_aid", "first_aid"),
-            ],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "auth",
-            [
-                ("/login", "login", "login"),
-                ("/signup", "signup", "signup"),
-                ("/logout", "logout", "logout"),
-            ],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint("dashboard", [("/dashboard", "dashboard", "dashboard")])
-    )
-    app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "map",
-            [
-                ("/map", "facility_map", "map"),
-                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
-            ],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "prescriptions",
-            [("/prescription-checker", "checker", "prescription-checker")],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "prescription_records",
-            [("/prescriptions", "dashboard", "prescriptions")],
-        )
-    )
-    app.register_blueprint(
-        _stub_blueprint("vault", [("/vault", "vault", "vault")])
-    )
-    app.register_blueprint(
-        _stub_blueprint(
-            "health_history",
-            [("/health-history", "index", "health-history")],
-        )
-    )
-
-    emergency_routes = EmergencyRoutes()
-    emergency_routes.register()
-    app.register_blueprint(emergency_routes.bp)
-
-    return app
+from tests.emergency_helpers import ROOT, create_emergency_test_app
 
 
 class EmergencyContactsApiTests(unittest.TestCase):
@@ -206,6 +106,45 @@ class EmergencyContactsApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), [])
+
+    def test_emergency_contacts_api_marks_trauma_open_status(self):
+        with patch(
+            "app.controllers.emergency_controller.EmergencyContactModel"
+        ) as contact_model, patch(
+            "app.controllers.emergency_controller.FacilityModel"
+        ) as facility_model:
+            contact_model.grouped.return_value = [
+                {
+                    "category": "Ambulance Services",
+                    "items": [{"title": "Ambulance", "phone": "102"}],
+                }
+            ]
+            facility_model.return_value.find_all_facilities.return_value = [
+                {
+                    "type": "trauma",
+                    "name": "Open Trauma Center",
+                    "hours": "Open 24 hours",
+                    "emergency247": True,
+                },
+                {
+                    "type": "trauma",
+                    "name": "Closed Trauma Center",
+                    "hours": "Sun 9:00 AM - 5:00 PM",
+                    "emergency247": False,
+                    "openNow": False,
+                },
+            ]
+            response = self.client.get("/api/emergency-contacts")
+
+        self.assertEqual(response.status_code, 200)
+        trauma_group = next(
+            group
+            for group in response.get_json()
+            if group["kind"] == "trauma"
+        )
+        items = {item["title"]: item for item in trauma_group["items"]}
+        self.assertTrue(items["Open Trauma Center"]["openNow"])
+        self.assertFalse(items["Closed Trauma Center"]["openNow"])
 
 
 class EmergencyPagesMarkupTests(unittest.TestCase):

@@ -8,7 +8,8 @@ from unittest.mock import patch
 from pymysql.err import OperationalError, ProgrammingError
 
 import config
-from app import create_app
+from app import create_app, too_many_requests
+from tests.auth_helpers import create_auth_test_app
 
 
 class SessionConfigTests(unittest.TestCase):
@@ -102,6 +103,48 @@ class SessionConfigTests(unittest.TestCase):
         response = client.get("/__operational-setup-error/1054")
         self.assertEqual(response.status_code, 503)
         self.assertIn("Database setup required", response.get_data(as_text=True))
+
+
+class SecurityHeadersAndRateLimitTests(unittest.TestCase):
+    def setUp(self):
+        self.app, _ = create_auth_test_app()
+        self.client = self.app.test_client()
+
+    def test_security_headers_are_added_to_responses(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            response.headers["Referrer-Policy"], "strict-origin-when-cross-origin"
+        )
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertIn("object-src 'none'", policy)
+
+    def test_rate_limit_handler_returns_json_for_api_requests(self):
+        with self.app.test_request_context(
+            "/api/register",
+            method="POST",
+            headers={"Accept": "application/json"},
+        ):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        self.assertIn("rate_limit", response.get_json()["errors"])
+
+    def test_rate_limit_handler_keeps_login_page_for_browser_posts(self):
+        with self.app.test_request_context("/login", method="POST"):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        html = (
+            response
+            if isinstance(response, str)
+            else response.get_data(as_text=True)
+        )
+        self.assertIn("Too many login attempts", html)
 
 
 if __name__ == "__main__":

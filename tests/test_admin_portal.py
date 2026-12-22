@@ -332,8 +332,11 @@ class AdminPortalPageTests(unittest.TestCase):
 
                 self.assertEqual(response.status_code, 200)
                 html = response.data.decode()
-                self.assertIn('class="header-brand"', html)
-                self.assertIn('aria-label="Back to MediLink home"', html)
+                self.assertIn(
+                    '<a href="/admin" class="header-brand" aria-label="Back to admin overview">',
+                    html,
+                )
+                self.assertNotIn('aria-label="Back to MediLink home"', html)
                 self.assertIn('<div class="admin-icon" aria-hidden="true">SG</div>', html)
                 self.assertIn("<span>Safal Giri</span>", html)
                 self.assertIn(
@@ -381,6 +384,68 @@ class AdminPortalPageTests(unittest.TestCase):
 
         self.assertEqual(self.client.get("/admin/medibot").status_code, 404)
 
+    def test_admin_overview_requires_admin_role(self):
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 2
+            session["role"] = "user"
+
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/dashboard", response.headers["Location"])
+
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_portal_renders_real_stats_and_registrations(
+        self,
+        user_model_class,
+        doctor_model_class,
+        contact_model_class,
+        facility_model_class,
+    ):
+        user_model_class.return_value.count_all.return_value = 3
+        user_model_class.return_value.find_all.return_value = [
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": None,
+            }
+        ]
+        doctor_model_class.return_value.count_all.return_value = 7
+        contact_model_class.return_value.count_all.return_value = 4
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {"type": "hospital"},
+            {"type": "hospital"},
+            {"type": "trauma"},
+            {"type": "pharmacy"},
+        ]
+
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["role"] = "admin"
+
+        response = self.client.get("/admin")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Total Users</p>\s*<h2>3</h2>")
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
+        self.assertIn("Asha Rai", html)
+        self.assertIn('status-badge status-admin', html)
+        self.assertNotIn('<span class="active">', html)
+        self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertIn('class="overview-bars"', html)
+        self.assertIn("<progress", html)
+        self.assertNotIn("2,480", html)
+        self.assertNotIn("Aarav Sharma", html)
+
 
 class AdminPortalTemplateHygieneTests(unittest.TestCase):
     TEMPLATE_DIR = ROOT / "app" / "templates"
@@ -389,6 +454,19 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         "admin-hospitals.html",
         "admin-emergency.html",
     )
+
+    def test_normal_site_chrome_does_not_link_to_admin_portal(self):
+        for relative in (
+            "homepage.html",
+            "dashboard.html",
+            "partials/site_header.html",
+            "partials/portal_menu.html",
+            "partials/site_footer.html",
+        ):
+            with self.subTest(template=relative):
+                text = (self.TEMPLATE_DIR / relative).read_text(encoding="utf-8")
+                self.assertNotIn("url_for('admin.", text)
+                self.assertNotIn('href="/admin', text)
 
     def test_new_templates_use_base_layout_and_shared_assets(self):
         for template_name in self.NEW_TEMPLATES:
