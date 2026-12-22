@@ -4,7 +4,7 @@ from contextlib import contextmanager, redirect_stdout
 from unittest.mock import MagicMock, patch
 
 import config
-from app.models import EmailVerificationModel
+from app.models import EmailVerificationModel, PasswordResetModel
 from app.utils import Mailer
 
 
@@ -60,12 +60,14 @@ class FakeDatabase:
     def __init__(self, row=None):
         self.row = row
         self.executed = []
+        self.last_fetch = None
 
     @contextmanager
     def transaction(self):
         yield self
 
     def fetch_one(self, query, params=None):
+        self.last_fetch = (query, params)
         return self.row
 
     def execute(self, query, params=None):
@@ -99,7 +101,7 @@ class EmailVerificationModelTests(unittest.TestCase):
         delete_sql, delete_params = fake_db.executed[0]
         insert_sql, insert_params = fake_db.executed[1]
         self.assertIn("DELETE FROM email_verification_codes", delete_sql)
-        self.assertEqual(delete_params, (7,))
+        self.assertEqual(delete_params, (7, "signup"))
         self.assertIn("INSERT INTO email_verification_codes", insert_sql)
         self.assertEqual(insert_params[0], 7)
         self.assertEqual(
@@ -108,6 +110,46 @@ class EmailVerificationModelTests(unittest.TestCase):
         self.assertNotEqual(insert_params[1], code)
         self.assertEqual(
             insert_params[2], config.VERIFICATION_CODE_TTL_MINUTES
+        )
+        self.assertEqual(insert_params[3], "signup")
+
+    def test_password_reset_model_uses_its_own_purpose(self):
+        fake_db = FakeDatabase()
+        with patch(
+            "app.models.email_verification_model.Database", return_value=fake_db
+        ):
+            code = PasswordResetModel().issue_code(7)
+
+        delete_params = fake_db.executed[0][1]
+        insert_params = fake_db.executed[1][1]
+        self.assertEqual(delete_params, (7, "password_reset"))
+        self.assertEqual(insert_params[3], "password_reset")
+        self.assertEqual(insert_params[1], EmailVerificationModel.hash_code(code))
+
+    def test_password_reset_verify_filters_by_purpose_and_verifies_email(self):
+        fake_db = FakeDatabase(
+            {
+                "id": 1,
+                "code_hash": EmailVerificationModel.hash_code("123456"),
+                "attempts": 0,
+                "is_expired": 0,
+            }
+        )
+        with patch(
+            "app.models.email_verification_model.Database", return_value=fake_db
+        ):
+            status = PasswordResetModel().verify(7, "123456")
+
+        self.assertEqual(status, "ok")
+        select_sql, select_params = fake_db.last_fetch
+        self.assertIn("purpose = %s", select_sql)
+        self.assertEqual(select_params, (7, "password_reset"))
+        delete_sql, delete_params = fake_db.executed[-1]
+        self.assertIn("DELETE FROM email_verification_codes", delete_sql)
+        self.assertEqual(delete_params, (7, "password_reset"))
+        statements = [query for query, _ in fake_db.executed]
+        self.assertTrue(
+            any("UPDATE users SET email_verified = 1" in query for query in statements)
         )
 
     def test_verify_marks_user_verified_and_removes_the_code(self):

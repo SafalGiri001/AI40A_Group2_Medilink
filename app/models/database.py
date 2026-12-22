@@ -266,12 +266,18 @@ class Database:
                     code_hash VARCHAR(64) NOT NULL,
                     attempts INT NOT NULL DEFAULT 0,
                     expires_at DATETIME NOT NULL,
+                    purpose VARCHAR(20) NOT NULL DEFAULT 'signup',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_email_verification_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_email_verification_user (user_id)
                 )
             """)
+            cls._ensure_columns(
+                db,
+                "email_verification_codes",
+                {"purpose": "VARCHAR(20) NOT NULL DEFAULT 'signup'"},
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (

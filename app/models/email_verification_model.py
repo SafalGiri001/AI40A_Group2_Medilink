@@ -10,6 +10,7 @@ class EmailVerificationModel(BaseModel):
     """Stores hashed 6-digit signup codes and marks accounts as verified."""
 
     CODE_LENGTH = 6
+    purpose = "signup"
 
     @property
     def table(self):
@@ -34,16 +35,19 @@ class EmailVerificationModel(BaseModel):
         try:
             with db.transaction():
                 db.execute(
-                    "DELETE FROM email_verification_codes WHERE user_id = %s",
-                    (user_id,),
+                    "DELETE FROM email_verification_codes "
+                    "WHERE user_id = %s AND purpose = %s",
+                    (user_id, self.purpose),
                 )
                 db.execute(
-                    "INSERT INTO email_verification_codes (user_id, code_hash, expires_at) "
-                    "VALUES (%s, %s, DATE_ADD(NOW(), INTERVAL %s MINUTE))",
+                    "INSERT INTO email_verification_codes "
+                    "(user_id, code_hash, expires_at, purpose) "
+                    "VALUES (%s, %s, DATE_ADD(NOW(), INTERVAL %s MINUTE), %s)",
                     (
                         user_id,
                         self.hash_code(code),
                         config.VERIFICATION_CODE_TTL_MINUTES,
+                        self.purpose,
                     ),
                 )
             return code
@@ -60,9 +64,9 @@ class EmailVerificationModel(BaseModel):
         try:
             row = db.fetch_one(
                 "SELECT id, code_hash, attempts, (expires_at < NOW()) AS is_expired "
-                "FROM email_verification_codes WHERE user_id = %s "
+                "FROM email_verification_codes WHERE user_id = %s AND purpose = %s "
                 "ORDER BY id DESC LIMIT 1",
-                (user_id,),
+                (user_id, self.purpose),
             )
             if row is None:
                 return "missing"
@@ -85,8 +89,9 @@ class EmailVerificationModel(BaseModel):
                     "UPDATE users SET email_verified = 1 WHERE id = %s", (user_id,)
                 )
                 db.execute(
-                    "DELETE FROM email_verification_codes WHERE user_id = %s",
-                    (user_id,),
+                    "DELETE FROM email_verification_codes "
+                    "WHERE user_id = %s AND purpose = %s",
+                    (user_id, self.purpose),
                 )
             return "ok"
         finally:
@@ -100,3 +105,9 @@ class EmailVerificationModel(BaseModel):
             )
         finally:
             db.close()
+
+
+class PasswordResetModel(EmailVerificationModel):
+    """Hashed codes for resetting a forgotten password (same table, own purpose)."""
+
+    purpose = "password_reset"
