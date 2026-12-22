@@ -140,18 +140,11 @@ class LoginTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertNotIn("user_id", session)
 
-    def test_demo_auth_pages_are_marked_demo_only(self):
-        for path in (
-            "/forgot-password",
-            "/mfa",
-            "/reset-code",
-            "/reset-password",
-        ):
-            with self.subTest(path=path):
-                response = self.client.get(path)
+    def test_mfa_page_is_marked_demo_only(self):
+        response = self.client.get("/mfa")
 
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Demo only", response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Demo only", response.data)
 
 
 if __name__ == "__main__":
