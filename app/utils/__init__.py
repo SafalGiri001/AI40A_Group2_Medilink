@@ -1,4 +1,5 @@
 from app.utils.opening_hours import NEPAL_TZ, OpeningHours, is_open_now
+from app.utils.mailer import Mailer
 from app.utils.medibot import (
     DISCLAIMER,
     MAX_HISTORY_ITEMS,
