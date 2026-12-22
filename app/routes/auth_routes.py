@@ -23,6 +23,18 @@ class AuthRoutes(BaseRoutes):
             "/signup", "signup", self.controller.signup, methods=["GET", "POST"]
         )
         self.bp.add_url_rule(
+            "/verify-email",
+            "verify_email",
+            self.controller.verify_email,
+            methods=["GET", "POST"],
+        )
+        self.bp.add_url_rule(
+            "/verify-email/resend",
+            "resend_verification",
+            self.controller.resend_verification,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
             "/forgot-password", "forgot_password", self.controller.forgot_password
         )
         self.bp.add_url_rule("/mfa", "mfa", self.controller.mfa)

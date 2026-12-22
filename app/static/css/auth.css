@@ -423,3 +423,25 @@
     transform: none;
   }
 }
+
+/* Email verification actions */
+
+.verify-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verify-actions form {
+  margin: 0;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--brand-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
