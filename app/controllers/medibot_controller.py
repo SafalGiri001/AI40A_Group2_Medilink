@@ -3,12 +3,12 @@ from flask import current_app, jsonify, request, url_for
 import config
 from app.controllers import BaseController
 from app.extensions import limiter
-from app.utils.medibot import (
+from app.utils import (
     DISCLAIMER,
     MAX_HISTORY_ITEMS,
     UNAVAILABLE_REPLY,
+    MediBot,
     MediBotUnavailableError,
-    answer_message,
 )
 
 
@@ -44,7 +44,7 @@ class MediBotController(BaseController):
             ), 400
 
         try:
-            result = answer_message(message, history)
+            result = MediBot.answer_message(message, history)
         except MediBotUnavailableError:
             current_app.logger.warning("MediBot provider unavailable.")
             return jsonify(

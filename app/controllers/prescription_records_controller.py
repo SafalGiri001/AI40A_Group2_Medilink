@@ -4,8 +4,7 @@ from flask import abort, flash, redirect, render_template, request, send_file, s
 
 from app.controllers import BaseController
 from app.models import PrescriptionModel
-from app.utils import prescription_files
-from app.utils.prescription_files import UploadError
+from app.utils import PrescriptionFiles, UploadError
 
 MAX_MEDICINES = 20
 MAX_NOTES = 2000
@@ -89,14 +88,14 @@ class PrescriptionRecordsController(BaseController):
             errors.append("Please choose a prescription document to upload.")
         else:
             try:
-                data, extension = prescription_files.read_document(document)
+                data, extension = PrescriptionFiles.read_document(document)
             except UploadError as error:
                 errors.append(str(error))
 
         if errors:
             return self._reject_upload(form, medicines, errors)
 
-        stored_name = prescription_files.save_document(data, extension)
+        stored_name = PrescriptionFiles.save_document(data, extension)
         try:
             prescription_id = self.prescription_model.create(
                 self.get_current_user_id(),
@@ -108,7 +107,7 @@ class PrescriptionRecordsController(BaseController):
                 medicines,
             )
         except Exception:
-            prescription_files.delete_document(stored_name)
+            PrescriptionFiles.delete_document(stored_name)
             raise
 
         flash("Your prescription has been saved.", "success")
@@ -130,7 +129,7 @@ class PrescriptionRecordsController(BaseController):
         return render_template(
             "prescription-details.html",
             prescription=prescription,
-            has_document=bool(prescription_files.document_path(prescription["file_path"])),
+            has_document=bool(PrescriptionFiles.document_path(prescription["file_path"])),
             **self._portal_context(),
         )
 
@@ -166,7 +165,7 @@ class PrescriptionRecordsController(BaseController):
         data = extension = None
         if has_new_document:
             try:
-                data, extension = prescription_files.read_document(document)
+                data, extension = PrescriptionFiles.read_document(document)
             except UploadError as error:
                 errors.append(str(error))
 
@@ -175,7 +174,7 @@ class PrescriptionRecordsController(BaseController):
 
         stored_name = prescription["file_path"]
         if has_new_document:
-            stored_name = prescription_files.save_document(data, extension)
+            stored_name = PrescriptionFiles.save_document(data, extension)
         try:
             updated = self.prescription_model.update(
                 user_id,
@@ -189,16 +188,16 @@ class PrescriptionRecordsController(BaseController):
             )
         except Exception:
             if has_new_document:
-                prescription_files.delete_document(stored_name)
+                PrescriptionFiles.delete_document(stored_name)
             raise
 
         if not updated:
             if has_new_document:
-                prescription_files.delete_document(stored_name)
+                PrescriptionFiles.delete_document(stored_name)
             abort(404)
 
         if has_new_document:
-            prescription_files.delete_document(prescription["file_path"])
+            PrescriptionFiles.delete_document(prescription["file_path"])
 
         flash("Your prescription has been updated.", "success")
         return redirect(
@@ -216,7 +215,7 @@ class PrescriptionRecordsController(BaseController):
         if stored_name is False:
             abort(404)
 
-        prescription_files.delete_document(stored_name)
+        PrescriptionFiles.delete_document(stored_name)
         flash("The prescription has been deleted.", "success")
         return redirect(url_for("prescription_records.dashboard"))
 
@@ -231,7 +230,7 @@ class PrescriptionRecordsController(BaseController):
         if not prescription:
             abort(404)
 
-        path = prescription_files.document_path(prescription["file_path"])
+        path = PrescriptionFiles.document_path(prescription["file_path"])
         if not path:
             abort(404)
 
@@ -265,7 +264,7 @@ class PrescriptionRecordsController(BaseController):
             medicines=medicines,
             today=date.today().isoformat(),
             has_document=bool(
-                prescription_files.document_path(prescription["file_path"])
+                PrescriptionFiles.document_path(prescription["file_path"])
             ),
             **self._portal_context(),
         )

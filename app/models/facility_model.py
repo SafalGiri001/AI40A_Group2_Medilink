@@ -7,7 +7,7 @@ from app.models import (
     Database,
     trauma_facility_tags,
 )
-from app.utils.opening_hours import is_open_now
+from app.utils import OpeningHours
 
 
 TYPE_LABELS = {
@@ -377,7 +377,7 @@ class FacilityModel(BaseModel):
             "phone": row["phone"] or "",
             "hours": row["hours_badge"] or "",
             "specialty": row["specialty"] or "",
-            "openNow": is_open_now(row["hours_badge"], now),
+            "openNow": OpeningHours.is_open_now(row["hours_badge"], now),
             "lat": float(row["latitude"]),
             "lng": float(row["longitude"]),
         }
@@ -414,7 +414,8 @@ class FacilityModel(BaseModel):
             "traumaCapabilityLabel": capability_label,
             "emergency247": bool(row.get("emergency_24_7")),
             "emergencyAvailable": bool(row.get("emergency_available")),
-            "openNow": bool(row.get("emergency_24_7")) or is_open_now(hours, now),
+            "openNow": bool(row.get("emergency_24_7"))
+            or OpeningHours.is_open_now(hours, now),
             "verificationStatus": verification,
             "verificationLabel": VERIFICATION_LABELS.get(
                 verification, VERIFICATION_LABELS["unverified"]

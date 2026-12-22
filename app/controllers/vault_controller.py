@@ -20,8 +20,7 @@ from flask import (
 
 from app.controllers import BaseController
 from app.models import PrescriptionModel, UserModel, VaultModel
-from app.utils.pdf_export import build_encrypted_pdf
-from app.utils.vault_files import validate_upload
+from app.utils import VaultFiles, build_encrypted_pdf
 
 RECORD_TYPE_OPTIONS = [
     "Laboratory report",
@@ -279,7 +278,7 @@ class VaultController(BaseController):
                 if record_date > date.today():
                     errors.append("Record date cannot be in the future.")
 
-        upload_errors, file_info = validate_upload(
+        upload_errors, file_info = VaultFiles.validate_upload(
             request.files.get("document")
         )
         errors.extend(upload_errors)
