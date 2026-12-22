@@ -8,8 +8,8 @@ from flask import Blueprint, Flask
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import csrf, limiter
-from app.models.user_model import UserModel
-from app.routes.profile_routes import ProfileRoutes
+from app.models import UserModel
+from app.routes import ProfileRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

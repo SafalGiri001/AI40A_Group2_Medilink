@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 from flask import Flask
 
-from app.controllers.map_controller import MapController
-from app.models.facility_model import FacilityModel
-from app.utils.opening_hours import NEPAL_TZ
+from app.controllers import MapController
+from app.models import FacilityModel
+from app.utils import NEPAL_TZ
 
 
 ROOT = Path(__file__).resolve().parents[1]

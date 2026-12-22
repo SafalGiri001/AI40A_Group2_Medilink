@@ -3,8 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import seed
-from app.models.facility_model import FacilityModel
-from app.models.trauma_center_model import TraumaCenterModel
+from app.models import FacilityModel, TraumaCenterModel
 
 REQUIRED_FIELDS = {
     "name",

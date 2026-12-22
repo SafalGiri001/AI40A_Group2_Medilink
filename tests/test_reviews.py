@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import pymysql
 
-from app.models.doctor_model import DoctorModel, REVIEW_ALREADY_EXISTS_ERROR
+from app.models import REVIEW_ALREADY_EXISTS_ERROR, DoctorModel
 from tests.doctor_helpers import FakeDatabase, create_doctor_app
 
 

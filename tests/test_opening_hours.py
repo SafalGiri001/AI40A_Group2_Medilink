@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 
-from app.utils.opening_hours import NEPAL_TZ, is_open_now
+from app.utils import NEPAL_TZ, is_open_now
 
 
 NOW = datetime(2026, 12, 17, 14, 0, tzinfo=NEPAL_TZ)

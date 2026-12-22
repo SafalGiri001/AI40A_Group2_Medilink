@@ -6,11 +6,13 @@ from flask import Blueprint, Flask
 import config
 from app import add_security_headers
 from app.extensions import csrf, limiter
-from app.routes.admin_routes import AdminRoutes
-from app.routes.auth_routes import AuthRoutes
-from app.routes.dashboard_routes import DashboardRoutes
-from app.routes.doctor_routes import DoctorRoutes
-from app.routes.emergency_routes import EmergencyRoutes
+from app.routes import (
+    AdminRoutes,
+    AuthRoutes,
+    DashboardRoutes,
+    DoctorRoutes,
+    EmergencyRoutes,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]

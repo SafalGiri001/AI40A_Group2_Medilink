@@ -3,7 +3,7 @@ from pathlib import Path
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.routes.doctor_routes import DoctorRoutes
+from app.routes import DoctorRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

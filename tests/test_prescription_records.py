@@ -10,7 +10,7 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.routes.prescription_records_routes import PrescriptionRecordsRoutes
+from app.routes import PrescriptionRecordsRoutes
 from app.utils import prescription_files
 
 

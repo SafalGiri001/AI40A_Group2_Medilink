@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from app import create_app
-from app.models.first_aid_model import FirstAidModel
+from app.models import FirstAidModel
 
 
 class FirstAidModelTests(unittest.TestCase):

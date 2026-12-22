@@ -6,7 +6,7 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.routes.admin_routes import AdminRoutes
+from app.routes import AdminRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

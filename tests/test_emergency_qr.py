@@ -7,13 +7,10 @@ from flask import Blueprint, Flask
 from itsdangerous import URLSafeSerializer
 
 from app import add_security_headers
-from app.controllers.emergency_controller import (
-    make_emergency_token,
-    read_emergency_token,
-)
+from app.controllers import EmergencyController
 from app.extensions import csrf, limiter
-from app.models.user_model import UserModel
-from app.routes.emergency_routes import EmergencyRoutes
+from app.models import UserModel
+from app.routes import EmergencyRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,7 +136,7 @@ class EmergencyQRTests(unittest.TestCase):
 
     def token_for(self, user_id=7, version=0):
         with self.app.test_request_context():
-            return make_emergency_token(user_id, version)
+            return EmergencyController.make_emergency_token(user_id, version)
 
     def signed_token(self, data):
         with self.app.test_request_context():
@@ -352,7 +349,7 @@ class EmergencyQRTests(unittest.TestCase):
     def test_token_round_trip_and_invalid_versions(self):
         token = self.token_for(7, 3)
         with self.app.test_request_context():
-            self.assertEqual(read_emergency_token(token), (7, 3))
+            self.assertEqual(EmergencyController.read_emergency_token(token), (7, 3))
 
         for data in (
             {"uid": 7, "v": -1},
@@ -364,7 +361,9 @@ class EmergencyQRTests(unittest.TestCase):
             with self.subTest(data=data):
                 bad_token = self.signed_token(data)
                 with self.app.test_request_context():
-                    self.assertIsNone(read_emergency_token(bad_token))
+                    self.assertIsNone(
+                        EmergencyController.read_emergency_token(bad_token)
+                    )
 
     def test_stale_token_version_returns_not_found_for_images(self):
         token = self.token_for(7, 0)
@@ -595,8 +594,6 @@ class EmergencyQRTests(unittest.TestCase):
         self.assertEqual(calls[0][1], (7,))
 
     def test_audit_log_sanitizes_and_truncates_user_agent(self):
-        from app.controllers.emergency_controller import EmergencyController
-
         self.assertEqual(
             EmergencyController._audit_value("client\nINFO\tforged"),
             "client INFO forged",

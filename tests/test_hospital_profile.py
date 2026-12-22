@@ -5,7 +5,7 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf
-from app.routes.hospital_routes import HospitalRoutes
+from app.routes import HospitalRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

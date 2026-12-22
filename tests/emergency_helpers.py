@@ -3,7 +3,7 @@ from pathlib import Path
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.routes.emergency_routes import EmergencyRoutes
+from app.routes import EmergencyRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

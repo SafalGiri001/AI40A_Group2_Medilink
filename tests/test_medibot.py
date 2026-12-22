@@ -8,7 +8,7 @@ from flask_wtf.csrf import generate_csrf
 
 import config
 from app.extensions import csrf, limiter
-from app.routes.medibot_routes import MediBotRoutes
+from app.routes import MediBotRoutes
 from app.utils import medibot
 
 

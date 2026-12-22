@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf
-from app.routes.vault_routes import VaultRoutes
+from app.routes import VaultRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

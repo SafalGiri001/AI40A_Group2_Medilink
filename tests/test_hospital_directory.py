@@ -6,9 +6,8 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.models.facility_model import FacilityModel
-from app.routes.dashboard_routes import DashboardRoutes
-from app.routes.map_routes import MapRoutes
+from app.models import FacilityModel
+from app.routes import DashboardRoutes, MapRoutes
 
 import seed
 

@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.models.facility_model import FacilityModel
+from app.models import FacilityModel
 from tests.emergency_helpers import ROOT, create_emergency_test_app
 
 

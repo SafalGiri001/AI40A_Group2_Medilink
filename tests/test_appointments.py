@@ -3,7 +3,7 @@ import unittest
 from datetime import date, timedelta
 from unittest.mock import Mock, patch
 
-from app.models.doctor_model import DoctorModel
+from app.models import DoctorModel
 from tests.doctor_helpers import FakeDatabase, create_doctor_app, sample_profile
 
 

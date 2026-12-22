@@ -6,8 +6,8 @@ from pathlib import Path
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.models.drug_interaction_model import DrugInteractionModel
-from app.routes.prescription_routes import PrescriptionRoutes
+from app.models import DrugInteractionModel
+from app.routes import PrescriptionRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

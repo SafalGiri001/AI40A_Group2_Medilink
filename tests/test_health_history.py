@@ -6,8 +6,8 @@ from unittest.mock import patch
 from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
-from app.models.health_history_model import HealthHistoryModel
-from app.routes.health_history_routes import HealthHistoryRoutes
+from app.models import HealthHistoryModel
+from app.routes import HealthHistoryRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]

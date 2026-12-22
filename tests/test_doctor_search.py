@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from app.models.doctor_model import DoctorModel
+from app.models import DoctorModel
 from tests.doctor_helpers import ROOT, FakeDatabase, create_doctor_app
 
 

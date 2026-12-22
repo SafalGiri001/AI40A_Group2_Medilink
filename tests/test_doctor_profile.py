@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from app.models.doctor_model import DoctorModel
+from app.models import DoctorModel
 from tests.doctor_helpers import ROOT, FakeDatabase, create_doctor_app, sample_profile
 
 

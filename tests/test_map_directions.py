@@ -7,8 +7,7 @@ from unittest.mock import patch
 
 from flask import Flask
 
-from app.controllers import map_controller
-from app.controllers.map_controller import MapController
+from app.controllers import MapController, map_controller
 
 
 ROOT = Path(__file__).resolve().parents[1]

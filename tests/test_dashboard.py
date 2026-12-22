@@ -8,7 +8,7 @@ from unittest.mock import patch
 from flask import Blueprint, Flask, url_for
 
 from app.extensions import csrf, limiter
-from app.routes.dashboard_routes import DashboardRoutes
+from app.routes import DashboardRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
