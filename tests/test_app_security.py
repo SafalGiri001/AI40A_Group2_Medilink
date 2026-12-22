@@ -1,6 +1,7 @@
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+from pathlib import Path
 import unittest
 from datetime import timedelta
 from unittest.mock import patch
@@ -10,6 +11,9 @@ from pymysql.err import OperationalError, ProgrammingError
 import config
 from app import create_app, too_many_requests
 from tests.auth_helpers import create_auth_test_app
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class SessionConfigTests(unittest.TestCase):
@@ -145,6 +149,20 @@ class SecurityHeadersAndRateLimitTests(unittest.TestCase):
             else response.get_data(as_text=True)
         )
         self.assertIn("Too many login attempts", html)
+
+
+class LocalNetworkBindingTests(unittest.TestCase):
+    def test_app_binds_to_configurable_lan_host_and_port(self):
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        config_source = (ROOT / "config.py").read_text(encoding="utf-8")
+        env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+
+        self.assertIn("host=config.FLASK_HOST", app_source)
+        self.assertIn("port=config.FLASK_PORT", app_source)
+        self.assertIn('FLASK_HOST = os.getenv("FLASK_HOST", "0.0.0.0")', config_source)
+        self.assertIn('FLASK_PORT = int(os.getenv("FLASK_PORT", "5000"))', config_source)
+        self.assertIn("FLASK_HOST=0.0.0.0", env_example)
+        self.assertIn("FLASK_PORT=5000", env_example)
 
 
 if __name__ == "__main__":

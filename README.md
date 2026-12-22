@@ -58,6 +58,22 @@ python seed.py --reset
 
 The same command is available as `flask seed` and `flask seed --reset`.
 
+## Running the app on your local network
+
+Start the app with `python app.py`. It listens on `0.0.0.0:5000` by default,
+so devices on the same Wi-Fi network can open `http://<your-computer-ip>:5000`
+instead of only `http://127.0.0.1:5000`.
+
+Find your computer's LAN IP with `ipconfig getifaddr en0` on macOS or
+`ipconfig` on Windows, then share that URL with the other device. If the page
+does not load, allow incoming connections for Python or port 5000 in the
+operating system firewall.
+
+Set `FLASK_HOST=127.0.0.1` in `.env` to restrict access to this computer, or
+change `FLASK_PORT` if port 5000 is already in use. Browsers only allow
+geolocation on HTTPS or localhost, so the map's location button may require
+the localhost URL even when the rest of the site works over the LAN IP.
+
 The app runs the doctor, specialty and trauma center sync every time it starts,
 so every machine that runs the app shows the same doctors. It only inserts and
 updates; rows that are not part of the sample data are removed only by
