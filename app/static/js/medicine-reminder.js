@@ -1,13 +1,8 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "medilink.medicineReminder.demo.v1";
-  const HISTORY_KEY = "medilink.medicineReminder.demo.history.v1";
   const MAX_REMINDERS = 30;
-  const MAX_HISTORY = 200;
   const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-  const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-  const STATUSES = ["pending", "taken", "skipped"];
   const ACTIONS = ["taken", "skipped"];
   const STATUS_LABELS = {
     pending: "Pending",
@@ -55,180 +50,41 @@
     return localDateKey(new Date());
   }
 
-  function makeId(prefix) {
-    return (
-      (prefix || "reminder") +
-      "-" +
-      Date.now() +
-      "-" +
-      Math.random().toString(36).slice(2, 8)
-    );
-  }
-
-  const sampleReminders = () => {
-    const source = Array.isArray(window.MEDICINE_REMINDER_SAMPLES)
-      ? window.MEDICINE_REMINDER_SAMPLES
-      : [];
-    return source.map((item) => ({
-      id: String(item.id || makeId("reminder")),
-      medicine: String(item.medicine || "Medicine"),
-      dose: String(item.dose || ""),
-      time: TIME_PATTERN.test(String(item.time)) ? String(item.time) : "08:00",
-      instruction: String(item.instruction || "With food"),
-      status: STATUSES.includes(item.status) ? item.status : "pending",
-    }));
-  };
-
-  function sanitizeReminder(item) {
-    if (!item || typeof item !== "object") return null;
-    const medicine = String(item.medicine || "").trim().slice(0, 80);
-    const dose = String(item.dose || "").trim().slice(0, 40);
-    const time = String(item.time || "").trim();
-    const instruction = String(item.instruction || "With food").trim().slice(0, 60);
-    if (!medicine || !dose || !TIME_PATTERN.test(time)) return null;
-    return {
-      id: String(item.id || makeId("reminder")).slice(0, 80),
-      medicine: medicine,
-      dose: dose,
-      time: time,
-      instruction: instruction || "With food",
-      status: STATUSES.includes(item.status) ? item.status : "pending",
-    };
-  }
-
-  function loadReminders() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return sampleReminders();
-      const parsed = JSON.parse(raw);
-      const storedList = Array.isArray(parsed)
-        ? parsed
-        : parsed && typeof parsed === "object" && Array.isArray(parsed.reminders)
-          ? parsed.reminders
-          : null;
-      if (!storedList) return sampleReminders();
-
-      const storedDate =
-        !Array.isArray(parsed) && parsed ? String(parsed.date || "") : "";
-      const cleaned = storedList
-        .map(sanitizeReminder)
-        .filter(Boolean)
-        .slice(0, MAX_REMINDERS);
-      if (storedDate && storedDate !== todayKey()) {
-        cleaned.forEach((item) => {
-          item.status = "pending";
-        });
-      }
-      return cleaned;
-    } catch (error) {
-      return sampleReminders();
-    }
-  }
-
-  function saveReminders() {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ date: todayKey(), reminders: reminders })
-      );
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function sanitizeHistoryEntry(item) {
-    if (!item || typeof item !== "object") return null;
-    const date = String(item.date || "").trim();
-    const action = String(item.action || "").trim();
-    const medicine = String(item.medicine || "").trim().slice(0, 80);
-    const dose = String(item.dose || "").trim().slice(0, 40);
-    const scheduledTime = String(item.scheduledTime || "").trim();
-    if (
-      !DATE_PATTERN.test(date) ||
-      !ACTIONS.includes(action) ||
-      !medicine ||
-      !dose ||
-      !TIME_PATTERN.test(scheduledTime)
-    ) {
-      return null;
-    }
-    let recordedAt = String(item.recordedAt || "");
-    if (!recordedAt || Number.isNaN(Date.parse(recordedAt))) {
-      recordedAt = new Date().toISOString();
-    }
-    return {
-      id: String(item.id || makeId("log")).slice(0, 80),
-      reminderId: String(item.reminderId || "").slice(0, 80),
-      date: date,
-      medicine: medicine,
-      dose: dose,
-      scheduledTime: scheduledTime,
-      action: action,
-      recordedAt: recordedAt,
-    };
-  }
-
-  function loadHistory() {
-    try {
-      const raw = localStorage.getItem(HISTORY_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .map(sanitizeHistoryEntry)
-        .filter(Boolean)
-        .slice(0, MAX_HISTORY);
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function saveHistory() {
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog));
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  function recordHistory(item, action) {
-    const date = todayKey();
-    historyLog = historyLog.filter(
-      (entry) => !(entry.reminderId === item.id && entry.date === date)
-    );
-    historyLog.unshift({
-      id: makeId("log"),
-      reminderId: item.id,
-      date: date,
-      medicine: item.medicine,
-      dose: item.dose,
-      scheduledTime: item.time,
-      action: action,
-      recordedAt: new Date().toISOString(),
-    });
-    if (historyLog.length > MAX_HISTORY) {
-      historyLog = historyLog.slice(0, MAX_HISTORY);
-    }
-    saveHistory();
-  }
-
-  function removeTodayHistory(reminderId) {
-    const date = todayKey();
-    const before = historyLog.length;
-    historyLog = historyLog.filter(
-      (entry) => !(entry.reminderId === reminderId && entry.date === date)
-    );
-    if (historyLog.length !== before) {
-      saveHistory();
-    }
-  }
-
-  let reminders = loadReminders();
-  let historyLog = loadHistory();
+  let reminders = Array.isArray(window.INITIAL_MEDICINE_REMINDERS)
+    ? window.INITIAL_MEDICINE_REMINDERS
+    : [];
+  let historyLog = Array.isArray(window.INITIAL_MEDICINE_HISTORY)
+    ? window.INITIAL_MEDICINE_HISTORY
+    : [];
   const notifiedKeys = new Set();
   let notificationTimer = null;
+  let requestInFlight = false;
+
+  async function apiRequest(url, method, body) {
+    const options = {
+      method: method || "GET",
+      headers: { Accept: "application/json" },
+    };
+    if (method && method !== "GET") {
+      options.headers["Content-Type"] = "application/json";
+      options.headers["X-CSRFToken"] = window.CSRF_TOKEN || "";
+      options.body = JSON.stringify(body || {});
+    }
+
+    const response = await fetch(url, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "Request failed. Please try again.");
+    }
+    return data;
+  }
+
+  function applyState(data) {
+    if (!data || typeof data !== "object") return;
+    if (Array.isArray(data.reminders)) reminders = data.reminders;
+    if (Array.isArray(data.history)) historyLog = data.history;
+    render();
+  }
 
   function formatTime(time24) {
     const parts = String(time24).split(":");
@@ -316,8 +172,8 @@
   }
 
   function reminderMarkup(item) {
-    const safeId = escapeHtml(item.id);
-    const status = item.status;
+    const safeId = escapeHtml(String(item.id));
+    const status = STATUS_LABELS[item.status] ? item.status : "pending";
     let actions = "";
 
     if (status === "pending") {
@@ -386,7 +242,7 @@
   }
 
   function historyMarkup(entry) {
-    const action = entry.action;
+    const action = ACTIONS.includes(entry.action) ? entry.action : "skipped";
     return (
       '<li class="reminder-history-item">' +
       '<span class="reminder-pill pill-' +
@@ -403,11 +259,11 @@
       '<div class="reminder-history-meta">' +
       escapeHtml(formatDateLabel(entry.date)) +
       " · Scheduled " +
-      escapeHtml(formatTime(entry.scheduledTime)) +
+      escapeHtml(formatTime(entry.scheduled_time)) +
       ' · Logged <time datetime="' +
-      escapeHtml(entry.recordedAt) +
+      escapeHtml(entry.recorded_at) +
       '">' +
-      escapeHtml(formatRecordedAt(entry.recordedAt)) +
+      escapeHtml(formatRecordedAt(entry.recorded_at)) +
       "</time>" +
       "</div>" +
       "</div>" +
@@ -419,7 +275,7 @@
     const historyList = document.getElementById("reminderHistoryList");
     if (historyList) {
       const sorted = historyLog.slice().sort((a, b) => {
-        return Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
+        return Date.parse(b.recorded_at) - Date.parse(a.recorded_at);
       });
       if (!sorted.length) {
         historyList.innerHTML =
@@ -454,8 +310,8 @@
 
     if (!sorted.length) {
       list.innerHTML =
-        '<li class="reminder-empty"><strong>No sample reminders yet</strong>' +
-        "Add a medicine on the right to create a demo reminder.</li>";
+        '<li class="reminder-empty"><strong>No reminders yet</strong>' +
+        "Add a medicine on the right to create a reminder.</li>";
     } else {
       list.innerHTML = sorted.map(reminderMarkup).join("");
     }
@@ -588,66 +444,82 @@
     }
   }
 
-  list.addEventListener("click", (event) => {
+  list.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action][data-id]");
-    if (!button) return;
+    if (!button || requestInFlight) return;
     const id = button.getAttribute("data-id");
     const action = button.getAttribute("data-action");
-    const item = reminders.find((entry) => entry.id === id);
+    const item = reminders.find((entry) => String(entry.id) === String(id));
     const statusEl = document.getElementById("reminderListStatus");
     if (!item) return;
 
+    let request;
+    let successMessage;
     if (action === "take") {
-      item.status = "taken";
-      recordHistory(item, "taken");
-      setStatus(
-        statusEl,
-        "Marked " + item.medicine + " as taken and logged it in history (demo).",
-        "success"
-      );
+      request = {
+        url: "/api/medicine-reminders/" + encodeURIComponent(id) + "/status",
+        method: "POST",
+        body: { action: "taken" },
+      };
+      successMessage =
+        "Marked " + item.medicine + " as taken and logged it in history.";
     } else if (action === "skip") {
-      item.status = "skipped";
-      recordHistory(item, "skipped");
-      setStatus(
-        statusEl,
-        "Marked " + item.medicine + " as skipped and logged it in history (demo).",
-        "success"
-      );
+      request = {
+        url: "/api/medicine-reminders/" + encodeURIComponent(id) + "/status",
+        method: "POST",
+        body: { action: "skipped" },
+      };
+      successMessage =
+        "Marked " + item.medicine + " as skipped and logged it in history.";
     } else if (action === "undo") {
-      item.status = "pending";
-      removeTodayHistory(item.id);
-      setStatus(
-        statusEl,
-        "Reset " + item.medicine + " to pending and removed today's log entry.",
-        "success"
-      );
+      request = {
+        url: "/api/medicine-reminders/" + encodeURIComponent(id) + "/status",
+        method: "POST",
+        body: { action: "pending" },
+      };
+      successMessage =
+        "Reset " + item.medicine + " to pending and removed today's log entry.";
     } else if (action === "remove") {
-      reminders = reminders.filter((entry) => entry.id !== id);
-      setStatus(
-        statusEl,
-        "Removed " + item.medicine + " from the demo schedule.",
-        "success"
-      );
+      request = {
+        url: "/api/medicine-reminders/" + encodeURIComponent(id),
+        method: "DELETE",
+        body: {},
+      };
+      successMessage = "Removed " + item.medicine + " from your schedule.";
     } else {
       return;
     }
 
-    saveReminders();
-    render();
+    requestInFlight = true;
+    button.disabled = true;
+    try {
+      const data = await apiRequest(request.url, request.method, request.body);
+      applyState(data);
+      setStatus(statusEl, successMessage, "success");
+    } catch (error) {
+      setStatus(statusEl, error.message, "error");
+    } finally {
+      requestInFlight = false;
+      button.disabled = false;
+    }
   });
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (requestInFlight) return;
     const nameInput = document.getElementById("medicineName");
     const doseInput = document.getElementById("medicineDose");
     const timeInput = document.getElementById("medicineTime");
     const instructionInput = document.getElementById("medicineInstruction");
     const statusEl = document.getElementById("reminderFormStatus");
+    const submitBtn = form.querySelector('button[type="submit"]');
 
     const medicine = nameInput ? nameInput.value.trim() : "";
     const dose = doseInput ? doseInput.value.trim() : "";
     const time = timeInput ? timeInput.value.trim() : "";
-    const instruction = instructionInput ? instructionInput.value.trim() : "With food";
+    const instruction = instructionInput
+      ? instructionInput.value.trim()
+      : "With food";
 
     if (!medicine || !dose) {
       setStatus(statusEl, "Enter both a medicine name and dose.", "error");
@@ -658,26 +530,34 @@
       return;
     }
     if (reminders.length >= MAX_REMINDERS) {
-      setStatus(statusEl, "This demo keeps up to " + MAX_REMINDERS + " reminders.", "error");
+      setStatus(statusEl, "This demo keeps up to 30 reminders.", "error");
       return;
     }
 
-    const entry = {
-      id: makeId("reminder"),
-      medicine: medicine.slice(0, 80),
-      dose: dose.slice(0, 40),
-      time: time,
-      instruction: (instruction || "With food").slice(0, 60),
-      status: "pending",
-    };
-
-    reminders.push(entry);
-    saveReminders();
-    render();
-    checkDueReminders();
-    form.reset();
-    setStatus(statusEl, "Added sample reminder for " + entry.medicine + " at " + formatTime(entry.time) + ".", "success");
-    if (nameInput) nameInput.focus();
+    requestInFlight = true;
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const data = await apiRequest("/api/medicine-reminders", "POST", {
+        medicine: medicine,
+        dose: dose,
+        time: time,
+        instruction: instruction || "With food",
+      });
+      applyState(data);
+      checkDueReminders();
+      form.reset();
+      setStatus(
+        statusEl,
+        "Added reminder for " + medicine + " at " + formatTime(time) + ".",
+        "success"
+      );
+      if (nameInput) nameInput.focus();
+    } catch (error) {
+      setStatus(statusEl, error.message, "error");
+    } finally {
+      requestInFlight = false;
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   const enableBtn = document.getElementById("enableNotificationsBtn");
@@ -713,11 +593,17 @@
           handlePermission(result);
         } else if (result && typeof result.then === "function") {
           result.then(handlePermission).catch(() => {
-            setNotificationStatus("Could not enable browser notifications.", "error");
+            setNotificationStatus(
+              "Could not enable browser notifications.",
+              "error"
+            );
           });
         }
       } catch (error) {
-        setNotificationStatus("Could not enable browser notifications.", "error");
+        setNotificationStatus(
+          "Could not enable browser notifications.",
+          "error"
+        );
       }
     });
   }
@@ -731,7 +617,10 @@
         "medilink-demo-test-" + Date.now()
       );
       if (sent) {
-        setNotificationStatus("Test notification sent to your browser.", "success");
+        setNotificationStatus(
+          "Test notification sent to your browser.",
+          "success"
+        );
       } else {
         setNotificationStatus("Enable browser notifications first.", "error");
       }
@@ -740,23 +629,34 @@
 
   const resetBtn = document.getElementById("resetDemoBtn");
   if (resetBtn) {
-    resetBtn.addEventListener("click", () => {
-      reminders = sampleReminders();
-      historyLog = [];
-      notifiedKeys.clear();
-      saveReminders();
-      saveHistory();
-      render();
-      setStatus(
-        document.getElementById("reminderListStatus"),
-        "Demo reminders and history reset to sample data.",
-        "success"
-      );
-      setStatus(
-        document.getElementById("reminderHistoryStatus"),
-        "Demo history cleared.",
-        "success"
-      );
+    resetBtn.addEventListener("click", async () => {
+      if (requestInFlight) return;
+      requestInFlight = true;
+      resetBtn.disabled = true;
+      try {
+        const data = await apiRequest("/api/medicine-reminders/reset", "POST", {});
+        notifiedKeys.clear();
+        applyState(data);
+        setStatus(
+          document.getElementById("reminderListStatus"),
+          "Demo reminders and history reset to sample data.",
+          "success"
+        );
+        setStatus(
+          document.getElementById("reminderHistoryStatus"),
+          "Demo history cleared.",
+          "success"
+        );
+      } catch (error) {
+        setStatus(
+          document.getElementById("reminderListStatus"),
+          error.message,
+          "error"
+        );
+      } finally {
+        requestInFlight = false;
+        resetBtn.disabled = false;
+      }
     });
   }
 
