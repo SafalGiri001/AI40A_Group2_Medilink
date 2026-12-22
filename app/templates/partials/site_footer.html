@@ -4,7 +4,7 @@
   <nav class="footer-links" aria-label="Footer Navigation">
     <a href="{{ url_for('pages.about') }}"{% if active_page == 'about' %} class="active-footer" aria-current="page"{% endif %}>About</a>
     <span class="dot" aria-hidden="true">&middot;</span>
-    <a href="{{ url_for('pages.about') }}#contact">Contact</a>
+    <a href="{{ url_for('pages.contact') }}"{% if active_page == 'contact' %} class="active-footer" aria-current="page"{% endif %}>Contact</a>
     <span class="dot" aria-hidden="true">&middot;</span>
     <a href="{{ url_for('pages.privacy') }}"{% if active_page == 'privacy' %} class="active-footer" aria-current="page"{% endif %}>Privacy policy</a>
     <span class="dot" aria-hidden="true">&middot;</span>

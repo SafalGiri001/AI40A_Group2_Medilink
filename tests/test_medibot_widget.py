@@ -53,6 +53,7 @@ def create_widget_app():
             [
                 ("/", "home"),
                 ("/about", "about"),
+                ("/contact", "contact"),
                 ("/privacy-policy", "privacy"),
                 ("/terms-of-use", "terms"),
                 ("/first-aid", "first_aid"),

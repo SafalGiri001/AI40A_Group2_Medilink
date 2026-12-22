@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
 
+from app import create_app
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,6 +44,40 @@ class SharedNavigationPolishTests(unittest.TestCase):
             "prefers-reduced-motion",
         ):
             self.assertIn(token, base_css)
+
+
+class ContactPageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app()
+
+    def test_contact_page_renders_support_channels_and_is_linked_everywhere(self):
+        response = self.app.test_client().get("/contact")
+        self.assertEqual(response.status_code, 200)
+        body = response.get_data(as_text=True)
+        for token in (
+            "Contact MediLink",
+            "Medical emergencies",
+            "102",
+            "Open GitHub Issues",
+            "https://github.com/SafalGiri001/AI40A_Group2_Medilink/issues",
+            "About this support channel",
+            'href="/contact"',
+            'class="active-footer" aria-current="page">Contact</a>',
+        ):
+            self.assertIn(token, body)
+
+        self.assertIn("url_for('pages.contact')", read("app/templates/partials/site_footer.html"))
+        for path in (
+            "app/templates/partials/auth_header.html",
+            "app/templates/emergency-support.html",
+            "app/templates/profilemanagement.html",
+            "app/templates/privacy-policy.html",
+        ):
+            self.assertIn("url_for('pages.contact')", read(path), path)
+            self.assertNotIn("#contact", read(path), path)
+
+        self.assertNotIn('id="contact"', read("app/templates/about.html"))
 
 
 if __name__ == "__main__":

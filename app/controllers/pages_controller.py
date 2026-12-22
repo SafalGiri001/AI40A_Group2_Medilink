@@ -14,6 +14,9 @@ class PagesController(BaseController):
     def about(self):
         return render_template("about.html")
 
+    def contact(self):
+        return render_template("contact.html")
+
     def privacy(self):
         return render_template("privacy-policy.html")
 
