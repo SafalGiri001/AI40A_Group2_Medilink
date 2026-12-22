@@ -6,9 +6,7 @@ Run with: python seed.py [--reset]
 import argparse
 from datetime import date, timedelta
 
-from app.models.database import Database
-from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
-from app.models.user_model import UserModel
+from app.models import Database, TRAUMA_CAPABILITY_LABELS, UserModel
 
 DEMO_USERS = [
     ("Demo Patient", "demo@medilink.com", "Demo1234", "user"),
