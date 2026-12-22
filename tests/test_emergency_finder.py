@@ -357,7 +357,7 @@ class EmergencyFinderAssetTests(unittest.TestCase):
             ROOT / "app" / "controllers" / "emergency_controller.py"
         ).read_text(encoding="utf-8")
         for token in (
-            "from app.utils.opening_hours import NEPAL_TZ, is_open_now",
+            "from app.utils import NEPAL_TZ, is_open_now",
             'bool(hospital.get("emergency_24_7"))',
             'is_open_now(hospital.get("hours_badge") or "")',
             "open_count=sum(",

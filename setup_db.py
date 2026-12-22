@@ -1,6 +1,6 @@
 """Create the MediLink database tables and the administrator account."""
 
-from app.models.database import Database
+from app.models import Database
 
 
 def main():

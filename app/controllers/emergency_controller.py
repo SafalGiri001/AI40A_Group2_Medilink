@@ -22,7 +22,7 @@ from itsdangerous import BadData, URLSafeSerializer
 
 from app.controllers import BaseController
 from app.models import EmergencyContactModel, FacilityModel, UserModel
-from app.utils.opening_hours import NEPAL_TZ, is_open_now
+from app.utils import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 EMERGENCY_FIELDS = (
