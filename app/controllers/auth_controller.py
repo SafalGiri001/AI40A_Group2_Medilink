@@ -21,13 +21,16 @@ from werkzeug.security import check_password_hash
 import config
 from app.controllers import BaseController
 from app.extensions import limiter
-from app.models import EmailVerificationModel, UserModel
+from app.models import EmailVerificationModel, PasswordResetModel, UserModel
 from app.utils import Mailer
 
 
 class AuthController(BaseController):
     PENDING_USER_KEY = "pending_verify_user_id"
     PENDING_EMAIL_KEY = "pending_verify_email"
+    RESET_USER_KEY = "password_reset_user_id"
+    RESET_EMAIL_KEY = "password_reset_email"
+    RESET_VERIFIED_KEY = "password_reset_verified_user_id"
     VERIFY_ERROR_MESSAGES = {
         "missing": "That code is no longer valid. Request a new code.",
         "locked": "Too many wrong attempts. Request a new code.",
@@ -51,6 +54,24 @@ class AuthController(BaseController):
         verification = EmailVerificationModel()
         code = verification.issue_code(user_id)
         Mailer.send_verification_code(email, full_name, code)
+
+    def _start_password_reset(self, user_id, email):
+        session[self.RESET_USER_KEY] = user_id
+        session[self.RESET_EMAIL_KEY] = email
+        session.pop(self.RESET_VERIFIED_KEY, None)
+
+    def _clear_password_reset(self):
+        for key in (
+            self.RESET_USER_KEY,
+            self.RESET_EMAIL_KEY,
+            self.RESET_VERIFIED_KEY,
+        ):
+            session.pop(key, None)
+
+    def _send_password_reset_code(self, user_id, full_name, email):
+        """Issue a password reset code and send it. Raises when delivery fails."""
+        code = PasswordResetModel().issue_code(user_id)
+        Mailer.send_password_reset_code(email, full_name, code)
 
     @staticmethod
     def _is_terms_accepted(value):
@@ -358,14 +379,158 @@ class AuthController(BaseController):
         flash(f"A new verification code was sent to {email}.", "success")
         return redirect(url_for("auth.verify_email"))
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def forgot_password(self):
-        return render_template("forgot.html")
+        if request.method != "POST":
+            return render_template("forgot.html", error="", email="")
+
+        email = request.form.get("email", "").strip().lower()
+        if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email) or len(email) > 100:
+            return (
+                render_template(
+                    "forgot.html",
+                    error="Please enter a valid email address.",
+                    email=email,
+                ),
+                400,
+            )
+
+        user = self.user_model.find_by("email", email)
+        user_id = user["id"] if user else None
+        self._start_password_reset(user_id, email)
+
+        if user:
+            try:
+                self._send_password_reset_code(
+                    user_id, user.get("name") or "", email
+                )
+            except Exception:
+                current_app.logger.exception(
+                    "Could not send password reset email to %s", email
+                )
+                self._clear_password_reset()
+                flash(
+                    "We couldn't send a reset email right now. Please try again shortly.",
+                    "error",
+                )
+                return redirect(url_for("auth.forgot_password"))
+
+        flash(
+            f"If an account exists for {email}, we sent a 6-digit reset code.",
+            "success",
+        )
+        return redirect(url_for("auth.reset_code"))
 
     def mfa(self):
         return render_template("mfa.html")
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def reset_code(self):
-        return render_template("reset-code.html")
+        email = session.get(self.RESET_EMAIL_KEY)
+        user_id = session.get(self.RESET_USER_KEY)
+        if not email:
+            return self.flash_and_redirect(
+                "Enter your email to get a password reset code.",
+                "error",
+                "auth.forgot_password",
+            )
+        if request.method != "POST":
+            return render_template("reset-code.html", email=email, error="")
 
+        code = request.form.get("code", "").strip()
+        if not re.fullmatch(r"\d{6}", code):
+            return (
+                render_template(
+                    "reset-code.html",
+                    email=email,
+                    error="Enter the 6-digit code from your email.",
+                ),
+                400,
+            )
+
+        status = PasswordResetModel().verify(user_id, code) if user_id else "invalid"
+        if status == "ok":
+            session.pop(self.RESET_USER_KEY, None)
+            session.pop(self.RESET_EMAIL_KEY, None)
+            session[self.RESET_VERIFIED_KEY] = user_id
+            return redirect(url_for("auth.reset_password"))
+
+        return (
+            render_template(
+                "reset-code.html",
+                email=email,
+                error=self.VERIFY_ERROR_MESSAGES.get(
+                    status,
+                    "That code could not be verified. Request a new one.",
+                ),
+            ),
+            400,
+        )
+
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
+    def resend_reset_code(self):
+        email = session.get(self.RESET_EMAIL_KEY)
+        if not email:
+            return self.flash_and_redirect(
+                "Enter your email to get a password reset code.",
+                "error",
+                "auth.forgot_password",
+            )
+
+        user_id = session.get(self.RESET_USER_KEY)
+        if user_id:
+            user = self.user_model.find_by("id", user_id)
+            if user:
+                try:
+                    self._send_password_reset_code(
+                        user_id, user.get("name") or "", email
+                    )
+                except Exception:
+                    current_app.logger.exception(
+                        "Could not resend password reset email to %s", email
+                    )
+                    flash(
+                        "We couldn't send a new code right now. Please try again shortly.",
+                        "error",
+                    )
+                    return redirect(url_for("auth.reset_code"))
+
+        flash(
+            f"If an account exists for {email}, we sent a new 6-digit reset code.",
+            "success",
+        )
+        return redirect(url_for("auth.reset_code"))
+
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def reset_password(self):
-        return render_template("reset-password.html")
+        user_id = session.get(self.RESET_VERIFIED_KEY)
+        if not user_id:
+            return self.flash_and_redirect(
+                "Verify your reset code first.", "error", "auth.forgot_password"
+            )
+        if request.method != "POST":
+            return render_template("reset-password.html", error="")
+
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirmPassword", "")
+        error = ""
+        if (
+            len(password) < 8
+            or not re.search(r"[A-Za-z]", password)
+            or not re.search(r"\d", password)
+        ):
+            error = (
+                "Password must be at least 8 characters and include a letter and a number."
+            )
+        elif password != confirm_password:
+            error = "Passwords do not match."
+        if error:
+            return render_template("reset-password.html", error=error), 400
+
+        self.user_model.change_password(user_id, password)
+        self._clear_password_reset()
+        return self.flash_and_redirect(
+            "Password updated! You can log in with your new password.",
+            "success",
+            "auth.login",
+        )
