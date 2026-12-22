@@ -594,6 +594,7 @@ body select.select-control {
 .btn-primary {
     background-color: var(--brand-blue);
     background-image: var(--brand-gradient);
+    background-origin: border-box;
     border: 1px solid transparent;
     color: #ffffff;
     box-shadow: 0 10px 22px -12px rgba(37, 99, 235, 0.65);
@@ -654,6 +655,7 @@ body select.select-control {
     color: #ffffff;
     background-color: var(--brand-blue);
     background-image: var(--brand-gradient);
+    background-origin: border-box;
     border: 1px solid transparent;
     box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.6);
 }
