@@ -120,10 +120,6 @@ html[data-theme="dark"] .top-header.is-scrolled {
   box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9);
 }
 
-html[data-theme="dark"] .brand-logo {
-  background: #ffffff;
-}
-
 html[data-theme="dark"] .page-footer,
 html[data-theme="dark"] .portal-body > .page-footer {
   background-color: rgba(16, 18, 21, 0.72);

@@ -453,12 +453,8 @@ body select.select-control {
 .brand-logo {
     width: 38px;
     height: 38px;
-    padding: 2px;
-    border-radius: 12px;
+    border-radius: 50%;
     object-fit: cover;
-    background: var(--bg-surface);
-    border: 1px solid rgba(37, 99, 235, 0.14);
-    box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.45);
 }
 
 .brand-name {
@@ -1210,7 +1206,6 @@ body select.select-control {
     .brand-logo {
         width: 32px;
         height: 32px;
-        border-radius: 10px;
     }
 
     .brand-name {
