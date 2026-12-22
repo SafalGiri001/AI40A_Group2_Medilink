@@ -10,7 +10,7 @@ from pymysql.err import OperationalError, ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
-from app.models.database import close_request_connection
+from app.models import close_request_connection
 
 
 CONTENT_SECURITY_POLICY = (

@@ -1,7 +1,6 @@
 import re
 
-from app.models.base_model import BaseModel
-from app.models.database import Database
+from app.models import BaseModel, Database
 
 SEVERITY_LABELS = {
     "high": "High risk",

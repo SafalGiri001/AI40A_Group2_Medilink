@@ -1,7 +1,6 @@
 from math import atan2, cos, radians, sin, sqrt
 
-from app.models.base_model import BaseModel
-from app.models.database import Database
+from app.models import BaseModel, Database
 from app.utils.opening_hours import is_open_now
 
 EARTH_RADIUS_KM = 6371

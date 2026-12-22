@@ -2,8 +2,7 @@ from datetime import date, datetime
 
 import pymysql
 
-from app.models.base_model import BaseModel
-from app.models.database import Database
+from app.models import BaseModel, Database
 
 REVIEW_ALREADY_EXISTS_ERROR = "You have already reviewed this doctor."
 

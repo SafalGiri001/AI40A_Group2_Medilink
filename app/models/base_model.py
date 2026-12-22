@@ -1,6 +1,6 @@
 import re
 from abc import ABC, abstractmethod
-from app.models.database import Database
+from app.models import Database
 
 VALID_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 

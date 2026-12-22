@@ -1,8 +1,8 @@
-from app.models.base_model import BaseModel
-from app.models.database import Database
-from app.models.trauma_center_model import (
+from app.models import (
     TRAUMA_CAPABILITY_LABELS,
     VERIFICATION_LABELS,
+    BaseModel,
+    Database,
     trauma_facility_tags,
 )
 

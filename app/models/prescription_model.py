@@ -1,5 +1,4 @@
-from app.models.base_model import BaseModel
-from app.models.database import Database
+from app.models import BaseModel, Database
 
 
 class PrescriptionModel(BaseModel):
