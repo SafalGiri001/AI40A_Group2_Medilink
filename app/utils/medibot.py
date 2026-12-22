@@ -49,8 +49,17 @@ SYSTEM_PROMPT = (
 )
 
 
-def _patterns(*expressions):
-    return tuple(re.compile(expression, re.IGNORECASE) for expression in expressions)
+class RulePatterns:
+    """Compile the regex patterns used by MediBot's safety and FAQ rules."""
+
+    @staticmethod
+    def compile_rules(*expressions):
+        return tuple(
+            re.compile(expression, re.IGNORECASE) for expression in expressions
+        )
+
+
+_patterns = RulePatterns.compile_rules
 
 
 AMBULANCE_SERVICE = {

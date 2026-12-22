@@ -32,8 +32,15 @@ ROUTE_CLASSES = (
 )
 
 
-def register_routes(app):
-    for route_class in ROUTE_CLASSES:
-        routes = route_class()
-        routes.register()
-        app.register_blueprint(routes.bp)
+class RouteRegistry:
+    """Register every feature blueprint on the Flask app."""
+
+    @staticmethod
+    def register_routes(app):
+        for route_class in ROUTE_CLASSES:
+            routes = route_class()
+            routes.register()
+            app.register_blueprint(routes.bp)
+
+
+register_routes = RouteRegistry.register_routes
