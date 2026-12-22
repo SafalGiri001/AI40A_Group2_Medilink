@@ -92,11 +92,11 @@ class VaultController(BaseController):
         mime = row.get("file_mime") or mimetypes.guess_type(
             row.get("file_name") or ""
         )[0] or ""
-        icon, tone = _record_icon(row.get("record_type"))
+        icon, tone = VaultController._record_icon(row.get("record_type"))
         record = dict(row)
         record.update(
             {
-                "display_date": _format_date(raw_record_date),
+                "display_date": VaultController._format_date(raw_record_date),
                 "date_iso": (
                     raw_record_date.isoformat()
                     if hasattr(raw_record_date, "isoformat")
@@ -182,7 +182,7 @@ class VaultController(BaseController):
                 "id": row["id"],
                 "title": row.get("title") or "",
                 "record_type": row.get("record_type") or "",
-                "display_date": _format_date(row.get("record_date")),
+                "display_date": VaultController._format_date(row.get("record_date")),
                 "date_iso": (
                     row.get("record_date").isoformat()
                     if hasattr(row.get("record_date"), "isoformat")
@@ -198,7 +198,7 @@ class VaultController(BaseController):
         for link in active_links:
             share_link = dict(link)
             share_link["expires_label"] = (
-                _format_date(link.get("expires_at")) or "No expiry"
+                VaultController._format_date(link.get("expires_at")) or "No expiry"
             )
             token = link.get("access_token")
             share_link["share_url"] = (
@@ -434,7 +434,7 @@ class VaultController(BaseController):
         for row in rows:
             if selected_ids and row.get("id") not in selected_ids:
                 continue
-            record_day = _as_date(row.get("record_date"))
+            record_day = VaultController._as_date(row.get("record_date"))
             if date_from and (not record_day or record_day < date_from):
                 continue
             if date_to and (not record_day or record_day > date_to):
@@ -452,7 +452,7 @@ class VaultController(BaseController):
                 row.get("title"),
                 row.get("record_type"),
                 row.get("facility") or "-",
-                _format_date(row.get("record_date")),
+                VaultController._format_date(row.get("record_date")),
                 row.get("file_name") or "No file",
             )
             for row in filtered
@@ -571,7 +571,7 @@ class VaultController(BaseController):
         link = self.vault_model.share_link_by_token(token)
         if not link:
             abort(404)
-        expires_at = _as_date(link.get("expires_at"))
+        expires_at = VaultController._as_date(link.get("expires_at"))
         if expires_at and expires_at < date.today():
             return render_template(
                 "shared-vault.html",
@@ -607,7 +607,7 @@ class VaultController(BaseController):
         link = self.vault_model.share_link_by_token(token)
         if not link:
             abort(404)
-        expires_at = _as_date(link.get("expires_at"))
+        expires_at = VaultController._as_date(link.get("expires_at"))
         if expires_at and expires_at < date.today():
             abort(404)
         rows = self.vault_model.records_for_share(link) or []
@@ -676,8 +676,3 @@ class VaultController(BaseController):
         else:
             flash("Share link not found.", "error")
         return redirect(url_for("vault.vault"))
-
-
-_format_date = VaultController._format_date
-_record_icon = VaultController._record_icon
-_as_date = VaultController._as_date

@@ -90,7 +90,7 @@ class MapController(BaseController):
             request_headers.update(headers)
         req = urllib.request.Request(url, data=data, headers=request_headers)
         with urllib.request.urlopen(
-            req, timeout=config.ROUTE_REQUEST_TIMEOUT, context=_ssl_context()
+            req, timeout=config.ROUTE_REQUEST_TIMEOUT, context=MapController._ssl_context()
         ) as response:
             return json.loads(response.read().decode("utf-8"))
 
@@ -173,8 +173,8 @@ class MapController(BaseController):
                 400,
             )
 
-        origin = _parse_lat_lng(request.args.get("from"))
-        destination = _parse_lat_lng(request.args.get("to"))
+        origin = MapController._parse_lat_lng(request.args.get("from"))
+        destination = MapController._parse_lat_lng(request.args.get("to"))
         if origin is None or destination is None:
             return (
                 jsonify({"error": "from and to must be lat,lng coordinates"}),
@@ -239,12 +239,12 @@ class MapController(BaseController):
             "?overview=full&geometries=geojson&steps=false&alternatives=false"
         )
         try:
-            payload = _fetch_json(url)
+            payload = MapController._fetch_json(url)
         except urllib.error.HTTPError as error:
             if 400 <= error.code < 500:
                 raise _RouteUnavailable("No route available for this mode.") from error
             raise
-        return _extract_osrm_route(payload)
+        return MapController._extract_osrm_route(payload)
 
     @staticmethod
     def _route_from_ors(origin, destination, mode_config):
@@ -264,12 +264,12 @@ class MapController(BaseController):
             "Accept": "application/json, application/geo+json",
         }
         try:
-            payload = _fetch_json(url, data=body, headers=headers)
+            payload = MapController._fetch_json(url, data=body, headers=headers)
         except urllib.error.HTTPError as error:
             if 400 <= error.code < 500 and error.code != 429:
                 raise _RouteUnavailable("No route available for this mode.") from error
             raise
-        return _extract_ors_route(payload)
+        return MapController._extract_ors_route(payload)
 
     def api_facilities(self):
         """US14 — map facilities served from the database, not hardcoded JS."""
@@ -296,10 +296,3 @@ class MapController(BaseController):
             open24=open24,
         )
         return jsonify({"hospitals": hospitals}), 200
-
-
-_parse_lat_lng = MapController._parse_lat_lng
-_ssl_context = MapController._ssl_context
-_fetch_json = MapController._fetch_json
-_extract_osrm_route = MapController._extract_osrm_route
-_extract_ors_route = MapController._extract_ors_route

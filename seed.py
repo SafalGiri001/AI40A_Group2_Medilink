@@ -1657,8 +1657,7 @@ class DoctorCatalog:
         return rows
 
 
-_doctor_profile = DoctorCatalog._doctor_profile
-DOCTORS = [_doctor_profile(*row) for row in DOCTOR_ROWS]
+DOCTORS = [DoctorCatalog._doctor_profile(*row) for row in DOCTOR_ROWS]
 _doctor_hospital_departments = DoctorCatalog._doctor_hospital_departments
 
 
@@ -1699,9 +1698,6 @@ class DoctorSlotSchedule:
 
 
 SLOT_TIMES = DoctorSlotSchedule.SLOT_TIMES
-SLOT_TYPES = DoctorSlotSchedule.SLOT_TYPES
-SLOT_STATUS_CYCLE = DoctorSlotSchedule.SLOT_STATUS_CYCLE
-SLOT_LOOKAHEAD_DAYS = DoctorSlotSchedule.SLOT_LOOKAHEAD_DAYS
 _missing_slot_entries = DoctorSlotSchedule._missing_slot_entries
 
 
@@ -1989,9 +1985,15 @@ class DatabaseSeeder:
                     (doctor_id, today),
                 )
                 slot_index = 0
-                for day, slot_time in _missing_slot_entries(date.today(), existing_slots):
-                    slot_status = SLOT_STATUS_CYCLE[slot_index % len(SLOT_STATUS_CYCLE)]
-                    slot_type = SLOT_TYPES[slot_index % len(SLOT_TYPES)]
+                for day, slot_time in DoctorSlotSchedule._missing_slot_entries(
+                    date.today(), existing_slots
+                ):
+                    slot_status = DoctorSlotSchedule.SLOT_STATUS_CYCLE[
+                        slot_index % len(DoctorSlotSchedule.SLOT_STATUS_CYCLE)
+                    ]
+                    slot_type = DoctorSlotSchedule.SLOT_TYPES[
+                        slot_index % len(DoctorSlotSchedule.SLOT_TYPES)
+                    ]
                     db.execute(
                         "INSERT INTO doctor_slots "
                         "(doctor_id, slot_month, slot_day, slot_month_short, slot_date, "
@@ -2012,7 +2014,7 @@ class DatabaseSeeder:
                     added_slots += 1
 
             department_orders = {}
-            for department in _doctor_hospital_departments():
+            for department in DoctorCatalog._doctor_hospital_departments():
                 hospital = db.fetch_one(
                     "SELECT id FROM hospitals WHERE name = %s",
                     (department["hospital"],),
@@ -2229,7 +2231,9 @@ class DatabaseSeeder:
                     raise RuntimeError(
                         f"directory hospital missing after upsert: {item['name']}"
                     )
-                _sync_directory_hospital_children(db, hospital["id"], item)
+                DatabaseSeeder._sync_directory_hospital_children(
+                    db, hospital["id"], item
+                )
 
             if verbose:
                 print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
@@ -2265,11 +2269,13 @@ class DatabaseSeeder:
     @staticmethod
     def _remove_non_sample_rows(db):
         """Delete seeded rows that are not part of the sample data."""
-        _delete_missing_rows(db, "specialties", "name", list(SPECIALTIES))
-        _delete_missing_rows(
+        DatabaseSeeder._delete_missing_rows(
+            db, "specialties", "name", list(SPECIALTIES)
+        )
+        DatabaseSeeder._delete_missing_rows(
             db, "doctors", "full_name", [doc["full_name"] for doc in DOCTORS]
         )
-        _delete_missing_rows(
+        DatabaseSeeder._delete_missing_rows(
             db, "trauma_centers", "name", [item["name"] for item in TRAUMA_HOSPITALS]
         )
 
@@ -2293,12 +2299,12 @@ class DatabaseSeeder:
         try:
             with db.transaction():
                 if reset:
-                    _remove_non_sample_rows(db)
-                seed_specialties(db)
-                seed_doctors(db, verbose=False)
-                seed_trauma_centers(db, verbose=False)
-                seed_directory_hospitals(db, verbose=False)
-                _remove_stale_hospital_duplicates(db)
+                    DatabaseSeeder._remove_non_sample_rows(db)
+                DatabaseSeeder.seed_specialties(db)
+                DatabaseSeeder.seed_doctors(db, verbose=False)
+                DatabaseSeeder.seed_trauma_centers(db, verbose=False)
+                DatabaseSeeder.seed_directory_hospitals(db, verbose=False)
+                DatabaseSeeder._remove_stale_hospital_duplicates(db)
         finally:
             db.close()
 
@@ -2419,13 +2425,13 @@ class DatabaseSeeder:
     def seed_database(reset=False):
         """Create any missing tables, then insert or update the sample data."""
         Database.create_tables()
-        sync_seed_data(reset=reset)
-        seed_users()
-        link_missing_patients()
-        seed_emergency_contacts()
-        seed_drug_interactions()
-        seed_first_aid_guides()
-        seed_health_history()
+        DatabaseSeeder.sync_seed_data(reset=reset)
+        DatabaseSeeder.seed_users()
+        DatabaseSeeder.link_missing_patients()
+        DatabaseSeeder.seed_emergency_contacts()
+        DatabaseSeeder.seed_drug_interactions()
+        DatabaseSeeder.seed_first_aid_guides()
+        DatabaseSeeder.seed_health_history()
 
         print(
             f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties and "
@@ -2443,30 +2449,18 @@ class SeedCli:
             action="store_true",
             help="Delete doctors, specialties and trauma centers that are not sample data.",
         )
-        seed_database(reset=parser.parse_args().reset)
+        DatabaseSeeder.seed_database(reset=parser.parse_args().reset)
         print("\nDemo logins:")
         for name, email, password, role in DEMO_USERS:
             print(f"  {email} / {password}")
 
 
-seed_users = DatabaseSeeder.seed_users
-link_missing_patients = DatabaseSeeder.link_missing_patients
-seed_emergency_contacts = DatabaseSeeder.seed_emergency_contacts
-seed_doctors = DatabaseSeeder.seed_doctors
 seed_trauma_centers = DatabaseSeeder.seed_trauma_centers
 seed_directory_hospitals = DatabaseSeeder.seed_directory_hospitals
-seed_specialties = DatabaseSeeder.seed_specialties
 sync_seed_data = DatabaseSeeder.sync_seed_data
-seed_first_aid_guides = DatabaseSeeder.seed_first_aid_guides
-seed_drug_interactions = DatabaseSeeder.seed_drug_interactions
-seed_health_history = DatabaseSeeder.seed_health_history
-seed_database = DatabaseSeeder.seed_database
-_sync_directory_hospital_children = DatabaseSeeder._sync_directory_hospital_children
-_delete_missing_rows = DatabaseSeeder._delete_missing_rows
 _remove_non_sample_rows = DatabaseSeeder._remove_non_sample_rows
 _remove_stale_hospital_duplicates = DatabaseSeeder._remove_stale_hospital_duplicates
-main = SeedCli.main
 
 
 if __name__ == "__main__":
-    main()
+    SeedCli.main()

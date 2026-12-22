@@ -68,6 +68,3 @@ class BaseModel(ABC):
             db.execute(f"DELETE FROM {self.table} WHERE id = %s", (record_id,))
         finally:
             db.close()
-
-
-check_name = BaseModel.check_name

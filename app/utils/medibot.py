@@ -59,9 +59,6 @@ class RulePatterns:
         )
 
 
-_patterns = RulePatterns.compile_rules
-
-
 AMBULANCE_SERVICE = {
     "key": "ambulance",
     "sentence": "Call 102 (National Ambulance Service) for an ambulance immediately.",
@@ -87,7 +84,7 @@ PEDIATRIC_SERVICE = {
     "sentence": "For a child, call the Pediatric Emergency Ward at 4411550.",
 }
 
-EMERGENCY_PATTERNS = _patterns(
+EMERGENCY_PATTERNS = RulePatterns.compile_rules(
     r"\bemergency\b",
     r"\bambulance\b",
     r"\bchest (?:pain|tightness|pressure)\b",
@@ -107,7 +104,7 @@ EMERGENCY_PATTERNS = _patterns(
 EMERGENCY_RULES = (
     {
         "key": "self_harm",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:suicide|suicidal|kill myself|self[- ]harm|end my life|"
             r"want to die|hurt myself)\b",
         ),
@@ -117,7 +114,7 @@ EMERGENCY_RULES = (
     },
     {
         "key": "poisoning",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:overdose|poisoned|poisoning|poison control)\b",
             r"\b(?:swallowed|drank|ate|took)\b.{0,30}\b(?:poison|bleach|"
             r"chemical|detergent|pesticide|button battery|too many)\b",
@@ -128,7 +125,7 @@ EMERGENCY_RULES = (
     },
     {
         "key": "cardiac",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bchest (?:pain|tightness|pressure)\b",
             r"\b(?:heart attack|cardiac arrest|cardiac emergency)\b",
         ),
@@ -138,7 +135,7 @@ EMERGENCY_RULES = (
     },
     {
         "key": "trauma",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:severe|heavy|uncontrolled) bleeding\b",
             r"\bbleeding (?:heavily|a lot|won't stop)\b",
             r"\b(?:severe head injury|major accident|car accident|road accident|"
@@ -151,7 +148,7 @@ EMERGENCY_RULES = (
     },
     {
         "key": "pediatric",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bpediatric emergency\b",
             r"\b(?:child|children|infant|baby|toddler|kid)\b(?=.*\b(?:poison|"
             r"overdose|seizure|unconscious|unresponsive|not breathing|can'?t "
@@ -164,7 +161,7 @@ EMERGENCY_RULES = (
     },
     {
         "key": "critical",
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:can't|cannot|can not|hard to|difficulty|trouble) breath(?:e|ing)?\b",
             r"\b(?:shortness of breath|not breathing|stopped breathing|choking|choked)\b",
             r"\b(?:unconscious|passed out|unresponsive|fainted)\b",
@@ -181,7 +178,7 @@ EMERGENCY_RULES = (
 
 FAQ_RULES = (
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:find|search|look for|see|choose)\b.{0,30}\bdoctors?\b",
             r"\bdoctor (?:search|directory|profile|list)\b",
             r"\b(?:cardiologist|dermatologist|pediatrician|gynecologist|"
@@ -195,7 +192,7 @@ FAQ_RULES = (
         "label": "Find a Doctor",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bhospital (?:directory|search|list)\b",
             r"\b(?:find|search|browse|list) hospitals\b",
         ),
@@ -207,7 +204,7 @@ FAQ_RULES = (
         "label": "Hospital Directory",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:facility|interactive) map\b",
             r"\b(?:nearest|closest|nearby)\b.{0,25}\b(?:hospital|pharmacy|clinic|"
             r"trauma cent(?:er|re)|facility)\b",
@@ -225,7 +222,7 @@ FAQ_RULES = (
         "label": "Facility Map",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:prescription|medicine|drug)s?\s+"
             r"(?:checker|check|interactions?|conflicts?)\b",
             r"\b(?:interactions?|conflicts?)\b.{0,30}\b(?:medicines?|drugs?|prescriptions?)\b",
@@ -240,7 +237,7 @@ FAQ_RULES = (
         "label": "Prescription Checker",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bupload\b.{0,30}\bprescription\b",
             r"\b(?:add|scan|save)\b.{0,20}\bprescription\b",
         ),
@@ -252,7 +249,7 @@ FAQ_RULES = (
         "label": "Upload a Prescription",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bprescription (?:records?|history)\b",
             r"\b(?:my|saved|view|see)\b.{0,15}\bprescriptions?\b",
         ),
@@ -264,7 +261,7 @@ FAQ_RULES = (
         "label": "Prescription Records",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\b(?:health|medical) history\b",
             r"\b(?:past conditions|past diagnoses)\b",
         ),
@@ -276,7 +273,7 @@ FAQ_RULES = (
         "label": "Health History",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\breport vault\b",
             r"\b(?:medical|health) reports?\b",
             r"\b(?:upload|share|view)\b.{0,20}\breports?\b",
@@ -290,7 +287,7 @@ FAQ_RULES = (
         "label": "My Health",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bfirst aid\b",
             r"\b(?:cpr|burns?|sprains?|nosebleeds?|fractures?)\b",
         ),
@@ -302,7 +299,7 @@ FAQ_RULES = (
         "label": "First Aid",
     },
     {
-        "patterns": _patterns(
+        "patterns": RulePatterns.compile_rules(
             r"\bprofile\b",
             r"\b(?:change|update)\b.{0,20}\b(?:password|account details|allergies)\b",
         ),
@@ -434,7 +431,7 @@ class MediBot:
             }
 
         return {
-            "reply": generate_reply(message, history),
+            "reply": cls.generate_reply(message, history),
             "intent": "health",
             "emergency": False,
             "link_endpoint": None,
@@ -538,14 +535,7 @@ class MediBot:
 
 
 normalize_history = MediBot.normalize_history
-_normalize = MediBot._normalize
-_matching_emergency_rules = MediBot._matching_emergency_rules
 is_emergency = MediBot.is_emergency
-emergency_reply = MediBot.emergency_reply
 find_faq = MediBot.find_faq
 answer_message = MediBot.answer_message
-_ssl_context = MediBot._ssl_context
-_provider_url = MediBot._provider_url
-_build_payload = MediBot._build_payload
-_extract_reply = MediBot._extract_reply
 generate_reply = MediBot.generate_reply

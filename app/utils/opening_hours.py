@@ -94,10 +94,4 @@ class OpeningHours:
 
 
 NEPAL_TZ = OpeningHours.NEPAL_TZ
-DAY_ORDER = OpeningHours.DAY_ORDER
-DAY_PATTERN = OpeningHours.DAY_PATTERN
-TIME_RANGE_PATTERN = OpeningHours.TIME_RANGE_PATTERN
-TIME_PATTERN = OpeningHours.TIME_PATTERN
-_parse_days = OpeningHours._parse_days
-_parse_minutes = OpeningHours._parse_minutes
 is_open_now = OpeningHours.is_open_now

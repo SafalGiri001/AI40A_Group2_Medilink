@@ -394,6 +394,3 @@ class DoctorModel(BaseModel):
             }, None
         finally:
             db.close()
-
-
-_slot_sort_key = DoctorModel._slot_sort_key

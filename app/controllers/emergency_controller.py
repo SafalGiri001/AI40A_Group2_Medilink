@@ -56,12 +56,12 @@ class EmergencyController(BaseController):
 
     @staticmethod
     def make_emergency_token(user_id, version):
-        return _serializer().dumps({"uid": int(user_id), "v": int(version)})
+        return EmergencyController._serializer().dumps({"uid": int(user_id), "v": int(version)})
 
     @staticmethod
     def read_emergency_token(token):
         try:
-            data = _serializer().loads(token)
+            data = EmergencyController._serializer().loads(token)
         except BadData:
             return None
         if not isinstance(data, dict):
@@ -319,7 +319,7 @@ class EmergencyController(BaseController):
             format="png",
             download=download,
         )
-        png = _qr_png_bytes(qr.get_matrix(), scale=10)
+        png = EmergencyController._qr_png_bytes(qr.get_matrix(), scale=10)
         response = Response(png, mimetype="image/png")
         response.headers["Cache-Control"] = "no-store"
         if download:
@@ -329,7 +329,7 @@ class EmergencyController(BaseController):
         return response
 
     def _qr_for_token(self, token, image_format):
-        parsed = read_emergency_token(token)
+        parsed = EmergencyController.read_emergency_token(token)
         if parsed is None:
             self._audit(
                 "qr_image_fetch_rejected",
@@ -368,7 +368,7 @@ class EmergencyController(BaseController):
             box_size=10,
             border=4,
         )
-        qr.add_data(_emergency_qr_text(profile))
+        qr.add_data(EmergencyController._emergency_qr_text(profile))
         qr.make(fit=True)
         return qr, user_id, token_version
 
@@ -376,10 +376,10 @@ class EmergencyController(BaseController):
         row = self.user_model.find_emergency_profile(user_id)
         profile = self._profile_from_row(row or {})
         token_version = int((row or {}).get("emergency_qr_version") or 0)
-        token = make_emergency_token(user_id, token_version)
+        token = EmergencyController.make_emergency_token(user_id, token_version)
         self._audit("qr_page_render", user_id, token_version=token_version)
         cache_key = hashlib.sha256(
-            _emergency_qr_text(profile).encode("utf-8")
+            EmergencyController._emergency_qr_text(profile).encode("utf-8")
         ).hexdigest()[:10]
         return render_template(
             "emergency-qr.html",
@@ -481,10 +481,3 @@ class EmergencyController(BaseController):
             ).strip(),
             "emergency_updated_at": row.get("emergency_updated_at"),
         }
-
-
-_serializer = EmergencyController._serializer
-make_emergency_token = EmergencyController.make_emergency_token
-read_emergency_token = EmergencyController.read_emergency_token
-_emergency_qr_text = EmergencyController._emergency_qr_text
-_qr_png_bytes = EmergencyController._qr_png_bytes

@@ -91,4 +91,3 @@ class TraumaCenterModel(BaseModel):
 
 
 trauma_facility_tags = TraumaCenterModel.trauma_facility_tags
-haversine_km = TraumaCenterModel.haversine_km

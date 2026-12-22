@@ -1856,8 +1856,4 @@ class Database:
             )
 
 
-_ssl_options = Database._ssl_options
-_connect = Database._connect
 close_request_connection = Database.close_request_connection
-_check_schema_conflict = Database._check_schema_conflict
-_ensure_unique_key = Database._ensure_unique_key

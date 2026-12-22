@@ -351,7 +351,7 @@ class MediBotEndpointTests(unittest.TestCase):
         self.assertIn(str(medibot.MAX_HISTORY_ITEMS), response.get_json()["error"])
 
     def test_emergency_words_return_emergency_link_without_provider(self):
-        with patch("app.utils.medibot.generate_reply") as provider:
+        with patch("app.utils.medibot.MediBot.generate_reply") as provider:
             response = self.post(
                 {"message": "I have severe chest pain and can't breathe"}
             )
@@ -370,7 +370,7 @@ class MediBotEndpointTests(unittest.TestCase):
         provider.assert_not_called()
 
     def test_emergency_endpoint_tailors_numbers_to_situation(self):
-        with patch("app.utils.medibot.generate_reply") as provider:
+        with patch("app.utils.medibot.MediBot.generate_reply") as provider:
             response = self.post({"message": "My child swallowed poison"})
 
         self.assertEqual(response.status_code, 200)
@@ -402,7 +402,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
         for message, label, url in cases:
             with self.subTest(message=message), patch(
-                "app.utils.medibot.generate_reply"
+                "app.utils.medibot.MediBot.generate_reply"
             ) as provider:
                 response = self.post({"message": message})
 
@@ -418,7 +418,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_health_question_uses_provider_and_returns_disclaimer(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             return_value="Rest and drink fluids. Seek care if symptoms worsen.",
         ) as provider:
             response = self.post(
@@ -443,7 +443,7 @@ class MediBotEndpointTests(unittest.TestCase):
             {"role": "assistant", "text": "Ibuprofen can upset the stomach."},
         ]
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             return_value="Take it with food and follow the label.",
         ) as provider:
             response = self.post(
@@ -458,7 +458,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_provider_failure_returns_clear_unavailable_message(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             side_effect=medibot.MediBotUnavailableError("down"),
         ):
             response = self.post({"message": "What helps a sore throat?"})
@@ -474,7 +474,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_emergency_reply_still_works_when_provider_is_down(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             side_effect=medibot.MediBotUnavailableError("down"),
         ) as provider:
             response = self.post({"message": "I am bleeding heavily"})

@@ -81,7 +81,7 @@ class AppFactory:
     @staticmethod
     def too_many_requests(error):
         """Keep the login page for browser form posts, return JSON for API clients."""
-        if _wants_json():
+        if AppFactory._wants_json():
             return jsonify(
                 {
                     "errors": {
@@ -153,7 +153,7 @@ class AppFactory:
         app.config["LOG_FILE"] = config.LOG_FILE
         max_upload_mb = max(int(config.MAX_CONTENT_LENGTH_MB), 1)
         app.config["MAX_CONTENT_LENGTH"] = max_upload_mb * 1024 * 1024
-        app.after_request(add_security_headers)
+        app.after_request(AppFactory.add_security_headers)
 
         app.teardown_appcontext(close_request_connection)
 
@@ -164,12 +164,12 @@ class AppFactory:
         def inject_current_year():
             return {"current_year": datetime.now().year}
 
-        app.register_error_handler(429, too_many_requests)
+        app.register_error_handler(429, AppFactory.too_many_requests)
 
         @app.errorhandler(CSRFError)
         def csrf_error(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     403,
                     "csrf",
                     "Your session expired or the request could not be verified.",
@@ -178,40 +178,40 @@ class AppFactory:
 
         @app.errorhandler(400)
         def bad_request(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     400, "bad_request", "The request could not be processed."
                 )
             return error
 
         @app.errorhandler(403)
         def forbidden(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     403, "forbidden", "You do not have access to this resource."
                 )
             return render_template("errors/403.html"), 403
 
         @app.errorhandler(404)
         def page_not_found(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     404, "not_found", "The requested resource was not found."
                 )
             return render_template("errors/404.html"), 404
 
         @app.errorhandler(405)
         def method_not_allowed(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     405, "method_not_allowed", "That HTTP method is not allowed here."
                 )
             return render_template("errors/405.html"), 405
 
         @app.errorhandler(413)
         def payload_too_large(error):
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     413,
                     "payload_too_large",
                     "The uploaded file or request is too large.",
@@ -227,8 +227,8 @@ class AppFactory:
                 original or error,
                 exc_info=original,
             )
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     500,
                     "server_error",
                     "Something went wrong on our side. Please try again.",
@@ -242,8 +242,8 @@ class AppFactory:
             if code not in (1146, 1054):
                 return internal_server_error(error)
 
-            if _wants_json():
-                return _json_error(
+            if AppFactory._wants_json():
+                return AppFactory._json_error(
                     503,
                     "setup_required",
                     "The database setup is incomplete. Please contact support.",
@@ -262,17 +262,17 @@ class AppFactory:
         )
         def seed_command(reset):
             """Insert or update the sample doctor and trauma center data."""
-            from seed import seed_database
+            from seed import DatabaseSeeder
 
-            seed_database(reset=reset)
+            DatabaseSeeder.seed_database(reset=reset)
 
-        configure_logging(app)
+        AppFactory.configure_logging(app)
 
         if config.SYNC_SEED_ON_START:
-            from seed import sync_seed_data
+            from seed import DatabaseSeeder
 
             try:
-                sync_seed_data()
+                DatabaseSeeder.sync_seed_data()
             except Exception:
                 app.logger.exception("Seed sync failed; starting without it.")
 
@@ -280,8 +280,5 @@ class AppFactory:
 
 
 add_security_headers = AppFactory.add_security_headers
-_wants_json = AppFactory._wants_json
-_json_error = AppFactory._json_error
 too_many_requests = AppFactory.too_many_requests
-configure_logging = AppFactory.configure_logging
 create_app = AppFactory.create_app

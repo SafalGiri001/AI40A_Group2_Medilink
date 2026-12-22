@@ -308,11 +308,13 @@ class DirectoryHospitalSeedTests(unittest.TestCase):
 
         fake_db = _TransactionDB()
         with patch.object(seed, "Database", return_value=fake_db), patch.object(
-            seed, "seed_specialties"
-        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
-            seed, "seed_trauma_centers"
+            seed.DatabaseSeeder, "seed_specialties"
+        ) as specialties, patch.object(
+            seed.DatabaseSeeder, "seed_doctors"
+        ) as doctors, patch.object(
+            seed.DatabaseSeeder, "seed_trauma_centers"
         ) as trauma, patch.object(
-            seed, "seed_directory_hospitals"
+            seed.DatabaseSeeder, "seed_directory_hospitals"
         ) as directory:
             seed.sync_seed_data()
 

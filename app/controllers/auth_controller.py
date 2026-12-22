@@ -101,7 +101,7 @@ class AuthController(BaseController):
             "fullName", "email", "password", "confirmPassword"
         )
         email = email.lower()
-        terms_accepted = _is_terms_accepted(request.form.get("terms"))
+        terms_accepted = AuthController._is_terms_accepted(request.form.get("terms"))
 
         form_data = {"fullName": full_name, "email": email, "terms": terms_accepted}
 
@@ -167,7 +167,7 @@ class AuthController(BaseController):
         email = raw_fields["email"].strip().lower()
         password = raw_fields["password"]
         confirm_password = raw_fields["confirmPassword"]
-        terms_accepted = _is_terms_accepted(data.get("terms"))
+        terms_accepted = AuthController._is_terms_accepted(data.get("terms"))
 
         errors = self.validate_registration(
             full_name, email, password, confirm_password
@@ -210,6 +210,3 @@ class AuthController(BaseController):
 
     def reset_password(self):
         return render_template("reset-password.html")
-
-
-_is_terms_accepted = AuthController._is_terms_accepted

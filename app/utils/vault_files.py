@@ -113,12 +113,4 @@ class VaultFiles:
         }
 
 
-ALLOWED_UPLOAD_EXTENSIONS = VaultFiles.ALLOWED_UPLOAD_EXTENSIONS
-MAX_UPLOAD_BYTES = VaultFiles.MAX_UPLOAD_BYTES
-UPLOAD_TYPE_MESSAGE = VaultFiles.UPLOAD_TYPE_MESSAGE
-_EICAR = VaultFiles._EICAR
-_MALWARE_SIGNATURES = VaultFiles._MALWARE_SIGNATURES
-detect_mime = VaultFiles.detect_mime
-_looks_like_executable = VaultFiles._looks_like_executable
-scan_upload = VaultFiles.scan_upload
 validate_upload = VaultFiles.validate_upload

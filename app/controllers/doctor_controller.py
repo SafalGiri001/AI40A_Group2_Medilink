@@ -31,7 +31,7 @@ class DoctorController(BaseController):
         doctors = self.doctor_model.search(keyword, specialty)
         for doctor in doctors:
             doctor["slots_today"] = int(doctor.get("slots_today") or 0)
-            doctor["next_slot_label"] = _format_slot_date(
+            doctor["next_slot_label"] = DoctorController._format_slot_date(
                 doctor.get("next_slot_date")
             )
 
@@ -155,6 +155,3 @@ class DoctorController(BaseController):
             return jsonify({"error": error}), status
 
         return jsonify({"review": review}), 201
-
-
-_format_slot_date = DoctorController._format_slot_date

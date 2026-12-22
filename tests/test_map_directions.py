@@ -79,7 +79,7 @@ class MapDirectionsApiTests(unittest.TestCase):
 
         for mode, (profile, adjusted_duration) in expected.items():
             with self.subTest(mode=mode), patch.object(
-                map_controller, "_fetch_json", return_value=OSRM_PAYLOAD
+                MapController, "_fetch_json", return_value=OSRM_PAYLOAD
             ) as fetch_json, patch.object(map_controller.config, "OPENROUTE_API_KEY", ""):
                 response = self.client.get(
                     "/api/directions"
@@ -132,7 +132,7 @@ class MapDirectionsApiTests(unittest.TestCase):
 
         for mode, (profile, adjusted_duration) in expected.items():
             with self.subTest(mode=mode), patch.object(
-                map_controller, "_fetch_json", return_value=ORS_PAYLOAD
+                MapController, "_fetch_json", return_value=ORS_PAYLOAD
             ) as fetch_json, patch.object(
                 map_controller.config, "OPENROUTE_API_KEY", "test-key"
             ):
@@ -166,7 +166,7 @@ class MapDirectionsApiTests(unittest.TestCase):
 
     def test_unavailable_routes_return_404(self):
         with patch.object(
-            map_controller,
+            MapController,
             "_fetch_json",
             return_value={"code": "NoRoute", "routes": []},
         ), patch.object(map_controller.config, "OPENROUTE_API_KEY", ""):
@@ -180,7 +180,7 @@ class MapDirectionsApiTests(unittest.TestCase):
 
     def test_provider_client_error_is_unavailable_and_server_error_is_502(self):
         with patch.object(
-            map_controller,
+            MapController,
             "_fetch_json",
             side_effect=urllib.error.HTTPError(
                 "https://routing.example", 400, "Bad Request", {}, io.BytesIO(b"")
@@ -193,7 +193,7 @@ class MapDirectionsApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 404)
 
         with patch.object(
-            map_controller,
+            MapController,
             "_fetch_json",
             side_effect=urllib.error.HTTPError(
                 "https://routing.example", 500, "Server Error", {}, io.BytesIO(b"")

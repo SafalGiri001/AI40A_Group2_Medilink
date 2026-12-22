@@ -83,7 +83,9 @@ class DashboardController(BaseController):
         today_date = date.today()
         upcoming = []
         for appointment in appointments:
-            appointment_day = _parse_date(appointment.get("appointment_date"))
+            appointment_day = DashboardController._parse_date(
+                appointment.get("appointment_date")
+            )
             status = str(appointment.get("status") or "").strip().lower()
             if (
                 appointment_day
@@ -100,7 +102,9 @@ class DashboardController(BaseController):
 
         reminders = []
         for appointment in upcoming[:3]:
-            when = _format_date(appointment.get("appointment_date"))
+            when = DashboardController._format_date(
+                appointment.get("appointment_date")
+            )
             appointment_time = (appointment.get("appointment_time") or "").strip()
             if appointment_time:
                 when = f"{when} at {appointment_time}"
@@ -112,7 +116,9 @@ class DashboardController(BaseController):
                         f"{appointment.get('consultation_type') or 'Appointment'} "
                         f"with {appointment.get('doctor_name') or 'your doctor'}"
                     ),
-                    "meta": _join([when, appointment.get("hospital_name")]),
+                    "meta": DashboardController._join(
+                        [when, appointment.get("hospital_name")]
+                    ),
                 }
             )
         for prescription in prescriptions[:2]:
@@ -129,7 +135,7 @@ class DashboardController(BaseController):
                     "pill_class": "pill-green",
                     "badge": "Medicine",
                     "title": medicine or "Prescription",
-                    "meta": _join(
+                    "meta": DashboardController._join(
                         [
                             prescription.get("frequency"),
                             prescription.get("instructions"),
@@ -145,7 +151,7 @@ class DashboardController(BaseController):
                 {
                     "title": record.get("title") or "Medical report",
                     "provider": record.get("facility") or "—",
-                    "date": _format_date(record.get("record_date")),
+                    "date": DashboardController._format_date(record.get("record_date")),
                     "sort": str(record.get("record_date") or "")[:10],
                     "category": record.get("record_type") or "Report",
                 }
@@ -163,7 +169,9 @@ class DashboardController(BaseController):
                 {
                     "title": medicine or "Prescription",
                     "provider": prescription.get("prescribed_by") or "—",
-                    "date": _format_date(prescription.get("prescribed_date")),
+                    "date": DashboardController._format_date(
+                        prescription.get("prescribed_date")
+                    ),
                     "sort": str(prescription.get("prescribed_date") or "")[:10],
                     "category": "Prescription",
                 }
@@ -176,7 +184,9 @@ class DashboardController(BaseController):
                         f"with {appointment.get('doctor_name') or 'Doctor'}"
                     ),
                     "provider": appointment.get("hospital_name") or "—",
-                    "date": _format_date(appointment.get("appointment_date")),
+                    "date": DashboardController._format_date(
+                        appointment.get("appointment_date")
+                    ),
                     "sort": str(appointment.get("appointment_date") or "")[:10],
                     "category": "Appointment",
                 }
@@ -184,8 +194,10 @@ class DashboardController(BaseController):
         activity.sort(key=lambda item: item["sort"], reverse=True)
 
         if upcoming:
-            upcoming_meta = f"Next: {_format_date(upcoming[0].get('appointment_date'))}"
-            next_appointment_at = _next_appointment_iso(upcoming[0])
+            upcoming_meta = (
+                f"Next: {DashboardController._format_date(upcoming[0].get('appointment_date'))}"
+            )
+            next_appointment_at = DashboardController._next_appointment_iso(upcoming[0])
         else:
             upcoming_meta = "No appointments booked"
             next_appointment_at = ""
@@ -230,7 +242,9 @@ class DashboardController(BaseController):
             recent_reports=[
                 {
                     **record,
-                    "display_date": _format_date(record.get("record_date")),
+                    "display_date": DashboardController._format_date(
+                        record.get("record_date")
+                    ),
                 }
                 for record in records[:3]
             ],
@@ -244,10 +258,3 @@ class DashboardController(BaseController):
             reminders=reminders,
             activity=activity[:6],
         )
-
-
-_parse_date = DashboardController._parse_date
-_format_date = DashboardController._format_date
-_join = DashboardController._join
-_parse_time_24h = DashboardController._parse_time_24h
-_next_appointment_iso = DashboardController._next_appointment_iso

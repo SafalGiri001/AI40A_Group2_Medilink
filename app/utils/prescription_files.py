@@ -90,9 +90,6 @@ class PrescriptionFiles:
             os.remove(path)
 
 
-ALLOWED_EXTENSIONS = PrescriptionFiles.ALLOWED_EXTENSIONS
-SIGNATURES = PrescriptionFiles.SIGNATURES
-upload_dir = PrescriptionFiles.upload_dir
 read_document = PrescriptionFiles.read_document
 save_document = PrescriptionFiles.save_document
 document_path = PrescriptionFiles.document_path

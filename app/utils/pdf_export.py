@@ -329,20 +329,4 @@ class PdfExporter:
         return bytes(output)
 
 
-PDF_PADDING = PdfExporter.PDF_PADDING
-PAGE_WIDTH = PdfExporter.PAGE_WIDTH
-PAGE_HEIGHT = PdfExporter.PAGE_HEIGHT
-MARGIN = PdfExporter.MARGIN
-ROW_HEIGHT = PdfExporter.ROW_HEIGHT
-TABLE_COLUMNS = PdfExporter.TABLE_COLUMNS
-_rc4 = PdfExporter._rc4
-_pad_password = PdfExporter._pad_password
-_owner_value = PdfExporter._owner_value
-_file_key = PdfExporter._file_key
-_user_value = PdfExporter._user_value
-_object_key = PdfExporter._object_key
-_ascii = PdfExporter._ascii
-_text_command = PdfExporter._text_command
-_line_command = PdfExporter._line_command
-_build_page_streams = PdfExporter._build_page_streams
 build_encrypted_pdf = PdfExporter.build_encrypted_pdf
