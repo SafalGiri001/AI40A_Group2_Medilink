@@ -188,11 +188,6 @@ html[data-theme="dark"] .emblem-frame {
   border-color: var(--border-color);
 }
 
-html[data-theme="dark"] .health-tip-card {
-  border-color: rgba(96, 165, 250, 0.22);
-  background-image: linear-gradient(120deg, rgba(37, 99, 235, 0.16), rgba(96, 165, 250, 0.08));
-}
-
 html[data-theme="dark"] .live-status-pill {
   background: rgba(21, 23, 26, 0.78);
   box-shadow: none;
