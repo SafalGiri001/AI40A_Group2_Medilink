@@ -72,3 +72,15 @@ OSRM_CAR_URL = os.getenv(
     "https://routing.openstreetmap.de/routed-car/route/v1/driving",
 ).rstrip("/")
 ROUTE_REQUEST_TIMEOUT = float(os.getenv("ROUTE_REQUEST_TIMEOUT", "10"))
+
+# MediBot chat assistant. The provider key stays server-side and is never
+# exposed to templates or committed to the repository.
+MEDIBOT_API_KEY = os.getenv("MEDIBOT_API_KEY", "")
+MEDIBOT_API_URL = os.getenv(
+    "MEDIBOT_API_URL",
+    "https://generativelanguage.googleapis.com/v1beta",
+).rstrip("/")
+MEDIBOT_MODEL = os.getenv("MEDIBOT_MODEL", "gemini-3.5-flash-lite")
+MEDIBOT_TIMEOUT = float(os.getenv("MEDIBOT_TIMEOUT", "10"))
+MEDIBOT_MAX_MESSAGE = int(os.getenv("MEDIBOT_MAX_MESSAGE", "1000"))
+MEDIBOT_RATE_LIMIT = os.getenv("MEDIBOT_RATE_LIMIT", "20 per minute")

@@ -159,6 +159,11 @@ def create_app():
     map_routes.register()
     app.register_blueprint(map_routes.bp)
 
+    from app.routes.medibot_routes import MediBotRoutes
+    medibot_routes = MediBotRoutes()
+    medibot_routes.register()
+    app.register_blueprint(medibot_routes.bp)
+
     from app.routes.pages_routes import PagesRoutes
     pages_routes = PagesRoutes()
     pages_routes.register()
