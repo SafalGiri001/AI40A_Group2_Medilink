@@ -38,10 +38,9 @@ class PrescriptionRecordsController(BaseController):
         self.prescription_model = PrescriptionModel()
 
     def dashboard(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to view your prescriptions.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to view your prescriptions.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         search = request.args.get("q", "").strip()
@@ -61,10 +60,9 @@ class PrescriptionRecordsController(BaseController):
         )
 
     def upload(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to upload a prescription.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to upload a prescription.")
+        if denied:
+            return denied
 
         if request.method == "GET":
             return render_template(
@@ -119,10 +117,9 @@ class PrescriptionRecordsController(BaseController):
         )
 
     def details(self, prescription_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to view your prescriptions.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to view your prescriptions.")
+        if denied:
+            return denied
 
         prescription = self.prescription_model.get_for_user(
             self.get_current_user_id(), prescription_id
@@ -138,10 +135,9 @@ class PrescriptionRecordsController(BaseController):
         )
 
     def edit(self, prescription_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to edit your prescriptions.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to edit your prescriptions.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         prescription = self.prescription_model.get_for_user(user_id, prescription_id)
@@ -210,10 +206,9 @@ class PrescriptionRecordsController(BaseController):
         )
 
     def delete(self, prescription_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to delete your prescriptions.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to delete your prescriptions.")
+        if denied:
+            return denied
 
         stored_name = self.prescription_model.delete(
             self.get_current_user_id(), prescription_id
@@ -226,10 +221,9 @@ class PrescriptionRecordsController(BaseController):
         return redirect(url_for("prescription_records.dashboard"))
 
     def document(self, prescription_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to download your prescriptions.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to download your prescriptions.")
+        if denied:
+            return denied
 
         prescription = self.prescription_model.get_for_user(
             self.get_current_user_id(), prescription_id

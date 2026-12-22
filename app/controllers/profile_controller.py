@@ -15,12 +15,9 @@ class ProfileController(BaseController):
         self.vault_model = VaultModel()
 
     def profile(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to manage your profile.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to manage your profile.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         if request.method == "POST":
@@ -73,12 +70,9 @@ class ProfileController(BaseController):
 
     @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def change_password(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to manage your profile.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to manage your profile.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         current_password = request.form.get("currentPassword", "")

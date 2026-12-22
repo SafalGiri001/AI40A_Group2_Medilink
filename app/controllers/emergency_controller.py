@@ -225,12 +225,9 @@ class EmergencyController(BaseController):
         )
 
     def emergency_qr(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to set up your emergency QR card.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to set up your emergency QR card.")
+        if denied:
+            return denied
         user_id = self.get_current_user_id()
         if self.user_model.find_by_id(user_id) is None:
             return self.flash_and_redirect(
@@ -255,12 +252,11 @@ class EmergencyController(BaseController):
         return self._render_qr_page(user_id)
 
     def emergency_qr_rotate(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to regenerate your emergency QR code.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login(
+            "Please log in to regenerate your emergency QR code."
+        )
+        if denied:
+            return denied
         user_id = self.get_current_user_id()
         if self.user_model.find_by_id(user_id) is None:
             return self.flash_and_redirect(

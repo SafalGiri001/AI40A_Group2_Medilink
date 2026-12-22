@@ -69,10 +69,9 @@ class DashboardController(BaseController):
         self.doctor_model = DoctorModel()
 
     def dashboard(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to view your dashboard.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in to view your dashboard.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         records = self.vault_model.records_for_user(user_id) or []

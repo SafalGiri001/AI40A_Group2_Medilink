@@ -117,12 +117,9 @@ class VaultController(BaseController):
         return record
 
     def vault(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to open your health vault.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to open your health vault.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         user_row = self.user_model.find_by_id(user_id) or {}
@@ -289,12 +286,9 @@ class VaultController(BaseController):
         return errors, (title, record_type, facility, record_date, file_info)
 
     def upload_record(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to upload records.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to upload records.")
+        if denied:
+            return denied
 
         errors, values = self._validate_record_fields()
         if errors:
@@ -325,12 +319,9 @@ class VaultController(BaseController):
         return redirect(url_for("vault.vault"))
 
     def update_record(self, record_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to update records.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to update records.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         user_row = self.user_model.find_by_id(user_id) or {}
@@ -373,12 +364,9 @@ class VaultController(BaseController):
         return redirect(url_for("vault.vault"))
 
     def delete_record(self, record_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to delete records.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to delete records.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         user_row = self.user_model.find_by_id(user_id) or {}
@@ -392,12 +380,9 @@ class VaultController(BaseController):
         return redirect(url_for("vault.vault"))
 
     def export_records(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to export vault records.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to export vault records.")
+        if denied:
+            return denied
         if request.method != "POST":
             return redirect(url_for("vault.vault"))
 
@@ -556,12 +541,9 @@ class VaultController(BaseController):
         )
 
     def record_file(self, record_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to open vault files.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to open vault files.")
+        if denied:
+            return denied
         record, user_id = self._find_record_for_file(record_id)
         if not record:
             abort(404)
@@ -572,12 +554,9 @@ class VaultController(BaseController):
         return self._send_record_file(stored, owner_id, as_attachment=True)
 
     def record_preview(self, record_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to open vault files.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to open vault files.")
+        if denied:
+            return denied
         record, user_id = self._find_record_for_file(record_id)
         if not record:
             abort(404)
@@ -647,12 +626,9 @@ class VaultController(BaseController):
         return response
 
     def create_share_link(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to manage share links.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to manage share links.")
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         recipient = request.form.get("recipient", "").strip()
@@ -690,12 +666,9 @@ class VaultController(BaseController):
         return redirect(url_for("vault.vault"))
 
     def revoke_share_link(self, link_id):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to manage share links.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to manage share links.")
+        if denied:
+            return denied
 
         if self.vault_model.revoke_share_link(
             link_id, self.get_current_user_id()

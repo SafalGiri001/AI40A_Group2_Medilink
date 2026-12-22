@@ -14,10 +14,9 @@ class AdminController(BaseController):
         pass
 
     def _guard(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in first.", "error", "auth.login"
-            )
+        denied = self.require_login("Please log in first.")
+        if denied:
+            return denied
         if self.get_current_role() != "admin":
             return self.flash_and_redirect(
                 "You do not have access to that page.", "error", "dashboard.dashboard"

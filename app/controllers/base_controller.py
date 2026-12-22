@@ -2,10 +2,10 @@
 BaseController is the parent class for all controllers.
 
 Inheritance: child controllers get every helper below for free.
-Encapsulation: form and session handling live in one place.
+Encapsulation: form, session and login-guard handling live in one place.
 """
 
-from flask import flash, redirect, request, session, url_for
+from flask import flash, jsonify, redirect, request, session, url_for
 
 
 class BaseController:
@@ -31,3 +31,15 @@ class BaseController:
         """Show a flash message and redirect to a page."""
         flash(message, category)
         return redirect(url_for(endpoint))
+
+    def require_login(self, message):
+        """Redirect guests to the login page; return None when logged in."""
+        if self.is_logged_in():
+            return None
+        return self.flash_and_redirect(message, "error", "auth.login")
+
+    def require_login_json(self, message):
+        """Return a JSON 401 response for guests; return None when logged in."""
+        if self.is_logged_in():
+            return None
+        return jsonify({"error": message}), 401

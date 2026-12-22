@@ -100,12 +100,11 @@ class PrescriptionController(BaseController):
         return (medicine, medicine_b, medicines), None
 
     def checker(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to use the prescription conflict checker.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login(
+            "Please log in to use the prescription conflict checker."
+        )
+        if denied:
+            return denied
 
         user_id = self.get_current_user_id()
         prescriptions = self.prescription_model.active_for_user(user_id)
@@ -120,8 +119,9 @@ class PrescriptionController(BaseController):
         )
 
     def api_check(self):
-        if not self.is_logged_in():
-            return jsonify({"error": "Please log in to check prescriptions."}), 401
+        denied = self.require_login_json("Please log in to check prescriptions.")
+        if denied:
+            return denied
 
         data = request.get_json(silent=True)
         if not isinstance(data, dict):
@@ -197,8 +197,9 @@ class PrescriptionController(BaseController):
         return jsonify(payload)
 
     def api_override(self):
-        if not self.is_logged_in():
-            return jsonify({"error": "Please log in to record an override."}), 401
+        denied = self.require_login_json("Please log in to record an override.")
+        if denied:
+            return denied
         if not self._can_override():
             return jsonify(
                 {"error": "Only an authorized practitioner can override a conflict."}

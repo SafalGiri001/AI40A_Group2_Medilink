@@ -9,12 +9,9 @@ class HealthHistoryController(BaseController):
         self.health_history_model = HealthHistoryModel()
 
     def index(self):
-        if not self.is_logged_in():
-            return self.flash_and_redirect(
-                "Please log in to view your health history.",
-                "error",
-                "auth.login",
-            )
+        denied = self.require_login("Please log in to view your health history.")
+        if denied:
+            return denied
 
         query = str(request.args.get("q", "")).strip()[:100]
         record_type = str(request.args.get("type", "")).strip().lower()
