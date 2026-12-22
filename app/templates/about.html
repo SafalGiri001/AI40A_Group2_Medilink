@@ -167,15 +167,27 @@
         </div>
 
         <div class="tech-cta">
-          <h3 class="cta-title">Ready to organize your care?</h3>
-          <p class="cta-desc">Create an account or log in to access your health dashboard.</p>
-          <div class="cta-buttons">
-            <a href="{{ url_for('auth.login') }}" class="btn-primary">
-              <span>Log in to MediLink</span>
-              <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
-            </a>
-            <a href="{{ url_for('pages.home') }}" class="btn-secondary">Back to Home</a>
-          </div>
+          {% if session.get('user_id') %}
+            <h3 class="cta-title">Your care hub awaits</h3>
+            <p class="cta-desc">Head back to your health dashboard to continue managing your care.</p>
+            <div class="cta-buttons">
+              <a href="{{ url_for('dashboard.dashboard') }}" class="btn-primary">
+                <span>Go to Dashboard</span>
+                <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
+              </a>
+              <a href="{{ url_for('pages.home') }}" class="btn-secondary">Back to Home</a>
+            </div>
+          {% else %}
+            <h3 class="cta-title">Ready to organize your care?</h3>
+            <p class="cta-desc">Create an account or log in to access your health dashboard.</p>
+            <div class="cta-buttons">
+              <a href="{{ url_for('auth.login') }}" class="btn-primary">
+                <span>Log in to MediLink</span>
+                <i data-lucide="arrow-right" class="icon-sm" aria-hidden="true"></i>
+              </a>
+              <a href="{{ url_for('pages.home') }}" class="btn-secondary">Back to Home</a>
+            </div>
+          {% endif %}
         </div>
       </section>
     </main>
