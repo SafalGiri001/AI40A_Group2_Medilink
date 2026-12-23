@@ -354,6 +354,15 @@
     setOpen(!isOpen());
   });
 
+  document
+    .querySelectorAll("[data-medibot-open]")
+    .forEach(function (trigger) {
+      trigger.addEventListener("click", function (event) {
+        event.preventDefault();
+        setOpen(true);
+      });
+    });
+
   if (closeButton) {
     closeButton.addEventListener("click", function () {
       setOpen(false);

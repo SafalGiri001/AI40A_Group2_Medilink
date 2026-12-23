@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% set show_footer = false %}
+
+{% block title %}Upload too large — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <main class="page-shell">
+      <article class="legal-card">
+        <div class="doc-badge">
+          <i data-lucide="file-warning" class="icon-sm" aria-hidden="true"></i>
+          <span>Error 413</span>
+        </div>
+
+        <h1 class="page-title">Upload too large</h1>
+        <p class="doc-meta">The file or request you submitted is larger than MediLink can accept.</p>
+
+        <div class="notice-box">
+          Choose a smaller file and try again. Prescription documents must be 5 MB or less.
+        </div>
+
+        <div class="error-page-actions">
+          <a href="{{ url_for('pages.home') }}" class="btn-primary">Back to homepage</a>
+          <a href="{{ url_for('vault.vault') }}" class="btn-secondary">Open My Health</a>
+        </div>
+      </article>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}
