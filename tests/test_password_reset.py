@@ -68,6 +68,12 @@ class FakeAuthSecurityModel:
             if token["user_id"] == user_id and token["used_at"] is None:
                 token["used_at"] = now
 
+    def invalidate_mfa_codes(self, user_id, now=None):
+        self.invalidated_mfa_user_ids = getattr(
+            self, "invalidated_mfa_user_ids", []
+        )
+        self.invalidated_mfa_user_ids.append(user_id)
+
 
 class PasswordResetTests(unittest.TestCase):
     def setUp(self):
@@ -315,6 +321,7 @@ class PasswordResetTests(unittest.TestCase):
         self.assertEqual(response.headers["Location"], "/login?reset=success")
         self.user_model.change_password.assert_called_once_with(7, NEW_PASSWORD)
         self.assertIsNotNone(self.auth_security.tokens[0]["used_at"])
+        self.assertEqual(self.auth_security.invalidated_mfa_user_ids, [7])
         with self.client.session_transaction() as session:
             self.assertNotIn("user_id", session)
 

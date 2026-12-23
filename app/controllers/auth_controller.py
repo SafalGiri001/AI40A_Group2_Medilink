@@ -381,6 +381,7 @@ class AuthController(BaseController):
         self.user_model.change_password(user["id"], password)
         self.auth_security_model.consume_password_reset_token(token_row["id"])
         self.auth_security_model.invalidate_password_reset_tokens(user["id"])
+        self.auth_security_model.invalidate_mfa_codes(user["id"])
         session.clear()
         auth_logger.info(
             "Password reset completed user_id=%s ip=%s",
