@@ -774,6 +774,15 @@ class DoctorReviewControllerTests(unittest.TestCase):
         self.assertIn("My own updated experience.", html)
         self.assertIn("Another patient experience.", html)
         self.assertIn("Your review", html)
+        self.assertIn(
+            '<article class="review-item own-review" data-review-id="77" '
+            'tabindex="0" aria-label="Your review. Activate to show edit and delete options." '
+            'aria-expanded="false">',
+            html,
+        )
+        self.assertEqual(html.count("review-item own-review"), 1)
+        self.assertIn('<article class="review-item" data-review-id="78">', html)
+        self.assertIn('<div class="review-actions" hidden>', html)
         self.assertEqual(html.count('data-review-action="edit"'), 1)
         self.assertEqual(html.count('data-review-action="delete"'), 1)
         self.assertIn('<div id="reviewFormWrap" hidden>', html)
@@ -810,6 +819,8 @@ class DoctorReviewControllerTests(unittest.TestCase):
         self.assertIn('<p class="muted-note review-own-note" id="reviewOwnNote" hidden>', html)
         self.assertIn("Write a review", html)
         self.assertIn("Submit review", html)
+        self.assertNotIn("review-item own-review", html)
+        self.assertNotIn('<div class="review-actions" hidden>', html)
         self.assertNotIn('data-review-action="edit"', html)
         self.assertIn('id="cancelEditBtn" hidden', html)
 

@@ -230,10 +230,14 @@
             const rating = Number(rev.rating) || 0;
             const stars = "&#9733;".repeat(rating);
             const dateText = `${escapeHtml(rev.display_date || "")}${rev.edited ? " &middot; Edited" : ""}`;
+            const ownClass = rev.is_own ? " own-review" : "";
+            const ownAttributes = rev.is_own
+              ? ' tabindex="0" aria-label="Your review. Activate to show edit and delete options." aria-expanded="false"'
+              : "";
             const ownControls = rev.is_own
               ? `
                 <span class="own-badge">Your review</span>
-                <div class="review-actions">
+                <div class="review-actions" hidden>
                   <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="${rev.id}">
                     <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
                     Edit
@@ -246,7 +250,7 @@
               `
               : "";
             return `
-              <article class="review-item" data-review-id="${rev.id}">
+              <article class="review-item${ownClass}" data-review-id="${rev.id}"${ownAttributes}>
                 <div class="review-head">
                   <div class="stars-row" aria-label="${rating} out of 5 stars">
                     <span class="star-icon" aria-hidden="true">${stars}</span>
@@ -288,6 +292,28 @@
   }
 
   // ---------- 2b. Write, Edit & Delete a Review ----------
+  function closeReviewActions() {
+    if (!reviewsList) return;
+    reviewsList.querySelectorAll(".review-item.own-review").forEach((item) => {
+      const actions = item.querySelector(".review-actions");
+      if (!actions) return;
+      actions.hidden = true;
+      item.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  function toggleReviewActions(item) {
+    if (!item) return;
+    const actions = item.querySelector(".review-actions");
+    if (!actions) return;
+    const shouldOpen = actions.hidden;
+    closeReviewActions();
+    if (shouldOpen) {
+      actions.hidden = false;
+      item.setAttribute("aria-expanded", "true");
+    }
+  }
+
   function chosenRating() {
     const checked = starPicker ? starPicker.querySelector("input:checked") : null;
     return checked ? Number(checked.value) : 0;
@@ -701,15 +727,42 @@
   if (reviewsList) {
     reviewsList.addEventListener("click", (event) => {
       const actionBtn = event.target.closest("[data-review-action]");
-      if (!actionBtn) return;
-      const reviewId = Number(actionBtn.dataset.reviewId);
-      if (actionBtn.dataset.reviewAction === "edit") {
-        startEditReview(reviewId);
-      } else if (actionBtn.dataset.reviewAction === "delete") {
-        handleDeleteReview(reviewId);
+      if (actionBtn) {
+        const reviewId = Number(actionBtn.dataset.reviewId);
+        if (actionBtn.dataset.reviewAction === "edit") {
+          startEditReview(reviewId);
+        } else if (actionBtn.dataset.reviewAction === "delete") {
+          handleDeleteReview(reviewId);
+        }
+        return;
+      }
+
+      const ownReview = event.target.closest(".review-item.own-review");
+      if (ownReview) {
+        toggleReviewActions(ownReview);
+      } else {
+        closeReviewActions();
       }
     });
+
+    reviewsList.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeReviewActions();
+        return;
+      }
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const ownReview = event.target.closest(".review-item.own-review");
+      if (!ownReview || event.target !== ownReview) return;
+      event.preventDefault();
+      toggleReviewActions(ownReview);
+    });
   }
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".review-item.own-review")) {
+      closeReviewActions();
+    }
+  });
 
   cancelEditBtn?.addEventListener("click", cancelEditReview);
 

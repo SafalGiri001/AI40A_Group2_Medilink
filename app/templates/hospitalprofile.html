@@ -224,7 +224,7 @@
 
           <div class="reviews-list" id="hospitalReviewsList">
             {% for rev in reviews %}
-              <article class="review-item" data-review-id="{{ rev.id }}">
+              <article class="review-item{% if rev.is_own %} own-review{% endif %}" data-review-id="{{ rev.id }}"{% if rev.is_own %} tabindex="0" aria-label="Your review. Activate to show edit and delete options." aria-expanded="false"{% endif %}>
                 <div class="review-head">
                   <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
                     {% for _ in range(rev.rating) %}
@@ -243,7 +243,7 @@
                   <span class="reviewer-name">- {{ rev.patient_name }}</span>
                   {% if rev.is_own %}
                     <span class="own-badge">Your review</span>
-                    <div class="review-actions">
+                    <div class="review-actions" hidden>
                       <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="{{ rev.id }}">
                         <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
                         Edit
@@ -292,7 +292,7 @@
               </form>
             </div>
             <p class="review-own-note" id="hospitalReviewOwnNote"{% if not own_review %} hidden{% endif %}>
-              You have already reviewed this hospital. You can edit or delete your review above.
+              You have already reviewed this hospital. Click your review to edit or delete it.
             </p>
             <div id="hospitalReviewStatus" class="review-status" role="status" aria-live="polite" hidden></div>
           {% else %}

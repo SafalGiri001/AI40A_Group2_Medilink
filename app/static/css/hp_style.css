@@ -758,6 +758,20 @@ h1 {
   flex-wrap: wrap;
 }
 
+.review-actions[hidden] {
+  display: none !important;
+}
+
+.review-item.own-review {
+  cursor: pointer;
+}
+
+.review-item.own-review:focus-visible {
+  outline: 3px solid rgba(26, 111, 168, 0.35);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 .review-action-btn {
   display: inline-flex;
   align-items: center;
