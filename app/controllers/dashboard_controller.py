@@ -28,6 +28,42 @@ def _join(parts):
     )
 
 
+def _parse_time_24h(value):
+    raw = str(value or "").strip().lower()
+    if not raw:
+        return ""
+    period = ""
+    if raw.endswith("am") or raw.endswith("pm"):
+        period = raw[-2:]
+        raw = raw[:-2].strip()
+    parts = raw.split(":")
+    try:
+        hour = int(parts[0])
+        minute = int(parts[1]) if len(parts) > 1 else 0
+    except (TypeError, ValueError):
+        return ""
+    if not 0 <= minute <= 59:
+        return ""
+    if period:
+        if not 1 <= hour <= 12:
+            return ""
+        if period == "am":
+            hour = 0 if hour == 12 else hour
+        else:
+            hour = 12 if hour == 12 else hour + 12
+    elif not 0 <= hour <= 23:
+        return ""
+    return f"{hour:02d}:{minute:02d}"
+
+
+def _next_appointment_iso(appointment):
+    day = _parse_date(appointment.get("appointment_date"))
+    time_24 = _parse_time_24h(appointment.get("appointment_time"))
+    if not day or not time_24:
+        return ""
+    return f"{day.isoformat()}T{time_24}:00"
+
+
 class DashboardController(BaseController):
     def __init__(self):
         self.vault_model = VaultModel()
@@ -150,8 +186,10 @@ class DashboardController(BaseController):
 
         if upcoming:
             upcoming_meta = f"Next: {_format_date(upcoming[0].get('appointment_date'))}"
+            next_appointment_at = _next_appointment_iso(upcoming[0])
         else:
             upcoming_meta = "No appointments booked"
+            next_appointment_at = ""
 
         if prescriptions:
             active_medicine_meta = (
@@ -187,6 +225,9 @@ class DashboardController(BaseController):
             initials=initials or "ML",
             greeting=greeting,
             today=now.strftime("%A, %B %d, %Y"),
+            today_iso=now.date().isoformat(),
+            current_time=now.strftime("%I:%M %p").lstrip("0"),
+            next_appointment_at=next_appointment_at,
             recent_reports=[
                 {
                     **record,
