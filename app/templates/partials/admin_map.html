@@ -1,0 +1,121 @@
+    <section class="page-intro">
+        <div>
+            <div class="pill-badge">
+                <i data-lucide="map-pin" class="pill-icon" aria-hidden="true"></i>
+                <span>Kathmandu Valley &middot; Facility Map</span>
+            </div>
+            <h2 class="page-title">Healthcare Facilities Map</h2>
+            <p class="page-subtitle">
+                Every hospital, trauma center and pharmacy saved from the admin console appears here with its live location, directions and contact details.
+            </p>
+        </div>
+
+        <div class="map-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter by facility type">
+                <button type="button" class="filter-btn active" data-type="all">All</button>
+                <button type="button" class="filter-btn" data-type="hospital">Hospitals</button>
+                <button type="button" class="filter-btn" data-type="trauma">Trauma Centers</button>
+                <button type="button" class="filter-btn" data-type="pharmacy">Pharmacies</button>
+            </div>
+
+            <select id="cityFilter" class="city-filter" aria-label="Filter by city">
+                <option value="">All cities</option>
+                <option value="Kathmandu">Kathmandu</option>
+                <option value="Bhaktapur">Bhaktapur</option>
+                <option value="Lalitpur">Lalitpur</option>
+            </select>
+
+            <div class="facility-search-control">
+                <i data-lucide="search" class="facility-search-icon" aria-hidden="true"></i>
+                <input type="search" id="facilitySearch" class="facility-search" placeholder="Search facilities…" aria-label="Search facilities by name, address or specialty">
+            </div>
+
+            <div class="proximity-control">
+                <label class="proximity-toggle" for="openNowToggle">
+                    <input type="checkbox" id="openNowToggle">
+                    <span class="toggle-track" aria-hidden="true"></span>
+                    <span class="proximity-label">Open now</span>
+                </label>
+            </div>
+
+            <div class="proximity-control">
+                <label class="proximity-toggle" for="proximityToggle">
+                    <input type="checkbox" id="proximityToggle">
+                    <span class="toggle-track" aria-hidden="true"></span>
+                    <span class="proximity-label">Nearby facilities</span>
+                </label>
+            </div>
+
+            <button type="button" id="locateBtn" class="btn-secondary-sm">
+                <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
+                <span>My Location</span>
+            </button>
+            <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
+            <p id="traumaStatus" class="trauma-status" role="status" aria-live="polite" hidden></p>
+        </div>
+    </section>
+
+    <section class="map-layout" aria-label="Interactive Map and Facility Details">
+        <div class="card map-card">
+            <div id="routeBadge" class="route-badge" role="status" aria-live="polite" hidden>
+                <div class="route-badge-row">
+                    <span id="routeBadgeMeta" class="route-badge-meta">Calculating route…</span>
+                    <span id="routeBadgeDest" class="route-badge-dest"></span>
+                    <button type="button" id="clearRouteBadgeBtn" class="route-badge-clear" aria-label="Clear route">✕</button>
+                </div>
+                <div id="routeBadgeModes" class="route-mode-chips" role="group" aria-label="Travel mode"></div>
+            </div>
+            <div id="facilityMap" class="map-canvas" role="region" aria-label="Interactive healthcare facility map"></div>
+            <div class="map-legend">
+                <span class="legend-item"><span class="legend-icon legend-hospital"><i data-lucide="hospital"></i></span> Hospital</span>
+                <span class="legend-item"><span class="legend-icon legend-trauma"><i data-lucide="siren"></i></span> Trauma Center</span>
+                <span class="legend-item"><span class="legend-icon legend-pharmacy"><i data-lucide="pill"></i></span> Pharmacy</span>
+                <span class="legend-item"><span class="legend-user-dot"></span> Your Location</span>
+            </div>
+        </div>
+
+        <div class="map-side">
+            <aside id="facilityDetailCard" class="card detail-card" aria-live="polite">
+                <div id="detailContent">
+                    <div class="detail-empty">
+                        <div class="detail-icon-badge" aria-hidden="true">
+                            <i data-lucide="building-2" class="icon-md"></i>
+                        </div>
+                        <h3 class="detail-empty-title">Choose a facility</h3>
+                        <p class="detail-empty-text">
+                            Tap a pin on the map or pick a facility from the list to see its address, contact details, and directions.
+                        </p>
+                    </div>
+                </div>
+
+                <section id="proximityPanel" class="proximity-panel" hidden aria-label="Proximity filter settings">
+                    <div class="proximity-panel-heading">
+                        <i data-lucide="map-pin" aria-hidden="true"></i>
+                        <h3>Proximity Filter</h3>
+                    </div>
+
+                    <div class="distance-control-card">
+                        <div class="distance-control-heading">
+                            <span>Filter by distance</span>
+                            <output id="radiusValue" for="radiusSlider">5 km</output>
+                        </div>
+                        <label class="distance-label" for="radiusSlider">Distance: <strong id="radiusText">5 km</strong></label>
+                        <input type="range" id="radiusSlider" min="1" max="20" step="1" value="5">
+                        <div class="range-limits"><span>1 km</span><span>20 km</span></div>
+                    </div>
+
+                    <button type="button" id="resetProximityBtn" class="reset-proximity-btn">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i> Reset Filters
+                    </button>
+                </section>
+            </aside>
+
+            <section class="card list-card" aria-labelledby="facility-list-heading">
+                <div class="list-header">
+                    <h3 id="facility-list-heading" class="section-heading">Facilities</h3>
+                    <span id="facilityCount" class="count-label">Loading facilities…</span>
+                </div>
+                <div id="facilityList" class="facility-grid"></div>
+            </section>
+        </div>
+    </section>

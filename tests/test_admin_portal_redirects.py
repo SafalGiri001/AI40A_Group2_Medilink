@@ -7,6 +7,16 @@ from app.routes.portal_guard import (
     register_admin_portal_guard,
 )
 
+ENDPOINT_PATHS = {
+    "admin.admin": "/admin",
+    "admin.healthcare": "/admin/healthcare",
+    "admin.map": "/admin/map",
+    "admin.users": "/admin/users",
+    "admin.reviews": "/admin/reviews",
+    "admin.emergency": "/admin/emergency",
+    "admin.profile": "/admin/profile",
+}
+
 
 def _create_guard_app():
     app = Flask("medilink-portal-guard-tests")
@@ -18,6 +28,13 @@ def _create_guard_app():
     app.add_url_rule(
         "/vault/shared/<token>", "shared_vault", lambda token: "shared"
     )
+    app.add_url_rule("/admin", "admin.admin", lambda: "admin")
+    app.add_url_rule("/admin/healthcare", "admin.healthcare", lambda: "admin")
+    app.add_url_rule("/admin/map", "admin.map", lambda: "admin")
+    app.add_url_rule("/admin/users", "admin.users", lambda: "admin")
+    app.add_url_rule("/admin/reviews", "admin.reviews", lambda: "admin")
+    app.add_url_rule("/admin/emergency", "admin.emergency", lambda: "admin")
+    app.add_url_rule("/admin/profile", "admin.profile", lambda: "admin")
 
     for index, (prefix, _) in enumerate(ADMIN_PORTAL_PATHS):
         app.add_url_rule(prefix, f"patient_{index}", lambda: "patient")
@@ -42,33 +59,33 @@ class AdminPortalGuardTests(unittest.TestCase):
             session["role"] = role
             session["user_name"] = "Test User"
 
-    def test_admin_is_redirected_to_matching_admin_dashboard_tab(self):
+    def test_admin_is_redirected_to_matching_admin_console_page(self):
         self._login_as("admin")
-        for path, tab in ADMIN_PORTAL_PATHS:
+        for path, endpoint in ADMIN_PORTAL_PATHS:
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(
                     response.headers["Location"].endswith(
-                        f"/dashboard?tab={tab}"
+                        ENDPOINT_PATHS[endpoint]
                     )
                 )
 
     def test_admin_is_redirected_from_nested_patient_routes(self):
         self._login_as("admin")
         cases = (
-            ("/doctors/42", "healthcare"),
-            ("/prescriptions/7/edit", "users"),
-            ("/vault/records/12", "users"),
-            ("/emergency-qr/rotate", "emergency"),
+            ("/doctors/42", "admin.healthcare"),
+            ("/prescriptions/7/edit", "admin.users"),
+            ("/vault/records/12", "admin.users"),
+            ("/emergency-qr/rotate", "admin.emergency"),
         )
-        for path, tab in cases:
+        for path, endpoint in cases:
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 302)
                 self.assertTrue(
                     response.headers["Location"].endswith(
-                        f"/dashboard?tab={tab}"
+                        ENDPOINT_PATHS[endpoint]
                     )
                 )
 

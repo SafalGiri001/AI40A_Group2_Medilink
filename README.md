@@ -106,15 +106,20 @@ Mailtrap inbox instead of reaching real recipients.
 
 ## Admin portal
 
-Administrators can open the read-only admin portal after signing in:
+Administrators get a separate Admin Console after signing in, with its own dark
+sidebar, topbar and profile menu instead of the patient portal layout. Admins
+are redirected from `/dashboard` and patient-only pages to the matching admin
+page:
 
-- `/admin` — live totals and recent user registrations
+- `/admin` — dashboard with live totals and recent user registrations
+- `/admin/healthcare` — manage hospitals, pharmacies, trauma centers and doctors
 - `/admin/users` — registered accounts with role and registration date
-- `/admin/hospitals` — hospitals, pharmacies, trauma centers and doctors
+- `/admin/reviews` — moderate doctor reviews and user feedback
 - `/admin/emergency` — emergency contacts and facility counts
+- `/admin/profile` — admin account details, name/email update and password change
 
-Every admin route requires the `admin` role. These pages only display live
-database data with search and category filtering; editing actions, health-record
+Every admin route requires the `admin` role. Legacy links such as
+`/admin/hospitals` and `/admin?tab=users` redirect to the pages above. Health-record
 audit logs, MediBot logs, live QR management and hotline routing are not enabled
 yet.
 

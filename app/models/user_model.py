@@ -141,6 +141,17 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def update_account(self, user_id, name, email):
+        """Update account name and email (used by the admin profile page)."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET name=%s, email=%s WHERE id=%s",
+                (name, email, user_id),
+            )
+        finally:
+            db.close()
+
     def email_exists(self, exclude_id=None):
         """Check if this email is already used. exclude_id skips one user."""
         db = Database()

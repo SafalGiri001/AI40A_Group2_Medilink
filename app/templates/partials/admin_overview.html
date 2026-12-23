@@ -50,7 +50,21 @@
 
         <div class="content-box">
             <h3>Platform Overview</h3>
-            <p class="description">Monthly activity tracking is not available yet.</p>
+            <p class="description">Live totals across MediLink services and engagement.</p>
+
+            <div class="platform-chart" role="img" aria-label="Bar chart comparing platform totals">
+                <div class="chart-bars">
+                    {% for item in overview_chart %}
+                    <div class="chart-column" title="{{ item.label }}: {{ item.value }}">
+                        <span class="chart-value">{{ item.value }}</span>
+                        <div class="chart-track">
+                            <div class="chart-bar chart-bar-{{ item.tone }}" style="height: {{ item.pct }}%;"></div>
+                        </div>
+                        <span class="chart-label">{{ item.label }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
         </div>
 
         <div class="content-box">
@@ -101,7 +115,7 @@
                         <td>{{ user.name }}</td>
                         <td>{{ user.email }}</td>
                         <td>{{ user.created_at }}</td>
-                        <td><span class="active">{{ user.role }}</span></td>
+                        <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                     </tr>
                     {% else %}
                     <tr>

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block body_class %}admin-shell{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ap_style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-portal.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-console.css') }}">
+{% endblock %}
+
+{% block layout %}
+    <div class="admin-layout">
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin console sidebar">
+            <div class="admin-sidebar-head">
+                <a href="{{ url_for('admin.admin') }}" class="admin-brand" aria-label="MediLink Admin Console home">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="admin-brand-logo">
+                    <span class="admin-brand-text">
+                        <strong>MediLink</strong>
+                        <small>Admin Console</small>
+                    </span>
+                </a>
+                <button type="button" class="admin-sidebar-close" id="adminSidebarClose" aria-label="Close navigation">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            {% include "partials/admin_nav.html" %}
+
+            <div class="admin-sidebar-foot">
+                <a href="{{ url_for('pages.home') }}" class="admin-site-link">
+                    <i data-lucide="external-link" aria-hidden="true"></i>
+                    <span>View MediLink site</span>
+                </a>
+                <p class="admin-console-version">MediLink Admin Console</p>
+            </div>
+        </aside>
+
+        <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <button
+                        type="button"
+                        class="admin-menu-toggle"
+                        id="adminMenuToggle"
+                        aria-controls="adminSidebar"
+                        aria-expanded="false"
+                        aria-label="Open admin navigation"
+                    >
+                        <i data-lucide="menu" aria-hidden="true"></i>
+                    </button>
+                    <div class="admin-topbar-title">
+                        <span class="admin-topbar-eyebrow">{% block admin_eyebrow %}Administration{% endblock %}</span>
+                        <h1>{% block admin_title %}Admin Dashboard{% endblock %}</h1>
+                    </div>
+                </div>
+
+                <div class="admin-topbar-right">
+                    <span class="admin-env-pill">
+                        <span class="admin-env-dot" aria-hidden="true"></span>
+                        <span>Admin access</span>
+                    </span>
+                    <div class="admin-user-menu">
+                        <button
+                            type="button"
+                            class="admin-user-toggle"
+                            id="adminUserToggle"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                            aria-controls="adminUserMenu"
+                        >
+                            <span class="admin-avatar" aria-hidden="true">{{ admin_initials }}</span>
+                            <span class="admin-user-meta">
+                                <strong>{{ admin_name }}</strong>
+                                <small>Administrator</small>
+                            </span>
+                            <i data-lucide="chevron-down" class="admin-user-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="admin-user-dropdown" id="adminUserMenu" role="menu" hidden>
+                            <div class="admin-user-dropdown-head">
+                                <strong>{{ admin_name }}</strong>
+                                <span>{{ admin_email or "Administrator account" }}</span>
+                            </div>
+                            <a href="{{ url_for('admin.profile') }}" class="admin-dropdown-link" role="menuitem">
+                                <i data-lucide="user-cog" aria-hidden="true"></i>
+                                <span>Admin profile</span>
+                            </a>
+                            <a href="{{ url_for('pages.home') }}" class="admin-dropdown-link" role="menuitem">
+                                <i data-lucide="globe" aria-hidden="true"></i>
+                                <span>View public site</span>
+                            </a>
+                            <form method="post" action="{{ url_for('auth.logout') }}" class="admin-dropdown-logout">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="admin-dropdown-link admin-dropdown-danger" role="menuitem">
+                                    <i data-lucide="log-out" aria-hidden="true"></i>
+                                    <span>Log out</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                {% include "partials/flash_messages.html" %}
+                {% block admin_content %}{% endblock %}
+
+                <footer class="admin-console-footer">
+                    <span>&copy; {{ current_year }} MediLink. All rights reserved.</span>
+                    <span>MediLink Administration</span>
+                </footer>
+            </main>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/admin-portal.js') }}"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
+{% endblock %}

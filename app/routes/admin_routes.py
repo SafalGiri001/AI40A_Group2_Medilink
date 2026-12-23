@@ -10,8 +10,25 @@ class AdminRoutes:
 
     def register(self):
         self.bp.add_url_rule("/admin", "admin", self.controller.admin)
-        self.bp.add_url_rule("/admin/users", "users", self.controller.users)
+        self.bp.add_url_rule(
+            "/admin/healthcare", "healthcare", self.controller.healthcare
+        )
+        self.bp.add_url_rule("/admin/map", "map", self.controller.facility_map)
         self.bp.add_url_rule("/admin/hospitals", "hospitals", self.controller.hospitals)
+        self.bp.add_url_rule(
+            "/admin/profile",
+            "profile",
+            self.controller.profile,
+            methods=["GET", "POST"],
+        )
+        self.bp.add_url_rule(
+            "/admin/profile/password",
+            "change_password",
+            self.controller.change_password,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule("/admin/users", "users", self.controller.users)
+        self.bp.add_url_rule("/admin/reviews", "reviews", self.controller.reviews)
         self.bp.add_url_rule(
             "/admin/hospitals/save",
             "save_facility",
@@ -36,7 +53,6 @@ class AdminRoutes:
             self.controller.delete_doctor,
             methods=["POST"],
         )
-        self.bp.add_url_rule("/admin/reviews", "reviews", self.controller.reviews)
         self.bp.add_url_rule(
             "/admin/reviews/<int:review_id>/delete",
             "delete_review",

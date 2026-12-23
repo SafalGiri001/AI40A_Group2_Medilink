@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from flask import current_app, render_template, session, url_for
+from flask import current_app, redirect, render_template, session, url_for
 
 from app.controllers.base_controller import BaseController
 from app.models.doctor_model import DoctorModel
@@ -41,9 +41,7 @@ class DashboardController(BaseController):
             )
 
         if str(self.get_current_role() or "").strip().lower() == "admin":
-            from app.controllers.admin_controller import AdminController
-
-            return AdminController().admin()
+            return redirect(url_for("admin.admin"))
 
         user_id = self.get_current_user_id()
         records = self.vault_model.records_for_user(user_id) or []

@@ -1,29 +1,29 @@
 from flask import redirect, request, session, url_for
 
-# Patient-portal paths that an Admin should reach through the Admin dashboard.
+# Patient-portal paths that an Admin should reach through the Admin console.
 ADMIN_PORTAL_PATHS = (
-    ("/doctors", "healthcare"),
-    ("/find-hospital", "healthcare"),
-    ("/map", "healthcare"),
-    ("/hospitalsearch", "healthcare"),
-    ("/hospitalprofile", "healthcare"),
-    ("/prescriptions", "users"),
-    ("/prescription-checker", "users"),
-    ("/health-history", "users"),
-    ("/vault", "users"),
-    ("/my-health", "users"),
-    ("/profile", "users"),
-    ("/emergency-support", "emergency"),
-    ("/emergency-contact", "emergency"),
-    ("/emergencyfinder", "emergency"),
-    ("/emergency-qr", "emergency"),
+    ("/doctors", "admin.healthcare"),
+    ("/find-hospital", "admin.healthcare"),
+    ("/map", "admin.map"),
+    ("/hospitalsearch", "admin.healthcare"),
+    ("/hospitalprofile", "admin.healthcare"),
+    ("/prescriptions", "admin.users"),
+    ("/prescription-checker", "admin.users"),
+    ("/health-history", "admin.users"),
+    ("/vault", "admin.users"),
+    ("/my-health", "admin.users"),
+    ("/profile", "admin.profile"),
+    ("/emergency-support", "admin.emergency"),
+    ("/emergency-contact", "admin.emergency"),
+    ("/emergencyfinder", "admin.emergency"),
+    ("/emergency-qr", "admin.emergency"),
 )
 
 
-def _admin_tab_for(path):
-    for prefix, tab in ADMIN_PORTAL_PATHS:
+def _admin_endpoint_for(path):
+    for prefix, endpoint in ADMIN_PORTAL_PATHS:
         if path == prefix or path.startswith(prefix + "/"):
-            return tab
+            return endpoint
     return None
 
 
@@ -34,10 +34,10 @@ def redirect_admin_from_patient_portal():
     if request.path.startswith("/vault/shared/"):
         return None
 
-    tab = _admin_tab_for(request.path)
-    if not tab:
+    endpoint = _admin_endpoint_for(request.path)
+    if not endpoint:
         return None
-    return redirect(url_for("dashboard.dashboard", tab=tab))
+    return redirect(url_for(endpoint))
 
 
 def register_admin_portal_guard(app):

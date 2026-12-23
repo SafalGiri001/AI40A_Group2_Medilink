@@ -309,13 +309,19 @@ class OwnedRouteTests(unittest.TestCase):
             }
             feedback_model_class.return_value.find_all.return_value = []
 
-            response = self.client.get("/dashboard")
+            dashboard_response = self.client.get("/dashboard")
+            response = self.client.get("/admin")
 
+        self.assertEqual(dashboard_response.status_code, 302)
+        self.assertTrue(
+            dashboard_response.headers["Location"].endswith("/admin")
+        )
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
-        self.assertIn("Admin Management Portal", html)
-        self.assertIn("Manage Healthcare Information", html)
-        self.assertIn('href="/dashboard?tab=healthcare"', html)
+        self.assertIn("Admin Console", html)
+        self.assertIn("Welcome to MediLink Administration!", html)
+        self.assertIn('class="admin-sidebar"', html)
+        self.assertIn('href="/admin/healthcare"', html)
         self.assertNotIn("Good morning", html)
 
     def test_regular_login_redirects_to_user_dashboard(self):
@@ -599,7 +605,13 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
         self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
         self.assertIn("Asha Rai", html)
-        self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertIn("Live totals across MediLink services and engagement.", html)
+        self.assertIn('class="platform-chart"', html)
+        self.assertIn('title="Users: 3"', html)
+        self.assertIn('title="Hospitals: 2"', html)
+        self.assertIn('title="Doctors: 7"', html)
+        self.assertIn('title="Trauma Centers: 1"', html)
+        self.assertIn('title="Pharmacies: 1"', html)
         self.assertNotIn("2,480", html)
         self.assertNotIn("Aarav Sharma", html)
 

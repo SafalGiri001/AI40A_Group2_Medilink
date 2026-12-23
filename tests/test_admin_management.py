@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from flask import Blueprint, Flask
+from werkzeug.security import generate_password_hash
 
 from app.extensions import csrf, limiter
 from app.models.doctor_model import DoctorModel
@@ -93,6 +94,23 @@ class AdminManagementAccessTests(unittest.TestCase):
 
     def test_review_page_requires_admin_role(self):
         self._assert_admin_only("GET", "/admin/reviews")
+
+    def test_admin_console_pages_require_admin_role(self):
+        for path in (
+            "/admin",
+            "/admin/healthcare",
+            "/admin/map",
+            "/admin/users",
+            "/admin/emergency",
+            "/admin/profile",
+        ):
+            with self.subTest(path=path):
+                self._assert_admin_only("GET", path)
+
+    def test_admin_profile_update_requires_admin_role(self):
+        for path in ("/admin/profile", "/admin/profile/password"):
+            with self.subTest(path=path):
+                self._assert_admin_only("POST", path)
 
     def test_admin_mutation_routes_require_admin_role(self):
         cases = [
@@ -203,30 +221,45 @@ class AdminManagementPageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
         for marker in (
-            'data-admin-panel="overview"',
-            'data-admin-panel="healthcare"',
-            'data-admin-panel="users"',
-            'data-admin-panel="reviews"',
-            'data-admin-panel="emergency"',
             "Welcome to MediLink Administration!",
-            "Manage Healthcare Information",
-            "Registered Users",
-            "User Reviews",
-            "Emergency Contacts",
-            'href="/dashboard?tab=healthcare"',
-            'href="/dashboard?tab=users"',
-            'href="/dashboard?tab=reviews"',
-            'href="/dashboard?tab=emergency"',
+            "Recent User Registrations",
+            'class="admin-sidebar"',
+            'class="admin-topbar"',
+            'href="/admin"',
+            'href="/admin/healthcare"',
+            'href="/admin/users"',
+            'href="/admin/reviews"',
+            'href="/admin/emergency"',
+            'href="/admin/profile"',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
+        self.assertNotIn('data-admin-panel="healthcare"', html)
+        self.assertNotIn("Manage Healthcare Information", html)
+
+        pages = {
+            "/admin/healthcare": "Manage Healthcare Information",
+            "/admin/users": "Users &amp; Records Oversight",
+            "/admin/reviews": "Reviews &amp; Feedback Management",
+            "/admin/emergency": "Emergency &amp; QR Management",
+        }
+        for path, heading in pages.items():
+            with self.subTest(page=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                page_html = response.data.decode()
+                self.assertIn(heading, page_html)
+                self.assertIn('class="admin-sidebar"', page_html)
 
         redirects = {
-            "/admin/hospitals": "/dashboard?tab=healthcare",
-            "/admin/hospitals?edit=hospital-1": "/dashboard?tab=healthcare&edit=hospital-1",
-            "/admin/users": "/dashboard?tab=users",
-            "/admin/reviews": "/dashboard?tab=reviews",
-            "/admin/emergency": "/dashboard?tab=emergency",
+            "/admin/hospitals": "/admin/healthcare",
+            "/admin/hospitals?edit=hospital-1": "/admin/healthcare?edit=hospital-1",
+            "/admin?tab=healthcare": "/admin/healthcare",
+            "/admin?tab=healthcare&edit=hospital-1": "/admin/healthcare?edit=hospital-1",
+            "/admin?tab=hospitals": "/admin/healthcare",
+            "/admin?tab=users": "/admin/users",
+            "/admin?tab=reviews": "/admin/reviews",
+            "/admin?tab=emergency": "/admin/emergency",
         }
         for path, expected_location in redirects.items():
             with self.subTest(path=path):
@@ -267,7 +300,7 @@ class AdminManagementPageTests(unittest.TestCase):
         doctor_model_class.return_value.search.return_value = [self._doctor()]
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=healthcare&edit=hospital-1")
+        response = self.client.get("/admin/healthcare?edit=hospital-1")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -286,10 +319,10 @@ class AdminManagementPageTests(unittest.TestCase):
             "Add Trauma Center",
             "Manage Healthcare Information",
             "Add Doctor",
-            'href="/dashboard?tab=healthcare&amp;edit=hospital-1"',
-            'href="/dashboard?tab=healthcare&amp;edit=trauma-2"',
-            'href="/dashboard?tab=healthcare&amp;edit=pharmacy-3"',
-            'href="/dashboard?tab=healthcare&amp;edit=doctor-5"',
+            'href="/admin/healthcare?edit=hospital-1"',
+            'href="/admin/healthcare?edit=trauma-2"',
+            'href="/admin/healthcare?edit=pharmacy-3"',
+            'href="/admin/healthcare?edit=doctor-5"',
             'value="Bir Hospital"',
             ">Emergency, ICU</textarea>",
             "Dr. Anita Sharma",
@@ -327,7 +360,7 @@ class AdminManagementPageTests(unittest.TestCase):
         }
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=healthcare&edit=doctor-5")
+        response = self.client.get("/admin/healthcare?edit=doctor-5")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -376,7 +409,7 @@ class AdminManagementPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=reviews")
+        response = self.client.get("/admin/reviews")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -396,9 +429,10 @@ class AdminManagementPageTests(unittest.TestCase):
             'action="/admin/reviews/7/delete"',
             'action="/admin/feedback/4/status"',
             'action="/admin/feedback/4/delete"',
-            'class="nav-link active">Reviews &amp; Feedback</a>',
+            'class="admin-nav-link active" aria-current="page"',
+            "Reviews &amp; Feedback",
             "js/admin-portal.js",
-            'class="header-brand"',
+            'class="admin-sidebar"',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
@@ -431,7 +465,7 @@ class AdminManagementPageTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/dashboard?tab=healthcare", response.headers["Location"])
+        self.assertIn("/admin/healthcare", response.headers["Location"])
         facility_model_class.return_value.admin_save_facility.assert_called_once()
         record_key, data = (
             facility_model_class.return_value.admin_save_facility.call_args.args
@@ -504,7 +538,7 @@ class AdminManagementPageTests(unittest.TestCase):
 
         response = self.client.post("/admin/reviews/7/delete")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/dashboard?tab=reviews", response.headers["Location"])
+        self.assertIn("/admin/reviews", response.headers["Location"])
         doctor_model_class.return_value.admin_delete_review.assert_called_once_with(7)
 
         response = self.client.post(
@@ -518,6 +552,178 @@ class AdminManagementPageTests(unittest.TestCase):
         response = self.client.post("/admin/feedback/4/delete")
         self.assertEqual(response.status_code, 302)
         feedback_model_class.return_value.delete.assert_called_once_with(4)
+
+
+class AdminProfilePageTests(unittest.TestCase):
+    def setUp(self):
+        self.app = create_admin_management_app()
+        self.client = self.app.test_client()
+
+    def _login_as_admin(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["role"] = "admin"
+            session["user_name"] = "Safal Giri"
+            session["user_email"] = "admin@medilink.com"
+
+    def _account(self):
+        return {
+            "id": 1,
+            "name": "Safal Giri",
+            "email": "admin@medilink.com",
+            "password": generate_password_hash("Current1!"),
+            "role": "admin",
+            "created_at": datetime.datetime(2026, 1, 5, 9, 0),
+        }
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_profile_page_renders_account_details_and_forms(
+        self, user_model_class
+    ):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        self._login_as_admin()
+
+        response = self.client.get("/admin/profile")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        for marker in (
+            "Admin Profile",
+            "Safal Giri",
+            "admin@medilink.com",
+            "Administrator",
+            "05 Jan 2026",
+            'action="/admin/profile"',
+            'action="/admin/profile/password"',
+            "Profile details",
+            "Change password",
+            "Log out",
+            'class="admin-nav-link active" aria-current="page"',
+            'aria-current="page">',
+            "Admin Profile",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+        user_model_class.return_value.find_by_id.assert_called_once_with(1)
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_profile_update_saves_name_and_email(self, user_model_class):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        user_model_class.return_value.email_exists.return_value = False
+        self._login_as_admin()
+
+        response = self.client.post(
+            "/admin/profile",
+            data={"name": "Safal G. Admin", "email": "New.Admin@Medilink.com"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/admin/profile"))
+        user_model_class.return_value.email_exists.assert_called_once_with(
+            exclude_id=1
+        )
+        user_model_class.return_value.update_account.assert_called_once_with(
+            1, "Safal G. Admin", "new.admin@medilink.com"
+        )
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_name"], "Safal G. Admin")
+            self.assertEqual(session["user_email"], "new.admin@medilink.com")
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_profile_update_rejects_invalid_or_taken_email(
+        self, user_model_class
+    ):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        self._login_as_admin()
+
+        response = self.client.post(
+            "/admin/profile", data={"name": "", "email": "not-an-email"}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Full name is required.", response.data.decode())
+        self.assertIn("Enter a valid email address.", response.data.decode())
+        user_model_class.return_value.update_account.assert_not_called()
+
+        user_model_class.return_value.email_exists.return_value = True
+        response = self.client.post(
+            "/admin/profile",
+            data={"name": "Safal Giri", "email": "taken@medilink.com"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "That email address is already associated with an account.",
+            response.data.decode(),
+        )
+        user_model_class.return_value.update_account.assert_not_called()
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_password_change_requires_current_password(
+        self, user_model_class
+    ):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        self._login_as_admin()
+
+        response = self.client.post(
+            "/admin/profile/password",
+            data={
+                "current_password": "WrongPass1!",
+                "new_password": "NewStrong1!",
+                "confirm_password": "NewStrong1!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/admin/profile"))
+        user_model_class.return_value.update_password.assert_not_called()
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_password_change_validates_strength_and_confirmation(
+        self, user_model_class
+    ):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        self._login_as_admin()
+
+        response = self.client.post(
+            "/admin/profile/password",
+            data={
+                "current_password": "Current1!",
+                "new_password": "weak",
+                "confirm_password": "different",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        user_model_class.return_value.update_password.assert_not_called()
+
+        response = self.client.post(
+            "/admin/profile/password",
+            data={
+                "current_password": "Current1!",
+                "new_password": "NewStrong1!",
+                "confirm_password": "NewStrong2!",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        user_model_class.return_value.update_password.assert_not_called()
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_password_change_updates_password(self, user_model_class):
+        user_model_class.return_value.find_by_id.return_value = self._account()
+        self._login_as_admin()
+
+        response = self.client.post(
+            "/admin/profile/password",
+            data={
+                "current_password": "Current1!",
+                "new_password": "NewStrong1!",
+                "confirm_password": "NewStrong1!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/admin/profile"))
+        user_model_class.return_value.update_password.assert_called_once_with(
+            1, "NewStrong1!"
+        )
 
 
 class _ScriptedDB:

@@ -146,6 +146,11 @@
     }
 
     renderMapAndList();
+
+    const focusId = params.get("facility");
+    if (focusId) {
+      focusFacility(focusId);
+    }
   }
 
   // ---------------------------------------------------------------------------
