@@ -6,6 +6,7 @@ from app.models.database import Database
 from app.models.trauma_center_model import (
     TRAUMA_CAPABILITY_LABELS,
     VERIFICATION_LABELS,
+    trauma_facility_tags,
 )
 from app.utils.opening_hours import is_open_now
 
@@ -118,7 +119,7 @@ class FacilityModel(BaseModel):
                     for row in db.fetch_all(query, tuple(params))
                 )
 
-            if facility_type in ("", "all", "trauma"):
+            if facility_type in ("", "all", "trauma", "hospital"):
                 trauma_query = (
                     "SELECT id, name, facility_type, address, city, phone, specialty, "
                     "trauma_level, trauma_capability, hours_badge, emergency_available, "
@@ -130,10 +131,11 @@ class FacilityModel(BaseModel):
                     trauma_query += " WHERE (city = %s OR address LIKE %s)"
                     trauma_params = (city, f"%{city}%")
                 trauma_query += " ORDER BY name"
-                facilities.extend(
-                    self.__trauma_row(row, now)
-                    for row in db.fetch_all(trauma_query, trauma_params)
-                )
+                for row in db.fetch_all(trauma_query, trauma_params):
+                    facility = self.__trauma_row(row, now)
+                    if facility_type == "hospital" and "hospital" not in facility["tags"]:
+                        continue
+                    facilities.append(facility)
         finally:
             db.close()
 
@@ -150,7 +152,17 @@ class FacilityModel(BaseModel):
             if open_now and not facility.get("openNow"):
                 continue
             results.append(facility)
-        return results
+
+        # Hospitals and trauma centers overlap; keep the verified trauma record.
+        deduped = {}
+        for facility in results:
+            key = (facility.get("name") or "").strip().lower()
+            existing = deduped.get(key)
+            if existing is None or (
+                facility.get("type") == "trauma" and existing.get("type") != "trauma"
+            ):
+                deduped[key] = facility
+        return list(deduped.values())
 
     def search_hospitals(self, q="", category="", city="", open24=False):
         """US16 — directory search across hospitals, pharmacies and trauma centers."""
@@ -213,7 +225,7 @@ class FacilityModel(BaseModel):
 
                 results.extend(fetch_hospital_rows("pharmacy", conditions, params))
 
-            if category in ("", "all", "trauma"):
+            if category in ("", "all", "trauma", "hospital"):
                 conditions = ["1 = 1"]
                 params = []
                 if q:
@@ -229,7 +241,7 @@ class FacilityModel(BaseModel):
                 if open24:
                     conditions.append("emergency_24_7 = 1")
 
-                results.extend(
+                trauma_results = [
                     self.__trauma_search_row(row)
                     for row in db.fetch_all(
                         "SELECT id, name, facility_type, address, city, phone, specialty, "
@@ -240,7 +252,14 @@ class FacilityModel(BaseModel):
                         + " ORDER BY name",
                         tuple(params),
                     )
-                )
+                ]
+                if category == "hospital":
+                    trauma_results = [
+                        facility
+                        for facility in trauma_results
+                        if "hospital" in facility["tags"]
+                    ]
+                results.extend(trauma_results)
         finally:
             db.close()
 
@@ -266,6 +285,7 @@ class FacilityModel(BaseModel):
             "name": row["name"],
             "type": facility_type,
             "typeLabel": TYPE_LABELS.get(facility_type, "Facility"),
+            "tags": [facility_type],
             "address": row["address"],
             "city": row["city"] or "",
             "phone": row["phone"] or "",
@@ -294,6 +314,7 @@ class FacilityModel(BaseModel):
             "facilityType": row.get("facility_type") or "hospital",
             "type": "trauma",
             "typeLabel": TYPE_LABELS["trauma"],
+            "tags": trauma_facility_tags(capability),
             "address": row.get("address"),
             "city": city,
             "phone": row.get("phone") or "",
@@ -326,6 +347,7 @@ class FacilityModel(BaseModel):
         if facility_type == "pharmacy":
             category = "pharmacy"
             category_label = TYPE_LABELS["pharmacy"]
+            tags = ["pharmacy"]
         else:
             category = "specialty" if specialty else "general"
             category_label = (
@@ -333,6 +355,7 @@ class FacilityModel(BaseModel):
                 if category == "general"
                 else "Specialty Hospital"
             )
+            tags = ["hospital"] + (["specialty"] if category == "specialty" else [])
         hours_badge = row["hours_badge"] or ""
         er_hours = row["er_hours"] or ""
         is_24 = "24" in hours_badge or "24" in er_hours
@@ -347,6 +370,7 @@ class FacilityModel(BaseModel):
             "category": category,
             "categoryLabel": category_label,
             "category_label": category_label,
+            "tags": tags,
             "specialty": specialty or "General Medicine",
             "services_summary": services_summary or hours_badge,
             "city": row["city"] or "",
@@ -378,10 +402,11 @@ class FacilityModel(BaseModel):
             "facility_type": row.get("facility_type") or "hospital",
             "category": "trauma",
             "categoryLabel": TYPE_LABELS["trauma"],
+            "tags": trauma_facility_tags(capability),
             "specialty": row.get("specialty")
             or row.get("trauma_level")
             or "Trauma & Emergency Care",
-            "services_summary": hours_text,
+            "services_summary": "",
             "city": city,
             "address": row.get("address") or "",
             "phone": row.get("phone") or "",
