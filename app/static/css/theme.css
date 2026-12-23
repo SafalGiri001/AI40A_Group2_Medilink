@@ -328,6 +328,181 @@ html[data-theme="dark"] .favorite-btn.is-saved {
   background: rgba(225, 29, 72, 0.16);
 }
 
+html[data-theme="dark"] .badge-available {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+/* Doctor profile */
+
+html[data-theme="dark"] .doctor-profile-content {
+  --blue: var(--brand-blue);
+  --blue-mid: var(--brand-blue-hover);
+  --blue-dark: var(--brand-blue-deep);
+  --blue-soft: var(--brand-blue-soft);
+  --blue-softer: var(--bg-subtle);
+  --ink: var(--text-primary);
+  --text: var(--text-secondary);
+  --muted: var(--text-muted);
+  --line: var(--border-color);
+  --border: var(--border-input);
+  --bg: var(--bg-page);
+  --white: var(--bg-surface);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-input {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-input:focus {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-thumb,
+html[data-theme="dark"] .doctor-profile-content .doctor-photo-box {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .license-box {
+  background: var(--bg-subtle);
+  border-color: rgba(160, 125, 91, 0.6);
+}
+
+html[data-theme="dark"] .doctor-profile-content .reviewer-avatar {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .doctor-profile-content .date-card.active,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active {
+  background: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-month,
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-short,
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-day {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn .slot-status {
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active .slot-type,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active .slot-status {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.booked,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn:disabled {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.unavailable {
+  background: transparent;
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.available::before {
+  background: var(--bg-surface);
+  border-color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.booked::before {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.unavailable::before {
+  background: transparent;
+}
+
+html[data-theme="dark"] .doctor-profile-content .btn-book {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .doctor-profile-content .btn-book:hover {
+  background: var(--brand-blue-hover);
+}
+
+html[data-theme="dark"] .doctor-profile-content .booking-status.success {
+  background: var(--success-bg);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .booking-status.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appt-item {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appt-badge {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form h3 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .doctor-profile-content .star-choice span {
+  color: var(--border-strong);
+}
+
+html[data-theme="dark"] .doctor-profile-content .star-choice:hover span,
+html[data-theme="dark"] .doctor-profile-content .star-choice:has(~ .star-choice:hover) span,
+html[data-theme="dark"] .doctor-profile-content .star-choice.active span {
+  color: #f5b301;
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form textarea {
+  background: var(--bg-surface);
+  border-color: var(--border-input);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form textarea:focus {
+  border-color: var(--brand-blue);
+  outline-color: rgba(96, 165, 250, 0.35);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appointments-btn:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap rect {
+  fill: #1d2024;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="none"] {
+  stroke: #2c323b;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="#cde5c9"] {
+  fill: #1f3325;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="#bdd8f1"] {
+  fill: #1b2c3e;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap circle[fill="#d9e7f5"] {
+  fill: #33465a;
+}
+
 /* Emergency contact */
 
 html[data-theme="dark"] .emergency-hero {
@@ -840,6 +1015,96 @@ html[data-theme="dark"] .cover {
   background:
     radial-gradient(circle at 82% 20%, rgba(59, 130, 246, 0.24), transparent 45%),
     linear-gradient(135deg, var(--bg-subtle), #15171a 70%);
+}
+
+/* Emergency finder */
+
+html[data-theme="dark"] .emergency-alert {
+  border-color: var(--danger-border);
+  background-color: var(--emergency-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .emergency-alert .text-link {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .facility:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .badge-open {
+  background-color: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .facility-footer,
+html[data-theme="dark"] .detail hr {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .btn-directions-secondary:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Hospital profile */
+
+html[data-theme="dark"] .hospital-cover {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(59, 130, 246, 0.22), transparent 45%),
+    linear-gradient(135deg, #15171a 0%, #1b2432 58%, #15171a 100%);
+  color: rgba(96, 165, 250, 0.35);
+}
+
+html[data-theme="dark"] .hospital-cover.hospital-cover-photo {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .dept-row,
+html[data-theme="dark"] .dept-header + .dept-row {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .btn-call:hover {
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+}
+
+html[data-theme="dark"] .emergency-card {
+  border-color: var(--danger-border);
+  background-color: var(--emergency-bg);
+}
+
+html[data-theme="dark"] .emergency-card h2,
+html[data-theme="dark"] .emergency-phone,
+html[data-theme="dark"] .emergency-phone .phone-link,
+html[data-theme="dark"] .emergency-warning {
+  color: var(--danger-red-hover);
+}
+
+/* Hospital directory */
+
+html[data-theme="dark"] .btn-secondary-sm:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Health history */
+
+html[data-theme="dark"] .health-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .health-type-treatment {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .health-type-report {
+  background: var(--warning-bg);
+  color: var(--warning-amber);
 }
 
 /* Vault */
