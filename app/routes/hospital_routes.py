@@ -19,3 +19,8 @@ class HospitalRoutes:
             "profile_by_id",
             self.controller.hospital_profile,
         )
+        self.bp.add_url_rule(
+            "/hospitalprofile/trauma/<int:trauma_id>",
+            "profile_trauma",
+            self.controller.trauma_profile,
+        )

@@ -700,7 +700,7 @@ html[data-theme="dark"] .reminder-action-btn.action-remove:hover {
 
 html[data-theme="dark"] .reminder-field input,
 html[data-theme="dark"] .reminder-field select {
-  background: var(--bg-surface);
+  background-color: var(--bg-surface);
 }
 
 html[data-theme="dark"] .reminder-field input:focus,
@@ -795,7 +795,7 @@ html[data-theme="dark"] .qr-identity {
 html[data-theme="dark"] .qr-field input,
 html[data-theme="dark"] .qr-field select,
 html[data-theme="dark"] .qr-field textarea {
-  background: var(--bg-surface);
+  background-color: var(--bg-surface);
   border-color: var(--border-input);
   color: var(--text-primary);
 }
@@ -1433,7 +1433,7 @@ html[data-theme="dark"] .vault-search-box input {
 html[data-theme="dark"] .vault-filter-panel select,
 html[data-theme="dark"] .vault-field input,
 html[data-theme="dark"] .vault-field select {
-  background: var(--bg-surface);
+  background-color: var(--bg-surface);
 }
 
 html[data-theme="dark"] .vault-table thead th {

@@ -1,9 +1,10 @@
 {% extends "portal_base.html" %}
-{% set active_page = 'hospital_profile' %}
+{% set active_page = 'hospitals' %}
+{% set is_trauma = hospital.is_trauma|default(false) %}
 
 {% block title %}{{ hospital.name }} — MediLink{% endblock %}
 
-{% block meta_description %}Hospital profile for {{ hospital.name }} in {{ hospital.city }}, including departments, facilities, opening hours and emergency contact details.{% endblock %}
+{% block meta_description %}{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %} for {{ hospital.name }} in {{ hospital.city }}, including departments, facilities, opening hours and emergency contact details.{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
@@ -20,11 +21,9 @@
   {% set hospital_photo = hospital.photo if hospital.photo is defined and hospital.photo else none %}
 
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{{ url_for('pages.home') }}">Home</a>
+    <a href="{{ url_for('map.hospital_search') }}">Find Hospitals</a>
     <span aria-hidden="true">/</span>
-    <a href="{{ url_for('emergency.emergency_finder') }}">Emergency Finder</a>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">Hospital profile</span>
+    <span aria-current="page">{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</span>
   </nav>
 
   <section class="card hospital-head">
@@ -36,7 +35,11 @@
           decoding="async"
         />
       {% else %}
-        <i data-lucide="building-2"></i>
+        <img
+          src="{{ url_for('static', filename='images/hospital-cover.jpg') }}"
+          alt=""
+          decoding="async"
+        />
       {% endif %}
     </div>
 
@@ -46,9 +49,9 @@
       </div>
 
       <div class="head-copy">
-        <p class="eyebrow">Hospital profile</p>
+        <p class="eyebrow">{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</p>
         <h1>{{ hospital.name }}</h1>
-        <p class="overview">{{ hospital.overview or "Overview not available yet." }}</p>
+        <p class="overview">{{ hospital.overview or hospital.specialty or "Overview not available yet." }}</p>
 
         <div class="head-chips">
           {% if hospital.city %}
@@ -89,13 +92,13 @@
 
   <div class="profile-grid">
     <div class="col">
-      <section class="card section-card">
-        <h2>Departments &amp; specialties</h2>
-        <p class="section-sub">
-          Find the right department and see its associated doctors.
-        </p>
+      {% if departments %}
+        <section class="card section-card">
+          <h2>Departments &amp; specialties</h2>
+          <p class="section-sub">
+            Find the right department and see its associated doctors.
+          </p>
 
-        {% if departments %}
           <div class="dept-table" role="table" aria-label="Departments and associated doctors">
             <div class="dept-row dept-header" role="row">
               <span role="columnheader">Department &amp; specialties</span>
@@ -115,34 +118,59 @@
               </div>
             {% endfor %}
           </div>
-        {% else %}
+        </section>
+      {% elif hospital.specialty or hospital.services or hospital.tags %}
+        <section class="card section-card">
+          <h2>Services &amp; specialties</h2>
+          {% if hospital.specialty %}
+            <p class="section-sub">{{ hospital.specialty }}</p>
+          {% endif %}
+          {% if hospital.services %}
+            <ul class="service-list">
+              {% for service in hospital.services %}
+                <li class="service-chip">{{ service }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          {% if hospital.tags %}
+            <p class="tag-line">{{ hospital.tags }}</p>
+          {% endif %}
+        </section>
+      {% else %}
+        <section class="card section-card">
+          <h2>Departments &amp; specialties</h2>
+          <p class="section-sub">
+            Find the right department and see its associated doctors.
+          </p>
           <p class="empty-note">
             Department details are not listed for this hospital yet.
           </p>
-        {% endif %}
-      </section>
+        </section>
+      {% endif %}
 
-      <section class="card section-card">
-        <h2>Hospital facilities</h2>
-        <p class="section-sub">
-          On-site services and amenities for patients and visitors.
-        </p>
-
-        {% if facilities %}
-          <ul class="facility-grid">
-            {% for f in facilities %}
-              <li class="facility-tile">
-                <strong>{{ f.name }}</strong>
-                <span>{{ f.desc }}</span>
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="empty-note">
-            Facility details are not listed for this hospital yet.
+      {% if facilities or not (hospital.specialty or hospital.services or hospital.tags) %}
+        <section class="card section-card">
+          <h2>Hospital facilities</h2>
+          <p class="section-sub">
+            On-site services and amenities for patients and visitors.
           </p>
-        {% endif %}
-      </section>
+
+          {% if facilities %}
+            <ul class="facility-grid">
+              {% for f in facilities %}
+                <li class="facility-tile">
+                  <strong>{{ f.name }}</strong>
+                  <span>{{ f.desc }}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-note">
+              Facility details are not listed for this hospital yet.
+            </p>
+          {% endif %}
+        </section>
+      {% endif %}
     </div>
 
     <div class="col">
@@ -199,41 +227,50 @@
         <h2>Operating hours</h2>
 
         <dl class="detail-list">
-          <div>
-            <dt>Outpatient clinics</dt>
-            <dd>{{ hospital.opd_hours or hospital.hours_badge or "Not listed" }}</dd>
-          </div>
-          <div>
-            <dt>Emergency department</dt>
-            <dd>{{ hospital.er_hours or "Not listed" }}</dd>
-          </div>
+          {% if is_trauma %}
+            <div>
+              <dt>Emergency department</dt>
+              <dd>{{ hospital.er_hours or hospital.hours_badge or "Not listed" }}</dd>
+            </div>
+          {% else %}
+            <div>
+              <dt>Outpatient clinics</dt>
+              <dd>{{ hospital.opd_hours or hospital.hours_badge or "Not listed" }}</dd>
+            </div>
+            <div>
+              <dt>Emergency department</dt>
+              <dd>{{ hospital.er_hours or "Not listed" }}</dd>
+            </div>
+          {% endif %}
         </dl>
       </section>
 
-      <section class="card emergency-card" aria-label="Emergency contact">
-        <h2>
-          <i data-lucide="siren" aria-hidden="true"></i>
-          Emergency contact
-        </h2>
+      {% if hospital.emergency_phone or not hospital.phone %}
+        <section class="card emergency-card" aria-label="Emergency contact">
+          <h2>
+            <i data-lucide="siren" aria-hidden="true"></i>
+            Emergency contact
+          </h2>
 
-        <p class="emergency-phone">
-          {% if emergency_number and emergency_href %}
-            <a class="phone-link" href="tel:{{ emergency_href }}">{{ emergency_number }}</a>
-          {% elif emergency_number %}
-            {{ emergency_number }}
-          {% else %}
-            Contact local emergency services
-          {% endif %}
-        </p>
+          <p class="emergency-phone">
+            {% if emergency_number and emergency_href %}
+              <a class="phone-link" href="tel:{{ emergency_href }}">{{ emergency_number }}</a>
+            {% elif emergency_number %}
+              {{ emergency_number }}
+            {% else %}
+              Contact local emergency services
+            {% endif %}
+          </p>
 
-        <a href="{{ url_for('emergency.emergency_finder') }}" class="btn-emergency">
-          <i data-lucide="navigation" aria-hidden="true"></i>
-          Find nearby emergency care
-        </a>
-        <p class="emergency-warning">
-          In a life-threatening emergency, contact local emergency services immediately.
-        </p>
-      </section>
+          <a href="{{ url_for('emergency.emergency_finder') }}" class="btn-emergency">
+            <i data-lucide="navigation" aria-hidden="true"></i>
+            Find nearby emergency care
+          </a>
+          <p class="emergency-warning">
+            In a life-threatening emergency, contact local emergency services immediately.
+          </p>
+        </section>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
