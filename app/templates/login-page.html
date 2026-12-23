@@ -17,6 +17,13 @@
       <h1 class="page-title">Welcome to MediLink</h1>
       <p class="page-subtitle">Log in to manage your health, all in one place.</p>
 
+      {% if reset_success %}
+        <div class="alert success" role="status">
+          <i data-lucide="check-circle"></i>
+          <span>Password reset successful. Your password has been reset, please log in with your new password.</span>
+        </div>
+      {% endif %}
+
       <form id="loginForm" method="post" action="{{ url_for('auth.login') }}" novalidate>
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 

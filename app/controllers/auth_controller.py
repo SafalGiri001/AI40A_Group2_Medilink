@@ -5,6 +5,9 @@ and owns a UserModel instance to talk to the users table (composition).
 
 import logging
 import re
+import secrets
+from datetime import timedelta
+from urllib.parse import urlencode
 
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -12,8 +15,17 @@ from werkzeug.security import check_password_hash
 import config
 from app.controllers.base_controller import BaseController
 from app.extensions import limiter
+from app.models.auth_security_model import (
+    AuthSecurityModel,
+    hash_secret,
+    utc_now,
+)
 from app.models.user_model import UserModel
 from app.security import mark_session_active
+from app.services.email_service import (
+    EmailDeliveryError,
+    send_password_reset_email,
+)
 
 auth_logger = logging.getLogger("medilink.auth")
 
@@ -32,6 +44,7 @@ def _is_terms_accepted(value):
 class AuthController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
+        self.auth_security_model = AuthSecurityModel()
 
     @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def login(self):
@@ -82,7 +95,10 @@ class AuthController(BaseController):
             )
             return redirect(url_for("dashboard.dashboard"))
 
-        return render_template("login-page.html")
+        return render_template(
+            "login-page.html",
+            reset_success=request.args.get("reset") == "success",
+        )
 
     def logout(self):
         timed_out = request.form.get("timeout") == "1"
@@ -202,14 +218,174 @@ class AuthController(BaseController):
         ), 201
 
 
+    def _password_reset_url(self, raw_token):
+        base_url = (config.PUBLIC_BASE_URL or request.url_root).rstrip("/")
+        query = urlencode({"token": raw_token})
+        return f"{base_url}{url_for('auth.reset_password')}?{query}"
+
+    @limiter.limit(config.PASSWORD_RESET_RATE_LIMIT, methods=["POST"])
     def forgot_password(self):
-        return render_template("forgot.html")
+        if request.method != "POST":
+            return render_template("forgot.html", email="")
+
+        (email,) = self.get_form_data("email")
+        email = email.lower()
+        if len(email) > 100 or not re.match(
+            r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email
+        ):
+            return (
+                render_template(
+                    "forgot.html",
+                    email=email,
+                    error="Please enter a valid email address.",
+                ),
+                400,
+            )
+
+        user = self.user_model.find_by("email", email)
+        if user:
+            raw_token = secrets.token_urlsafe(32)
+            now = utc_now()
+            expires_at = now + timedelta(
+                minutes=config.PASSWORD_RESET_EXPIRY_MINUTES
+            )
+            self.auth_security_model.create_password_reset_token(
+                user["id"], hash_secret(raw_token), expires_at, now=now
+            )
+            try:
+                send_password_reset_email(
+                    user["email"],
+                    self._password_reset_url(raw_token),
+                    config.PASSWORD_RESET_EXPIRY_MINUTES,
+                )
+            except EmailDeliveryError:
+                auth_logger.warning(
+                    "Password reset email could not be delivered user_id=%s ip=%s",
+                    user["id"],
+                    request.remote_addr,
+                )
+            auth_logger.info(
+                "Password reset requested user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+
+        return render_template(
+            "forgot.html",
+            email=email,
+            sent=True,
+            message=(
+                "If an account exists for that email, we have sent a password "
+                f"reset link. The link expires in "
+                f"{config.PASSWORD_RESET_EXPIRY_MINUTES} minutes."
+            ),
+        )
+
+    def validate_new_password(self, password, confirm_password):
+        """Return the first problem with a new password, or None when valid."""
+        rules = (
+            (len(password) >= 8, "at least 8 characters"),
+            (re.search(r"[A-Z]", password), "one uppercase letter"),
+            (re.search(r"[a-z]", password), "one lowercase letter"),
+            (re.search(r"[0-9]", password), "one number"),
+            (re.search(r"[^A-Za-z0-9\s]", password), "one special character"),
+        )
+        for passed, requirement in rules:
+            if not passed:
+                return f"Password must contain {requirement}."
+        if len(password) > 128:
+            return "Password must be 128 characters or fewer."
+        if password != confirm_password:
+            return "Passwords do not match."
+        return None
+
+    def _invalid_reset_response(self, error=None):
+        return (
+            render_template(
+                "reset-password.html",
+                token="",
+                error=error
+                or "This password reset link is invalid or has expired. Please request a new one.",
+            ),
+            400,
+        )
+
+    @limiter.limit(config.PASSWORD_RESET_RATE_LIMIT, methods=["POST"])
+    def reset_password(self):
+        raw_token = (
+            request.form.get("token") or request.args.get("token") or ""
+        ).strip()
+
+        if request.method != "POST":
+            if not raw_token:
+                return self._invalid_reset_response()
+            token_row = self.auth_security_model.find_valid_password_reset_token(
+                hash_secret(raw_token)
+            )
+            if not token_row:
+                return self._invalid_reset_response()
+            return render_template(
+                "reset-password.html", token=raw_token, error=None
+            )
+
+        token_row = (
+            self.auth_security_model.find_valid_password_reset_token(
+                hash_secret(raw_token)
+            )
+            if raw_token
+            else None
+        )
+        if not token_row:
+            auth_logger.warning(
+                "Password reset blocked reason=invalid_or_expired_token ip=%s",
+                request.remote_addr,
+            )
+            return self._invalid_reset_response()
+
+        password, confirm_password = self.get_form_data(
+            "password", "confirmPassword"
+        )
+        error = self.validate_new_password(password, confirm_password)
+        if error:
+            return (
+                render_template(
+                    "reset-password.html", token=raw_token, error=error
+                ),
+                400,
+            )
+
+        user = self.user_model.find_by_id(token_row["user_id"])
+        if not user:
+            return self._invalid_reset_response()
+
+        if check_password_hash(user["password"], password):
+            auth_logger.warning(
+                "Password reset blocked reason=password_reused user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+            return (
+                render_template(
+                    "reset-password.html",
+                    token=raw_token,
+                    error="New password must be different from your current password.",
+                ),
+                400,
+            )
+
+        self.user_model.change_password(user["id"], password)
+        self.auth_security_model.consume_password_reset_token(token_row["id"])
+        self.auth_security_model.invalidate_password_reset_tokens(user["id"])
+        session.clear()
+        auth_logger.info(
+            "Password reset completed user_id=%s ip=%s",
+            user["id"],
+            request.remote_addr,
+        )
+        return redirect(url_for("auth.login", reset="success"))
 
     def mfa(self):
         return render_template("mfa.html")
 
     def reset_code(self):
-        return render_template("reset-code.html")
-
-    def reset_password(self):
-        return render_template("reset-password.html")
+        return redirect(url_for("auth.forgot_password"))

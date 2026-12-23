@@ -440,18 +440,32 @@ class OwnedRouteTests(unittest.TestCase):
         )
         self.assertIn("Too many login attempts", html)
 
-    def test_demo_auth_pages_are_marked_demo_only(self):
-        for path in (
-            "/forgot-password",
-            "/mfa",
-            "/reset-code",
-            "/reset-password",
-        ):
-            with self.subTest(path=path):
-                response = self.client.get(path)
+    def test_auth_placeholder_pages_are_replaced_by_real_flows(self):
+        forgot = self.client.get("/forgot-password")
+        self.assertEqual(forgot.status_code, 200)
+        forgot_html = forgot.get_data(as_text=True)
+        self.assertNotIn("Demo only", forgot_html)
+        self.assertIn('method="post"', forgot_html)
+        self.assertIn('name="email"', forgot_html)
+        self.assertIn('name="csrf_token"', forgot_html)
 
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Demo only", response.data)
+        reset_code = self.client.get("/reset-code")
+        self.assertEqual(reset_code.status_code, 302)
+        self.assertTrue(
+            reset_code.headers["Location"].endswith("/forgot-password")
+        )
+
+        reset = self.client.get("/reset-password")
+        self.assertEqual(reset.status_code, 400)
+        reset_html = reset.get_data(as_text=True)
+        self.assertNotIn("Demo only", reset_html)
+        self.assertIn("invalid or has expired", reset_html)
+
+    def test_mfa_page_is_marked_demo_only_until_mfa_is_connected(self):
+        response = self.client.get("/mfa")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Demo only", response.data)
 
     def test_admin_requires_admin_role(self):
         response = self.client.get("/admin")
