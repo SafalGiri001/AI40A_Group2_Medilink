@@ -32,6 +32,10 @@
   align-items: start;
 }
 
+.password-card {
+  margin-top: 20px;
+}
+
 /* The menu can squeeze the content column, so nothing may hold it open at its
    natural width. */
 .profile-grid > *,
