@@ -66,7 +66,7 @@
       <div class="filter-controls">
         <label class="filter-field">
           <span>Search radius</span>
-          <select class="filter-select" name="radius">
+          <select class="filter-select select-control" name="radius">
             <option value="">Any distance</option>
             <option value="5" {% if radius == 5 %}selected{% endif %}>Within 5 km</option>
             <option value="10" {% if radius == 10 %}selected{% endif %}>Within 10 km</option>
@@ -76,7 +76,7 @@
 
         <label class="filter-field">
           <span>Sort by</span>
-          <select class="filter-select" name="sort">
+          <select class="filter-select select-control" name="sort">
             <option value="distance" {% if sort == "distance" %}selected{% endif %}>Nearest first</option>
             <option value="name" {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
           </select>
