@@ -14,9 +14,16 @@
 {% block main_class %}support-content{% endblock %}
 
 {% block content %}
-        <div class="page-heading">
-          <h1>MediLink | Emergency Contacts</h1>
-          <div class="heading-actions">
+        <header class="page-header page-header-split">
+          <div>
+            <div class="pill-badge">
+              <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
+              <span>MediLink Emergency Guide</span>
+            </div>
+            <h1 class="page-title">Emergency Support</h1>
+            <p class="page-subtitle">Quick access to emergency contacts, hotlines, and support services.</p>
+          </div>
+          <div class="page-header-actions">
             <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-primary-sm">
               <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
               <span>Emergency QR Card</span>
@@ -26,20 +33,22 @@
               <span>Need help?</span>
             </a>
           </div>
-        </div>
+        </header>
 
-        <div class="search-box support-search">
-          <i data-lucide="search"></i>
-          <input
-            type="search"
-            id="searchInput"
-            placeholder="Search emergency contacts, hospitals, or hotlines..."
-            aria-label="Search emergency contacts"
-          />
-        </div>
+        <section class="card ec-toolbar" aria-label="Search emergency numbers">
+          <div class="ec-search">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search emergency contacts, hospitals, or hotlines..."
+              aria-label="Search emergency contacts"
+            />
+          </div>
+        </section>
 
         <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-        <div id="sectionsContainer"></div>
+        <div id="sectionsContainer" class="ec-sections" data-map-base="{{ url_for('map.facility_map') }}"></div>
 {% endblock %}
 
 {% block page_scripts %}

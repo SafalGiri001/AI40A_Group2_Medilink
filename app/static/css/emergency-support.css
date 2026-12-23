@@ -1,72 +1,187 @@
 /* Emergency Support page */
 
 .emergency-support-page {
-  background: #f2f6fb;
-  color: #162238;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
 }
 
 .emergency-support-page a:focus-visible,
 .emergency-support-page button:focus-visible,
 .emergency-support-page input:focus-visible {
-  outline: 2px solid #2f68b8;
+  outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
 }
 
-.icon-sm {
-  width: 18px;
-  height: 18px;
+/* Restore the portal shell over legacy emergency-contact.css layout rules. */
+
+.emergency-support-page .main-content {
+  width: auto;
+  max-width: none;
+  margin: 0;
 }
 
-/* Content */
-
-.support-content {
+.emergency-support-page .support-content {
   flex: 1;
   width: 100%;
-  max-width: 1200px;
-  padding: 32px 40px 56px;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--container-pad) var(--space-7);
+  gap: var(--space-5);
 }
 
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 22px;
+/* Header */
+
+.emergency-support-page .page-header .pill-badge {
+  margin-bottom: var(--space-3);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  color: var(--brand-blue);
+  font-size: var(--text-xs);
 }
 
-.page-heading h1 {
-  font-size: 26px;
-  font-weight: 700;
-  color: #162238;
+.emergency-support-page .page-title {
+  margin-bottom: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-3xl);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--text-primary);
 }
 
-.need-help {
+.emergency-support-page .page-subtitle {
+  max-width: 68ch;
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.emergency-support-page .need-help {
   white-space: nowrap;
 }
 
-.heading-actions {
+/* Search toolbar */
+
+.emergency-support-page .ec-toolbar {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
+  padding: 14px 16px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
-.support-search {
-  max-width: none;
-  margin: 0 0 28px;
+.ec-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.ec-search > i,
+.ec-search > svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.ec-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 40px 0 38px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.ec-search input:focus {
+  outline: none;
+  border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
+}
+
+.ec-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.ec-search input::-webkit-search-cancel-button,
+.ec-search input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Sections rendered by emergency-contact.js */
+
+.ec-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.emergency-support-page .ec-sections .section {
+  margin-bottom: 0;
+}
+
+.emergency-support-page .ec-sections .section h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.emergency-support-page .ec-sections .card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.emergency-support-page .ec-sections .card h3 {
+  color: var(--text-primary);
+}
+
+.emergency-support-page .ec-sections .card p {
+  color: var(--text-secondary);
+}
+
+.emergency-support-page .call-btn {
+  background-color: var(--brand-blue);
+  background-image: var(--brand-gradient);
+  border-radius: var(--radius-md);
+}
+
+.emergency-support-page .call-btn:hover {
+  background-color: var(--brand-blue-hover);
+  filter: brightness(1.05);
+}
+
+.emergency-support-page .contacts-loading {
+  color: var(--text-secondary);
+}
+
+.emergency-support-page .contacts-error {
+  color: var(--danger-red);
 }
 
 /* Responsive */
 
-@media (max-width: 900px) {
-  .support-content {
-    padding: 24px 18px 40px;
-  }
-}
-
 @media (max-width: 560px) {
-  .page-heading {
-    flex-direction: column;
-    align-items: flex-start;
+  .emergency-support-page .support-content {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .emergency-support-page .ec-toolbar {
+    padding: 12px;
   }
 }

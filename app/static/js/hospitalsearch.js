@@ -164,15 +164,12 @@
 
   function profileHref(h) {
     const profileLink = $("mlProfileLink");
-    const base = profileLink?.dataset.profileBase || "/hospitalprofile/";
-    if (!h || String(h.category || "").toLowerCase() === "pharmacy") return null;
-    const id = String(h.id || "");
-    const traumaMatch = /^trauma-(\d+)$/.exec(id);
-    if (traumaMatch) return `${base.replace(/\/?$/, "/")}trauma/${traumaMatch[1]}`;
-    const hospitalMatch = /^hospital-(\d+)$/.exec(id);
-    return hospitalMatch
-      ? `${base.replace(/\/?$/, "/")}${hospitalMatch[1]}`
-      : null;
+    const base = (profileLink?.dataset.profileBase || "/hospitalprofile/").replace(/\/?$/, "/");
+    if (String(h?.category || "").toLowerCase() === "pharmacy") return null;
+    const hospitalMatch = /^hospital-(\d+)$/.exec(h?.id || "");
+    if (hospitalMatch) return `${base}${hospitalMatch[1]}`;
+    const traumaMatch = /^trauma-(\d+)$/.exec(h?.id || "");
+    return traumaMatch ? `${base}trauma/${traumaMatch[1]}` : null;
   }
 
   function directionsHref(h) {
