@@ -21,6 +21,21 @@
     "MediBot is temporarily unavailable. Please try again shortly. For urgent " +
     "symptoms, call your local emergency number or use Emergency Support.";
   const EMERGENCY_LINK = { label: "Emergency Support", url: "/emergency-support" };
+  const EMERGENCY_PHONE_NUMBERS = [
+    "4228094",
+    "4221119",
+    "4412505",
+    "4411550",
+    "4288485",
+    "1142",
+    "1115",
+    "1166",
+    "102",
+  ];
+  const EMERGENCY_PHONE_PATTERN = new RegExp(
+    "\\b(?:" + EMERGENCY_PHONE_NUMBERS.join("|") + ")\\b",
+    "g"
+  );
   const scope = root.dataset.userKey || "guest";
 
   let history = loadHistory();
@@ -99,26 +114,56 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  function appendInline(parent, text) {
-    const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+  function appendPhoneLinks(parent, text) {
     let lastIndex = 0;
-    let match = pattern.exec(text);
+    let match = EMERGENCY_PHONE_PATTERN.exec(text);
+    if (!match) {
+      parent.appendChild(document.createTextNode(text));
+      return;
+    }
     while (match) {
       if (match.index > lastIndex) {
         parent.appendChild(
           document.createTextNode(text.slice(lastIndex, match.index))
         );
       }
+      const number = match[0];
+      const anchor = document.createElement("a");
+      anchor.className = "medibot-phone-link";
+      anchor.href = "tel:" + number;
+      anchor.textContent = number;
+      anchor.setAttribute("aria-label", "Call " + number);
+      parent.appendChild(anchor);
+      lastIndex = EMERGENCY_PHONE_PATTERN.lastIndex;
+      match = EMERGENCY_PHONE_PATTERN.exec(text);
+    }
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function appendInline(parent, text) {
+    const pattern = /(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+    let lastIndex = 0;
+    let match = pattern.exec(text);
+    if (!match) {
+      appendPhoneLinks(parent, text);
+      return;
+    }
+    while (match) {
+      if (match.index > lastIndex) {
+        appendPhoneLinks(parent, text.slice(lastIndex, match.index));
+      }
       const token = match[0];
       const bold = token.startsWith("**");
       const element = document.createElement(bold ? "strong" : "em");
-      element.textContent = token.slice(bold ? 2 : 1, bold ? -2 : -1);
+      appendPhoneLinks(element, token.slice(bold ? 2 : 1, bold ? -2 : -1));
       parent.appendChild(element);
       lastIndex = pattern.lastIndex;
       match = pattern.exec(text);
     }
     if (lastIndex < text.length) {
-      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+      appendPhoneLinks(parent, text.slice(lastIndex));
     }
   }
 
