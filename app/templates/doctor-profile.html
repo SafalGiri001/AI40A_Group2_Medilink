@@ -1,71 +1,55 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
+
+{% set active_page = 'doctors' %}
 
 {% block title %}{{ profile.doctor.short_name if profile else 'Find Hospital & Doctors' }} — MediLink{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor-profile.css') }}">
 {% endblock %}
 
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
+{% block main_class %}doctor-profile-content{% endblock %}
 
 {% block content %}
   {% set doc = profile.doctor if profile else none %}
-  <div class="app">
+  <section class="profile-toolbar" aria-label="Doctor search and appointments">
+    <!-- Database-connected Doctor / Specialty / Clinic Search -->
+    <div class="search-wrapper">
+      <div class="search-box">
+        <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+        <input
+          type="search"
+          id="doctorSearchInput"
+          class="search-input"
+          placeholder="Search doctors, specialties, clinics..."
+          aria-label="Search doctors, specialties, clinics"
+          autocomplete="off"
+        />
+      </div>
+      <div id="doctorSearchDropdown" class="search-dropdown" role="listbox" aria-label="Doctor search results" hidden></div>
+    </div>
 
-    <!-- ===== Main Area ===== -->
-    <div class="main">
+    <div class="profile-toolbar-actions">
+      <button type="button" class="appointments-btn" id="openAppointmentsBtn" aria-label="My appointments">
+        <i data-lucide="calendar-check" aria-hidden="true"></i>
+        <span>Appointments</span>
+      </button>
+      <div class="patient-meta">
+        <span class="patient-name" id="patientFullName">{{ patient.full_name }}</span>
+        {% if patient.patient_code %}
+          <span class="patient-id" id="patientCode">Patient ID: {{ patient.patient_code }}</span>
+        {% endif %}
+      </div>
+      <a href="{{ url_for('profile.profile') }}" class="profile-link">
+        <span>My profile</span>
+        <i data-lucide="arrow-right" class="link-icon"></i>
+      </a>
+    </div>
+  </section>
 
-      <!-- Top Bar -->
-      <header class="topbar">
-        <a href="{{ url_for('pages.home') }}" class="topbar-brand" aria-label="MediLink Home">
-          <img
-            src="{{ url_for('static', filename='images/logo.png') }}"
-            alt="MediLink Logo"
-            class="topbar-brand-logo"
-          />
-          <span class="topbar-brand-name">MediLink</span>
-        </a>
-
-        <!-- Database-connected Doctor / Specialty / Clinic Search -->
-        <div class="search-wrapper">
-          <div class="search-box">
-            <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
-            <input
-              type="search"
-              id="doctorSearchInput"
-              class="search-input"
-              placeholder="Search doctors, specialties, clinics..."
-              aria-label="Search doctors, specialties, clinics"
-              autocomplete="off"
-            />
-          </div>
-          <div id="doctorSearchDropdown" class="search-dropdown" role="listbox" aria-label="Doctor search results" hidden></div>
-        </div>
-
-        <div class="topbar-right">
-          <button type="button" class="appointments-btn" id="openAppointmentsBtn" aria-label="My appointments">
-            <i data-lucide="calendar-check" aria-hidden="true"></i>
-            <span>Appointments</span>
-          </button>
-          <div class="patient-meta">
-            <span class="patient-name" id="patientFullName">{{ patient.full_name }}</span>
-            {% if patient.patient_code %}
-              <span class="patient-id" id="patientCode">Patient ID: {{ patient.patient_code }}</span>
-            {% endif %}
-          </div>
-          <a href="{{ url_for('profile.profile') }}" class="profile-link">
-            <span>My profile</span>
-            <i data-lucide="arrow-right" class="link-icon"></i>
-          </a>
-        </div>
-      </header>
-
-      <!-- Main Page Content -->
-      <main class="content">
-
-        <!-- Breadcrumb -->
-        <nav class="breadcrumb" aria-label="Breadcrumb">
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="{{ url_for('doctors.search') }}" id="breadcrumbRoot">Find Doctor</a>
           <span class="crumb-sep" aria-hidden="true">&gt;</span>
           <span>Doctor Profile</span>
@@ -311,7 +295,7 @@
                   </div>
                 </div>
 
-                <a href="{{ url_for('map.facility_map') }}" class="clinic-minimap" title="View on Interactive Map" aria-label="View clinic location on map">
+                <a href="{{ url_for('map.facility_map') }}" class="clinic-minimap" title="View on Facility Map" aria-label="View clinic location on map">
                   <svg viewBox="0 0 110 88" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
                     <rect width="110" height="88" rx="8" fill="#e9eef4" />
                     <path d="M0 24 L42 32 L54 0" fill="none" stroke="#ffffff" stroke-width="5" />
@@ -345,9 +329,6 @@
             <p>Please check your database connection or seed data.</p>
           </div>
         {% endif %}
-      </main>
-    </div>
-  </div>
 
   <!-- Appointments Modal (connected to /api/appointments) -->
   <div id="appointmentsModal" class="modal-backdrop" hidden>
@@ -365,7 +346,7 @@
   </div>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script>
     window.INITIAL_DOCTOR_PROFILE = {{ profile | tojson }};
     window.ALL_DOCTORS_SUMMARY = {{ all_doctors | tojson }};

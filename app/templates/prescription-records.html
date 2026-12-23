@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = 'prescriptions' %}
 
 {% block title %}My Prescriptions — MediLink{% endblock %}
@@ -12,11 +12,6 @@
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <div class="portal-body">
-      <main class="page-shell">
         <section class="greeting-bar">
           <div>
             <h1 class="page-title">My Prescriptions</h1>
@@ -166,11 +161,4 @@
             </div>
           {% endif %}
         </section>
-      </main>
-    </div>
-  </div>
-{% endblock %}
-
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}

@@ -45,13 +45,22 @@ def create_doctor_app(csrf_enabled=False):
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
             ],
         )
     )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
+    )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
@@ -68,9 +77,18 @@ def create_doctor_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
+        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
@@ -79,6 +97,7 @@ def create_doctor_app(csrf_enabled=False):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
@@ -185,6 +204,42 @@ class DoctorPageTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session["user_id"] = 1
             session["user_name"] = "Asha Rai"
+
+    def test_doctor_search_page_uses_shared_portal_layout(self):
+        self._log_in()
+        self.controller.doctor_model.search.return_value = []
+        self.controller.doctor_model.specialties.return_value = []
+
+        response = self.client.get("/doctors")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn('id="q"', html)
+        self.assertIn("js/doctor-search.js", html)
+        self.assertIn(
+            'href="/doctors" class="menu-link active" aria-current="page"', html
+        )
+
+    def test_doctor_profile_page_uses_shared_portal_layout(self):
+        self._log_in()
+
+        response = self.client.get("/doctors/1")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('class="portal-shell"', html)
+        self.assertIn('id="portalMenu"', html)
+        self.assertIn(
+            'href="/doctors" class="menu-link active" aria-current="page"', html
+        )
+        self.assertIn('class="profile-toolbar"', html)
+        self.assertIn('id="doctorSearchInput"', html)
+        self.assertIn('id="openAppointmentsBtn"', html)
+        self.assertIn('id="appointmentsModal"', html)
+        self.assertIn("js/doctor-profile.js", html)
+        self.assertNotIn('class="topbar"', html)
 
     def test_doctor_page_shows_demo_labels_and_slot_states(self):
         self._log_in()

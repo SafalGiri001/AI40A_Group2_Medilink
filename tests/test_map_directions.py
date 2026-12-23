@@ -246,6 +246,18 @@ class MapDirectionsMarkupTests(unittest.TestCase):
         for selector in (".route-mode-chips", ".route-mode-chip.active", ".detail-route-head"):
             self.assertIn(selector, styles)
 
+    def test_map_page_uses_shared_layout_and_keeps_leaflet_below_portal_chrome(self):
+        html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
+        self.assertTrue(html.startswith('{% extends "portal_base.html" %}'))
+        self.assertIn('css/portal.css', html)
+        self.assertIn('{% block main_attributes %} id="map-view"{% endblock %}', html)
+        self.assertNotIn('class="page-shell"', html)
+
+        styles = (ROOT / "app" / "static" / "css" / "map.css").read_text(encoding="utf-8")
+        self.assertNotIn(".top-header", styles)
+        self.assertNotIn("z-index: 1100", styles)
+        self.assertIn("z-index: 0;", styles)
+
 
 if __name__ == "__main__":
     unittest.main()

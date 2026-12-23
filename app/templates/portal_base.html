@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block layout %}
+  {% include "partials/site_header.html" %}
+
+  <div class="portal-shell">
+    {% include "partials/portal_menu.html" %}
+
+    <div class="portal-body">
+      <div id="main-content" class="main-content" tabindex="-1">
+        {% include "partials/flash_messages.html" %}
+
+        <main class="page-shell {% block main_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+
+      {% if show_footer is not defined or show_footer %}
+        {% include "partials/site_footer.html" %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+  {% block page_scripts %}{% endblock %}
+{% endblock %}

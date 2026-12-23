@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "dashboard" %}
 
 {% block title %}Dashboard — MediLink{% endblock %}
@@ -9,17 +9,21 @@
 {% endblock %}
 
 {% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <!-- Dashboard Main Content -->
-      <main class="page-shell">
         <!-- Greeting Header -->
         <section class="greeting-bar" aria-labelledby="greeting-heading">
-          <div>
-            <h1 id="greeting-heading" class="page-title">{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
+          <div class="page-header-copy">
+            <div class="live-status-pill">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span>Live overview</span>
+              <span class="live-status-divider" aria-hidden="true"></span>
+              <time id="liveClock" class="live-clock" datetime="{{ today_iso }}">{{ current_time }}</time>
+            </div>
+            <h1
+              id="greeting-heading"
+              class="page-title"
+              data-greeting="{{ greeting }}"
+              data-user-name="{{ user_name }}"
+            >{{ greeting }}{% if user_name %}, {{ user_name }}{% endif %}</h1>
             <p class="page-subtitle">{{ today }} · Here is your MediLink overview</p>
           </div>
 
@@ -128,9 +132,15 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">{{ upcoming_count }}</span>
+              <span class="kpi-value" data-count-to="{{ upcoming_count }}">{{ upcoming_count }}</span>
               <span class="kpi-meta">{{ upcoming_meta }}</span>
             </div>
+            {% if next_appointment_at %}
+              <p class="kpi-live" id="nextAppointmentCountdown" data-next-at="{{ next_appointment_at }}" hidden>
+                <span class="live-dot" aria-hidden="true"></span>
+                <span data-countdown-text>Updating countdown…</span>
+              </p>
+            {% endif %}
           </article>
 
           <article class="card kpi-card">
@@ -141,7 +151,7 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">{{ active_medicine_count }}</span>
+              <span class="kpi-value" data-count-to="{{ active_medicine_count }}">{{ active_medicine_count }}</span>
               <span class="kpi-meta">{{ active_medicine_meta }}</span>
             </div>
           </article>
@@ -167,7 +177,7 @@
               </span>
             </div>
             <div class="kpi-bottom">
-              <span class="kpi-value">{{ saved_reports_count }}</span>
+              <span class="kpi-value" data-count-to="{{ saved_reports_count }}">{{ saved_reports_count }}</span>
               <span class="kpi-meta">{{ saved_reports_meta }}</span>
             </div>
           </article>
@@ -190,6 +200,10 @@
           <a href="{{ url_for('pages.first_aid') }}" class="quick-chip">
             <i data-lucide="heart-handshake" class="icon-xs" aria-hidden="true"></i>
             <span>First-Aid Guidelines</span>
+          </a>
+          <a href="{{ url_for('emergency.emergency_qr') }}" class="quick-chip">
+            <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+            <span>Emergency QR Card</span>
           </a>
         </section>
 
@@ -344,12 +358,9 @@
             </table>
           </div>
         </section>
-      </main>
-    </div>
-  </div>
 {% endblock %}
 
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/dashboard-slider.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard-live.js') }}" defer></script>
 {% endblock %}

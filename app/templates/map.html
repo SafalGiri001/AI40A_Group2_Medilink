@@ -1,10 +1,11 @@
-{% extends "base.html" %}
-
-{% block title %}Interactive Map — MediLink{% endblock %}
+{% extends "portal_base.html" %}
 
 {% set active_page = 'map' %}
 
+{% block title %}Facility Map — MediLink{% endblock %}
+
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/map.css') }}" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 {% endblock %}
@@ -13,11 +14,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 {% endblock %}
 
-{% block body_class %}page-wrapper{% endblock %}
+{% block main_attributes %} id="map-view"{% endblock %}
 
 {% block content %}
-    <!-- Main Content -->
-    <main id="map-view" class="page-shell">
       <section class="page-intro">
         <div>
           <div class="pill-badge">
@@ -71,17 +70,28 @@
           </div>
 
           <!-- US13: geolocation -->
-          <button type="button" id="locateBtn" class="btn-secondary-sm">
-            <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
-            <span>My Location</span>
-          </button>
-          <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
-          <p id="traumaStatus" class="trauma-status" role="status" aria-live="polite" hidden></p>
+          <div class="map-toolbar-actions">
+            <button type="button" id="locateBtn" class="btn-outline-sm">
+              <i data-lucide="locate-fixed" class="icon-xs" aria-hidden="true"></i>
+              <span>My Location</span>
+            </button>
+            <p id="proximityStatus" class="proximity-status" aria-live="polite">Turn on Nearby facilities to filter by distance.</p>
+            <p id="traumaStatus" class="trauma-status" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+
+        <div class="live-status-bar" id="mapLiveStatus" role="status" aria-live="polite">
+          <span class="live-pulse" id="mapLivePulse" aria-hidden="true"></span>
+          <div class="live-status-copy">
+            <strong>Live facility status</strong>
+            <span id="mapLiveSummary">Checking which facilities are open now…</span>
+          </div>
+          <span class="live-status-time" id="mapLiveUpdated">Nepal time</span>
         </div>
       </section>
 
       <!-- US14: map and selected facility details; US15: direction badges -->
-      <section class="map-layout" aria-label="Interactive Map and Facility Details">
+      <section class="map-layout" aria-label="Facility Map and Facility Details">
         <div class="card map-card">
           <div id="routeBadge" class="route-badge" role="status" aria-live="polite" hidden>
             <div class="route-badge-row">
@@ -143,13 +153,26 @@
             <h2 id="facility-list-heading" class="section-heading">Facilities</h2>
             <span id="facilityCount" class="count-label">Loading facilities…</span>
           </div>
-          <div id="facilityList" class="facility-grid"></div>
+          <div id="facilityList" class="facility-grid" aria-busy="true" aria-live="polite">
+            <span class="visually-hidden">Loading facilities…</span>
+            <div class="skeleton-card facility-skeleton-card" aria-hidden="true">
+              <div class="skeleton-line is-short"></div>
+              <div class="skeleton-line is-medium"></div>
+            </div>
+            <div class="skeleton-card facility-skeleton-card" aria-hidden="true">
+              <div class="skeleton-line is-short"></div>
+              <div class="skeleton-line is-medium"></div>
+            </div>
+            <div class="skeleton-card facility-skeleton-card" aria-hidden="true">
+              <div class="skeleton-line is-short"></div>
+              <div class="skeleton-line is-medium"></div>
+            </div>
+          </div>
         </section>
         </div>
       </section>
-    </main>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/map.js') }}"></script>
 {% endblock %}

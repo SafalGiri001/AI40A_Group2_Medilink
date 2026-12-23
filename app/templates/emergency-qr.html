@@ -1,0 +1,180 @@
+{% extends "portal_base.html" %}
+{% set active_page = "emergency_qr" %}
+
+{% block title %}Emergency QR Card — MediLink{% endblock %}
+
+{% block body_class %}qr-page{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-qr.css') }}" />
+{% endblock %}
+
+{% block content %}
+        <header class="qr-heading">
+          <div>
+            <h1 class="page-title">Emergency QR Card</h1>
+            <p class="page-subtitle">Save your emergency details and print a QR card that opens as a text message when scanned.</p>
+          </div>
+          <a href="{{ url_for('emergency.emergency_support') }}" class="btn-outline-sm need-help">
+            <i data-lucide="arrow-left" class="icon-xs" aria-hidden="true"></i>
+            <span>Emergency Service</span>
+          </a>
+        </header>
+
+        {% if errors %}
+          <div class="qr-errors" role="alert">
+            <strong>Please fix these before saving:</strong>
+            <ul>
+              {% for error in errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        <div class="qr-layout">
+          <section class="qr-card-panel" aria-label="Your emergency QR card">
+            <div class="qr-print-wrap">
+              <article
+                class="qr-card"
+                id="qrCard"
+                data-name="{{ profile.name or 'MediLink Patient' }}"
+                data-logo="{{ url_for('static', filename='images/logo.png') }}"
+                data-qr="{{ qr_png_url }}"
+              >
+                <p class="qr-card-name">{{ profile.name or 'MediLink Patient' }}</p>
+
+                <div class="qr-card-brand">
+                  <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" class="qr-card-logo" />
+                  <span class="qr-card-brand-name">MediLink</span>
+                </div>
+
+                <p class="qr-card-eyebrow">EMERGENCY MEDICAL INFO</p>
+
+                <svg class="qr-heartbeat" viewBox="0 0 220 24" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M2 12H58L68 12L74 4L82 20L90 8L96 12H110" stroke="#2F68B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M110 12H130L136 5L144 19L151 9L156 12H218" stroke="#D32F2F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+
+                <div class="qr-code-frame">
+                  <img
+                    src="{{ qr_image_url }}"
+                    alt="Emergency medical QR code for {{ profile.name }}"
+                    class="qr-image"
+                  />
+                </div>
+
+                <div class="qr-scan-pill">
+                  <span class="qr-cross" aria-hidden="true">+</span>
+                  <span>SCAN FOR INFO</span>
+                </div>
+              </article>
+            </div>
+
+            <div class="qr-actions">
+              <button type="button" class="qr-btn qr-btn-primary" onclick="window.print()">
+                <i data-lucide="printer" class="icon-sm" aria-hidden="true"></i>
+                <span>Print card</span>
+              </button>
+              <a href="{{ qr_download_url }}" class="qr-btn qr-btn-outline" id="qrDownloadBtn" download>
+                <i data-lucide="download" class="icon-sm" aria-hidden="true"></i>
+                <span>Download PNG</span>
+              </a>
+              <form method="POST" action="{{ url_for('emergency.emergency_qr_rotate') }}" class="qr-regenerate-form" id="qrRegenerateForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="qr-btn qr-btn-outline" id="qrRegenerateBtn">
+                  <i data-lucide="refresh-cw" class="icon-sm" aria-hidden="true"></i>
+                  <span>Regenerate QR</span>
+                </button>
+              </form>
+            </div>
+
+            <p class="qr-hint">
+              Tip: In the print dialog, choose <strong>100% scale</strong> and enable <strong>Background graphics</strong> for the best result.
+            </p>
+          </section>
+
+          <section class="qr-editor" aria-labelledby="qr-editor-heading">
+            <div class="qr-editor-head">
+              <h2 id="qr-editor-heading">Emergency details</h2>
+              <p>These details are encoded in your emergency QR code. Only add what you are comfortable sharing.</p>
+            </div>
+
+            <div class="qr-identity">
+              <span class="qr-identity-label">Name on card</span>
+              <strong class="qr-identity-name">{{ profile.name }}</strong>
+              <span class="qr-identity-note">Email, date of birth and address are never shown on the card.</span>
+            </div>
+
+            <form method="POST" action="{{ url_for('emergency.emergency_qr') }}" class="qr-form" novalidate>
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <div class="qr-field">
+                <label for="blood_group">Blood group</label>
+                <select id="blood_group" name="blood_group">
+                  <option value="">Select blood group</option>
+                  {% for group in blood_groups %}
+                    <option value="{{ group }}"{% if form.get('blood_group', '') == group %} selected{% endif %}>{{ group }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="qr-field">
+                <label for="allergies">Allergies</label>
+                <textarea id="allergies" name="allergies" rows="2" maxlength="500" placeholder="e.g. Penicillin, peanuts">{{ form.get('allergies', '') }}</textarea>
+              </div>
+
+              <div class="qr-field">
+                <label for="medical_conditions">Medical conditions</label>
+                <textarea id="medical_conditions" name="medical_conditions" rows="3" maxlength="500" placeholder="e.g. Asthma, type 1 diabetes">{{ form.get('medical_conditions', '') }}</textarea>
+              </div>
+
+              <div class="qr-field">
+                <label for="medications">Medications</label>
+                <textarea id="medications" name="medications" rows="2" maxlength="500" placeholder="e.g. Insulin 10 units, salbutamol inhaler">{{ form.get('medications', '') }}</textarea>
+              </div>
+
+              <div class="qr-field-grid">
+                <div class="qr-field">
+                  <label for="emergency_contact_name">Emergency contact name</label>
+                  <input
+                    type="text"
+                    id="emergency_contact_name"
+                    name="emergency_contact_name"
+                    maxlength="120"
+                    placeholder="e.g. Sita Sharma"
+                    value="{{ form.get('emergency_contact_name', '') }}"
+                  />
+                </div>
+
+                <div class="qr-field">
+                  <label for="emergency_contact_phone">Emergency contact phone</label>
+                  <input
+                    type="tel"
+                    id="emergency_contact_phone"
+                    name="emergency_contact_phone"
+                    maxlength="30"
+                    placeholder="e.g. +977 9812345678"
+                    value="{{ form.get('emergency_contact_phone', '') }}"
+                  />
+                </div>
+              </div>
+
+              <div class="qr-form-actions">
+                <button type="submit" class="qr-btn qr-btn-primary">
+                  <i data-lucide="save" class="icon-sm" aria-hidden="true"></i>
+                  <span>Save details</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='js/emergency-qr.js') }}"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}

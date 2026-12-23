@@ -98,6 +98,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-meta {
@@ -567,6 +568,96 @@
   }
 }
 
+/* 13. Live dashboard widgets */
+
+.page-header-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.live-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 1px 2px rgba(15, 28, 51, 0.04);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-status-divider {
+  width: 1px;
+  height: 12px;
+  background: var(--border-input);
+}
+
+.live-clock {
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-blue);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.42);
+  animation: live-pulse 2.2s ease-out infinite;
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.42);
+  }
+
+  70% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+  }
+}
+
+.kpi-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid rgba(37, 99, 235, 0.14);
+  color: var(--brand-blue);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-live[hidden] {
+  display: none;
+}
+
+.kpi-live .live-dot {
+  width: 6px;
+  height: 6px;
+}
+
 /* Honour the OS "reduce motion" setting: state changes stay instant and the
    staggered entry delay is dropped so nothing eases in. */
 
@@ -577,5 +668,10 @@
   .slider-dot {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
+  }
+
+  .live-dot {
+    animation: none;
+    box-shadow: none;
   }
 }

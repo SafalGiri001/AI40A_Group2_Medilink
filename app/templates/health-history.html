@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "health_history" %}
 {% block title %}Health History — MediLink{% endblock %}
 
@@ -10,12 +10,9 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/health-history.css') }}" />
 {% endblock %}
 
-{% block content %}
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
+{% block main_class %}health-shell{% endblock %}
 
-    <div class="portal-body">
-      <main class="page-shell health-shell">
+{% block content %}
         <header class="page-header">
           <span class="health-badge">
             <i data-lucide="clipboard-list" class="icon-xs" aria-hidden="true"></i>
@@ -95,11 +92,4 @@
             </div>
           {% endif %}
         </section>
-      </main>
-    </div>
-  </div>
-{% endblock %}
-
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}

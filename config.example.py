@@ -29,8 +29,24 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
 REMEMBER_SESSION_DAYS = int(os.getenv("REMEMBER_SESSION_DAYS", "30"))
 LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
+PASSWORD_RATE_LIMIT = os.getenv("PASSWORD_RATE_LIMIT", "5 per minute")
 SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
+VERIFY_RATE_LIMIT = os.getenv("VERIFY_RATE_LIMIT", "10 per minute")
 RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
+
+# Signup email verification. Leave SMTP_HOST empty to print codes to the
+# server console instead of emailing them (local development only).
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USER
+SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "1").lower() not in ("0", "false", "no")
+SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "0").lower() not in ("0", "false", "no")
+VERIFICATION_CODE_TTL_MINUTES = int(
+    os.getenv("VERIFICATION_CODE_TTL_MINUTES") or "15"
+)
+VERIFICATION_MAX_ATTEMPTS = int(os.getenv("VERIFICATION_MAX_ATTEMPTS") or "5")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
 # Leave off for local HTTP development; set to 1 when the app is served over HTTPS.
@@ -45,6 +61,17 @@ PRESCRIPTION_UPLOAD_DIR = os.getenv(
     ),
 )
 PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))
+
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_FILE = os.getenv(
+    "LOG_FILE",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "instance",
+        "logs",
+        "medilink.log",
+    ),
+)
 
 # Map directions. Set OPENROUTE_API_KEY to use OpenRouteService; otherwise the
 # app uses the three-profile FOSSGIS OSRM instances for walking, bike and car.

@@ -325,3 +325,90 @@
   height: 16px;
   color: var(--brand-blue);
 }
+
+/* Email verification actions */
+
+.verify-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verify-actions form {
+  margin: 0;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--brand-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* Forgot / reset password look. Add "auth-reset" to a page's <main> to use it. */
+
+.page-wrapper:has(.auth-reset) {
+  background: linear-gradient(180deg, #ebf0fc 0%, #ffffff 42%, #edf3fd 100%);
+}
+
+.auth-reset .login-card {
+  position: relative;
+  max-width: 460px;
+  overflow: hidden;
+  border-color: #dde6f5;
+  border-radius: 28px;
+  box-shadow: 0 20px 48px rgba(47, 91, 208, 0.14);
+}
+
+.auth-reset .login-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, #2a50cf, #4a7dea 60%, #6b9ff2);
+}
+
+.auth-reset .card-badge {
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-5);
+  background: linear-gradient(135deg, #eef4fe, #dce8fc);
+  border: 1px solid #d3e0f6;
+  border-radius: 14px;
+  box-shadow: 0 6px 14px rgba(47, 91, 208, 0.1);
+  color: #3461dc;
+}
+
+.auth-reset .page-title {
+  font-family: "Plus Jakarta Sans", var(--font-sans);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+.auth-reset .page-subtitle {
+  margin-top: var(--space-2);
+}
+
+.auth-reset .input-box input {
+  background: #f8faff;
+  border-radius: 14px;
+}
+
+.auth-reset .btn-submit {
+  background: linear-gradient(100deg, #2a50cf, #4a7dea 60%, #6b9ff2);
+  border-radius: 14px;
+  box-shadow: 0 10px 22px rgba(47, 91, 208, 0.24);
+}
+
+.auth-reset .btn-submit:hover {
+  background: linear-gradient(100deg, #2445b6, #3c6edb 60%, #5b90e8);
+}
+
+.auth-reset .btn-submit:focus-visible,
+.auth-reset .toggle-pwd:focus-visible {
+  outline: 3px solid rgba(47, 91, 208, 0.45);
+  outline-offset: 2px;
+}

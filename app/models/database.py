@@ -73,6 +73,8 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
         ("health_history", "record_type"),
+        ("medicine_reminders", "medicine_name"),
+        ("medicine_reminder_logs", "action"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -241,7 +243,9 @@ class Database:
                     date_of_birth DATE NULL,
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
-                    allergies VARCHAR(255) NULL,
+                    allergies TEXT NULL,
+                    emergency_qr_version INT NOT NULL DEFAULT 0,
+                    email_verified TINYINT(1) NOT NULL DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -253,8 +257,37 @@ class Database:
                     "date_of_birth": "DATE NULL",
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
-                    "allergies": "VARCHAR(255) NULL",
+                    "allergies": "TEXT NULL",
+                    "emergency_qr_version": "INT NOT NULL DEFAULT 0",
+                    "email_verified": "TINYINT(1) NOT NULL DEFAULT 1",
                 },
+            )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM users LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS email_verification_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(64) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    purpose VARCHAR(20) NOT NULL DEFAULT 'signup',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_email_verification_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_email_verification_user (user_id)
+                )
+            """)
+            cls._ensure_columns(
+                db,
+                "email_verification_codes",
+                {"purpose": "VARCHAR(20) NOT NULL DEFAULT 'signup'"},
             )
 
             db.execute("""
@@ -610,6 +643,82 @@ class Database:
                 )
             """)
 
+            cls._ensure_columns(
+                db,
+                "patient_health_profiles",
+                {
+                    "blood_group": "VARCHAR(20) NULL",
+                    "allergies": "TEXT NULL",
+                    "medical_conditions": "TEXT NULL",
+                    "medications": "TEXT NULL",
+                    "emergency_contact_name": "VARCHAR(120) NULL",
+                    "emergency_contact_phone": "VARCHAR(30) NULL",
+                    "updated_at": "TIMESTAMP NULL DEFAULT NULL",
+                },
+            )
+            allergies_column = db.fetch_one(
+                "SHOW COLUMNS FROM patient_health_profiles LIKE 'allergies'"
+            )
+            if allergies_column and "text" not in str(
+                allergies_column.get("Type", "")
+            ).lower():
+                db.execute(
+                    "ALTER TABLE patient_health_profiles "
+                    "MODIFY COLUMN allergies TEXT NULL"
+                )
+
+            # Move emergency details saved before the shared health profile table existed.
+            legacy_columns = {
+                row["Field"] for row in db.fetch_all("SHOW COLUMNS FROM users")
+            }
+            legacy_emergency_columns = {
+                "blood_group",
+                "allergies",
+                "medical_conditions",
+                "medications",
+                "emergency_contact_name",
+                "emergency_contact_phone",
+                "emergency_updated_at",
+            }
+            if legacy_emergency_columns <= legacy_columns:
+                db.execute("""
+                    INSERT INTO patient_health_profiles (
+                        user_id, blood_group, allergies, medical_conditions,
+                        medications, emergency_contact_name,
+                        emergency_contact_phone, updated_at
+                    )
+                    SELECT
+                        u.id,
+                        COALESCE(u.blood_group, ''),
+                        COALESCE(u.allergies, ''),
+                        COALESCE(u.medical_conditions, ''),
+                        COALESCE(u.medications, ''),
+                        COALESCE(u.emergency_contact_name, ''),
+                        COALESCE(u.emergency_contact_phone, ''),
+                        u.emergency_updated_at
+                    FROM users u
+                    LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                    WHERE h.id IS NULL
+                      AND (
+                        u.blood_group IS NOT NULL
+                        OR u.allergies IS NOT NULL
+                        OR u.medical_conditions IS NOT NULL
+                        OR u.medications IS NOT NULL
+                        OR u.emergency_contact_name IS NOT NULL
+                        OR u.emergency_contact_phone IS NOT NULL
+                        OR u.emergency_updated_at IS NOT NULL
+                      )
+                """)
+
+            db.execute("""
+                UPDATE users u
+                JOIN patient_health_profiles h ON h.user_id = u.id
+                SET u.allergies = h.allergies
+                WHERE (u.allergies IS NULL OR u.allergies = '')
+                  AND h.allergies IS NOT NULL
+                  AND h.allergies != ''
+            """)
+
             db.execute("""
                 CREATE TABLE IF NOT EXISTS health_history (
                     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -641,6 +750,44 @@ class Database:
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_notifications_user_created (user_id, created_at),
                     KEY idx_notifications_user_read (user_id, read_at)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminders (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    reminder_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_reminders_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_medicine_reminders_user_time (user_id, reminder_time)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminder_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    reminder_id INT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    scheduled_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    action VARCHAR(20) NOT NULL,
+                    scheduled_date DATE NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_logs_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_medicine_logs_reminder FOREIGN KEY (reminder_id)
+                        REFERENCES medicine_reminders (id) ON DELETE SET NULL,
+                    UNIQUE KEY uq_medicine_log_reminder_day (reminder_id, scheduled_date),
+                    KEY idx_medicine_logs_user_date (user_id, scheduled_date, logged_at)
                 )
             """)
 

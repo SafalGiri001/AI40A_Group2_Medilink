@@ -1,6 +1,11 @@
 from datetime import datetime, timedelta
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+
 import click
 from flask import Flask, current_app, jsonify, render_template, request, session
+from flask_wtf.csrf import CSRFError
 from pymysql.err import ProgrammingError
 
 import config
@@ -24,12 +29,32 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
 }
+
+SENSITIVE_PATH_PREFIXES = (
+    "/api/",
+    "/dashboard",
+    "/profile",
+    "/vault",
+    "/prescriptions",
+    "/prescription-checker",
+    "/emergency-qr",
+    "/health-history",
+    "/admin",
+)
 
 
 def add_security_headers(response):
     for header, value in SECURITY_HEADERS.items():
         response.headers.setdefault(header, value)
+    path = request.path or ""
+    is_static = path.startswith("/static/")
+    is_sensitive = session.get("user_id") is not None or path.startswith(
+        SENSITIVE_PATH_PREFIXES
+    )
+    if not is_static and is_sensitive and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -118,24 +143,60 @@ def create_action_notification(response):
     return response
 
 
+def _wants_json():
+    if request.path.startswith("/api/"):
+        return True
+    best = request.accept_mimetypes.best
+    if best == "application/json":
+        return request.accept_mimetypes[best] > request.accept_mimetypes["text/html"]
+    return False
+
+
+def _json_error(status, code, message):
+    return jsonify({"errors": {code: message}}), status
+
+
 def too_many_requests(error):
     """Keep the login page for browser form posts, return JSON for API clients."""
-    wants_json = (
-        request.path.startswith("/api/")
-        or request.accept_mimetypes.best == "application/json"
-    )
-    if wants_json:
-        return jsonify(
-            {
-                "errors": {
-                    "rate_limit": "Too many requests. Please wait a minute and try again."
-                }
-            }
-        ), 429
+    if _wants_json():
+        return _json_error(
+            429,
+            "rate_limit",
+            "Too many requests. Please wait a minute and try again.",
+        )
     return render_template(
         "login-page.html",
         error="Too many login attempts. Please wait a minute and try again.",
     ), 429
+
+
+def configure_logging(app):
+    level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
+    level = getattr(logging, level_name, logging.INFO)
+    logger = logging.getLogger("medilink.emergency_qr")
+    logger.setLevel(level)
+
+    log_file = app.config.get("LOG_FILE")
+    if not log_file:
+        return logger
+
+    log_path = os.path.abspath(log_file)
+    os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    already_configured = any(
+        isinstance(handler, RotatingFileHandler)
+        and getattr(handler, "baseFilename", None) == log_path
+        for handler in logger.handlers
+    )
+    if not already_configured:
+        handler = RotatingFileHandler(
+            log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+        )
+        handler.setLevel(level)
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        )
+        logger.addHandler(handler)
+    return logger
 
 
 def create_app():
@@ -148,6 +209,8 @@ def create_app():
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+    app.config["LOG_LEVEL"] = config.LOG_LEVEL
+    app.config["LOG_FILE"] = config.LOG_FILE
     app.after_request(add_security_headers)
     app.after_request(create_action_notification)
 
@@ -162,11 +225,87 @@ def create_app():
 
     app.register_error_handler(429, too_many_requests)
 
-    @app.errorhandler(ProgrammingError)
-    def missing_table(error):
-        if error.args[0] != 1146:
-            raise error
+    @app.errorhandler(CSRFError)
+    def csrf_error(error):
+        if _wants_json():
+            return _json_error(
+                403,
+                "csrf",
+                "Your session expired or the request could not be verified.",
+            )
+        return render_template("errors/403.html"), 403
 
+    @app.errorhandler(400)
+    def bad_request(error):
+        if _wants_json():
+            return _json_error(
+                400, "bad_request", "The request could not be processed."
+            )
+        return error
+
+    @app.errorhandler(403)
+    def forbidden(error):
+        if _wants_json():
+            return _json_error(
+                403, "forbidden", "You do not have access to this resource."
+            )
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        if _wants_json():
+            return _json_error(
+                404, "not_found", "The requested resource was not found."
+            )
+        return render_template("errors/404.html"), 404
+
+    @app.errorhandler(405)
+    def method_not_allowed(error):
+        if _wants_json():
+            return _json_error(
+                405, "method_not_allowed", "That HTTP method is not allowed here."
+            )
+        return render_template("errors/405.html"), 405
+
+    @app.errorhandler(413)
+    def payload_too_large(error):
+        if _wants_json():
+            return _json_error(
+                413,
+                "payload_too_large",
+                "The uploaded file or request is too large.",
+            )
+        return render_template("errors/413.html"), 413
+
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        original = getattr(error, "original_exception", None)
+        app.logger.error(
+            "Unhandled error on %s: %s",
+            request.path,
+            original or error,
+            exc_info=original,
+        )
+        if _wants_json():
+            return _json_error(
+                500,
+                "server_error",
+                "Something went wrong on our side. Please try again.",
+            )
+        return render_template("errors/500.html"), 500
+
+    @app.errorhandler(ProgrammingError)
+    def setup_required(error):
+        code = error.args[0] if error.args else None
+        if code not in (1146, 1054):
+            return internal_server_error(error)
+
+        if _wants_json():
+            return _json_error(
+                503,
+                "setup_required",
+                "The database setup is incomplete. Please contact support.",
+            )
         return render_template("setup-required.html"), 503
 
     from app.routes.admin_routes import AdminRoutes
@@ -204,6 +343,11 @@ def create_app():
     health_history_routes.register()
     app.register_blueprint(health_history_routes.bp)
 
+    from app.routes.medicine_reminder_routes import MedicineReminderRoutes
+    medicine_reminder_routes = MedicineReminderRoutes()
+    medicine_reminder_routes.register()
+    app.register_blueprint(medicine_reminder_routes.bp)
+
     from app.routes.map_routes import MapRoutes
     map_routes = MapRoutes()
     map_routes.register()
@@ -213,6 +357,11 @@ def create_app():
     notification_routes = NotificationRoutes()
     notification_routes.register()
     app.register_blueprint(notification_routes.bp)
+
+    from app.routes.medibot_routes import MediBotRoutes
+    medibot_routes = MediBotRoutes()
+    medibot_routes.register()
+    app.register_blueprint(medibot_routes.bp)
 
     from app.routes.pages_routes import PagesRoutes
     pages_routes = PagesRoutes()
@@ -250,6 +399,8 @@ def create_app():
         from seed import seed_database
 
         seed_database(reset=reset)
+
+    configure_logging(app)
 
     if config.SYNC_SEED_ON_START:
         from seed import sync_seed_data

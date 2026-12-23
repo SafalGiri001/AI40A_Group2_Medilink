@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = "profile" %}
 
 {% block title %}My Profile — MediLink{% endblock %}
@@ -17,13 +17,6 @@
   {% set address = profile.get("address", "") %}
   {% set allergies = profile.get("allergies", "") %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
-
-  <div class="portal-shell">
-    {% include "partials/portal_menu.html" %}
-
-    <!-- Right Main Area -->
-    <div class="portal-body">
-      <main class="page-shell">
 
         <section class="page-head">
           <div>
@@ -86,7 +79,7 @@
 
               <div class="field full">
                 <label for="allergies">Known allergies</label>
-                <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="255" placeholder="e.g. Penicillin, Aspirin">
+                <input type="text" id="allergies" name="allergies" value="{{ allergies }}" maxlength="500" placeholder="e.g. Penicillin, Aspirin">
                 <small>Optional · Comma-separated; used to warn when a medicine matches a recorded allergy.</small>
               </div>
             </div>
@@ -133,16 +126,9 @@
               </span>
               <h2 class="card-title">Only you can edit your profile</h2>
               <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
-              <a href="{{ url_for('pages.about') }}#contact" class="text-link">Need help? Contact support</a>
+              <a href="{{ url_for('pages.contact') }}" class="text-link">Need help? Contact support</a>
             </section>
           </div>
 
         </div>
-      </main>
-    </div>
-  </div>
-{% endblock %}
-
-{% block scripts %}
-  <script src="{{ url_for('static', filename='js/portal-menu.js') }}" defer></script>
 {% endblock %}

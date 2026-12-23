@@ -22,6 +22,7 @@ class UserModel(BaseModel):
         phone=None,
         address=None,
         allergies=None,
+        email_verified=True,
     ):
         self.name = name
         self.email = email
@@ -31,6 +32,7 @@ class UserModel(BaseModel):
         self.phone = phone
         self.address = address
         self.allergies = allergies
+        self.email_verified = email_verified
 
         if password:
             self.set_password(password)
@@ -49,16 +51,37 @@ class UserModel(BaseModel):
         """Insert this user and the patient record linked to it."""
         db = Database()
         try:
-            user_id = db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                (self.name, self.email, self.__password, self.role),
-            )
-            db.execute(
-                "INSERT INTO patients (user_id, patient_code, full_name, email) "
-                "VALUES (%s, %s, %s, %s)",
-                (user_id, f"ML-{user_id:05d}", self.name, self.email),
-            )
+            with db.transaction():
+                user_id = db.execute(
+                    "INSERT INTO users (name, email, password, role, email_verified) "
+                    "VALUES (%s, %s, %s, %s, %s)",
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.role,
+                        1 if self.email_verified else 0,
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (user_id, f"ML-{user_id:05d}", self.name, self.email),
+                )
             return user_id
+        finally:
+            db.close()
+
+    def delete_unverified_account(self, user_id):
+        """Remove a signup that could not be verified (used when emailing fails)."""
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute("DELETE FROM patients WHERE user_id = %s", (user_id,))
+                db.execute(
+                    "DELETE FROM users WHERE id = %s AND email_verified = 0",
+                    (user_id,),
+                )
         finally:
             db.close()
 
@@ -130,6 +153,17 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def change_password(self, user_id, plain_password):
+        """Store a new hashed password for an existing user."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET password = %s WHERE id = %s",
+                (generate_password_hash(plain_password), user_id),
+            )
+        finally:
+            db.close()
+
     def email_exists(self, exclude_id=None):
         """Check if this email is already used. exclude_id skips one user."""
         db = Database()
@@ -144,6 +178,90 @@ class UserModel(BaseModel):
                     "SELECT id FROM users WHERE email = %s", (self.email,)
                 )
             return result is not None
+        finally:
+            db.close()
+
+    def find_emergency_profile(self, user_id):
+        """Load the emergency details shared with the medical vault."""
+        db = Database()
+        try:
+            return db.fetch_one(
+                """
+                SELECT
+                    u.id,
+                    u.name,
+                    u.phone,
+                    u.emergency_qr_version,
+                    h.blood_group,
+                    u.allergies AS allergies,
+                    h.medical_conditions,
+                    h.medications,
+                    h.emergency_contact_name,
+                    h.emergency_contact_phone,
+                    h.updated_at AS emergency_updated_at
+                FROM users u
+                LEFT JOIN patient_health_profiles h ON h.user_id = u.id
+                WHERE u.id = %s
+                """,
+                (user_id,),
+            )
+        finally:
+            db.close()
+
+    def update_emergency_info(self, user_id, info):
+        """Save the emergency details shown on the QR card and in the vault."""
+        allergies = info.get("allergies") or ""
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute(
+                    """
+                    INSERT INTO patient_health_profiles (
+                        user_id,
+                        blood_group,
+                        allergies,
+                        medical_conditions,
+                        medications,
+                        emergency_contact_name,
+                        emergency_contact_phone,
+                        updated_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, NOW())
+                    ON DUPLICATE KEY UPDATE
+                        blood_group=VALUES(blood_group),
+                        allergies=VALUES(allergies),
+                        medical_conditions=VALUES(medical_conditions),
+                        medications=VALUES(medications),
+                        emergency_contact_name=VALUES(emergency_contact_name),
+                        emergency_contact_phone=VALUES(emergency_contact_phone),
+                        updated_at=NOW()
+                    """,
+                    (
+                        user_id,
+                        info.get("blood_group") or "",
+                        allergies,
+                        info.get("medical_conditions") or "",
+                        info.get("medications") or "",
+                        info.get("emergency_contact_name") or "",
+                        info.get("emergency_contact_phone") or "",
+                    ),
+                )
+                db.execute(
+                    "UPDATE users SET allergies=%s WHERE id=%s",
+                    (allergies, user_id),
+                )
+        finally:
+            db.close()
+
+    def rotate_emergency_token(self, user_id):
+        """Invalidate previously issued emergency QR tokens for this user."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET emergency_qr_version = "
+                "emergency_qr_version + 1 WHERE id=%s",
+                (user_id,),
+            )
         finally:
             db.close()
 

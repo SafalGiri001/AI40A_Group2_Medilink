@@ -41,6 +41,7 @@ def create_profile_app():
             [
                 ("/", "home"),
                 ("/about", "about"),
+                ("/contact", "contact"),
                 ("/privacy-policy", "privacy"),
                 ("/terms-of-use", "terms"),
                 ("/first-aid", "first_aid"),
@@ -48,7 +49,12 @@ def create_profile_app():
         )
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("dashboard", [("/dashboard", "dashboard")]))
     app.register_blueprint(
         _stub_blueprint("prescriptions", [("/prescription-checker", "checker")])
@@ -63,11 +69,15 @@ def create_profile_app():
         _stub_blueprint("health_history", [("/health-history", "index")])
     )
     app.register_blueprint(
+        _stub_blueprint("medicine_reminder", [("/medicine-reminder", "index")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact"),
                 ("/emergency-support", "emergency_support"),
+                ("/emergency-qr", "emergency_qr"),
             ],
         )
     )
@@ -188,8 +198,8 @@ class ProfilePageTests(unittest.TestCase):
             ("address", "A" * 256, "Address must be 255 characters or fewer."),
             (
                 "allergies",
-                "A" * 256,
-                "Known allergies must be 255 characters or fewer.",
+                "A" * 501,
+                "Known allergies must be 500 characters or fewer.",
             ),
         ]
         for field, value, message in cases:

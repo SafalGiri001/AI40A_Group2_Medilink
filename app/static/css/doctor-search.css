@@ -1,30 +1,10 @@
-/* Pin the shared header and footer to the viewport so filtering the results,
-   which changes the page height, never shifts them. */
-.doctor-search-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-.doctor-search-page .page-shell {
-  flex: 1;
-}
-
-.doctor-search-page .page-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 100;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-color);
-}
-
 /* Search bar */
 
 .search-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 28px 0 16px;
+  margin: 6px 0 0;
 }
 
 .search-field {
@@ -121,7 +101,6 @@
 .result-count {
   color: var(--text-secondary);
   font-size: 0.9rem;
-  margin-bottom: 16px;
 }
 
 .doctor-list {
@@ -164,6 +143,13 @@
   line-height: 1.35;
 }
 
+.doctor-card h2 a,
+.doctor-card h2 a:hover,
+.doctor-card h2 a:focus {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
 .card-top {
   display: flex;
   align-items: flex-start;
@@ -180,6 +166,12 @@
 .meta {
   color: var(--text-secondary);
   font-size: 0.9rem;
+}
+
+.doctor-card .meta-hospital,
+.doctor-card .specialty + .meta + .meta {
+  color: var(--brand-blue);
+  font-weight: 600;
 }
 
 /* Availability badges */

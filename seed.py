@@ -4,6 +4,7 @@ Run with: python seed.py [--reset]
 """
 
 import argparse
+import json
 from datetime import date, timedelta
 
 from app.models.database import Database
@@ -60,6 +61,13 @@ HEALTH_HISTORY_SAMPLES = [
     ),
 ]
 
+MEDICINE_REMINDER_SAMPLES = [
+    ("Metformin", "500 mg", "08:00", "After breakfast"),
+    ("Amlodipine", "5 mg", "09:00", "After breakfast"),
+    ("Metformin", "500 mg", "13:30", "After lunch"),
+    ("Atorvastatin", "10 mg", "21:00", "Before bed"),
+]
+
 VERIFIED_DATE = "2026-12-16"
 
 TRAUMA_HOSPITALS = [
@@ -102,7 +110,7 @@ TRAUMA_HOSPITALS = [
         "facility_type": "hospital",
         "address": "Mahaboudha, Kathmandu",
         "city": "Kathmandu",
-        "phone": "+977-01-5321988",
+        "phone": "+977-01-5321119",
         "specialty": "Tertiary public hospital with 24/7 emergency services & specialist care",
         "latitude": 27.7056125,
         "longitude": 85.3137698,
@@ -134,7 +142,7 @@ TRAUMA_HOSPITALS = [
     {
         "name": "HAMS Hospital",
         "facility_type": "hospital",
-        "address": "Dhumbarahi, Kathmandu",
+        "address": "Mandikhatar Road, Dhumbarahi, Kathmandu",
         "city": "Kathmandu",
         "phone": "+977-01-4377404",
         "specialty": "24/7 emergency & ambulance, orthopedics & trauma, neurosurgery",
@@ -221,7 +229,7 @@ TRAUMA_HOSPITALS = [
         "facility_type": "hospital",
         "address": "Chhauni, Kathmandu",
         "city": "Kathmandu",
-        "phone": "+977-01-4271940",
+        "phone": "+977-01-5371940",
         "specialty": "Army tertiary referral hospital with 24/7 accident & emergency, surgery & orthopedics",
         "latitude": 27.7112877,
         "longitude": 85.2912673,
@@ -527,7 +535,7 @@ TRAUMA_HOSPITALS = [
         "facility_type": "hospital",
         "address": "Maharajgunj, Kathmandu",
         "city": "Kathmandu",
-        "phone": "+977-01-4412430",
+        "phone": "+977-01-5971940",
         "specialty": "24-hour emergency with triage & trauma care, orthopedics & traumatology, surgery",
         "latitude": 27.7307478,
         "longitude": 85.3231066,
@@ -802,12 +810,168 @@ FIRST_AID_GUIDES = [
 HOSPITALS = [
     ("Norvic International Hospital", "Thapathali, Kathmandu 44600", "Kathmandu", "+977-1-5970032", 27.690400, 85.319600),
     ("Grande International Hospital", "Dhapasi, Kathmandu 44600", "Kathmandu", "+977-1-5159266", 27.752400, 85.325900),
-    ("Bir Hospital", "Tundikhel, Kathmandu 44600", "Kathmandu", "+977-1-4221988", 27.704000, 85.313000),
+    ("Bir Hospital", "Mahaboudha, Kathmandu 44600", "Kathmandu", "+977-01-5321119", 27.7056125, 85.3137698),
     ("Teaching Hospital, Maharajgunj", "Maharajgunj, Kathmandu 44600", "Kathmandu", "+977-1-4412303", 27.744000, 85.330000),
     ("Patan Academy of Health Sciences", "Lagankhel, Lalitpur 44700", "Lalitpur", "+977-1-5522295", 27.668100, 85.320600),
     ("KIST Medical College", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5201680", 27.667000, 85.332000),
     ("Civil Service Hospital", "Minbhawan, Kathmandu 44600", "Kathmandu", "+977-1-4107000", 27.686000, 85.339000),
     ("B&B Hospital", "Gwarko, Lalitpur 44700", "Lalitpur", "+977-1-5006107", 27.665000, 85.334000),
+]
+
+# Hospitals verified on 2026-12-17 that are not part of the trauma center list.
+# These live in the canonical hospitals table and are kept separate from the
+# verified pharmacy dataset in Database._seed_hospitals().
+DIRECTORY_HOSPITALS = [
+    {
+        "name": "Kathmandu Model Hospital",
+        "facility_type": "hospital",
+        "address": "Red Cross Marg, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5340806",
+        "specialty": "General & emergency care",
+        "latitude": 27.7055,
+        "longitude": 85.3168,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Emergency · Surgery · Maternity",
+        "services": ["Emergency", "Surgery", "Maternity", "Dental"],
+    },
+    {
+        "name": "Om Hospital & Research Centre",
+        "facility_type": "hospital",
+        "address": "Chabahil, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4566178",
+        "specialty": "Multi-specialty & cardiac care",
+        "latitude": 27.7175,
+        "longitude": 85.3455,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Cardiology · Emergency · ICU",
+        "services": ["Cardiology", "Emergency", "Orthopedics", "ICU"],
+    },
+    {
+        "name": "Vayodha Hospital",
+        "facility_type": "hospital",
+        "address": "Balkhu, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5385013",
+        "specialty": "Multi-specialty & trauma care",
+        "latitude": 27.6845,
+        "longitude": 85.2982,
+        "hours_badge": "Emergency 24h",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Emergency · Trauma · Orthopedics",
+        "services": ["Emergency", "Trauma", "Orthopedics", "ICU"],
+    },
+    {
+        "name": "Sukraraj Tropical & Infectious Disease Hospital",
+        "facility_type": "hospital",
+        "address": "Teku, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5353395",
+        "specialty": "Tropical & infectious disease care",
+        "latitude": 27.6948,
+        "longitude": 85.3062,
+        "hours_badge": "OPD Mon–Fri 9:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Mon–Fri, 9:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Infectious disease · Emergency · Diagnostics",
+        "services": ["Infectious disease", "Emergency", "Diagnostics", "Vaccination"],
+    },
+    {
+        "name": "Paropakar Maternity & Women's Hospital",
+        "facility_type": "hospital",
+        "address": "Maternity Hospital Road, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-5353276",
+        "specialty": "Maternity & women's health",
+        "latitude": 27.6922,
+        "longitude": 85.3168,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Maternity · Gynecology · Neonatal care",
+        "services": ["Maternity", "Gynecology", "Neonatal care", "Emergency"],
+    },
+    {
+        "name": "Nepal Cancer Hospital & Research Centre",
+        "facility_type": "hospital",
+        "address": "Harisiddhi, Lalitpur 44700",
+        "city": "Lalitpur",
+        "phone": "+977-980-3001333",
+        "specialty": "Cancer specialty hospital",
+        "latitude": 27.6362,
+        "longitude": 85.3448,
+        "hours_badge": "OPD 9:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Daily, 9:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Oncology · Radiation therapy · Chemotherapy",
+        "services": ["Oncology", "Radiation therapy", "Chemotherapy", "Diagnostics"],
+    },
+    {
+        "name": "Bhaktapur Cancer Hospital",
+        "facility_type": "hospital",
+        "address": "Dudhpati, Bhaktapur 44800",
+        "city": "Bhaktapur",
+        "phone": "+977-01-6611532",
+        "specialty": "Cancer specialty hospital",
+        "latitude": 27.6731739,
+        "longitude": 85.4197464,
+        "hours_badge": "OPD Mon–Fri 8:30 AM–4:00 PM · ER 24h",
+        "opd_hours": "Mon–Fri, 8:30 AM–4:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Oncology · Surgery · Chemotherapy",
+        "services": ["Oncology", "Surgery", "Chemotherapy", "Palliative care"],
+    },
+    {
+        "name": "Siddhi Memorial Hospital",
+        "facility_type": "hospital",
+        "address": "Bhimsenthan, Adarsha Bus Stop, Bhaktapur 44800",
+        "city": "Bhaktapur",
+        "phone": "+977-01-5971442",
+        "specialty": "Women's & children's hospital",
+        "latitude": 27.6715,
+        "longitude": 85.4243,
+        "hours_badge": "Open 24 hours",
+        "opd_hours": "",
+        "er_hours": "Open 24 hours",
+        "tags": "Maternity · Pediatrics · Diagnostics",
+        "services": ["Maternity", "Pediatrics", "General medicine", "Diagnostics"],
+    },
+    {
+        "name": "Kanti Children's Hospital",
+        "facility_type": "hospital",
+        "address": "Maharajgunj, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4511550",
+        "specialty": "Pediatric hospital & child emergency care",
+        "latitude": 27.73472,
+        "longitude": 85.32861,
+        "hours_badge": "OPD 9:00 AM–3:00 PM · ER 24h",
+        "opd_hours": "Daily, 9:00 AM–3:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Pediatrics · Child emergency · Neonatal care",
+        "services": ["Pediatrics", "Pediatric emergency", "Neonatal care", "Pediatric surgery", "Diagnostics"],
+    },
+    {
+        "name": "Shahid Gangalal National Heart Centre",
+        "facility_type": "hospital",
+        "address": "Bansbari, Kathmandu 44600",
+        "city": "Kathmandu",
+        "phone": "+977-01-4371322",
+        "specialty": "Cardiac specialty hospital",
+        "latitude": 27.7342,
+        "longitude": 85.3338,
+        "hours_badge": "OPD Sun–Fri 8:00 AM–5:00 PM · ER 24h",
+        "opd_hours": "Sun–Fri, 8:00 AM–5:00 PM",
+        "er_hours": "Open 24 hours",
+        "tags": "Cardiology · Cardiac surgery · ICU",
+        "services": ["Cardiology", "Cardiac surgery", "ICU", "Diagnostics"],
+    },
 ]
 
 DOCTOR_IMAGE = "/static/images/doctors/default-doctor.svg"
@@ -1200,6 +1364,48 @@ def seed_trauma_centers(db=None, verbose=True):
             db.close()
 
 
+def seed_directory_hospitals(db=None, verbose=True):
+    """Insert or update the verified hospital listings in the hospitals table."""
+    owns_connection = db is None
+    if owns_connection:
+        db = Database()
+    try:
+        for item in DIRECTORY_HOSPITALS:
+            db.execute(
+                "INSERT INTO hospitals "
+                "(name, facility_type, address, city, phone, specialty, latitude, longitude, "
+                "hours_badge, opd_hours, er_hours, tags, services) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) AS new "
+                "ON DUPLICATE KEY UPDATE "
+                "facility_type = new.facility_type, address = new.address, city = new.city, "
+                "phone = new.phone, specialty = new.specialty, latitude = new.latitude, "
+                "longitude = new.longitude, hours_badge = new.hours_badge, "
+                "opd_hours = new.opd_hours, er_hours = new.er_hours, "
+                "tags = new.tags, services = new.services",
+                (
+                    item["name"],
+                    item["facility_type"],
+                    item["address"],
+                    item["city"],
+                    item["phone"],
+                    item["specialty"],
+                    item["latitude"],
+                    item["longitude"],
+                    item["hours_badge"],
+                    item["opd_hours"],
+                    item["er_hours"],
+                    item["tags"],
+                    json.dumps(item["services"]),
+                ),
+            )
+
+        if verbose:
+            print(f"synced {len(DIRECTORY_HOSPITALS)} directory hospitals")
+    finally:
+        if owns_connection:
+            db.close()
+
+
 def seed_specialties(db=None):
     """Insert or update the sample specialty names."""
     owns_connection = db is None
@@ -1249,6 +1455,7 @@ def sync_seed_data(reset=False):
             seed_specialties(db)
             seed_doctors(db, verbose=False)
             seed_trauma_centers(db, verbose=False)
+            seed_directory_hospitals(db, verbose=False)
     finally:
         db.close()
 def seed_first_aid_guides():
@@ -1362,6 +1569,38 @@ def seed_health_history():
     finally:
         db.close()
 
+
+def seed_medicine_reminders():
+    """Insert sample medicine reminders for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping medicine reminders")
+            return
+
+        existing = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM medicine_reminders WHERE user_id = %s",
+            (user["id"],),
+        )
+        if existing and existing["total"]:
+            print("medicine reminders already seeded")
+            return
+
+        for medicine, dose, time, instruction in MEDICINE_REMINDER_SAMPLES:
+            db.execute(
+                "INSERT INTO medicine_reminders "
+                "(user_id, medicine_name, dosage, reminder_time, instruction) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (user["id"], medicine, dose, time, instruction),
+            )
+        print(f"added {len(MEDICINE_REMINDER_SAMPLES)} medicine reminders")
+    finally:
+        db.close()
+
+
 def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
@@ -1372,10 +1611,12 @@ def seed_database(reset=False):
     seed_drug_interactions()
     seed_first_aid_guides()
     seed_health_history()
+    seed_medicine_reminders()
 
     print(
-        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties "
-        f"and {len(TRAUMA_HOSPITALS)} trauma centers."
+        f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties, "
+        f"{len(TRAUMA_HOSPITALS)} trauma centers and "
+        f"{len(DIRECTORY_HOSPITALS)} directory hospitals."
     )
 
 
