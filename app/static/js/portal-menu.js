@@ -1,21 +1,17 @@
-/* Portal menu: the desktop handle collapses the rail, and on mobile the header
-   hamburger opens the sidebar as a drawer. */
+/* Sliding portal menu: the handle toggles it and the choice survives page loads. */
 (function () {
   "use strict";
 
   const STORAGE_KEY = "medilink.menu.open";
-  const MOBILE_QUERY = "(max-width: 767px)";
+  const NARROW_QUERY = "(max-width: 820px)";
 
   const menu = document.getElementById("portalMenu");
   const handle = document.getElementById("portalMenuHandle");
-  const toggle = document.getElementById("portalMenuToggle");
-  const closeButton = document.getElementById("portalMenuClose");
-  const backdrop = document.getElementById("portalBackdrop");
-  const shell = document.querySelector(".portal-shell");
 
   if (!menu || !handle) return;
 
-  const mobile = window.matchMedia(MOBILE_QUERY);
+  const narrow = window.matchMedia(NARROW_QUERY);
+  const menuSections = menu.querySelectorAll(".menu-nav, .menu-footer");
 
   /* Storage is unavailable in some privacy modes; the menu still works
      without it, it just stops remembering the choice. */
@@ -38,24 +34,17 @@
 
   function setOpen(open) {
     menu.classList.toggle("is-collapsed", !open);
-    if (shell) shell.classList.toggle("is-collapsed", !open);
     handle.setAttribute("aria-expanded", String(open));
     handle.setAttribute(
       "aria-label",
       open ? "Collapse navigation menu" : "Expand navigation menu"
     );
-  }
-
-  function setMobileOpen(open) {
-    menu.classList.toggle("is-open", open);
-    if (shell) shell.classList.toggle("is-open", open);
-    if (toggle) {
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute(
-        "aria-label",
-        open ? "Close navigation menu" : "Open navigation menu"
-      );
-    }
+    /* On narrow screens the closed drawer is off-canvas, so keep its links
+       out of the tab order until it is opened. */
+    const hidden = narrow.matches && !open;
+    menuSections.forEach((section) => {
+      section.inert = hidden;
+    });
   }
 
   handle.addEventListener("click", () => {
@@ -64,37 +53,26 @@
     store(open);
   });
 
-  if (toggle) {
-    toggle.addEventListener("click", () => {
-      setMobileOpen(!menu.classList.contains("is-open"));
-    });
-  }
-  if (closeButton) {
-    closeButton.addEventListener("click", () => setMobileOpen(false));
-  }
-  if (backdrop) {
-    backdrop.addEventListener("click", () => setMobileOpen(false));
-  }
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && menu.classList.contains("is-open")) {
-      setMobileOpen(false);
-    }
+    if (event.key !== "Escape" || !narrow.matches) return;
+    if (menu.classList.contains("is-collapsed")) return;
+    setOpen(false);
+    store(false);
+    handle.focus();
   });
 
-  function applyViewport() {
-    setMobileOpen(false);
-    if (mobile.matches) {
-      setOpen(true);
-      return;
-    }
-    const stored = readStored();
-    setOpen(stored === null ? true : stored);
-  }
+  document.addEventListener("click", (event) => {
+    if (!narrow.matches) return;
+    if (menu.classList.contains("is-collapsed")) return;
+    if (menu.contains(event.target)) return;
+    setOpen(false);
+    store(false);
+  });
 
-  applyViewport();
-  if (mobile.addEventListener) {
-    mobile.addEventListener("change", applyViewport);
-  } else if (mobile.addListener) {
-    mobile.addListener(applyViewport);
-  }
+  narrow.addEventListener("change", () => {
+    setOpen(!menu.classList.contains("is-collapsed"));
+  });
+
+  const stored = readStored();
+  setOpen(stored === null ? !narrow.matches : stored);
 })();
