@@ -18,12 +18,14 @@ MENU = "partials/portal_menu.html"
 EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
     ("doctors.search", "Find a Doctor"),
-    ("map.facility_map", "Interactive Map"),
+    ("map.hospital_search", "Find Hospitals"),
+    ("map.facility_map", "Facility Map"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
     ("medicine_reminder.index", "Medicine Reminder"),
     ("health_history.index", "Health History"),
     ("vault.vault", "My Health"),
+    ("emergency.emergency_qr", "Emergency QR"),
     ("emergency.emergency_support", "Emergency Support"),
     ("profile.profile", "Profile"),
     ("pages.about", "About MediLink"),
@@ -117,7 +119,13 @@ def create_portal_nav_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -232,19 +240,21 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('aria-controls="portalMenu"', html)
         self.assertIn('aria-expanded="true"', html)
         self.assertIn('aria-label="Collapse navigation menu"', html)
-        self.assertIn('data-lucide="chevron-left"', html)
+        self.assertIn('data-lucide="chevrons-left-right"', html)
         self.assertNotIn("<span></span>", html)
 
     def test_active_page_is_marked_for_each_section(self):
         for active_page, label in (
             ("dashboard", "Dashboard"),
             ("doctors", "Find a Doctor"),
-            ("map", "Interactive Map"),
+            ("hospitals", "Find Hospitals"),
+            ("map", "Facility Map"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
             ("medicine_reminder", "Medicine Reminder"),
             ("health_history", "Health History"),
             ("vault", "My Health"),
+            ("emergency_qr", "Emergency QR"),
             ("emergency", "Emergency Support"),
             ("profile", "Profile"),
             ("about", "About MediLink"),
@@ -288,6 +298,25 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn("Find a Doctor", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_emergency_qr_and_hospital_directory(self):
+        for path, label in (
+            ("/emergency-qr", "Emergency QR"),
+            ("/hospitalsearch", "Find Hospitals"),
+        ):
+            with self.subTest(path=path):
+                with self.app.test_request_context(path):
+                    html = render_template(MENU)
+
+                match = re.search(
+                    r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+                    html,
+                    re.S,
+                )
+                self.assertIsNotNone(match)
+                self.assertIn(label, match.group(1))
+                self.assertIn('aria-current="page"', match.group(0))
+                self.assertEqual(html.count('aria-current="page"'), 1)
 
     def test_inactive_pages_are_not_marked(self):
         html = self.menu_html("dashboard")
@@ -365,6 +394,25 @@ class PortalNavigationTests(unittest.TestCase):
             with self.subTest(path=relative):
                 self.assertFalse((ROOT / relative).exists(), relative)
 
+    def test_map_page_uses_facility_map_label(self):
+        html = (ROOT / "app" / "templates" / "map.html").read_text(encoding="utf-8")
+        self.assertIn("Facility Map — MediLink", html)
+        self.assertIn('aria-label="Facility Map and Facility Details"', html)
+        self.assertNotIn("Interactive Map", html)
+
+        header = (
+            ROOT / "app" / "templates" / "partials" / "site_header.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn(">Facility Map</a>", header)
+        self.assertNotIn("Interactive Map", header)
+
+        menu = (
+            ROOT / "app" / "templates" / "partials" / "portal_menu.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn('title="Facility Map"', menu)
+        self.assertIn(">Facility Map</span>", menu)
+        self.assertNotIn("Interactive Map", menu)
+
 
 class NavigationAssetTests(unittest.TestCase):
     """The suite has no browser, so the required behaviours are asserted
@@ -394,19 +442,28 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("Collapse navigation menu", self.script)
         self.assertIn("Expand navigation menu", self.script)
 
-    def test_script_uses_mobile_drawer_breakpoint(self):
-        self.assertIn("(max-width: 767px)", self.script)
-        self.assertIn("mobile.matches", self.script)
-        self.assertIn("portalMenuToggle", self.script)
-        self.assertIn("portalMenuClose", self.script)
-        self.assertIn("portalBackdrop", self.script)
+    def test_script_starts_collapsed_on_narrow_screens(self):
+        self.assertIn("(max-width: 820px)", self.script)
+        self.assertIn("narrow.matches", self.script)
 
-    def test_mobile_drawer_styles_and_backdrop_exist(self):
-        self.assertIn("@media (max-width: 767px)", self.styles)
-        self.assertIn(".portal-menu.is-open", self.styles)
-        self.assertIn(".portal-backdrop", self.styles)
-        self.assertIn(".portal-nav-toggle", self.styles)
-        self.assertIn("transform: translateX(-100%)", self.styles)
+    def test_script_closes_the_mobile_drawer_and_traps_hidden_links(self):
+        self.assertIn("section.inert = hidden", self.script)
+        self.assertIn('event.key !== "Escape"', self.script)
+        self.assertIn("menu.contains(event.target)", self.script)
+        self.assertIn('narrow.addEventListener("change"', self.script)
+
+    def test_narrow_screens_turn_the_menu_into_an_overlay_drawer(self):
+        self.assertIn("@media (max-width: 820px)", self.styles)
+        narrow = self.styles.split("@media (max-width: 820px)", 1)[1].split(
+            "@media (max-width: 560px)", 1
+        )[0]
+        self.assertIn("position: fixed", narrow)
+        self.assertIn("transform: translateX(-100%)", narrow)
+        self.assertIn("right: -17px", narrow)
+        self.assertIn(".portal-menu.is-collapsed .menu-handle", narrow)
+        self.assertIn("right: -35px", narrow)
+        self.assertIn("z-index: 90", narrow)
+        self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
 
     def test_stylesheet_slides_the_menu_by_changing_its_width(self):
         self.assertIn("transition: width var(--menu-speed)", self.styles)
@@ -414,9 +471,12 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("--menu-open-w: 248px", self.styles)
         self.assertIn("--menu-closed-w: 64px", self.styles)
 
-    def test_handle_is_a_slim_tab_that_flips_its_arrow(self):
+    def test_handle_is_a_round_button_that_toggles_the_menu(self):
         self.assertIn(".menu-handle", self.styles)
-        self.assertIn("right: -12px", self.styles)
+        self.assertIn("right: -18px", self.styles)
+        self.assertIn("width: 36px", self.styles)
+        self.assertIn("height: 36px", self.styles)
+        self.assertIn("border-radius: 50%", self.styles)
         self.assertIn(".portal-menu.is-collapsed .handle-icon", self.styles)
         self.assertIn("rotate(180deg)", self.styles)
 

@@ -123,7 +123,13 @@ def create_medicine_reminder_app(csrf_enabled=False):
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -149,6 +155,7 @@ def create_medicine_reminder_app(csrf_enabled=False):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
