@@ -32,6 +32,43 @@ class SessionConfigTests(unittest.TestCase):
             app.config["SESSION_COOKIE_SECURE"], config.SESSION_COOKIE_SECURE
         )
 
+    def test_secure_cookie_flag_honours_the_environment_value(self):
+        import subprocess
+        import sys
+
+        env = os.environ.copy()
+        env["SESSION_COOKIE_SECURE"] = "1"
+        enabled = subprocess.check_output(
+            [
+                sys.executable,
+                "-c",
+                "import config; print(config.SESSION_COOKIE_SECURE)",
+            ],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=env,
+            text=True,
+        ).strip()
+        self.assertEqual(enabled, "True")
+
+        env["SESSION_COOKIE_SECURE"] = "0"
+        disabled = subprocess.check_output(
+            [
+                sys.executable,
+                "-c",
+                "import config; print(config.SESSION_COOKIE_SECURE)",
+            ],
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=env,
+            text=True,
+        ).strip()
+        self.assertEqual(disabled, "False")
+
+    def test_session_timeout_and_auth_expiry_settings_have_safe_defaults(self):
+        self.assertGreaterEqual(config.SESSION_TIMEOUT_MINUTES, 1)
+        self.assertGreaterEqual(config.PASSWORD_RESET_EXPIRY_MINUTES, 1)
+        self.assertGreaterEqual(config.MFA_CODE_EXPIRY_MINUTES, 1)
+        self.assertGreaterEqual(config.MFA_MAX_ATTEMPTS, 1)
+
     def test_emergency_qr_audit_logger_writes_to_configured_file(self):
         app = create_app()
         logger = logging.getLogger("medilink.emergency_qr")
