@@ -267,15 +267,17 @@
           .join("")
       : '<p class="muted-note">No patient reviews yet.</p>';
 
-    const total = profile.doctor.review_count;
-    if (reviews.length <= 2) {
-      toggleAllReviewsBtn.hidden = true;
-      toggleAllReviewsBtn.innerHTML = "";
-    } else {
-      toggleAllReviewsBtn.hidden = false;
-      toggleAllReviewsBtn.innerHTML = showAllReviews
-        ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
-        : `View all <span id="reviewsCountLink">${total}</span> reviews <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
+    const total = reviews.length;
+    if (toggleAllReviewsBtn) {
+      if (reviews.length <= 2) {
+        toggleAllReviewsBtn.hidden = true;
+        toggleAllReviewsBtn.innerHTML = "";
+      } else {
+        toggleAllReviewsBtn.hidden = false;
+        toggleAllReviewsBtn.innerHTML = showAllReviews
+          ? 'Show fewer reviews <i data-lucide="arrow-up" class="link-icon" aria-hidden="true"></i>'
+          : `View all <span id="reviewsCountLink">${total}</span> reviews <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>`;
+      }
     }
 
     updateReviewFormState(profile);

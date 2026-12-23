@@ -813,6 +813,39 @@ class DoctorReviewControllerTests(unittest.TestCase):
         self.assertNotIn('data-review-action="edit"', html)
         self.assertIn('id="cancelEditBtn" hidden', html)
 
+    def test_doctor_profile_review_toggle_matches_visible_reviews(self):
+        self._log_in()
+
+        for count in (0, 2, 3):
+            with self.subTest(count=count):
+                profile = sample_profile()
+                profile["doctor"]["review_count"] = 9
+                profile["reviews"] = [
+                    {
+                        "id": index,
+                        "patient_name": f"Patient {index}",
+                        "rating": 5,
+                        "comment": f"Review {index}",
+                        "display_date": "21 Dec 2026",
+                        "edited": False,
+                        "is_own": False,
+                    }
+                    for index in range(1, count + 1)
+                ]
+                self.controller.doctor_model.get_profile.return_value = profile
+
+                response = self.client.get("/doctors/1")
+
+                self.assertEqual(response.status_code, 200)
+                html = response.get_data(as_text=True)
+                self.assertIn(
+                    f'<span id="reviewsCountLink">{count}</span>', html
+                )
+                if count <= 2:
+                    self.assertIn('id="toggleAllReviewsBtn" hidden', html)
+                else:
+                    self.assertNotIn('id="toggleAllReviewsBtn" hidden', html)
+
     def test_create_review_saves_for_the_signed_in_user(self):
         self._log_in()
         self.controller.doctor_model.add_review.return_value = (

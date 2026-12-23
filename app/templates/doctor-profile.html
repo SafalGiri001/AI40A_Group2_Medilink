@@ -133,8 +133,8 @@
             <section class="card reviews-card" aria-labelledby="reviewsHeading">
               <div class="card-head-row">
                 <h2 id="reviewsHeading">Patient Reviews</h2>
-                <button type="button" class="link-btn" id="toggleAllReviewsBtn">
-                  View all <span id="reviewsCountLink">{{ doc.review_count }}</span> reviews
+                <button type="button" class="link-btn" id="toggleAllReviewsBtn"{% if profile.reviews|length <= 2 %} hidden{% endif %}>
+                  View all <span id="reviewsCountLink">{{ profile.reviews|length }}</span> reviews
                   <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>
                 </button>
               </div>
