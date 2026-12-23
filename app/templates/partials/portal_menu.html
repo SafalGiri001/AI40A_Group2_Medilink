@@ -16,6 +16,8 @@
     {% set current_section = 'emergency_finder' %}
   {% elif endpoint == 'prescriptions.checker' %}
     {% set current_section = 'checker' %}
+  {% elif endpoint.startswith('medicine_reminder.') %}
+    {% set current_section = 'medicine_reminder' %}
   {% elif endpoint.startswith('health_history.') %}
     {% set current_section = 'health_history' %}
   {% elif endpoint == 'vault.vault' %}
@@ -77,6 +79,10 @@
     <a href="{{ url_for('prescriptions.checker') }}" class="menu-link{% if current_section == 'checker' %} active{% endif %}"{% if current_section == 'checker' %} aria-current="page"{% endif %}>
       <i data-lucide="shield-check" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Prescription Checker</span>
+    </a>
+    <a href="{{ url_for('medicine_reminder.index') }}" class="menu-link{% if current_section == 'medicine_reminder' %} active{% endif %}"{% if current_section == 'medicine_reminder' %} aria-current="page"{% endif %}>
+      <i data-lucide="pill" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">Medicine Reminder</span>
     </a>
     <a href="{{ url_for('health_history.index') }}" class="menu-link{% if current_section == 'health_history' %} active{% endif %}"{% if current_section == 'health_history' %} aria-current="page"{% endif %}>
       <i data-lucide="clipboard-list" class="menu-icon" aria-hidden="true"></i>

@@ -9,11 +9,13 @@
       {% set portal_menu_toggle = true %}
       {% include "partials/site_header.html" %}
 
-      {% include "partials/flash_messages.html" %}
+      <div id="main-content" class="main-content" tabindex="-1">
+        {% include "partials/flash_messages.html" %}
 
-      <main class="page-shell {% block main_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
-        {% block content %}{% endblock %}
-      </main>
+        <main class="page-shell {% block main_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
 
       {% include "partials/site_footer.html" %}
     </div>

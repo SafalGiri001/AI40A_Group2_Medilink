@@ -74,6 +74,8 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
         ("health_history", "record_type"),
+        ("medicine_reminders", "medicine_name"),
+        ("medicine_reminder_logs", "action"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -245,6 +247,7 @@ class Database:
                     allergies TEXT NULL,
                     profile_photo VARCHAR(255) NULL,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
+                    email_verified TINYINT(1) NOT NULL DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -259,6 +262,7 @@ class Database:
                     "allergies": "TEXT NULL",
                     "profile_photo": "VARCHAR(255) NULL",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
+                    "email_verified": "TINYINT(1) NOT NULL DEFAULT 1",
                 },
             )
             allergies_column = db.fetch_one(
@@ -268,6 +272,26 @@ class Database:
                 allergies_column.get("Type", "")
             ).lower():
                 db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS email_verification_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(64) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    purpose VARCHAR(20) NOT NULL DEFAULT 'signup',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_email_verification_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_email_verification_user (user_id)
+                )
+            """)
+            cls._ensure_columns(
+                db,
+                "email_verification_codes",
+                {"purpose": "VARCHAR(20) NOT NULL DEFAULT 'signup'"},
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
@@ -738,6 +762,44 @@ class Database:
                     CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_health_history_user_date (user_id, record_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminders (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    reminder_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_reminders_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_medicine_reminders_user_time (user_id, reminder_time)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminder_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    reminder_id INT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    scheduled_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    action VARCHAR(20) NOT NULL,
+                    scheduled_date DATE NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_logs_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_medicine_logs_reminder FOREIGN KEY (reminder_id)
+                        REFERENCES medicine_reminders (id) ON DELETE SET NULL,
+                    UNIQUE KEY uq_medicine_log_reminder_day (reminder_id, scheduled_date),
+                    KEY idx_medicine_logs_user_date (user_id, scheduled_date, logged_at)
                 )
             """)
 

@@ -23,6 +23,7 @@ EXPECTED_DESTINATIONS = [
     ("emergency.emergency_finder", "Emergency Finder"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
+    ("medicine_reminder.index", "Medicine Reminder"),
     ("health_history.index", "Health History"),
     ("vault.vault", "My Health"),
     ("emergency.emergency_support", "Emergency Support"),
@@ -36,6 +37,7 @@ PORTAL_TEMPLATES = (
     "dashboard.html",
     "calendar.html",
     "health-history.html",
+    "medicine-reminder.html",
     "profilemanagement.html",
     "prescription-records.html",
     "prescription-upload.html",
@@ -93,6 +95,7 @@ def create_portal_nav_app():
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
@@ -159,6 +162,12 @@ def create_portal_nav_app():
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
@@ -257,6 +266,7 @@ class PortalNavigationTests(unittest.TestCase):
             ("emergency_finder", "Emergency Finder"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
+            ("medicine_reminder", "Medicine Reminder"),
             ("health_history", "Health History"),
             ("vault", "My Health"),
             ("emergency", "Emergency Support"),

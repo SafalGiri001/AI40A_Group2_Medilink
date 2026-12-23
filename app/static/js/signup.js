@@ -1,4 +1,6 @@
-lucide.createIcons();
+if (window.lucide) {
+  lucide.createIcons();
+}
 
 const form = document.getElementById('signupForm');
 const passwordInput = document.getElementById('password');
@@ -30,7 +32,9 @@ function bindToggle(input, button) {
     const isPassword = input.type === 'password';
     input.type = isPassword ? 'text' : 'password';
     button.innerHTML = `<i data-lucide="${isPassword ? 'eye' : 'eye-off'}"></i>`;
-    lucide.createIcons({ nodes: [button.firstElementChild] });
+    if (window.lucide) {
+      lucide.createIcons({ nodes: [button.firstElementChild] });
+    }
   });
 }
 

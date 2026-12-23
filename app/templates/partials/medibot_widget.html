@@ -1,0 +1,106 @@
+{# The shared floating assistant. Included outside the layout block in base.html
+   so every public, auth, portal and admin page gets the same widget. #}
+{% set medibot_user_key = session.get('user_id', 'guest') %}
+<div class="medibot" id="medibot" data-user-key="{{ medibot_user_key }}">
+  <button
+    type="button"
+    class="medibot-launcher"
+    id="medibotLauncher"
+    aria-controls="medibotPanel"
+    aria-expanded="false"
+    aria-label="Open MediBot assistant"
+  >
+    <i data-lucide="message-circle" class="medibot-launcher-icon" aria-hidden="true"></i>
+    <span class="medibot-launcher-label">Ask MediBot</span>
+  </button>
+
+  <section
+    class="medibot-panel"
+    id="medibotPanel"
+    aria-labelledby="medibotTitle"
+    hidden
+  >
+    <header class="medibot-header">
+      <div class="medibot-title-group">
+        <span class="medibot-avatar" aria-hidden="true">
+          <i data-lucide="bot"></i>
+        </span>
+        <div>
+          <h2 class="medibot-title" id="medibotTitle">MediBot</h2>
+          <p class="medibot-subtitle">General health guidance, not a diagnosis</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="medibot-close"
+        id="medibotClose"
+        aria-label="Close MediBot assistant"
+      >
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div
+      class="medibot-messages"
+      id="medibotMessages"
+      role="log"
+      aria-live="polite"
+      aria-atomic="false"
+      aria-relevant="additions"
+    >
+      <div class="medibot-message medibot-message-assistant medibot-welcome">
+        <p class="medibot-message-text">
+          Hello, I'm MediBot. Ask about MediLink or general health information.
+          I cannot diagnose conditions or replace a doctor.
+        </p>
+      </div>
+    </div>
+
+    <div class="medibot-disclaimer" id="medibotDisclaimer">
+      <i data-lucide="shield-alert" aria-hidden="true"></i>
+      <p>
+        MediBot gives general health information, not a medical diagnosis or a
+        substitute for a doctor. Always consult a qualified healthcare professional.
+      </p>
+    </div>
+
+    <a
+      href="{{ url_for('emergency.emergency_support') }}"
+      class="medibot-emergency-link"
+    >
+      <i data-lucide="siren" aria-hidden="true"></i>
+      <span>Emergency Support</span>
+    </a>
+
+    <form class="medibot-form" id="medibotForm">
+      <input
+        type="hidden"
+        name="csrf_token"
+        id="medibotCsrfToken"
+        value="{{ csrf_token() }}"
+      >
+      <label for="medibotInput" class="medibot-label">
+        Ask a health question or about MediLink
+      </label>
+      <div class="medibot-input-row">
+        <textarea
+          id="medibotInput"
+          name="message"
+          class="medibot-input"
+          rows="1"
+          maxlength="1000"
+          placeholder="Type your question..."
+          autocomplete="off"
+        ></textarea>
+        <button
+          type="submit"
+          class="medibot-send"
+          id="medibotSend"
+          aria-label="Send message"
+        >
+          <i data-lucide="send" aria-hidden="true"></i>
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

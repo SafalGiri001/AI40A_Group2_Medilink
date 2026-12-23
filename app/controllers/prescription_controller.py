@@ -36,8 +36,14 @@ class PrescriptionController(BaseController):
 
     @staticmethod
     def _parse_medicine_inputs(data):
-        medicine = str(data.get("medicine", "")).strip()
-        medicine_b = str(data.get("medicine_b", "")).strip()
+        raw_medicine = data.get("medicine")
+        raw_medicine_b = data.get("medicine_b")
+        if raw_medicine is not None and not isinstance(raw_medicine, str):
+            return None, (jsonify({"error": "Medicine name must be text."}), 400)
+        if raw_medicine_b is not None and not isinstance(raw_medicine_b, str):
+            return None, (jsonify({"error": "Medicine name must be text."}), 400)
+        medicine = (raw_medicine or "").strip()
+        medicine_b = (raw_medicine_b or "").strip()
         if len(medicine) > 150:
             return None, (
                 jsonify(
@@ -76,7 +82,9 @@ class PrescriptionController(BaseController):
                     400,
                 )
             for item in raw_medicines:
-                name = str(item or "").strip()
+                if item is not None and not isinstance(item, str):
+                    return None, (jsonify({"error": "Medicine names must be text."}), 400)
+                name = (item or "").strip()
                 if len(name) > 150:
                     return None, (
                         jsonify(

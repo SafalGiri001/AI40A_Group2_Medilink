@@ -44,6 +44,7 @@ def create_calendar_app():
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first-aid"),
@@ -115,6 +116,13 @@ def create_calendar_app():
                     "hospitalprofile",
                 ),
             ],
+        )
+    )
+
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
 
