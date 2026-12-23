@@ -1,7 +1,11 @@
+import logging
+
 from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
 
 from app.controllers.doctor_controller import DoctorController
 from app.security import enforce_active_session
+
+auth_logger = logging.getLogger("medilink.auth")
 
 
 class DoctorRoutes:
@@ -14,6 +18,12 @@ class DoctorRoutes:
         if session.get("user_id") and enforce_active_session():
             return None
 
+        auth_logger.warning(
+            "Unauthorized access blocked reason=doctor_route_not_signed_in method=%s path=%s ip=%s",
+            request.method,
+            request.path,
+            request.remote_addr,
+        )
         if request.path.startswith("/api/"):
             return jsonify({"error": "Please log in to access doctor services."}), 401
 

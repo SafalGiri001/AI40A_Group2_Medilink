@@ -85,6 +85,20 @@ class SessionConfigTests(unittest.TestCase):
             )
         )
 
+    def test_auth_security_logger_writes_to_the_same_configured_file(self):
+        app = create_app()
+        logger = logging.getLogger("medilink.auth")
+
+        self.assertEqual(logger.getEffectiveLevel(), getattr(logging, config.LOG_LEVEL))
+        self.assertTrue(
+            any(
+                isinstance(handler, RotatingFileHandler)
+                and os.path.abspath(handler.baseFilename)
+                == os.path.abspath(config.LOG_FILE)
+                for handler in logger.handlers
+            )
+        )
+
     def test_missing_schema_errors_render_setup_required_page(self):
         app = create_app()
 

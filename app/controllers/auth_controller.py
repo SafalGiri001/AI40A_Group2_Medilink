@@ -3,6 +3,7 @@ AuthController inherits every helper from BaseController (inheritance)
 and owns a UserModel instance to talk to the users table (composition).
 """
 
+import logging
 import re
 
 from flask import flash, jsonify, redirect, render_template, request, session, url_for
@@ -13,6 +14,8 @@ from app.controllers.base_controller import BaseController
 from app.extensions import limiter
 from app.models.user_model import UserModel
 from app.security import mark_session_active
+
+auth_logger = logging.getLogger("medilink.auth")
 
 
 def _is_terms_accepted(value):
@@ -37,12 +40,31 @@ class AuthController(BaseController):
             email = email.lower()
 
             if not email or not password:
+                auth_logger.warning(
+                    "Blocked login attempt reason=missing_credentials email=%r ip=%s",
+                    email,
+                    request.remote_addr,
+                )
                 return self.flash_and_redirect(
                     "Enter your email and password.", "error", "auth.login"
                 )
 
             user = self.user_model.find_by("email", email)
-            if not user or not check_password_hash(user["password"], password):
+            if not user:
+                auth_logger.warning(
+                    "Blocked login attempt reason=unknown_account email=%r ip=%s",
+                    email,
+                    request.remote_addr,
+                )
+                return self.flash_and_redirect(
+                    "Wrong email or password.", "error", "auth.login"
+                )
+            if not check_password_hash(user["password"], password):
+                auth_logger.warning(
+                    "Blocked login attempt reason=bad_password email=%r ip=%s",
+                    email,
+                    request.remote_addr,
+                )
                 return self.flash_and_redirect(
                     "Wrong email or password.", "error", "auth.login"
                 )
@@ -55,13 +77,24 @@ class AuthController(BaseController):
             session["user_email"] = user["email"]
             session["role"] = user["role"]
             mark_session_active()
+            auth_logger.info(
+                "Login succeeded user_id=%s ip=%s", user["id"], request.remote_addr
+            )
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")
 
     def logout(self):
         timed_out = request.form.get("timeout") == "1"
+        user_id = session.get("user_id")
         session.clear()
+        if user_id:
+            auth_logger.info(
+                "Logout user_id=%s timed_out=%s ip=%s",
+                user_id,
+                timed_out,
+                request.remote_addr,
+            )
         if timed_out:
             flash("You were logged out after inactivity. Please log in again.", "error")
         return redirect(url_for("auth.login"))

@@ -13,10 +13,12 @@ class AdminController(BaseController):
 
     def _guard(self):
         if not self.is_logged_in():
+            self.log_unauthorized_access("admin_not_signed_in")
             return self.flash_and_redirect(
                 "Please log in first.", "error", "auth.login"
             )
         if self.get_current_role() != "admin":
+            self.log_unauthorized_access("admin_role_required")
             return self.flash_and_redirect(
                 "You do not have access to that page.", "error", "dashboard.dashboard"
             )

@@ -113,5 +113,83 @@ class SessionTimeoutTests(unittest.TestCase):
         self.assertNotIn("js/session-timeout.js", response.get_data(as_text=True))
 
 
+class UnauthorizedAccessLoggingTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.auth_controller = create_owned_routes_app()
+        self.client = self.app.test_client()
+
+    def test_failed_login_is_blocked_and_logged_without_the_password(self):
+        self.auth_controller.user_model.find_by = lambda field, value: None
+
+        with self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.post(
+                "/login",
+                data={"email": "nobody@example.com", "password": "Secret123"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+        output = "\n".join(captured.output)
+        self.assertIn("Blocked login attempt", output)
+        self.assertIn("unknown_account", output)
+        self.assertNotIn("Secret123", output)
+
+    def test_wrong_password_is_blocked_and_logged(self):
+        self.auth_controller.user_model.find_by = lambda field, value: {
+            "id": 3,
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "hashed",
+            "role": "user",
+        }
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=False
+        ), self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.post(
+                "/login",
+                data={"email": "asha@example.com", "password": "WrongPass1"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("bad_password", "\n".join(captured.output))
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
+    def test_rate_limited_requests_are_logged(self):
+        from app import too_many_requests
+
+        with self.app.test_request_context(
+            "/login", method="POST", environ_base={"REMOTE_ADDR": "203.0.113.5"}
+        ), self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        output = "\n".join(captured.output)
+        self.assertIn("reason=rate_limit", output)
+        self.assertIn("203.0.113.5", output)
+
+    def test_non_admin_access_to_admin_portal_is_blocked_and_logged(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 2
+            session["role"] = "user"
+
+        with self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.get("/admin/users")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/dashboard", response.headers["Location"])
+        self.assertIn("admin_role_required", "\n".join(captured.output))
+
+    def test_anonymous_protected_route_access_is_logged(self):
+        with self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("not_signed_in", "\n".join(captured.output))
+
+
 if __name__ == "__main__":
     unittest.main()

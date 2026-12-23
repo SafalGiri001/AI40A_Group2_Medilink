@@ -73,11 +73,11 @@ def expire_inactive_session():
     if session_has_timed_out():
         import logging
 
-        logging.getLogger("medilink.auth").info(
-            "Session expired after inactivity user_id=%s path=%s ip=%s",
-            session.get("user_id"),
+        logging.getLogger("medilink.auth").warning(
+            "Unauthorized access blocked reason=session_expired path=%s ip=%s user_id=%s",
             request.path,
             request.remote_addr,
+            session.get("user_id"),
         )
         session.clear()
         if _wants_json():

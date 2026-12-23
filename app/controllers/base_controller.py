@@ -5,9 +5,13 @@ Inheritance: child controllers get every helper below for free.
 Encapsulation: form and session handling live in one place.
 """
 
+import logging
+
 from flask import flash, redirect, request, session, url_for
 
 from app.security import enforce_active_session
+
+auth_logger = logging.getLogger("medilink.auth")
 
 
 class BaseController:
@@ -17,9 +21,25 @@ class BaseController:
         """Safely read several form fields at once, stripped of extra spaces."""
         return tuple(request.form.get(field, "").strip() for field in fields)
 
+    def log_unauthorized_access(self, reason):
+        auth_logger.warning(
+            "Unauthorized access blocked reason=%s method=%s path=%s ip=%s user_id=%s",
+            reason,
+            request.method,
+            request.path,
+            request.remote_addr,
+            session.get("user_id"),
+        )
+
     def is_logged_in(self):
         """Check if a user is currently logged in with a live session."""
-        return "user_id" in session and enforce_active_session()
+        if "user_id" not in session:
+            self.log_unauthorized_access("not_signed_in")
+            return False
+        if not enforce_active_session():
+            self.log_unauthorized_access("session_expired")
+            return False
+        return True
 
     def get_current_user_id(self):
         """Get the logged-in user's ID from session."""

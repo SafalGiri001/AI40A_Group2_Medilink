@@ -38,12 +38,30 @@ def add_security_headers(response):
     return response
 
 
-def too_many_requests(error):
-    """Keep the login page for browser form posts, return JSON for API clients."""
-    wants_json = (
+AUTH_LOGGER_NAME = "medilink.auth"
+EMERGENCY_LOGGER_NAME = "medilink.emergency_qr"
+for _logger_name in (EMERGENCY_LOGGER_NAME, AUTH_LOGGER_NAME):
+    _logger = logging.getLogger(_logger_name)
+    if not any(isinstance(handler, logging.NullHandler) for handler in _logger.handlers):
+        _logger.addHandler(logging.NullHandler())
+
+
+def _request_is_api():
+    return (
         request.path.startswith("/api/")
         or request.accept_mimetypes.best == "application/json"
     )
+
+
+def too_many_requests(error):
+    """Keep the login page for browser form posts, return JSON for API clients."""
+    logging.getLogger(AUTH_LOGGER_NAME).warning(
+        "Blocked request reason=rate_limit method=%s path=%s ip=%s",
+        request.method,
+        request.path,
+        request.remote_addr,
+    )
+    wants_json = _request_is_api()
     if wants_json:
         return jsonify(
             {
@@ -61,30 +79,32 @@ def too_many_requests(error):
 def configure_logging(app):
     level_name = str(app.config.get("LOG_LEVEL", "INFO")).upper()
     level = getattr(logging, level_name, logging.INFO)
-    logger = logging.getLogger("medilink.emergency_qr")
-    logger.setLevel(level)
-
+    configured = []
     log_file = app.config.get("LOG_FILE")
-    if not log_file:
-        return logger
+    log_path = os.path.abspath(log_file) if log_file else None
+    if log_path:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
 
-    log_path = os.path.abspath(log_file)
-    os.makedirs(os.path.dirname(log_path), exist_ok=True)
-    already_configured = any(
-        isinstance(handler, RotatingFileHandler)
-        and getattr(handler, "baseFilename", None) == log_path
-        for handler in logger.handlers
-    )
-    if not already_configured:
-        handler = RotatingFileHandler(
-            log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
-        )
-        handler.setLevel(level)
-        handler.setFormatter(
-            logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
-        )
-        logger.addHandler(handler)
-    return logger
+    for name in (EMERGENCY_LOGGER_NAME, AUTH_LOGGER_NAME):
+        logger = logging.getLogger(name)
+        logger.setLevel(level)
+        if log_path:
+            already_configured = any(
+                isinstance(handler, RotatingFileHandler)
+                and getattr(handler, "baseFilename", None) == log_path
+                for handler in logger.handlers
+            )
+            if not already_configured:
+                handler = RotatingFileHandler(
+                    log_path, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+                )
+                handler.setLevel(level)
+                handler.setFormatter(
+                    logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+                )
+                logger.addHandler(handler)
+        configured.append(logger)
+    return configured[0]
 
 
 def create_app():
