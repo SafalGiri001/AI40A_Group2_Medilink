@@ -17,9 +17,11 @@ MENU = "partials/portal_menu.html"
 # plus the prescription records page the menu now links to.
 EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
+    ("calendar.index", "Calendar"),
     ("doctors.search", "Find a Doctor"),
     ("map.hospital_search", "Find Hospitals"),
     ("map.facility_map", "Facility Map"),
+    ("emergency.emergency_finder", "Emergency Finder"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
     ("medicine_reminder.index", "Medicine Reminder"),
@@ -35,6 +37,7 @@ EXPECTED_DESTINATIONS = [
 # Every page that renders the shared portal shell.
 PORTAL_TEMPLATES = (
     "dashboard.html",
+    "calendar.html",
     "health-history.html",
     "medicine-reminder.html",
     "profilemanagement.html",
@@ -46,6 +49,8 @@ PORTAL_TEMPLATES = (
     "vault.html",
     "emergency-qr.html",
     "hospitalsearch.html",
+    "hospitalprofile.html",
+    "emergencyfinder.html",
     "prescription-checker.html",
     "doctor-search.html",
     "doctor-profile.html",
@@ -119,11 +124,27 @@ def create_portal_nav_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
                 ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
             ],
         )
     )
@@ -163,6 +184,7 @@ def create_portal_nav_app():
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
                 ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
@@ -246,9 +268,11 @@ class PortalNavigationTests(unittest.TestCase):
     def test_active_page_is_marked_for_each_section(self):
         for active_page, label in (
             ("dashboard", "Dashboard"),
+            ("calendar", "Calendar"),
             ("doctors", "Find a Doctor"),
             ("hospitals", "Find Hospitals"),
             ("map", "Facility Map"),
+            ("emergency_finder", "Emergency Finder"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
             ("medicine_reminder", "Medicine Reminder"),
@@ -285,6 +309,20 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 
+    def test_active_page_falls_back_for_calendar_route(self):
+        with self.app.test_request_context("/calendar"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Calendar", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
     def test_active_page_falls_back_for_doctor_detail_route(self):
         with self.app.test_request_context("/doctors/1"):
             html = render_template(MENU)
@@ -298,6 +336,28 @@ class PortalNavigationTests(unittest.TestCase):
         self.assertIn("Find a Doctor", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_active_page_falls_back_for_emergency_finder_route(self):
+        with self.app.test_request_context("/emergencyfinder"):
+            html = render_template(MENU)
+
+        match = re.search(
+            r'<a href="[^"]*" class="menu-link[^"]*active[^"]*"[^>]*>(.*?)</a>',
+            html,
+            re.S,
+        )
+        self.assertIsNotNone(match)
+        self.assertIn("Emergency Finder", match.group(1))
+        self.assertIn('aria-current="page"', match.group(0))
+        self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_hospital_profile_route_has_no_dedicated_menu_item(self):
+        with self.app.test_request_context("/hospitalprofile/4"):
+            html = render_template(MENU)
+
+        self.assertNotIn("Hospital Profile", html)
+        self.assertNotIn('class="menu-link active"', html)
+        self.assertEqual(html.count('aria-current="page"'), 0)
 
     def test_active_page_falls_back_for_emergency_qr_and_hospital_directory(self):
         for path, label in (

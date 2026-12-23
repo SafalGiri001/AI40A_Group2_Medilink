@@ -52,6 +52,7 @@ def create_doctor_app(csrf_enabled=False):
             ],
         )
     )
+    app.register_blueprint(_stub_blueprint("calendar", [("/calendar", "index", "calendar")]))
     app.register_blueprint(
         _stub_blueprint(
             "map",
@@ -97,7 +98,21 @@ def create_doctor_app(csrf_enabled=False):
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
                 ("/emergency-qr", "emergency_qr", "emergency-qr"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
             ],
         )
     )

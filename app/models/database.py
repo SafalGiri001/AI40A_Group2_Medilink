@@ -6,6 +6,7 @@ from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 import config
+from app.utils.facility_profiles import build_pharmacy_profile
 
 
 def _ssl_options():
@@ -244,6 +245,7 @@ class Database:
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
                     allergies TEXT NULL,
+                    profile_photo VARCHAR(255) NULL,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
                     email_verified TINYINT(1) NOT NULL DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -258,6 +260,7 @@ class Database:
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
                     "allergies": "TEXT NULL",
+                    "profile_photo": "VARCHAR(255) NULL",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                     "email_verified": "TINYINT(1) NOT NULL DEFAULT 1",
                 },
@@ -342,6 +345,7 @@ class Database:
                     overview TEXT NULL,
                     city VARCHAR(100) NOT NULL DEFAULT 'Kathmandu',
                     specialty VARCHAR(255) DEFAULT NULL,
+                    photo VARCHAR(255) DEFAULT NULL,
                     latitude DECIMAL(10, 7) NOT NULL,
                     longitude DECIMAL(10, 7) NOT NULL,
                     hours_badge VARCHAR(100) NOT NULL DEFAULT 'Hours not confirmed',
@@ -359,7 +363,10 @@ class Database:
             cls._ensure_columns(
                 db,
                 "hospitals",
-                {"specialty": "VARCHAR(255) DEFAULT NULL"},
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
 
             cls._seed_hospitals(db)
@@ -520,6 +527,29 @@ class Database:
                         REFERENCES doctors (id) ON DELETE CASCADE,
                     CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id)
                         REFERENCES doctor_slots (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS calendar_events (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    event_type VARCHAR(20) NOT NULL DEFAULT 'appointment',
+                    title VARCHAR(120) NOT NULL,
+                    category VARCHAR(60) NOT NULL DEFAULT '',
+                    event_date DATE NOT NULL,
+                    start_time VARCHAR(10) NOT NULL DEFAULT '09:00',
+                    end_time VARCHAR(10) DEFAULT NULL,
+                    provider VARCHAR(120) NOT NULL DEFAULT '',
+                    location VARCHAR(180) NOT NULL DEFAULT '',
+                    reminder VARCHAR(60) NOT NULL DEFAULT '',
+                    notes TEXT,
+                    status VARCHAR(30) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_calendar_events_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_calendar_events_user_date (user_id, event_date)
                 )
             """)
 
@@ -864,6 +894,26 @@ class Database:
                 return
             Database._ensure_columns(
                 db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS
+            )
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def ensure_hospital_columns(db=None):
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            if not Database._table_exists(db, "hospitals"):
+                return
+            Database._ensure_columns(
+                db,
+                "hospitals",
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
         finally:
             if owns_connection:
@@ -1748,6 +1798,22 @@ class Database:
             "facilities",
         )
         for hospital in hospitals:
+            if (hospital.get("facility_type") or "").strip().lower() == "pharmacy":
+                pharmacy_profile = build_pharmacy_profile(
+                    hospital.get("name"),
+                    hospital.get("address"),
+                    hospital.get("city"),
+                    hospital.get("specialty"),
+                    hospital.get("hours_badge"),
+                )
+                hospital = {
+                    **pharmacy_profile,
+                    **{
+                        key: value
+                        for key, value in hospital.items()
+                        if value is not None
+                    },
+                }
             db.execute(
                 f"""
                 INSERT IGNORE INTO hospitals ({", ".join(columns)})

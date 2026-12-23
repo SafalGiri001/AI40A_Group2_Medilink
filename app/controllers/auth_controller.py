@@ -121,6 +121,7 @@ class AuthController(BaseController):
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
             session["role"] = user["role"]
+            session["user_photo"] = user.get("profile_photo") or ""
             if user["role"] == "admin":
                 return redirect(url_for("admin.admin"))
             return redirect(url_for("dashboard.dashboard"))

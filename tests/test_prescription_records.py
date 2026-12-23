@@ -76,6 +76,9 @@ def create_prescription_records_app():
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "map",
             [
@@ -99,12 +102,26 @@ def create_prescription_records_app():
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
                 ("/emergency-qr", "emergency_qr", "emergency-qr"),
             ],
         )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint(

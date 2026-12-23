@@ -562,6 +562,11 @@ body select.select-control {
     box-shadow: 0 4px 10px -4px rgba(37, 99, 235, 0.55);
 }
 
+.user-avatar--image {
+    object-fit: cover;
+    padding: 0;
+}
+
 .user-name {
     overflow: hidden;
     white-space: nowrap;

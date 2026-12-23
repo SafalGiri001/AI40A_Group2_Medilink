@@ -16,6 +16,7 @@
   {% set phone = profile.get("phone", "") %}
   {% set address = profile.get("address", "") %}
   {% set allergies = profile.get("allergies", "") %}
+  {% set photo_url = profile.get("photo_url") or "" %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
 
         <section class="page-head">
@@ -32,7 +33,7 @@
         <div class="profile-grid">
 
           <!-- Profile form -->
-          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post">
+          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="card-header">
@@ -44,6 +45,36 @@
                   <h2 class="card-title">Personal information</h2>
                   <p class="card-subtitle">Fields marked * are required.</p>
                 </div>
+              </div>
+            </div>
+
+            <div class="photo-editor">
+              <div class="profile-photo-preview" aria-hidden="true">
+                <img
+                  id="photoPreview"
+                  class="profile-photo-img"
+                  alt=""
+                  {% if photo_url %}src="{{ photo_url }}"{% else %}hidden{% endif %}
+                >
+                <span id="photoPreviewFallback" class="profile-photo-fallback"{% if photo_url %} hidden{% endif %}>{{ avatar_text }}</span>
+              </div>
+              <div class="photo-controls">
+                <label for="profile_photo" class="photo-label">Profile picture</label>
+                <input
+                  type="file"
+                  id="profile_photo"
+                  name="profile_photo"
+                  class="photo-input"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-describedby="photoHelp"
+                >
+                <small id="photoHelp">JPG, PNG or WebP &middot; up to {{ photo_max_mb|default(2) }} MB.</small>
+                {% if photo_url %}
+                  <label class="photo-remove" for="remove_photo">
+                    <input type="checkbox" id="remove_photo" name="remove_photo" value="1">
+                    <span>Remove current photo</span>
+                  </label>
+                {% endif %}
               </div>
             </div>
 
@@ -109,7 +140,11 @@
               </div>
 
               <div class="account-summary">
-                <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+                {% if photo_url %}
+                  <img class="account-avatar account-avatar-image" src="{{ photo_url }}" alt="{{ full_name or 'User' }} profile picture">
+                {% else %}
+                  <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+                {% endif %}
                 <div>
                   <p class="account-name" id="card-name">{{ full_name or "Not set yet" }}</p>
                   <p class="account-email" id="card-email">{{ email or "No email connected yet" }}</p>
@@ -131,4 +166,8 @@
           </div>
 
         </div>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='js/profile.js') }}" defer></script>
 {% endblock %}
