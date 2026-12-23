@@ -88,11 +88,22 @@
     });
   }
 
+  function setupConfirmForms() {
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        if (!window.confirm(form.dataset.confirm)) {
+          event.preventDefault();
+        }
+      });
+    });
+  }
+
   function init() {
     document.querySelectorAll("[data-filter-input]").forEach(setupTableFilter);
     document
       .querySelectorAll("[data-category-filter]")
       .forEach(setupCategoryButtons);
+    setupConfirmForms();
   }
 
   if (document.readyState === "loading") {

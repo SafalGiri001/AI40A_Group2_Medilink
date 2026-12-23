@@ -11,6 +11,8 @@
 {% block header %}{% endblock %}
 
 {% block content %}
+    {% set facility_editing = editing and editing.kind == "facility" %}
+    {% set trauma_editing = editing and editing.kind == "trauma" %}
     <div class="dashboard">
 
         <header class="header">
@@ -33,7 +35,7 @@
         <section class="welcome">
             <div>
                 <h2>Hospitals &amp; Doctors Management</h2>
-                <p>Review hospitals, pharmacies, trauma centers and doctors currently listed in MediLink. Editing is not enabled in this portal yet.</p>
+                <p>Add, edit or remove hospitals, pharmacies, trauma centers and doctor profiles so MediLink listings stay accurate and current.</p>
             </div>
         </section>
 
@@ -73,6 +75,173 @@
                 <h2>{{ stats.doctors }}</h2>
                 <small>Listed doctor profiles</small>
             </div>
+        </section>
+
+        <section class="content-box portal-section" id="manage-healthcare">
+            <div class="section-head">
+                <div>
+                    <h3>Manage Healthcare Information</h3>
+                    <p class="description">Use the editors below to add new listings or update existing records. Changes are saved directly to the live MediLink directory.</p>
+                </div>
+            </div>
+
+            <details class="admin-editor" {% if facility_editing %}open{% endif %}>
+                <summary>{% if facility_editing %}Edit {{ editing.name }}{% else %}Add hospital or pharmacy{% endif %}</summary>
+                <form method="post" action="{{ url_for('admin.save_facility') }}" class="admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="form_kind" value="facility">
+                    <input type="hidden" name="record_key" value="{{ editing.record_key if facility_editing else '' }}">
+
+                    <div class="admin-form-grid">
+                        <div class="admin-field">
+                            <label for="facilityName">Facility name</label>
+                            <input id="facilityName" name="name" type="text" maxlength="150" required value="{{ editing.name if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityType">Facility type</label>
+                            <select id="facilityType" name="facility_type" required>
+                                <option value="hospital" {% if not facility_editing or editing.facility_type == "hospital" %}selected{% endif %}>Hospital</option>
+                                <option value="pharmacy" {% if facility_editing and editing.facility_type == "pharmacy" %}selected{% endif %}>Pharmacy</option>
+                            </select>
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="facilityAddress">Address</label>
+                            <input id="facilityAddress" name="address" type="text" maxlength="255" required value="{{ editing.address if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityCity">City</label>
+                            <input id="facilityCity" name="city" type="text" maxlength="100" required value="{{ editing.city if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityPhone">Phone</label>
+                            <input id="facilityPhone" name="phone" type="text" maxlength="30" value="{{ editing.phone if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="facilitySpecialty">Specialty / services summary</label>
+                            <input id="facilitySpecialty" name="specialty" type="text" maxlength="255" value="{{ editing.specialty if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityLatitude">Latitude</label>
+                            <input id="facilityLatitude" name="latitude" type="number" step="any" min="-90" max="90" required value="{{ editing.latitude if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityLongitude">Longitude</label>
+                            <input id="facilityLongitude" name="longitude" type="number" step="any" min="-180" max="180" required value="{{ editing.longitude if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityHours">Hours badge</label>
+                            <input id="facilityHours" name="hours_badge" type="text" maxlength="100" required value="{{ editing.hours_badge if facility_editing else 'Open 24 hours' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="facilityErHours">Emergency hours</label>
+                            <input id="facilityErHours" name="er_hours" type="text" maxlength="150" value="{{ editing.er_hours if facility_editing else '' }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="facilityServices">Services (comma separated)</label>
+                            <textarea id="facilityServices" name="services" rows="2" placeholder="Emergency, Cardiology, ICU">{{ editing.services if facility_editing else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button type="submit" class="admin-btn admin-btn-primary">{% if facility_editing %}Save Changes{% else %}Add Facility{% endif %}</button>
+                        {% if facility_editing %}
+                        <a href="{{ url_for('admin.hospitals') }}" class="admin-btn">Cancel Edit</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </details>
+
+            <details class="admin-editor" {% if trauma_editing %}open{% endif %}>
+                <summary>{% if trauma_editing %}Edit {{ editing.name }}{% else %}Add or edit trauma center{% endif %}</summary>
+                <form method="post" action="{{ url_for('admin.save_facility') }}" class="admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="form_kind" value="trauma">
+                    <input type="hidden" name="record_key" value="{{ editing.record_key if trauma_editing else '' }}">
+
+                    <div class="admin-form-grid">
+                        <div class="admin-field">
+                            <label for="traumaName">Trauma center name</label>
+                            <input id="traumaName" name="name" type="text" maxlength="160" required value="{{ editing.name if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="traumaAddress">Address</label>
+                            <input id="traumaAddress" name="address" type="text" maxlength="255" required value="{{ editing.address if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaCity">City</label>
+                            <input id="traumaCity" name="city" type="text" maxlength="80" required value="{{ editing.city if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaPhone">Phone</label>
+                            <input id="traumaPhone" name="phone" type="text" maxlength="40" value="{{ editing.phone if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="traumaSpecialty">Specialty</label>
+                            <input id="traumaSpecialty" name="specialty" type="text" maxlength="255" value="{{ editing.specialty if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaLatitude">Latitude</label>
+                            <input id="traumaLatitude" name="latitude" type="number" step="any" min="-90" max="90" required value="{{ editing.latitude if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaLongitude">Longitude</label>
+                            <input id="traumaLongitude" name="longitude" type="number" step="any" min="-180" max="180" required value="{{ editing.longitude if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaHours">Hours badge</label>
+                            <input id="traumaHours" name="hours_badge" type="text" maxlength="80" value="{{ editing.hours_badge if trauma_editing else 'Open 24 hours' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaLevel">Trauma level</label>
+                            <input id="traumaLevel" name="trauma_level" type="text" maxlength="40" value="{{ editing.trauma_level if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaCapability">Trauma capability</label>
+                            <select id="traumaCapability" name="trauma_capability">
+                                <option value="dedicated_trauma_center" {% if trauma_editing and editing.trauma_capability == "dedicated_trauma_center" %}selected{% endif %}>Dedicated Trauma Center</option>
+                                <option value="specialized_trauma_services" {% if trauma_editing and editing.trauma_capability == "specialized_trauma_services" %}selected{% endif %}>Specialized Trauma Services</option>
+                                <option value="general_emergency_trauma" {% if not trauma_editing or editing.trauma_capability == "general_emergency_trauma" %}selected{% endif %}>General Emergency Trauma</option>
+                                <option value="orthopedic_trauma" {% if trauma_editing and editing.trauma_capability == "orthopedic_trauma" %}selected{% endif %}>Orthopedic Trauma</option>
+                                <option value="burn_trauma" {% if trauma_editing and editing.trauma_capability == "burn_trauma" %}selected{% endif %}>Burn Trauma</option>
+                                <option value="unverified" {% if trauma_editing and editing.trauma_capability == "unverified" %}selected{% endif %}>Unverified</option>
+                            </select>
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaVerification">Verification status</label>
+                            <select id="traumaVerification" name="verification_status">
+                                <option value="verified" {% if trauma_editing and editing.verification_status == "verified" %}selected{% endif %}>Verified</option>
+                                <option value="partially_verified" {% if not trauma_editing or editing.verification_status == "partially_verified" %}selected{% endif %}>Partially Verified</option>
+                                <option value="unverified" {% if trauma_editing and editing.verification_status == "unverified" %}selected{% endif %}>Unverified</option>
+                            </select>
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="traumaSourceUrl">Source URL</label>
+                            <input id="traumaSourceUrl" name="source_url" type="url" maxlength="500" placeholder="https://" value="{{ editing.source_url if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="traumaLastVerified">Last verified</label>
+                            <input id="traumaLastVerified" name="last_verified" type="date" value="{{ editing.last_verified if trauma_editing else '' }}">
+                        </div>
+                        <div class="admin-field admin-checkboxes">
+                            <label class="admin-checkbox">
+                                <input type="checkbox" name="emergency_available" value="1" {% if not trauma_editing or editing.emergency_available %}checked{% endif %}>
+                                <span>Emergency available</span>
+                            </label>
+                            <label class="admin-checkbox">
+                                <input type="checkbox" name="emergency_24_7" value="1" {% if not trauma_editing or editing.emergency_24_7 %}checked{% endif %}>
+                                <span>Open 24/7 for emergencies</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button type="submit" class="admin-btn admin-btn-primary">{% if trauma_editing %}Save Changes{% else %}Add Trauma Center{% endif %}</button>
+                        {% if trauma_editing %}
+                        <a href="{{ url_for('admin.hospitals') }}" class="admin-btn">Cancel Edit</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </details>
         </section>
 
         <section class="content-box portal-section">
@@ -123,6 +292,7 @@
                             <th>Address</th>
                             <th>Phone</th>
                             <th>Hours</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="facilityBody">
@@ -138,10 +308,22 @@
                             <td>{{ item.address or "—" }}</td>
                             <td class="cell-nowrap">{{ item.phone or "—" }}</td>
                             <td>{{ item.hours or "—" }}</td>
+                            <td class="admin-actions">
+                                {% if item.id %}
+                                <a href="{{ url_for('admin.hospitals', edit=item.id) }}" class="admin-btn admin-btn-sm">Edit</a>
+                                <form method="post" action="{{ url_for('admin.delete_facility') }}" class="inline-form" data-confirm="Remove this facility from MediLink?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="record_key" value="{{ item.id }}">
+                                    <button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="cell-muted">—</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="empty-note">No healthcare facilities found.</td>
+                            <td colspan="7" class="empty-note">No healthcare facilities found.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -156,6 +338,87 @@
                     <p class="description">Doctor profiles currently available in the MediLink directory.</p>
                 </div>
             </div>
+
+            <details class="admin-editor" {% if editing_doctor %}open{% endif %}>
+                <summary>{% if editing_doctor %}Edit {{ editing_doctor.full_name }}{% else %}Add or edit doctor profile{% endif %}</summary>
+                <form method="post" action="{{ url_for('admin.save_doctor') }}" class="admin-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="record_key" value="{{ editing_doctor.record_key if editing_doctor else '' }}">
+
+                    <div class="admin-form-grid">
+                        <div class="admin-field">
+                            <label for="doctorHospital">Hospital</label>
+                            <select id="doctorHospital" name="hospital_id" required>
+                                <option value="">Choose hospital</option>
+                                {% for hospital in hospital_options %}
+                                <option value="{{ hospital.id }}" {% if editing_doctor and editing_doctor.hospital_id|string == hospital.id|string %}selected{% endif %}>{{ hospital.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorFullName">Full name</label>
+                            <input id="doctorFullName" name="full_name" type="text" maxlength="140" required value="{{ editing_doctor.full_name if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorShortName">Short name</label>
+                            <input id="doctorShortName" name="short_name" type="text" maxlength="120" value="{{ editing_doctor.short_name if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorSpecialty">Specialty</label>
+                            <input id="doctorSpecialty" name="specialty" type="text" maxlength="160" required value="{{ editing_doctor.specialty if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorQualification">Qualification</label>
+                            <input id="doctorQualification" name="qualification" type="text" maxlength="160" value="{{ editing_doctor.qualification if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorExperience">Experience (years)</label>
+                            <input id="doctorExperience" name="experience_years" type="number" min="0" max="80" value="{{ editing_doctor.experience_years if editing_doctor else 0 }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorFeeUsd">OPD fee (USD)</label>
+                            <input id="doctorFeeUsd" name="opd_fee_usd" type="number" min="0" max="10000" value="{{ editing_doctor.opd_fee_usd if editing_doctor else 0 }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorFeeNpr">OPD fee (NPR)</label>
+                            <input id="doctorFeeNpr" name="opd_fee_npr" type="number" min="0" max="500000" value="{{ editing_doctor.opd_fee_npr if editing_doctor else 0 }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="doctorClinicHours">Clinic hours</label>
+                            <input id="doctorClinicHours" name="clinic_hours" type="text" maxlength="120" value="{{ editing_doctor.clinic_hours if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorNmc">NMC registration no.</label>
+                            <input id="doctorNmc" name="nmc_reg_no" type="text" maxlength="60" value="{{ editing_doctor.nmc_reg_no if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorLicense">License no.</label>
+                            <input id="doctorLicense" name="license_no" type="text" maxlength="80" value="{{ editing_doctor.license_no if editing_doctor else '' }}">
+                        </div>
+                        <div class="admin-field">
+                            <label for="doctorLanguages">Languages</label>
+                            <input id="doctorLanguages" name="languages" type="text" maxlength="180" value="{{ editing_doctor.languages if editing_doctor else 'Nepali, English' }}">
+                        </div>
+                        <div class="admin-field admin-field-wide">
+                            <label for="doctorBio">Bio</label>
+                            <textarea id="doctorBio" name="bio" rows="3">{{ editing_doctor.bio if editing_doctor else '' }}</textarea>
+                        </div>
+                        <div class="admin-field admin-checkboxes">
+                            <label class="admin-checkbox">
+                                <input type="checkbox" name="available" value="1" {% if not editing_doctor or editing_doctor.available %}checked{% endif %}>
+                                <span>Accepting appointments</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button type="submit" class="admin-btn admin-btn-primary">{% if editing_doctor %}Save Changes{% else %}Add Doctor{% endif %}</button>
+                        {% if editing_doctor %}
+                        <a href="{{ url_for('admin.hospitals') }}" class="admin-btn">Cancel Edit</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </details>
 
             <div class="admin-toolbar">
                 <div class="admin-toolbar-group">
@@ -187,6 +450,7 @@
                             <th>Experience</th>
                             <th>OPD Fee (USD)</th>
                             <th>Availability</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="doctorsBody">
@@ -220,10 +484,22 @@
                                     <span class="status-badge status-unavailable">Unavailable</span>
                                 {% endif %}
                             </td>
+                            <td class="admin-actions">
+                                {% if doctor.id is defined and doctor.id %}
+                                <a href="{{ url_for('admin.hospitals', edit='doctor-' ~ doctor.id) }}" class="admin-btn admin-btn-sm">Edit</a>
+                                <form method="post" action="{{ url_for('admin.delete_doctor') }}" class="inline-form" data-confirm="Remove this doctor profile from MediLink?">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="record_key" value="doctor-{{ doctor.id }}">
+                                    <button type="submit" class="admin-btn admin-btn-sm admin-btn-danger">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="cell-muted">—</span>
+                                {% endif %}
+                            </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7" class="empty-note">No registered doctors found.</td>
+                            <td colspan="8" class="empty-note">No registered doctors found.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -233,7 +509,7 @@
 
         <p class="readonly-note">
             <i data-lucide="shield-check" aria-hidden="true"></i>
-            <span>Read-only view. Registering, verifying or editing facilities and doctors is not available yet.</span>
+            <span>Admin access only. Facility and doctor changes are saved directly to the MediLink database.</span>
         </p>
 
     </div>

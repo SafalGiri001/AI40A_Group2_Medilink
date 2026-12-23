@@ -10,7 +10,12 @@ from app.routes.admin_routes import AdminRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ADMIN_PAGES = ("/admin/users", "/admin/hospitals", "/admin/emergency")
+ADMIN_PAGES = (
+    "/admin/users",
+    "/admin/hospitals",
+    "/admin/emergency",
+    "/admin/reviews",
+)
 
 
 def _stub_blueprint(name, routes):
@@ -298,8 +303,10 @@ class AdminPortalPageTests(unittest.TestCase):
     @patch("app.controllers.admin_controller.EmergencyContactModel")
     @patch("app.controllers.admin_controller.DoctorModel")
     @patch("app.controllers.admin_controller.UserModel")
+    @patch("app.controllers.admin_controller.FeedbackModel")
     def test_admin_pages_share_chrome_navigation_and_active_state(
         self,
+        feedback_model_class,
         user_model_class,
         doctor_model_class,
         contact_model_class,
@@ -309,9 +316,16 @@ class AdminPortalPageTests(unittest.TestCase):
         user_model_class.return_value.find_all.return_value = []
         doctor_model_class.return_value.count_all.return_value = 0
         doctor_model_class.return_value.search.return_value = []
+        doctor_model_class.return_value.admin_reviews.return_value = []
         contact_model_class.return_value.count_all.return_value = 0
         contact_model_class.return_value.find_all.return_value = []
         facility_model_class.return_value.find_all_facilities.return_value = []
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
         self._login_as_admin("Safal Giri")
 
         active_labels = {
@@ -319,6 +333,7 @@ class AdminPortalPageTests(unittest.TestCase):
             "/admin/hospitals": "Hospitals &amp; Doctors",
             "/admin/users": "Users &amp; Records",
             "/admin/emergency": "Emergency &amp; QR",
+            "/admin/reviews": "Reviews &amp; Feedback",
         }
         for path, active_label in active_labels.items():
             with self.subTest(path=path):
@@ -338,6 +353,7 @@ class AdminPortalPageTests(unittest.TestCase):
                     "/admin/hospitals",
                     "/admin/users",
                     "/admin/emergency",
+                    "/admin/reviews",
                 ):
                     self.assertIn(f'href="{link}"', html)
                 self.assertIn('class="page-footer"', html)
@@ -378,6 +394,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         "admin-users.html",
         "admin-hospitals.html",
         "admin-emergency.html",
+        "admin-reviews.html",
     )
 
     def test_new_templates_use_base_layout_and_shared_assets(self):
@@ -464,6 +481,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
             "admin.hospitals",
             "admin.users",
             "admin.emergency",
+            "admin.reviews",
         ):
             self.assertIn(f"url_for('{endpoint}')", nav)
         self.assertNotIn("medibot", nav)

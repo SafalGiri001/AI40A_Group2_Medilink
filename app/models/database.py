@@ -418,6 +418,22 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NULL,
+                    name VARCHAR(100) NOT NULL,
+                    email VARCHAR(120) NOT NULL DEFAULT '',
+                    category VARCHAR(60) NOT NULL DEFAULT 'General',
+                    subject VARCHAR(180) NOT NULL DEFAULT '',
+                    message TEXT NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'new',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_feedback_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE SET NULL
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS doctor_slots (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     doctor_id INT NOT NULL,

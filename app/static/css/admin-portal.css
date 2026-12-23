@@ -249,3 +249,214 @@
         flex-direction: column;
     }
 }
+
+/* Admin management controls */
+
+.admin-editor {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    margin-bottom: var(--space-3);
+}
+
+.admin-editor summary {
+    cursor: pointer;
+    padding: 13px 16px;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    list-style-position: inside;
+}
+
+.admin-editor[open] summary {
+    border-bottom: 1px solid var(--border-color);
+    background-color: #f8fafd;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.admin-form {
+    padding: var(--space-4);
+}
+
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+
+.admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.admin-field-wide {
+    grid-column: 1 / -1;
+}
+
+.admin-field label {
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-field input[type="text"],
+.admin-field input[type="number"],
+.admin-field input[type="url"],
+.admin-field input[type="date"],
+.admin-field select,
+.admin-field textarea,
+.status-form select {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-field textarea {
+    resize: vertical;
+}
+
+.admin-field input:focus,
+.admin-field select:focus,
+.admin-field textarea:focus,
+.status-form select:focus {
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+}
+
+.admin-checkboxes {
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.admin-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.admin-form-actions,
+.admin-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-form-actions {
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border-color);
+}
+
+.inline-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.admin-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    border: 1px solid var(--border-input);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-btn:hover {
+    border-color: var(--brand-blue);
+    color: var(--brand-blue);
+}
+
+.admin-btn-primary {
+    border-color: var(--brand-blue);
+    background-color: var(--brand-blue);
+    color: #ffffff;
+}
+
+.admin-btn-primary:hover {
+    background-color: var(--brand-blue-hover);
+    color: #ffffff;
+}
+
+.admin-btn-danger {
+    border-color: #f0c7cc;
+    color: #b42318;
+}
+
+.admin-btn-danger:hover {
+    border-color: #b42318;
+    background-color: #fff5f5;
+    color: #b42318;
+}
+
+.admin-btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.status-form select {
+    width: auto;
+    min-width: 112px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+
+.cell-subtitle {
+    display: block;
+    margin-top: 3px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.review-comment,
+.feedback-cell {
+    min-width: 220px;
+    max-width: 420px;
+    white-space: normal;
+}
+
+.feedback-message {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+}
+
+.status-badge.status-rating {
+    background-color: #fff2d9;
+    color: #a56c13;
+}
+
+@media (max-width: 760px) {
+    .admin-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
