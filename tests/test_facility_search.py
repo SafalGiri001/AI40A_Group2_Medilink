@@ -172,6 +172,24 @@ class FacilitySearchModelTests(unittest.TestCase):
         self.assertIs(results[0]["openNow"], True)
         self.assertIs(results[0]["emergency247"], False)
 
+    def test_duplicate_hospital_rows_keep_the_verified_trauma_entry(self):
+        fake_db = _FakeFacilityDB(
+            hospitals=[
+                _hospital_row(
+                    id=4,
+                    name="Bhaktapur Trauma Unit",
+                    facility_type="hospital",
+                    specialty="",
+                )
+            ],
+            trauma=[_trauma_row()],
+        )
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().find_all_facilities()
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["type"], "trauma")
+
 
 class FacilitySearchApiTests(unittest.TestCase):
     def setUp(self):

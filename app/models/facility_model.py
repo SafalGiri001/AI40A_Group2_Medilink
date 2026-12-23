@@ -152,7 +152,17 @@ class FacilityModel(BaseModel):
             if open_now and not facility.get("openNow"):
                 continue
             results.append(facility)
-        return results
+
+        # Hospitals and trauma centers overlap; keep the verified trauma record.
+        deduped = {}
+        for facility in results:
+            key = (facility.get("name") or "").strip().lower()
+            existing = deduped.get(key)
+            if existing is None or (
+                facility.get("type") == "trauma" and existing.get("type") != "trauma"
+            ):
+                deduped[key] = facility
+        return list(deduped.values())
 
     def search_hospitals(self, q="", category="", city="", open24=False):
         """US16 — directory search across hospitals, pharmacies and trauma centers."""
