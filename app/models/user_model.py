@@ -45,6 +45,17 @@ class UserModel(BaseModel):
             return False
         return check_password_hash(self.__password, plain_password)
 
+    def change_password(self, user_id, new_password):
+        """Replace a user's stored password with a fresh hash."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET password=%s WHERE id=%s",
+                (generate_password_hash(new_password), user_id),
+            )
+        finally:
+            db.close()
+
     def save(self):
         """Insert this user and the patient record linked to it."""
         db = Database()
