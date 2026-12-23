@@ -49,7 +49,7 @@
       </button>
     </div>
 
-    <select id="mlCategorySelect" name="category" class="field" aria-label="Filter by facility type">
+    <select id="mlCategorySelect" name="category" class="field select-control" aria-label="Filter by facility type">
       <option value=""{% if not selected_category %} selected{% endif %}>All Facility Types</option>
       <option value="pharmacy"{% if selected_category == 'pharmacy' %} selected{% endif %}>Pharmacy</option>
       <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
@@ -57,7 +57,7 @@
       <option value="general"{% if selected_category == 'general' %} selected{% endif %}>General Hospital</option>
     </select>
 
-    <select id="mlCitySelect" name="city" class="field" aria-label="Filter by city">
+    <select id="mlCitySelect" name="city" class="field select-control" aria-label="Filter by city">
       <option value=""{% if not selected_city %} selected{% endif %}>All Cities</option>
       {% for city in cities %}
         <option value="{{ city }}"{% if city == selected_city %} selected{% endif %}>{{ city }}</option>
