@@ -105,6 +105,7 @@
       {% if hospitals %}
         <div class="facility-list">
           {% for h in hospitals %}
+            {% set is_pharmacy = (h.facility_type or '')|lower == 'pharmacy' %}
             <article class="facility">
               <input
                 type="radio"
@@ -133,14 +134,16 @@
                 <span class="facility-distance">
                   {{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}
                 </span>
-                <a
-                  href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
-                  class="text-link"
-                  aria-label="View {{ h.name }} profile"
-                >
-                  View profile
-                  <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
-                </a>
+                {% if not is_pharmacy %}
+                  <a
+                    href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                    class="text-link"
+                    aria-label="View {{ h.name }} profile"
+                  >
+                    View profile
+                    <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
+                  </a>
+                {% endif %}
               </div>
             </article>
           {% endfor %}
@@ -157,6 +160,7 @@
 
     <aside class="detail-wrap" aria-live="polite">
       {% for h in hospitals %}
+        {% set is_pharmacy = (h.facility_type or '')|lower == 'pharmacy' %}
         <article
           class="card detail{% if loop.first %} is-active{% endif %}"
           id="{{ h.detail_id }}"
@@ -187,13 +191,15 @@
           <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
 
           <div class="detail-actions">
-            <a
-              href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
-              class="btn-directions"
-            >
-              View hospital profile
-              <i data-lucide="arrow-right" aria-hidden="true"></i>
-            </a>
+            {% if not is_pharmacy %}
+              <a
+                href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                class="btn-directions"
+              >
+                View hospital profile
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </a>
+            {% endif %}
             {% if h.phone %}
               <a href="tel:{{ h.phone|replace(' ', '')|replace('-', '') }}" class="btn-directions btn-directions-secondary">
                 Call {{ h.phone }}

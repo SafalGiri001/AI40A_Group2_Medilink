@@ -460,7 +460,7 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertNotIn("hospital-cover-photo", html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_pharmacy_profile_renders_pharmacy_specific_sections(self, get_by_id):
+    def test_pharmacy_profile_returns_not_found(self, get_by_id):
         get_by_id.return_value = {
             "id": 124,
             "name": "Life Style Medical Hall",
@@ -475,41 +475,61 @@ class ScopedFeatureTests(unittest.TestCase):
             "opd_hours": "Open daily, 7:30 AM - 8:30 PM",
             "er_hours": "Not applicable (pharmacy)",
             "emergency_phone": None,
-            "departments": [
-                {
-                    "name": "Prescription & dispensing",
-                    "tags": "Prescription review · Dosage guidance",
-                    "doctor": "Pharmacist on duty",
-                    "role": "Community Pharmacy",
-                }
-            ],
-            "facilities": [
-                {
-                    "name": "Prescription counter",
-                    "desc": "Prescription medicines checked and dispensed",
-                }
-            ],
+            "departments": [],
+            "facilities": [],
         }
 
         response = self.client.get("/hospitalprofile/124")
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 404)
         get_by_id.assert_called_once_with(124)
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_hides_profile_links_for_pharmacies(self, get_all):
+        get_all.return_value = [
+            {
+                "hospital_id": 4,
+                "num": 1,
+                "radio_id": "facility-4",
+                "detail_id": "detail-4",
+                "name": "Test Hospital",
+                "facility_type": "hospital",
+                "address": "Test address, Kathmandu",
+                "tags": "Emergency",
+                "entrance": "",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency"],
+                "distance_km": 1.2,
+                "drive_mins": 4,
+                "phone": "+977-01-1234567",
+            },
+            {
+                "hospital_id": 11,
+                "num": 2,
+                "radio_id": "facility-11",
+                "detail_id": "detail-11",
+                "name": "Seven To Seven Pharmacy",
+                "facility_type": "pharmacy",
+                "address": "Sinamangal, Kathmandu",
+                "tags": "Pharmacy",
+                "entrance": "",
+                "hours_badge": "Open 24 hours",
+                "services": [],
+                "distance_km": 2.4,
+                "drive_mins": 7,
+                "phone": "+977-01-4112233",
+            },
+        ]
+
+        response = self.client.get("/emergencyfinder")
+
+        self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        for marker in (
-            "Life Style Medical Hall",
-            "Pharmacy services",
-            "Pharmacy facilities &amp; services",
-            "Pharmacy hours",
-            "Open daily, 7:30 AM - 8:30 PM",
-            "Not provided at this pharmacy",
-            "Pharmacist on duty",
-            "Prescription counter",
-        ):
-            with self.subTest(marker=marker):
-                self.assertIn(marker, html)
-        self.assertNotIn("Departments &amp; specialties", html)
-        self.assertNotIn("Outpatient clinics", html)
+        self.assertIn('href="/hospitalprofile/4"', html)
+        self.assertIn("View hospital profile", html)
+        self.assertNotIn("/hospitalprofile/11", html)
+        self.assertIn("Seven To Seven Pharmacy", html)
+        self.assertIn("Get directions", html)
 
 
 class FacilityPageAssetTests(unittest.TestCase):
