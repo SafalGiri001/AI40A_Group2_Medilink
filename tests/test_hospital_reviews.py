@@ -53,6 +53,10 @@ def create_hospital_app(csrf_enabled=False):
     def emergency_finder():
         return "finder"
 
+    @emergency.get("/emergency-support")
+    def emergency_support():
+        return "emergency-support"
+
     app.register_blueprint(auth)
     app.register_blueprint(pages)
     app.register_blueprint(emergency)
@@ -325,16 +329,16 @@ class HospitalReviewControllerTests(unittest.TestCase):
         self.assertIn("Your review", html)
         self.assertIn(
             '<article class="review-item own-review" data-review-id="77" '
-            'tabindex="0" aria-label="Your review. Activate to show edit and delete options." '
-            'aria-expanded="false">',
+            'tabindex="0" aria-label="Your review. Activate to edit.">',
             html,
         )
         self.assertEqual(html.count("review-item own-review"), 1)
         self.assertIn('<article class="review-item" data-review-id="78">', html)
-        self.assertIn('<div class="review-actions" hidden>', html)
-        self.assertEqual(html.count('data-review-action="edit"'), 1)
-        self.assertEqual(html.count('data-review-action="delete"'), 1)
+        self.assertNotIn('class="review-actions"', html)
+        self.assertNotIn('data-review-action="edit"', html)
+        self.assertNotIn('data-review-action="delete"', html)
         self.assertIn('<div id="hospitalReviewFormWrap" hidden>', html)
+        self.assertIn('id="hospitalDeleteReviewBtn" hidden', html)
         self.assertIn('id="hospitalReviewOwnNote">', html)
         self.assertIn("Edit your review", html)
         self.assertIn("Save changes", html)
@@ -373,8 +377,9 @@ class HospitalReviewControllerTests(unittest.TestCase):
         self.assertIn("Write a review", html)
         self.assertIn("Submit review", html)
         self.assertNotIn("review-item own-review", html)
-        self.assertNotIn('<div class="review-actions" hidden>', html)
+        self.assertNotIn('class="review-actions"', html)
         self.assertNotIn('data-review-action="edit"', html)
+        self.assertIn('id="hospitalDeleteReviewBtn" hidden', html)
         self.assertIn('id="hospitalCancelEditBtn" hidden', html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_reviews")

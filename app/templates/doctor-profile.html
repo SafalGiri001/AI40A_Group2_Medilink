@@ -141,7 +141,7 @@
 
               <div class="reviews-list" id="reviewsList">
                 {% for rev in profile.reviews[:2] %}
-                  <article class="review-item{% if rev.is_own %} own-review{% endif %}" data-review-id="{{ rev.id }}"{% if rev.is_own %} tabindex="0" aria-label="Your review. Activate to show edit and delete options." aria-expanded="false"{% endif %}>
+                  <article class="review-item{% if rev.is_own %} own-review{% endif %}" data-review-id="{{ rev.id }}"{% if rev.is_own %} tabindex="0" aria-label="Your review. Activate to edit."{% endif %}>
                     <div class="review-head">
                       <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
                         {% for _ in range(rev.rating) %}
@@ -160,16 +160,6 @@
                       <span class="reviewer-name">- {{ rev.patient_name }}</span>
                       {% if rev.is_own %}
                         <span class="own-badge">Your review</span>
-                        <div class="review-actions" hidden>
-                          <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="{{ rev.id }}">
-                            <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
-                            Edit
-                          </button>
-                          <button type="button" class="review-action-btn review-action-danger" data-review-action="delete" data-review-id="{{ rev.id }}">
-                            <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
-                            Delete
-                          </button>
-                        </div>
                       {% endif %}
                     </div>
                   </article>
@@ -204,6 +194,10 @@
                       </button>
                       <button type="button" class="review-cancel-btn" id="cancelEditBtn"{% if not own_review %} hidden{% endif %}>
                         Cancel edit
+                      </button>
+                      <button type="button" class="review-delete-btn" id="deleteReviewBtn" hidden>
+                        <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
+                        Delete review
                       </button>
                     </div>
                   </form>

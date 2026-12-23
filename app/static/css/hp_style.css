@@ -750,18 +750,6 @@ h1 {
   white-space: nowrap;
 }
 
-.review-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  flex-wrap: wrap;
-}
-
-.review-actions[hidden] {
-  display: none !important;
-}
-
 .review-item.own-review {
   cursor: pointer;
 }
@@ -770,45 +758,6 @@ h1 {
   outline: 3px solid rgba(26, 111, 168, 0.35);
   outline-offset: 3px;
   border-radius: 6px;
-}
-
-.review-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--white);
-  color: var(--text);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.review-action-btn:hover {
-  background: var(--blue-softer);
-  border-color: var(--blue);
-}
-
-.review-action-btn:focus-visible {
-  outline: 3px solid rgba(26, 111, 168, 0.35);
-  outline-offset: 1px;
-}
-
-.review-action-danger {
-  color: var(--red);
-}
-
-.review-action-danger:hover {
-  background: var(--red-soft);
-  border-color: var(--red-line);
-}
-
-.review-action-icon.lucide {
-  width: 12px;
-  height: 12px;
 }
 
 .reviews-empty {
@@ -908,6 +857,38 @@ h1 {
   cursor: not-allowed;
 }
 
+.review-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--red-line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--red);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.review-delete-btn:hover {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+
+.review-delete-btn:focus-visible {
+  outline: 3px solid rgba(26, 111, 168, 0.35);
+  outline-offset: 2px;
+}
+
+.review-delete-btn .review-action-icon.lucide {
+  width: 14px;
+  height: 14px;
+}
+
 .review-submit-btn:focus-visible,
 .review-cancel-btn:focus-visible {
   outline: 3px solid rgba(26, 111, 168, 0.35);
@@ -982,7 +963,8 @@ h1 {
 #hospitalReviewFormWrap[hidden],
 #hospitalReviewOwnNote[hidden],
 #hospitalReviewStatus[hidden],
-#hospitalCancelEditBtn[hidden] {
+#hospitalCancelEditBtn[hidden],
+#hospitalDeleteReviewBtn[hidden] {
   display: none !important;
 }
 

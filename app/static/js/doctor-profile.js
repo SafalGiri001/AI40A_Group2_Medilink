@@ -27,6 +27,7 @@
   const reviewFormTitle = document.getElementById("reviewFormTitle");
   const reviewOwnNote = document.getElementById("reviewOwnNote");
   const cancelEditBtn = document.getElementById("cancelEditBtn");
+  const deleteReviewBtn = document.getElementById("deleteReviewBtn");
   const reviewForm = document.getElementById("reviewForm");
   const starPicker = document.getElementById("starPicker");
   const reviewComment = document.getElementById("reviewComment");
@@ -214,6 +215,7 @@
     if (reviewFormTitle) reviewFormTitle.textContent = editing ? "Edit your review" : "Write a review";
     if (submitReviewBtn) submitReviewBtn.textContent = editing ? "Save changes" : "Submit review";
     if (cancelEditBtn) cancelEditBtn.hidden = !editing;
+    if (deleteReviewBtn) deleteReviewBtn.hidden = !editing;
   }
 
   function renderReviews(profile) {
@@ -232,22 +234,10 @@
             const dateText = `${escapeHtml(rev.display_date || "")}${rev.edited ? " &middot; Edited" : ""}`;
             const ownClass = rev.is_own ? " own-review" : "";
             const ownAttributes = rev.is_own
-              ? ' tabindex="0" aria-label="Your review. Activate to show edit and delete options." aria-expanded="false"'
+              ? ' tabindex="0" aria-label="Your review. Activate to edit."'
               : "";
             const ownControls = rev.is_own
-              ? `
-                <span class="own-badge">Your review</span>
-                <div class="review-actions" hidden>
-                  <button type="button" class="review-action-btn" data-review-action="edit" data-review-id="${rev.id}">
-                    <i data-lucide="pencil" class="review-action-icon" aria-hidden="true"></i>
-                    Edit
-                  </button>
-                  <button type="button" class="review-action-btn review-action-danger" data-review-action="delete" data-review-id="${rev.id}">
-                    <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
-                    Delete
-                  </button>
-                </div>
-              `
+              ? '<span class="own-badge">Your review</span>'
               : "";
             return `
               <article class="review-item${ownClass}" data-review-id="${rev.id}"${ownAttributes}>
@@ -292,28 +282,6 @@
   }
 
   // ---------- 2b. Write, Edit & Delete a Review ----------
-  function closeReviewActions() {
-    if (!reviewsList) return;
-    reviewsList.querySelectorAll(".review-item.own-review").forEach((item) => {
-      const actions = item.querySelector(".review-actions");
-      if (!actions) return;
-      actions.hidden = true;
-      item.setAttribute("aria-expanded", "false");
-    });
-  }
-
-  function toggleReviewActions(item) {
-    if (!item) return;
-    const actions = item.querySelector(".review-actions");
-    if (!actions) return;
-    const shouldOpen = actions.hidden;
-    closeReviewActions();
-    if (shouldOpen) {
-      actions.hidden = false;
-      item.setAttribute("aria-expanded", "true");
-    }
-  }
-
   function chosenRating() {
     const checked = starPicker ? starPicker.querySelector("input:checked") : null;
     return checked ? Number(checked.value) : 0;
@@ -359,6 +327,14 @@
     if (!activeProfile) return;
     const review = (activeProfile.reviews || []).find((rev) => rev.id === reviewId);
     if (!review || !review.is_own) return;
+
+    if (editingReviewId === review.id) {
+      if (reviewFormWrap) {
+        reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      if (reviewComment) reviewComment.focus();
+      return;
+    }
 
     editingReviewId = review.id;
     if (reviewForm) {
@@ -726,45 +702,24 @@
 
   if (reviewsList) {
     reviewsList.addEventListener("click", (event) => {
-      const actionBtn = event.target.closest("[data-review-action]");
-      if (actionBtn) {
-        const reviewId = Number(actionBtn.dataset.reviewId);
-        if (actionBtn.dataset.reviewAction === "edit") {
-          startEditReview(reviewId);
-        } else if (actionBtn.dataset.reviewAction === "delete") {
-          handleDeleteReview(reviewId);
-        }
-        return;
-      }
-
       const ownReview = event.target.closest(".review-item.own-review");
-      if (ownReview) {
-        toggleReviewActions(ownReview);
-      } else {
-        closeReviewActions();
-      }
+      if (!ownReview) return;
+      startEditReview(Number(ownReview.dataset.reviewId));
     });
 
     reviewsList.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") {
-        closeReviewActions();
-        return;
-      }
       if (event.key !== "Enter" && event.key !== " ") return;
       const ownReview = event.target.closest(".review-item.own-review");
       if (!ownReview || event.target !== ownReview) return;
       event.preventDefault();
-      toggleReviewActions(ownReview);
+      startEditReview(Number(ownReview.dataset.reviewId));
     });
   }
 
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".review-item.own-review")) {
-      closeReviewActions();
-    }
-  });
-
   cancelEditBtn?.addEventListener("click", cancelEditReview);
+  deleteReviewBtn?.addEventListener("click", () => {
+    if (editingReviewId !== null) handleDeleteReview(editingReviewId);
+  });
 
   document.getElementById("prevDatesBtn")?.addEventListener("click", () => {
     dateCardsContainer.scrollBy({ left: -140, behavior: "smooth" });
