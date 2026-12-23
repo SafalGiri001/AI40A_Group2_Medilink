@@ -1,6 +1,7 @@
 from flask import Blueprint, flash, jsonify, redirect, request, session, url_for
 
 from app.controllers.doctor_controller import DoctorController
+from app.security import enforce_active_session
 
 
 class DoctorRoutes:
@@ -10,7 +11,7 @@ class DoctorRoutes:
         self.controller = DoctorController()
 
     def _require_login(self):
-        if session.get("user_id"):
+        if session.get("user_id") and enforce_active_session():
             return None
 
         if request.path.startswith("/api/"):

@@ -7,6 +7,8 @@ Encapsulation: form and session handling live in one place.
 
 from flask import flash, redirect, request, session, url_for
 
+from app.security import enforce_active_session
+
 
 class BaseController:
     """Parent controller with the helpers every controller needs."""
@@ -16,8 +18,8 @@ class BaseController:
         return tuple(request.form.get(field, "").strip() for field in fields)
 
     def is_logged_in(self):
-        """Check if a user is currently logged in."""
-        return "user_id" in session
+        """Check if a user is currently logged in with a live session."""
+        return "user_id" in session and enforce_active_session()
 
     def get_current_user_id(self):
         """Get the logged-in user's ID from session."""

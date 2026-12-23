@@ -28,6 +28,14 @@
 
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
   <script src="{{ url_for('static', filename='js/medibot.js') }}"></script>
+  {% if session.get('user_id') %}
+  <script>
+    window.MEDILINK_SESSION_TIMEOUT = {{ session_timeout_seconds|default(1800)|int }};
+    window.MEDILINK_LOGOUT_URL = "{{ url_for('auth.logout') }}";
+    window.MEDILINK_CSRF_TOKEN = "{{ csrf_token() }}";
+  </script>
+  <script src="{{ url_for('static', filename='js/session-timeout.js') }}" defer></script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

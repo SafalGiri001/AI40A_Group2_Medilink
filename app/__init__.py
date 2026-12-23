@@ -10,6 +10,7 @@ from pymysql.err import OperationalError, ProgrammingError
 import config
 from app.extensions import csrf, limiter
 from app.models.database import close_request_connection
+from app.security import register_session_timeout, session_timeout_seconds
 
 
 CONTENT_SECURITY_POLICY = (
@@ -96,9 +97,11 @@ def create_app():
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_SECURE"] = config.SESSION_COOKIE_SECURE
+    app.config["SESSION_TIMEOUT_MINUTES"] = config.SESSION_TIMEOUT_MINUTES
     app.config["LOG_LEVEL"] = config.LOG_LEVEL
     app.config["LOG_FILE"] = config.LOG_FILE
     app.after_request(add_security_headers)
+    register_session_timeout(app)
 
     app.teardown_appcontext(close_request_connection)
 
@@ -107,7 +110,10 @@ def create_app():
 
     @app.context_processor
     def inject_current_year():
-        return {"current_year": datetime.now().year}
+        return {
+            "current_year": datetime.now().year,
+            "session_timeout_seconds": session_timeout_seconds(),
+        }
 
     app.register_error_handler(429, too_many_requests)
 

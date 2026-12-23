@@ -5,13 +5,14 @@ and owns a UserModel instance to talk to the users table (composition).
 
 import re
 
-from flask import jsonify, redirect, render_template, request, session, url_for
+from flask import flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 import config
 from app.controllers.base_controller import BaseController
 from app.extensions import limiter
 from app.models.user_model import UserModel
+from app.security import mark_session_active
 
 
 def _is_terms_accepted(value):
@@ -53,12 +54,16 @@ class AuthController(BaseController):
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
             session["role"] = user["role"]
+            mark_session_active()
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template("login-page.html")
 
     def logout(self):
+        timed_out = request.form.get("timeout") == "1"
         session.clear()
+        if timed_out:
+            flash("You were logged out after inactivity. Please log in again.", "error")
         return redirect(url_for("auth.login"))
 
     def validate_registration(self, full_name, email, password, confirm_password):

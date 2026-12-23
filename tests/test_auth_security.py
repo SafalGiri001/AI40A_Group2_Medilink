@@ -1,0 +1,117 @@
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import config
+from app.models.user_model import UserModel
+from app.security import register_session_timeout
+from tests.test_owned_routes import create_owned_routes_app
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PasswordStorageTests(unittest.TestCase):
+    @patch("app.models.user_model.Database")
+    def test_signup_stores_a_salted_hash_not_the_plain_password(self, database_cls):
+        database_cls.return_value.execute.side_effect = [7, 1]
+        user = UserModel("Asha Rai", "asha@example.com", "Secret123", role="user")
+        user.save()
+
+        query, params = database_cls.return_value.execute.call_args_list[0].args
+        name, email, stored_password, role = params
+        self.assertIn("INSERT INTO users", query)
+        self.assertEqual((name, email, role), ("Asha Rai", "asha@example.com", "user"))
+        self.assertNotEqual(stored_password, "Secret123")
+        self.assertTrue(stored_password.startswith(("scrypt:", "pbkdf2:")))
+        self.assertTrue(user.check_password("Secret123"))
+        self.assertFalse(user.check_password("WrongPass1"))
+
+    def test_plain_password_is_not_kept_on_the_user_object(self):
+        user = UserModel("Asha Rai", "asha@example.com", "Secret123")
+        self.assertNotIn("Secret123", vars(user).values())
+
+
+class SessionTimeoutTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.auth_controller = create_owned_routes_app()
+        register_session_timeout(self.app)
+        self.client = self.app.test_client()
+
+    def _log_in_at(self, last_activity):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 9
+            session["user_name"] = "Asha Rai"
+            session["last_activity"] = last_activity
+
+    def test_idle_session_is_cleared_and_redirected_to_login(self):
+        timeout_seconds = config.SESSION_TIMEOUT_MINUTES * 60
+        self._log_in_at(int(time.time()) - timeout_seconds - 5)
+
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
+    def test_idle_api_session_gets_a_json_401(self):
+        timeout_seconds = config.SESSION_TIMEOUT_MINUTES * 60
+        self._log_in_at(int(time.time()) - timeout_seconds - 5)
+
+        response = self.client.get("/api/doctors/search")
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("expired", response.get_json()["error"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
+    def test_activity_extends_the_session(self):
+        stale = int(time.time()) - 60
+        self._log_in_at(stale)
+
+        response = self.client.get("/feedback")
+
+        self.assertEqual(response.status_code, 200)
+        with self.client.session_transaction() as session:
+            self.assertGreater(session["last_activity"], stale)
+
+    def test_logout_after_client_timeout_explains_the_logout(self):
+        self._log_in_at(int(time.time()))
+
+        response = self.client.post("/logout", data={"timeout": "1"})
+
+        self.assertEqual(response.status_code, 302)
+        with self.client.session_transaction() as session:
+            flashes = session.get("_flashes", [])
+        self.assertTrue(any("inactivity" in message for _, message in flashes))
+
+    @patch("app.controllers.dashboard_controller.DoctorModel.appointments_for", return_value=[])
+    @patch("app.controllers.dashboard_controller.PrescriptionModel.active_for_user", return_value=[])
+    @patch("app.controllers.dashboard_controller.VaultModel.records_for_user", return_value=[])
+    def test_authenticated_pages_load_the_client_timeout_script(
+        self, records, prescriptions, appointments
+    ):
+        self._log_in_at(int(time.time()))
+
+        response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("js/session-timeout.js", html)
+        self.assertIn("MEDILINK_SESSION_TIMEOUT", html)
+        script = (ROOT / "app" / "static" / "js" / "session-timeout.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("logoutForInactivity", script)
+        self.assertIn("MEDILINK_LOGOUT_URL", script)
+
+    def test_anonymous_pages_do_not_load_the_timeout_script(self):
+        response = self.client.get("/login")
+
+        self.assertNotIn("js/session-timeout.js", response.get_data(as_text=True))
+
+
+if __name__ == "__main__":
+    unittest.main()
