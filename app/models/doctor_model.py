@@ -125,7 +125,8 @@ class DoctorModel(BaseModel):
         try:
             doctor = db.fetch_one(
                 """
-                SELECT d.*, h.name AS hospital_name, h.address AS hospital_address,
+                SELECT d.*, h.id AS hospital_id, h.name AS hospital_name,
+                       h.address AS hospital_address,
                        h.city AS hospital_city, h.phone AS hospital_phone
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
@@ -172,6 +173,13 @@ class DoctorModel(BaseModel):
             db.close()
 
         doctor["rating"] = float(doctor["rating"])
+        if raw_reviews:
+            doctor["review_count"] = len(raw_reviews)
+            doctor["rating"] = round(
+                sum(float(review["rating"]) for review in raw_reviews)
+                / len(raw_reviews),
+                1,
+            )
 
         dates = {}
         for slot in slots:

@@ -78,13 +78,17 @@
               <div class="doctor-summary">
                 <h1 id="doctorFullName">{{ doc.full_name }}</h1>
                 <p class="doctor-specialty" id="doctorSpecialty">{{ doc.specialty }}</p>
-                <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% if doc.hospital_id %}
+                  <p class="doctor-hospital"><a id="doctorHospital" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a></p>
+                {% else %}
+                  <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% endif %}
 
                 <div class="doctor-stats">
                   <span class="rating-group">
                     <span class="star-icon" aria-hidden="true">&#9733;</span>
                     <strong id="doctorRating">{{ '%.1f'|format(doc.rating) }}</strong>
-                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> reviews)</span>
+                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> <span id="doctorReviewCountWord">{{ 'review' if doc.review_count == 1 else 'reviews' }}</span>)</span>
                   </span>
 
                   <span class="exp-badge">
@@ -134,7 +138,7 @@
               <div class="card-head-row">
                 <h2 id="reviewsHeading">Patient Reviews</h2>
                 <button type="button" class="link-btn" id="toggleAllReviewsBtn"{% if profile.reviews|length <= 2 %} hidden{% endif %}>
-                  View all <span id="reviewsCountLink">{{ profile.reviews|length }}</span> reviews
+                  View all <span id="reviewsCountLink">{{ profile.reviews|length }}</span> <span id="reviewsCountWord">{{ 'review' if profile.reviews|length == 1 else 'reviews' }}</span>
                   <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>
                 </button>
               </div>
@@ -304,7 +308,7 @@
               <div class="clinic-body">
                 <div class="clinic-details">
                   <p class="clinic-dept" id="clinicDepartment">
-                    {{ doc.hospital_name }} -<br>{{ doc.clinic_department }}
+                    {% if doc.hospital_id %}<a class="hospital-link" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a>{% else %}{{ doc.hospital_name }}{% endif %} -<br>{{ doc.clinic_department }}
                   </p>
 
                   <div class="clinic-row">
@@ -365,8 +369,20 @@
           <i data-lucide="x"></i>
         </button>
       </div>
-      <div id="appointmentsModalBody" class="modal-body">
-        <p class="muted-note">Loading appointments...</p>
+      <div id="appointmentsModalBody" class="modal-body" aria-live="polite">
+        <div class="appointments-skeleton" role="status">
+          <span class="visually-hidden">Loading appointments...</span>
+          <div class="appt-item appt-skeleton" aria-hidden="true">
+            <div class="skeleton-line is-short"></div>
+            <div class="skeleton-line is-medium"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="appt-item appt-skeleton" aria-hidden="true">
+            <div class="skeleton-line is-short"></div>
+            <div class="skeleton-line is-medium"></div>
+            <div class="skeleton-line"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

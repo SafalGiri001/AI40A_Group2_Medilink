@@ -1243,3 +1243,75 @@
 #toggleAllReviewsBtn[hidden] {
   display: none !important;
 }
+
+/* Hospital links in profile header and clinic card */
+.doctor-hospital a,
+.clinic-dept a {
+  color: var(--brand-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.doctor-hospital a:hover,
+.clinic-dept a:hover {
+  text-decoration: underline;
+}
+
+/* Search loading skeleton */
+.search-loading {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-skeleton-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  background-color: var(--skeleton-base);
+}
+
+.search-skeleton-lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-skeleton-lines .skeleton-line + .skeleton-line {
+  margin-top: 7px;
+}
+
+.appointments-btn span {
+  white-space: nowrap;
+}
+
+/* Appointments loading skeleton */
+.appointments-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.appt-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.appt-skeleton .skeleton-line + .skeleton-line {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appt-item {
+    animation: none;
+  }
+}
