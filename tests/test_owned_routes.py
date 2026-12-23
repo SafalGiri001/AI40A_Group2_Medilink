@@ -58,6 +58,7 @@ def create_owned_routes_app():
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
@@ -68,7 +69,15 @@ def create_owned_routes_app():
     doctor_routes.register()
     app.register_blueprint(doctor_routes.bp)
 
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
+    )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
@@ -90,6 +99,12 @@ def create_owned_routes_app():
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
 
@@ -283,7 +298,7 @@ class OwnedRouteTests(unittest.TestCase):
             )
 
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/dashboard")
+        self.assertEqual(response.headers["Location"], "/admin")
 
         with patch("app.controllers.admin_controller.UserModel") as user_model_class, patch(
             "app.controllers.admin_controller.DoctorModel"
@@ -394,8 +409,11 @@ class OwnedRouteTests(unittest.TestCase):
         user_model_class.assert_not_called()
 
     def test_api_register_accepts_a_string_true_terms_value(self):
-        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class, patch.object(
+            self.auth_controller, "_send_verification_code"
+        ):
             user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.return_value = 9
 
             response = self.client.post(
                 "/api/register",
@@ -412,8 +430,11 @@ class OwnedRouteTests(unittest.TestCase):
         user_model_class.return_value.save.assert_called_once_with()
 
     def test_api_register_creates_user_when_terms_accepted(self):
-        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class, patch.object(
+            self.auth_controller, "_send_verification_code"
+        ):
             user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.return_value = 9
 
             response = self.client.post(
                 "/api/register",
@@ -532,7 +553,7 @@ class OwnedRouteTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertNotIn(b"Demo only", response.data)
-        self.assertIn(b"password-reset.js", response.data)
+        self.assertIn(b'action="/forgot-password"', response.data)
 
         for path in ("/reset-code", "/reset-password"):
             with self.subTest(path=path):

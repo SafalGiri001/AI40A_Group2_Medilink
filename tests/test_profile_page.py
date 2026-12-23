@@ -41,6 +41,7 @@ def create_profile_app():
             [
                 ("/", "home"),
                 ("/about", "about"),
+                ("/contact", "contact"),
                 ("/privacy-policy", "privacy"),
                 ("/terms-of-use", "terms"),
                 ("/first-aid", "first_aid"),
@@ -48,7 +49,12 @@ def create_profile_app():
         )
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("dashboard", [("/dashboard", "dashboard")]))
     app.register_blueprint(
         _stub_blueprint("prescriptions", [("/prescription-checker", "checker")])
@@ -61,6 +67,9 @@ def create_profile_app():
     app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault")]))
     app.register_blueprint(
         _stub_blueprint("health_history", [("/health-history", "index")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("medicine_reminder", [("/medicine-reminder", "index")])
     )
     app.register_blueprint(
         _stub_blueprint(

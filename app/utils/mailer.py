@@ -1,40 +1,99 @@
+import logging
 import smtplib
 from email.message import EmailMessage
 
 import config
 
 
-class MailNotConfigured(RuntimeError):
-    """Raised when the SMTP settings are missing from the environment."""
+logger = logging.getLogger("medilink.mailer")
 
 
-def is_configured():
-    return all(
-        (config.SMTP_HOST, config.SMTP_USER, config.SMTP_PASSWORD, config.SMTP_FROM)
-    )
+class Mailer:
+    """Sends account emails over SMTP, or prints them to the console in local dev."""
 
+    SMTP_TIMEOUT_SECONDS = 10
 
-def send_email(to_email, subject, body):
-    """Send a plain-text email through the configured SMTP server."""
-    if not is_configured():
-        raise MailNotConfigured("SMTP settings are missing")
+    @staticmethod
+    def is_smtp_configured():
+        return bool(config.SMTP_HOST)
 
-    message = EmailMessage()
-    message["From"] = config.SMTP_FROM
-    message["To"] = to_email
-    message["Subject"] = subject
-    message.set_content(body)
+    @staticmethod
+    def _console_fallback(label, to_email, code):
+        logger.warning(
+            "SMTP is not configured; %s for %s: %s", label.lower(), to_email, code
+        )
+        print(
+            f"\n[MediLink] {label} for {to_email}: {code} "
+            "(SMTP_HOST is empty, so this was printed instead of emailed)\n",
+            flush=True,
+        )
 
-    if config.SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(
-            config.SMTP_HOST, config.SMTP_PORT, timeout=config.SMTP_TIMEOUT
-        ) as server:
-            server.login(config.SMTP_USER, config.SMTP_PASSWORD)
-            server.send_message(message)
-    else:
-        with smtplib.SMTP(
-            config.SMTP_HOST, config.SMTP_PORT, timeout=config.SMTP_TIMEOUT
-        ) as server:
-            server.starttls()
-            server.login(config.SMTP_USER, config.SMTP_PASSWORD)
-            server.send_message(message)
+    @classmethod
+    def _deliver(cls, message):
+        host = config.SMTP_HOST
+        port = config.SMTP_PORT
+        if config.SMTP_USE_SSL:
+            with smtplib.SMTP_SSL(host, port, timeout=cls.SMTP_TIMEOUT_SECONDS) as server:
+                if config.SMTP_USER:
+                    server.login(config.SMTP_USER, config.SMTP_PASSWORD)
+                server.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=cls.SMTP_TIMEOUT_SECONDS) as server:
+                if config.SMTP_USE_TLS:
+                    server.starttls()
+                if config.SMTP_USER:
+                    server.login(config.SMTP_USER, config.SMTP_PASSWORD)
+                server.send_message(message)
+
+    @staticmethod
+    def _build_message(subject, to_email, body):
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = config.SMTP_FROM or config.SMTP_USER
+        message["To"] = to_email
+        message.set_content(body)
+        return message
+
+    @classmethod
+    def build_verification_message(cls, to_email, name, code):
+        greeting = f"Hi {name}," if name else "Hi,"
+        return cls._build_message(
+            "Your MediLink verification code",
+            to_email,
+            f"{greeting}\n\n"
+            f"Your MediLink verification code is: {code}\n\n"
+            f"Enter it on the verification page to activate your account. "
+            f"The code expires in {config.VERIFICATION_CODE_TTL_MINUTES} minutes.\n\n"
+            "If you did not create a MediLink account, you can ignore this email.\n",
+        )
+
+    @classmethod
+    def build_password_reset_message(cls, to_email, name, code):
+        greeting = f"Hi {name}," if name else "Hi,"
+        return cls._build_message(
+            "Your MediLink password reset code",
+            to_email,
+            f"{greeting}\n\n"
+            f"Your MediLink password reset code is: {code}\n\n"
+            f"Enter it on the reset page to choose a new password. "
+            f"The code expires in {config.VERIFICATION_CODE_TTL_MINUTES} minutes.\n\n"
+            "If you did not ask to reset your password, you can ignore this email.\n",
+        )
+
+    @classmethod
+    def send_verification_code(cls, to_email, name, code):
+        """Send a signup code. Returns 'smtp' or 'console' for the delivery route."""
+        if not cls.is_smtp_configured():
+            cls._console_fallback("Verification code", to_email, code)
+            return "console"
+        cls._deliver(cls.build_verification_message(to_email, name, code))
+        return "smtp"
+
+    @classmethod
+    def send_password_reset_code(cls, to_email, name, code):
+        """Send a password reset code. Returns 'smtp' or 'console'."""
+        if not cls.is_smtp_configured():
+            cls._console_fallback("Password reset code", to_email, code)
+            return "console"
+        cls._deliver(cls.build_password_reset_message(to_email, name, code))
+        return "smtp"

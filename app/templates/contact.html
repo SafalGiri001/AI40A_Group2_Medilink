@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% set active_page = 'contact' %}
+
+{% block title %}Contact MediLink — Support & Feedback{% endblock %}
+
+{% block meta_description %}Contact the MediLink team for platform support, feedback, or corrections to hospital, doctor, and pharmacy listings.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contact.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <main class="page-shell contact-shell">
+      <header class="page-header">
+        <div class="contact-badge">
+          <i data-lucide="mail" aria-hidden="true"></i>
+          <span>Contact &amp; Support</span>
+        </div>
+        <h1 class="page-title">Contact MediLink</h1>
+        <p class="page-subtitle">
+          Questions about the platform, a correction for a facility listing, or feedback on how MediLink works? Use one of the channels below.
+        </p>
+      </header>
+
+      <section class="card contact-alert" aria-labelledby="contact-emergency-heading">
+        <div class="contact-alert-icon" aria-hidden="true">
+          <i data-lucide="siren"></i>
+        </div>
+        <div>
+          <h2 id="contact-emergency-heading">Medical emergencies</h2>
+          <p>
+            MediLink cannot respond to medical emergencies. Call <strong>102</strong> for an ambulance in Nepal or go to the nearest emergency department. For verified hotlines and trauma centres, open <a href="{{ url_for('emergency.emergency_support') }}" class="inline-link">Emergency Support</a>.
+          </p>
+        </div>
+      </section>
+
+      <section class="contact-grid" aria-label="Contact options">
+        <article class="card contact-card">
+          <div class="contact-icon" aria-hidden="true">
+            <i data-lucide="message-square-text"></i>
+          </div>
+          <h2>Support &amp; feedback</h2>
+          <p>
+            Report a bug, suggest an improvement, or ask a question about how MediLink works through the project's public GitHub issue tracker.
+          </p>
+          <a
+            href="https://github.com/SafalGiri001/AI40A_Group2_Medilink/issues"
+            class="btn-primary"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Open GitHub Issues</span>
+            <i data-lucide="external-link" class="icon-sm" aria-hidden="true"></i>
+          </a>
+        </article>
+
+        <article class="card contact-card">
+          <div class="contact-icon" aria-hidden="true">
+            <i data-lucide="hospital"></i>
+          </div>
+          <h2>Facility data corrections</h2>
+          <p>
+            Spotted an outdated hospital, doctor, pharmacy, or emergency number? Open an issue with the facility name, location, and a reliable source so the team can verify it.
+          </p>
+          <a href="{{ url_for('map.hospital_search') }}" class="inline-link">
+            Browse the facility directory →
+          </a>
+        </article>
+
+        <article class="card contact-card">
+          <div class="contact-icon" aria-hidden="true">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <h2>Privacy &amp; account help</h2>
+          <p>
+            Review how your data is handled in our <a href="{{ url_for('pages.privacy') }}" class="inline-link">Privacy Policy</a>, or update your details from your profile after signing in. For a privacy question, open a GitHub issue without including medical records or personal identifiers.
+          </p>
+          <a href="{{ url_for('pages.privacy') }}" class="inline-link">
+            Read the Privacy Policy →
+          </a>
+        </article>
+      </section>
+
+      <section class="card contact-note" aria-labelledby="contact-about-heading">
+        <h2 id="contact-about-heading">About this support channel</h2>
+        <p>
+          MediLink is a student-built healthcare platform developed by the AI40A Group 2 team. This prototype does not operate a live phone helpdesk or an automated email ticketing system. The public GitHub issue tracker is the documented way to reach the team. Please never post passwords, uploaded reports, or other sensitive health information in a public issue.
+        </p>
+        <div class="contact-actions">
+          <a href="{{ url_for('pages.home') }}" class="btn-secondary">Back to Home</a>
+          <a href="{{ url_for('pages.about') }}" class="btn-secondary">About MediLink</a>
+        </div>
+      </section>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    lucide.createIcons();
+  </script>
+{% endblock %}

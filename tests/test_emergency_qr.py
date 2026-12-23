@@ -70,6 +70,7 @@ def create_emergency_qr_app():
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first-aid"),
@@ -93,7 +94,13 @@ def create_emergency_qr_app():
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -117,6 +124,12 @@ def create_emergency_qr_app():
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
 

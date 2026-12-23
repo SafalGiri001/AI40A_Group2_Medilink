@@ -25,34 +25,39 @@ class AuthRoutes:
             "/signup", "signup", self.controller.signup, methods=["GET", "POST"]
         )
         self.bp.add_url_rule(
-            "/forgot-password", "forgot_password", self.controller.forgot_password
+            "/verify-email",
+            "verify_email",
+            self.controller.verify_email,
+            methods=["GET", "POST"],
+        )
+        self.bp.add_url_rule(
+            "/verify-email/resend",
+            "resend_verification",
+            self.controller.resend_verification,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/forgot-password",
+            "forgot_password",
+            self.controller.forgot_password,
+            methods=["GET", "POST"],
         )
         self.bp.add_url_rule("/mfa", "mfa", self.controller.mfa)
-        self.bp.add_url_rule("/reset-code", "reset_code", self.controller.reset_code)
         self.bp.add_url_rule(
-            "/reset-password", "reset_password", self.controller.reset_password
+            "/reset-code",
+            "reset_code",
+            self.controller.reset_code,
+            methods=["GET", "POST"],
         )
         self.bp.add_url_rule(
-            "/api/forgot-password",
-            "api_forgot_password",
-            self.controller.api_forgot_password,
+            "/reset-code/resend",
+            "resend_reset_code",
+            self.controller.resend_reset_code,
             methods=["POST"],
         )
         self.bp.add_url_rule(
-            "/api/resend-reset-code",
-            "api_resend_reset_code",
-            self.controller.api_resend_reset_code,
-            methods=["POST"],
-        )
-        self.bp.add_url_rule(
-            "/api/verify-reset-code",
-            "api_verify_reset_code",
-            self.controller.api_verify_reset_code,
-            methods=["POST"],
-        )
-        self.bp.add_url_rule(
-            "/api/reset-password",
-            "api_reset_password",
-            self.controller.api_reset_password,
-            methods=["POST"],
+            "/reset-password",
+            "reset_password",
+            self.controller.reset_password,
+            methods=["GET", "POST"],
         )

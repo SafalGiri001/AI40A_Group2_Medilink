@@ -53,6 +53,7 @@ def create_admin_test_app():
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
             ],
@@ -67,9 +68,18 @@ def create_admin_test_app():
             ],
         )
     )
-    dashboard_routes = DashboardRoutes()
-    dashboard_routes.register()
-    app.register_blueprint(dashboard_routes.bp)
+    app.register_blueprint(
+        _stub_blueprint(
+            "dashboard",
+            [("/dashboard", "dashboard", "dashboard")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "emergency",
+            [("/emergency-support", "emergency_support", "emergency-support")],
+        )
+    )
 
     admin_routes = AdminRoutes()
     admin_routes.register()

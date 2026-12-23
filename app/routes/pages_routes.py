@@ -18,6 +18,7 @@ class PagesRoutes:
             self.controller.submit_feedback,
             methods=["POST"],
         )
+        self.bp.add_url_rule("/contact", "contact", self.controller.contact)
         self.bp.add_url_rule("/privacy-policy", "privacy", self.controller.privacy)
         self.bp.add_url_rule("/terms-of-use", "terms", self.controller.terms)
 

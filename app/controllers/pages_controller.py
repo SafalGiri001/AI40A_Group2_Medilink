@@ -29,6 +29,9 @@ class PagesController(BaseController):
             flash("Thank you! Your feedback has been sent to the MediLink team.", "success")
         return redirect(url_for("pages.about") + "#contact")
 
+    def contact(self):
+        return render_template("contact.html")
+
     def privacy(self):
         return render_template("privacy-policy.html")
 

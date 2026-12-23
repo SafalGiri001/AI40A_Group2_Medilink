@@ -1,29 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
+{% set show_medibot = not (request.endpoint or '').startswith('admin.') %}
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}MediLink{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}MediLink — find hospitals, pharmacies and trauma centers, manage health records, and get emergency support in one place.{% endblock %}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#2563eb">
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem("medilink.theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  {% if show_medibot %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/medibot.css') }}">
+  {% endif %}
   {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   {% block head_scripts %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   {% block layout %}
     {% block header %}{% include "partials/site_header.html" %}{% endblock %}
 
-    {% include "partials/flash_messages.html" %}
+    <div class="site-layout">
+      <div class="site-main">
+        <div id="main-content" class="main-content" tabindex="-1">
+          {% include "partials/flash_messages.html" %}
 
-    {% block content %}{% endblock %}
+          {% block content %}{% endblock %}
+        </div>
 
-    {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
+        {% block footer %}
+          {% if show_footer is not defined or show_footer %}
+            {% include "partials/site_footer.html" %}
+          {% endif %}
+        {% endblock %}
+      </div>
+    </div>
   {% endblock %}
 
+  {% if show_medibot %}
+    {% include "partials/medibot_widget.html" %}
+  {% endif %}
+
+  <div class="toast-region" id="toastRegion" role="region" aria-label="Notifications" aria-live="polite"></div>
+  <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top" hidden>
+    <i data-lucide="arrow-up" aria-hidden="true"></i>
+  </button>
   <script src="{{ url_for('static', filename='js/base.js') }}"></script>
+  {% if show_medibot %}
+    <script src="{{ url_for('static', filename='js/medibot.js') }}"></script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

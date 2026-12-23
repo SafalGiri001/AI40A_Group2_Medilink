@@ -44,6 +44,7 @@ def create_prescription_app(csrf_enabled=False):
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
@@ -64,7 +65,13 @@ def create_prescription_app(csrf_enabled=False):
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
@@ -79,6 +86,12 @@ def create_prescription_app(csrf_enabled=False):
         _stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
@@ -751,6 +764,35 @@ class PrescriptionCheckerTests(unittest.TestCase):
         self.assertEqual(
             justification, "Concurrent use is indicated with INR monitoring."
         )
+
+    def test_api_check_accepts_null_medicine_fields_as_empty(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+
+        response = self.client.post(
+            "/api/prescriptions/check",
+            json={"medicine": None, "medicine_b": None},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["checked_medicine"], "")
+        self.assertEqual(data["checked_medicine_b"], "")
+
+    def test_api_check_rejects_non_text_medicine_inputs(self):
+        self.login_as()
+        self.controller.prescription_model.active_for_user = lambda user_id: []
+
+        cases = (
+            ({"medicine": 123}, "text"),
+            ({"medicine_b": ["Aspirin"]}, "text"),
+            ({"medicines": ["Warfarin", 42]}, "text"),
+        )
+        for payload, expected in cases:
+            with self.subTest(payload=payload):
+                response = self.client.post("/api/prescriptions/check", json=payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(expected, response.get_json()["error"].lower())
 
 
 if __name__ == "__main__":
