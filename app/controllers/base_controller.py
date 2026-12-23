@@ -36,6 +36,10 @@ class BaseController:
         raw_rating = data.get("rating")
         if isinstance(raw_rating, bool):
             return None, None, "Please choose a rating from 1 to 5 stars."
+        if isinstance(raw_rating, float):
+            if not raw_rating.is_integer():
+                return None, None, "Please choose a rating from 1 to 5 stars."
+            raw_rating = int(raw_rating)
         try:
             rating = int(raw_rating)
         except (TypeError, ValueError):
@@ -45,7 +49,9 @@ class BaseController:
             return None, None, "Please choose a rating from 1 to 5 stars."
 
         raw_comment = data.get("comment")
-        comment = str(raw_comment).strip() if raw_comment is not None else ""
+        if not isinstance(raw_comment, str):
+            return None, None, "Please write a few words about your experience."
+        comment = raw_comment.strip()
         if len(comment) < 3:
             return None, None, "Please write a few words about your experience."
         if len(comment) > 1000:

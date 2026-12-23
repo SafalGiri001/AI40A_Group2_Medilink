@@ -873,6 +873,9 @@ class DoctorReviewControllerTests(unittest.TestCase):
             {"rating": 0, "comment": "Valid enough"},
             {"rating": 6, "comment": "Valid enough"},
             {"rating": "five", "comment": "Valid enough"},
+            {"rating": 4.9, "comment": "Valid enough"},
+            {"rating": 5, "comment": ["not", "text"]},
+            {"rating": 5, "comment": {"text": "not text"}},
             {"rating": 5, "comment": "  a "},
             {"rating": 5, "comment": "x" * 1001},
         ]
