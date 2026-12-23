@@ -167,6 +167,73 @@ class AdminManagementPageTests(unittest.TestCase):
             "available": True,
         }
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_single_dashboard_contains_all_sections_and_legacy_urls_redirect(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
+    ):
+        user_model_class.return_value.count_all.return_value = 1
+        user_model_class.return_value.find_all.return_value = []
+        facility_model_class.return_value.find_all_facilities.return_value = (
+            self._facilities()
+        )
+        doctor_model_class.return_value.search.return_value = [self._doctor()]
+        doctor_model_class.return_value.count_all.return_value = 1
+        doctor_model_class.return_value.admin_reviews.return_value = []
+        contact_model_class.return_value.find_all.return_value = []
+        contact_model_class.return_value.count_all.return_value = 0
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
+        self._login_as_admin()
+
+        response = self.client.get("/admin")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        for marker in (
+            'data-admin-panel="overview"',
+            'data-admin-panel="healthcare"',
+            'data-admin-panel="users"',
+            'data-admin-panel="reviews"',
+            'data-admin-panel="emergency"',
+            "Welcome to MediLink Administration!",
+            "Manage Healthcare Information",
+            "Registered Users",
+            "User Reviews",
+            "Emergency Contacts",
+            'href="/admin?tab=healthcare"',
+            'href="/admin?tab=users"',
+            'href="/admin?tab=reviews"',
+            'href="/admin?tab=emergency"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+
+        redirects = {
+            "/admin/hospitals": "/admin?tab=healthcare",
+            "/admin/hospitals?edit=hospital-1": "/admin?tab=healthcare&edit=hospital-1",
+            "/admin/users": "/admin?tab=users",
+            "/admin/reviews": "/admin?tab=reviews",
+            "/admin/emergency": "/admin?tab=emergency",
+        }
+        for path, expected_location in redirects.items():
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.headers["Location"], expected_location)
+
     @patch("app.controllers.admin_controller.FacilityModel")
     @patch("app.controllers.admin_controller.DoctorModel")
     def test_hospitals_page_shows_management_forms_and_edit_state(
@@ -200,7 +267,7 @@ class AdminManagementPageTests(unittest.TestCase):
         doctor_model_class.return_value.search.return_value = [self._doctor()]
         self._login_as_admin()
 
-        response = self.client.get("/admin/hospitals?edit=hospital-1")
+        response = self.client.get("/admin?tab=healthcare&edit=hospital-1")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -219,10 +286,10 @@ class AdminManagementPageTests(unittest.TestCase):
             "Add Trauma Center",
             "Manage Healthcare Information",
             "Add Doctor",
-            'href="/admin/hospitals?edit=hospital-1"',
-            'href="/admin/hospitals?edit=trauma-2"',
-            'href="/admin/hospitals?edit=pharmacy-3"',
-            'href="/admin/hospitals?edit=doctor-5"',
+            'href="/admin?tab=healthcare&amp;edit=hospital-1"',
+            'href="/admin?tab=healthcare&amp;edit=trauma-2"',
+            'href="/admin?tab=healthcare&amp;edit=pharmacy-3"',
+            'href="/admin?tab=healthcare&amp;edit=doctor-5"',
             'value="Bir Hospital"',
             ">Emergency, ICU</textarea>",
             "Dr. Anita Sharma",
@@ -260,7 +327,7 @@ class AdminManagementPageTests(unittest.TestCase):
         }
         self._login_as_admin()
 
-        response = self.client.get("/admin/hospitals?edit=doctor-5")
+        response = self.client.get("/admin?tab=healthcare&edit=doctor-5")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -309,7 +376,7 @@ class AdminManagementPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin/reviews")
+        response = self.client.get("/admin?tab=reviews")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -364,7 +431,7 @@ class AdminManagementPageTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin/hospitals", response.headers["Location"])
+        self.assertIn("/admin?tab=healthcare", response.headers["Location"])
         facility_model_class.return_value.admin_save_facility.assert_called_once()
         record_key, data = (
             facility_model_class.return_value.admin_save_facility.call_args.args
@@ -437,7 +504,7 @@ class AdminManagementPageTests(unittest.TestCase):
 
         response = self.client.post("/admin/reviews/7/delete")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin/reviews", response.headers["Location"])
+        self.assertIn("/admin?tab=reviews", response.headers["Location"])
         doctor_model_class.return_value.admin_delete_review.assert_called_once_with(7)
 
         response = self.client.post(

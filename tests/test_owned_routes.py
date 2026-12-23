@@ -463,6 +463,7 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/dashboard", response.headers["Location"])
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
     @patch("app.controllers.admin_controller.FacilityModel")
     @patch("app.controllers.admin_controller.EmergencyContactModel")
     @patch("app.controllers.admin_controller.DoctorModel")
@@ -473,7 +474,14 @@ class OwnedRouteTests(unittest.TestCase):
         doctor_model_class,
         contact_model_class,
         facility_model_class,
+        feedback_model_class,
     ):
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
         user_model_class.return_value.count_all.return_value = 3
         user_model_class.return_value.find_all.return_value = [
             {

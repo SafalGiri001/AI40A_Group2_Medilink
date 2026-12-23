@@ -1,0 +1,114 @@
+    <section class="welcome">
+        <div>
+            <h2>Welcome to MediLink Administration!</h2>
+<p>Manage users, healthcare services, medical content and platform operations from one place.</p>
+        </div>
+        <p id="current-date"></p>
+    </section>
+
+    <section class="stats">
+
+        <div class="stat-card">
+            <div class="card-icon">
+<i data-lucide="users"></i>
+</div>
+            <p>Total Users</p>
+            <h2>{{ stats.total_users }}</h2>
+            <small>Registered users</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+<i data-lucide="hospital"></i>
+</div>
+            <p>Hospitals</p>
+            <h2>{{ stats.hospitals }}</h2>
+            <small>Listed hospitals</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+<i data-lucide="clipboard-plus"></i>
+</div>
+            <p>Doctors</p>
+            <h2>{{ stats.doctors }}</h2>
+            <small>Listed doctors</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+<i data-lucide="file-text"></i>
+</div>
+            <p>Medical Reports</p>
+            <h2>—</h2>
+            <small>Not tracked yet</small>
+        </div>
+
+    </section>
+
+    <section class="main-grid">
+
+        <div class="content-box">
+            <h3>Platform Overview</h3>
+            <p class="description">Monthly activity tracking is not available yet.</p>
+        </div>
+
+        <div class="content-box">
+            <h3>Quick Overview</h3>
+            <p class="description">Current platform totals</p>
+
+            <div class="overview-item">
+                <span>Emergency Contacts</span>
+                <strong>{{ stats.emergency_contacts }}</strong>
+            </div>
+
+            <div class="overview-item">
+                <span>Trauma Centers</span>
+                <strong>{{ stats.trauma_centers }}</strong>
+            </div>
+
+            <div class="overview-item">
+                <span>Pharmacies</span>
+                <strong>{{ stats.pharmacies }}</strong>
+            </div>
+
+            <div class="overview-item">
+                <span>Health Records</span>
+                <strong>—</strong>
+            </div>
+        </div>
+
+    </section>
+
+    <section class="content-box recent-section">
+        <h3>Recent User Registrations</h3>
+        <p class="description">Latest users who joined MediLink</p>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User Name</th>
+                        <th>Email Address</th>
+                        <th>Registration Date</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.created_at }}</td>
+                        <td><span class="active">{{ user.role }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-note">No registered users yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>

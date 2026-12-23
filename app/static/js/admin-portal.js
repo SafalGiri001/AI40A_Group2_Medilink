@@ -98,7 +98,19 @@
     });
   }
 
+  function setupCurrentDate() {
+    const dateElement = document.getElementById("current-date");
+    if (!dateElement) return;
+    dateElement.textContent = new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
+
   function init() {
+    setupCurrentDate();
     document.querySelectorAll("[data-filter-input]").forEach(setupTableFilter);
     document
       .querySelectorAll("[data-category-filter]")

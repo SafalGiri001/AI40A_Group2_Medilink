@@ -9,6 +9,12 @@ from app.models.user_model import UserModel
 
 
 class AdminController(BaseController):
+    ADMIN_TABS = ("overview", "healthcare", "users", "reviews", "emergency")
+    TAB_ALIASES = {
+        "hospitals": "healthcare",
+        "doctors": "healthcare",
+    }
+
     def __init__(self):
         pass
 
@@ -31,51 +37,23 @@ class AdminController(BaseController):
             "admin_initials": initials or "A",
         }
 
-    def admin(self):
-        guard = self._guard()
-        if guard:
-            return guard
+    @staticmethod
+    def _as_list(value):
+        return list(value) if isinstance(value, (list, tuple)) else []
 
-        user_model = UserModel()
-        facilities = FacilityModel().find_all_facilities()
-        stats = {
-            "total_users": user_model.count_all(),
-            "hospitals": sum(1 for item in facilities if item["type"] == "hospital"),
-            "doctors": DoctorModel().count_all(),
-            "emergency_contacts": EmergencyContactModel().count_all(),
-            "trauma_centers": sum(1 for item in facilities if item["type"] == "trauma"),
-            "pharmacies": sum(1 for item in facilities if item["type"] == "pharmacy"),
-        }
+    @staticmethod
+    def _safe_count(value, fallback):
+        return value if isinstance(value, int) else fallback
 
-        recent_users = []
-        for user in reversed(user_model.find_all()[-5:]):
-            created_at = user.get("created_at")
-            if hasattr(created_at, "strftime"):
-                created_at = created_at.strftime("%d %b %Y")
-            recent_users.append(
-                {
-                    "name": user.get("name", ""),
-                    "email": user.get("email", ""),
-                    "role": user.get("role", "user"),
-                    "created_at": created_at or "—",
-                }
-            )
+    def _active_tab(self, default="overview"):
+        raw = (request.args.get("tab") or default).strip().lower()
+        tab = self.TAB_ALIASES.get(raw, raw)
+        return tab if tab in self.ADMIN_TABS else default
 
-        return render_template(
-            "adminmanagement.html",
-            stats=stats,
-            recent_users=recent_users,
-            **self._admin_context(),
-        )
-
-    def users(self):
-        guard = self._guard()
-        if guard:
-            return guard
-
+    def _build_users(self):
         user_model = UserModel()
         users = []
-        for user in reversed(user_model.find_all()):
+        for user in reversed(self._as_list(user_model.find_all())):
             created_at = user.get("created_at")
             if hasattr(created_at, "strftime"):
                 created_at = created_at.strftime("%d %b %Y")
@@ -89,30 +67,21 @@ class AdminController(BaseController):
             )
 
         stats = {
-            "total_users": user_model.count_all(),
+            "total_users": self._safe_count(user_model.count_all(), len(users)),
             "admins": sum(1 for user in users if user["role"] == "admin"),
             "regular_users": sum(1 for user in users if user["role"] == "user"),
         }
-        return render_template(
-            "admin-users.html",
-            users=users,
-            stats=stats,
-            **self._admin_context(),
-        )
+        return users, stats
 
-    def hospitals(self):
-        guard = self._guard()
-        if guard:
-            return guard
-
+    def _build_healthcare(self):
         facility_model = FacilityModel()
-        facilities = facility_model.find_all_facilities()
-        hospitals = [item for item in facilities if item["type"] == "hospital"]
-        pharmacies = [item for item in facilities if item["type"] == "pharmacy"]
-        trauma = [item for item in facilities if item["type"] == "trauma"]
+        facilities = self._as_list(facility_model.find_all_facilities())
+        hospitals = [item for item in facilities if item.get("type") == "hospital"]
+        pharmacies = [item for item in facilities if item.get("type") == "pharmacy"]
+        trauma = [item for item in facilities if item.get("type") == "trauma"]
 
         doctor_model = DoctorModel()
-        doctors = doctor_model.search("", "")
+        doctors = self._as_list(doctor_model.search("", ""))
 
         editing = None
         editing_doctor = None
@@ -136,24 +105,143 @@ class AdminController(BaseController):
                     {"id": int(identifier), "name": item.get("name") or ""}
                 )
 
-        stats = {
-            "hospitals": len(hospitals),
-            "pharmacies": len(pharmacies),
-            "trauma_centers": len(trauma),
-            "doctors": len(doctors),
+        return {
+            "facilities": facilities,
+            "hospitals": hospitals,
+            "pharmacies": pharmacies,
+            "trauma": trauma,
+            "doctors": doctors,
+            "doctors_total": self._safe_count(
+                doctor_model.count_all(), len(doctors)
+            ),
+            "hospital_options": hospital_options,
+            "editing": editing,
+            "editing_doctor": editing_doctor,
+            "stats": {
+                "hospitals": len(hospitals),
+                "pharmacies": len(pharmacies),
+                "trauma_centers": len(trauma),
+                "doctors": len(doctors),
+            },
         }
+
+    def _build_reviews(self):
+        reviews = []
+        for review in self._as_list(DoctorModel().admin_reviews()):
+            item = dict(review)
+            item["created_at"] = self._format_timestamp(item.get("created_at"))
+            reviews.append(item)
+
+        feedback = []
+        for entry in self._as_list(FeedbackModel().find_all()):
+            item = dict(entry)
+            item["created_at"] = self._format_timestamp(item.get("created_at"))
+            feedback.append(item)
+
+        ratings = [int(item.get("rating") or 0) for item in reviews]
+        stats = {
+            "reviews": len(reviews),
+            "average_rating": round(sum(ratings) / len(ratings), 1)
+            if ratings
+            else 0,
+            "feedback": len(feedback),
+            "new_feedback": sum(1 for item in feedback if item["status"] == "new"),
+        }
+        return {
+            "reviews": reviews,
+            "feedback": feedback,
+            "feedback_statuses": FeedbackModel.STATUS_LABELS,
+            "stats": stats,
+        }
+
+    def _build_emergency(self, facilities):
+        contact_model = EmergencyContactModel()
+        contacts = self._as_list(contact_model.find_all())
+        return {
+            "contacts": contacts,
+            "stats": {
+                "emergency_contacts": self._safe_count(
+                    contact_model.count_all(), len(contacts)
+                ),
+                "trauma_centers": sum(
+                    1 for item in facilities if item.get("type") == "trauma"
+                ),
+                "hospitals": sum(
+                    1 for item in facilities if item.get("type") == "hospital"
+                ),
+                "pharmacies": sum(
+                    1 for item in facilities if item.get("type") == "pharmacy"
+                ),
+            },
+        }
+
+    def admin(self):
+        guard = self._guard()
+        if guard:
+            return guard
+
+        users, user_stats = self._build_users()
+        healthcare = self._build_healthcare()
+        review_data = self._build_reviews()
+        emergency_data = self._build_emergency(healthcare["facilities"])
+
+        stats = {
+            "total_users": user_stats["total_users"],
+            "admins": user_stats["admins"],
+            "regular_users": user_stats["regular_users"],
+            "hospitals": healthcare["stats"]["hospitals"],
+            "pharmacies": healthcare["stats"]["pharmacies"],
+            "trauma_centers": healthcare["stats"]["trauma_centers"],
+            "doctors": healthcare["doctors_total"],
+            "doctors_listed": healthcare["stats"]["doctors"],
+            "emergency_contacts": emergency_data["stats"]["emergency_contacts"],
+            "reviews": review_data["stats"]["reviews"],
+            "average_rating": review_data["stats"]["average_rating"],
+            "feedback": review_data["stats"]["feedback"],
+            "new_feedback": review_data["stats"]["new_feedback"],
+        }
+
         return render_template(
-            "admin-hospitals.html",
-            hospitals=hospitals,
-            pharmacies=pharmacies,
-            trauma=trauma,
-            doctors=doctors,
-            hospital_options=hospital_options,
-            editing=editing,
-            editing_doctor=editing_doctor,
+            "adminmanagement.html",
+            active_tab=self._active_tab(),
+            users=users,
+            recent_users=users[:5],
+            hospitals=healthcare["hospitals"],
+            pharmacies=healthcare["pharmacies"],
+            trauma=healthcare["trauma"],
+            doctors=healthcare["doctors"],
+            hospital_options=healthcare["hospital_options"],
+            editing=healthcare["editing"],
+            editing_doctor=healthcare["editing_doctor"],
+            reviews=review_data["reviews"],
+            feedback=review_data["feedback"],
+            feedback_statuses=review_data["feedback_statuses"],
+            contacts=emergency_data["contacts"],
             stats=stats,
             **self._admin_context(),
         )
+
+    def _redirect_to_tab(self, tab):
+        guard = self._guard()
+        if guard:
+            return guard
+        params = {"tab": tab}
+        edit_key = (request.args.get("edit") or "").strip()
+        if edit_key:
+            params["edit"] = edit_key
+        return redirect(url_for("admin.admin", **params))
+
+    def users(self):
+        return self._redirect_to_tab("users")
+
+    def hospitals(self):
+        return self._redirect_to_tab("healthcare")
+
+    def reviews(self):
+        return self._redirect_to_tab("reviews")
+
+    def emergency(self):
+        return self._redirect_to_tab("emergency")
 
     def save_facility(self):
         guard = self._guard()
@@ -188,7 +276,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Healthcare information saved successfully.", "success")
-        return redirect(url_for("admin.hospitals"))
+        return redirect(url_for("admin.admin", tab="healthcare"))
 
     def delete_facility(self):
         guard = self._guard()
@@ -202,7 +290,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Healthcare facility removed.", "success")
-        return redirect(url_for("admin.hospitals"))
+        return redirect(url_for("admin.admin", tab="healthcare"))
 
     def save_doctor(self):
         guard = self._guard()
@@ -231,7 +319,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Doctor profile saved successfully.", "success")
-        return redirect(url_for("admin.hospitals"))
+        return redirect(url_for("admin.admin", tab="healthcare"))
 
     def delete_doctor(self):
         guard = self._guard()
@@ -245,7 +333,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Doctor profile removed.", "success")
-        return redirect(url_for("admin.hospitals"))
+        return redirect(url_for("admin.admin", tab="healthcare"))
 
     @staticmethod
     def _format_timestamp(value):
@@ -254,41 +342,6 @@ class AdminController(BaseController):
         if hasattr(value, "strftime"):
             return value.strftime("%d %b %Y, %H:%M")
         return str(value)
-
-    def reviews(self):
-        guard = self._guard()
-        if guard:
-            return guard
-
-        reviews = []
-        for review in DoctorModel().admin_reviews():
-            item = dict(review)
-            item["created_at"] = self._format_timestamp(item.get("created_at"))
-            reviews.append(item)
-
-        feedback = []
-        for entry in FeedbackModel().find_all():
-            item = dict(entry)
-            item["created_at"] = self._format_timestamp(item.get("created_at"))
-            feedback.append(item)
-
-        ratings = [int(item.get("rating") or 0) for item in reviews]
-        stats = {
-            "reviews": len(reviews),
-            "average_rating": round(sum(ratings) / len(ratings), 1)
-            if ratings
-            else 0,
-            "feedback": len(feedback),
-            "new_feedback": sum(1 for item in feedback if item["status"] == "new"),
-        }
-        return render_template(
-            "admin-reviews.html",
-            reviews=reviews,
-            feedback=feedback,
-            stats=stats,
-            feedback_statuses=FeedbackModel.STATUS_LABELS,
-            **self._admin_context(),
-        )
 
     def delete_review(self, review_id):
         guard = self._guard()
@@ -300,7 +353,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Review removed. Doctor rating summary updated.", "success")
-        return redirect(url_for("admin.reviews"))
+        return redirect(url_for("admin.admin", tab="reviews"))
 
     def update_feedback_status(self, feedback_id):
         guard = self._guard()
@@ -314,7 +367,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Feedback status updated.", "success")
-        return redirect(url_for("admin.reviews"))
+        return redirect(url_for("admin.admin", tab="reviews"))
 
     def delete_feedback(self, feedback_id):
         guard = self._guard()
@@ -326,24 +379,4 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Feedback entry removed.", "success")
-        return redirect(url_for("admin.reviews"))
-
-    def emergency(self):
-        guard = self._guard()
-        if guard:
-            return guard
-
-        contacts = EmergencyContactModel().find_all()
-        facilities = FacilityModel().find_all_facilities()
-        stats = {
-            "emergency_contacts": len(contacts),
-            "trauma_centers": sum(1 for item in facilities if item["type"] == "trauma"),
-            "hospitals": sum(1 for item in facilities if item["type"] == "hospital"),
-            "pharmacies": sum(1 for item in facilities if item["type"] == "pharmacy"),
-        }
-        return render_template(
-            "admin-emergency.html",
-            contacts=contacts,
-            stats=stats,
-            **self._admin_context(),
-        )
+        return redirect(url_for("admin.admin", tab="reviews"))
