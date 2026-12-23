@@ -161,12 +161,19 @@
     const hours =
       center.hours_badge ||
       (center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7");
+    const tags =
+      Array.isArray(center.tags) && center.tags.length
+        ? center.tags
+        : capability === "dedicated_trauma_center"
+        ? ["trauma"]
+        : ["hospital", "trauma"];
     return {
       id: `trauma-${center.id}`,
       name: center.name,
       facilityType: center.facility_type || "hospital",
       type: "trauma",
       typeLabel: "Trauma Center",
+      tags: tags,
       address: center.address,
       city: center.city || "",
       phone: center.phone,
@@ -528,11 +535,17 @@
   // ---------------------------------------------------------------------------
   // US13 — Proximity filter: geolocation, radius and nearby sorting.
   // ---------------------------------------------------------------------------
+  function facilityMatchesType(facility, type) {
+    if (type === "all") return true;
+    const tags = Array.isArray(facility.tags) ? facility.tags : [facility.type];
+    return tags.includes(type);
+  }
+
   function getVisibleFacilities() {
     let visible =
       activeFilter === "all"
         ? [...facilities]
-        : facilities.filter((facility) => facility.type === activeFilter);
+        : facilities.filter((facility) => facilityMatchesType(facility, activeFilter));
 
     if (activeCity) {
       visible = visible.filter(
