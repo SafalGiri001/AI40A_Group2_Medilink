@@ -177,6 +177,14 @@ html[data-theme="dark"] .pill-badge {
   background-color: rgba(21, 23, 26, 0.6);
   background-image: var(--brand-gradient-soft);
   border-color: rgba(96, 165, 250, 0.28);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .pill-badge-emergency {
+  background-color: rgba(239, 68, 68, 0.16);
+  background-image: none;
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--danger-red-hover);
 }
 
 html[data-theme="dark"] .emblem-frame {
@@ -333,6 +341,206 @@ html[data-theme="dark"] .emergency-live {
 html[data-theme="dark"] .ec-tag-trauma {
   background-color: rgba(239, 68, 68, 0.16);
   color: #fca5a5;
+}
+
+/* Shared headings: some page stylesheets hardcode light ink for titles. */
+
+html[data-theme="dark"] .page-shell {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .page-title,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] .page-heading h1 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .page-subtitle,
+html[data-theme="dark"] .section-subtitle {
+  color: var(--text-secondary);
+}
+
+/* First aid */
+
+html[data-theme="dark"] .icon-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .pillar-title,
+html[data-theme="dark"] .card-heading {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .pillar-desc,
+html[data-theme="dark"] .instruction-list,
+html[data-theme="dark"] .card-body {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .text-button {
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .text-button:hover {
+  color: var(--brand-blue-hover);
+}
+
+html[data-theme="dark"] .empty-message {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .hero-card .search-box,
+html[data-theme="dark"] .support-search {
+  background-color: var(--bg-surface);
+  border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .hero-card .search-box > i,
+html[data-theme="dark"] .support-search > i {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .hero-card .search-box input,
+html[data-theme="dark"] .support-search input {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .hero-card .search-box input::placeholder,
+html[data-theme="dark"] .support-search input::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .scope-card.emergency-card {
+  background-color: transparent;
+  background-image: linear-gradient(120deg, #c2354a 0%, #9d2135 100%);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-icon {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-title {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-text {
+  color: #ffe4e8;
+}
+
+html[data-theme="dark"] .disclaimer-card {
+  background-color: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .disclaimer-card .icon-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+/* Emergency contacts */
+
+html[data-theme="dark"] .section h2 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .grid .card p,
+html[data-theme="dark"] .contacts-loading {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .contacts-error {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .call-btn {
+  background: var(--brand-blue);
+}
+
+html[data-theme="dark"] .call-btn:hover {
+  background: var(--brand-blue-hover);
+}
+
+/* First aid guide detail */
+
+html[data-theme="dark"] .guide-breadcrumb {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .guide-breadcrumb a,
+html[data-theme="dark"] .guide-category {
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-hero,
+html[data-theme="dark"] .guide-section {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .guide-icon {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-section h2 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .guide-section p,
+html[data-theme="dark"] .guide-section li,
+html[data-theme="dark"] .guide-steps li {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .avoid-section {
+  background: rgba(239, 68, 68, 0.07);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+html[data-theme="dark"] .avoid-section h2 {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .guide-warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+html[data-theme="dark"] .warning-icon,
+html[data-theme="dark"] .guide-warning h2 {
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .guide-warning p {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .guide-disclaimer {
+  background: var(--brand-blue-softer);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-disclaimer h3 {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .guide-disclaimer p {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .back-button {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .back-button:hover {
+  background: var(--brand-blue-hover);
 }
 
 /* Facility map */
