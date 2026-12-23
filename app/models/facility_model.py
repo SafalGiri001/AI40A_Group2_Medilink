@@ -406,7 +406,7 @@ class FacilityModel(BaseModel):
             "specialty": row.get("specialty")
             or row.get("trauma_level")
             or "Trauma & Emergency Care",
-            "services_summary": hours_text,
+            "services_summary": "",
             "city": city,
             "address": row.get("address") or "",
             "phone": row.get("phone") or "",
