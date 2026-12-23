@@ -189,6 +189,54 @@
           {% endif %}
         </div>
       </section>
+
+      <!-- Feedback Section -->
+      <section id="feedback" class="card feedback-card" aria-labelledby="feedback-heading">
+        <div class="feedback-copy">
+          <span class="eyebrow">SHARE YOUR FEEDBACK</span>
+          <h2 id="feedback-heading" class="section-title">Help us keep MediLink accurate</h2>
+          <p class="card-body">
+            Spotted outdated hospital information, a problem with a listing or something we can improve? Send a note to the MediLink team and an administrator will review it.
+          </p>
+        </div>
+        <form class="feedback-form" method="post" action="{{ url_for('pages.submit_feedback') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="feedback-row">
+            <label class="feedback-field">
+              <span>Your name</span>
+              <input type="text" name="name" maxlength="100" required value="{{ session.get('user_name', '') }}">
+            </label>
+            <label class="feedback-field">
+              <span>Email (optional)</span>
+              <input type="email" name="email" maxlength="120" value="{{ session.get('user_email', '') }}">
+            </label>
+          </div>
+          <div class="feedback-row">
+            <label class="feedback-field">
+              <span>Topic</span>
+              <select name="category">
+                <option value="General">General</option>
+                <option value="Facility Update">Facility Update</option>
+                <option value="Review Concern">Review Concern</option>
+                <option value="Bug Report">Bug Report</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+            <label class="feedback-field">
+              <span>Subject</span>
+              <input type="text" name="subject" maxlength="180" placeholder="Brief summary">
+            </label>
+          </div>
+          <label class="feedback-field">
+            <span>Message</span>
+            <textarea name="message" rows="4" maxlength="5000" required placeholder="Tell us what needs attention..."></textarea>
+          </label>
+          <button type="submit" class="btn-primary">
+            <span>Send feedback</span>
+            <i data-lucide="send" class="icon-sm" aria-hidden="true"></i>
+          </button>
+        </form>
+      </section>
     </main>
 {% endblock %}
 

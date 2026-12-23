@@ -155,12 +155,17 @@
 
     renderMapAndList();
 
-    const target = findRequestedFacility(
-      requestedLatitude,
-      requestedLongitude,
-      params.get("q") || ""
-    );
-    if (target) focusFacility(target.id);
+    const focusId = params.get("facility");
+    if (focusId) {
+      focusFacility(focusId);
+    } else {
+      const target = findRequestedFacility(
+        requestedLatitude,
+        requestedLongitude,
+        params.get("q") || ""
+      );
+      if (target) focusFacility(target.id);
+    }
   }
 
   // ---------------------------------------------------------------------------

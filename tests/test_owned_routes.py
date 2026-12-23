@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime as real_datetime
 from datetime import timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from unittest.mock import patch
 from app.routes.doctor_routes import DoctorRoutes
@@ -195,6 +196,286 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertNotIn("not available yet", html)
         self.assertNotIn('href="#"', html)
 
+    def test_login_respects_remember_me_checkbox(self):
+        user = {
+            "id": 3,
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "hashed",
+            "role": "user",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: user
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "remember": "on",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        cookie = self._session_cookie(response)
+        expires = self._cookie_expiry(cookie)
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Lax", cookie)
+        self.assertIsNotNone(expires)
+        remaining = expires - real_datetime.now(expires.tzinfo)
+        self.assertGreater(remaining, timedelta(days=config.REMEMBER_SESSION_DAYS - 1))
+        with self.client.session_transaction() as session:
+            self.assertTrue(session.permanent)
+            self.assertEqual(session["user_id"], 3)
+
+        self.client.post("/logout")
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={"email": "asha@example.com", "password": "Secret123"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        cookie = self._session_cookie(response)
+        self.assertIsNotNone(cookie)
+        self.assertNotIn("Expires=", cookie)
+        with self.client.session_transaction() as session:
+            self.assertFalse(session.permanent)
+
+    def test_admin_login_uses_admin_dashboard_at_dashboard_route(self):
+        admin = {
+            "id": 1,
+            "name": "Safal Giri",
+            "email": "admin@example.com",
+            "password": "hashed",
+            "role": "admin",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: admin
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={
+                    "email": "admin@example.com",
+                    "password": "Secret123",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/admin")
+
+        with patch("app.controllers.admin_controller.UserModel") as user_model_class, patch(
+            "app.controllers.admin_controller.DoctorModel"
+        ) as doctor_model_class, patch(
+            "app.controllers.admin_controller.FacilityModel"
+        ) as facility_model_class, patch(
+            "app.controllers.admin_controller.EmergencyContactModel"
+        ) as contact_model_class, patch(
+            "app.controllers.admin_controller.FeedbackModel"
+        ) as feedback_model_class:
+            user_model_class.return_value.count_all.return_value = 1
+            user_model_class.return_value.find_all.return_value = []
+            doctor_model_class.return_value.count_all.return_value = 0
+            doctor_model_class.return_value.search.return_value = []
+            doctor_model_class.return_value.admin_reviews.return_value = []
+            facility_model_class.return_value.find_all_facilities.return_value = []
+            contact_model_class.return_value.count_all.return_value = 0
+            contact_model_class.return_value.find_all.return_value = []
+            feedback_model_class.STATUS_LABELS = {
+                "new": "New",
+                "reviewed": "Reviewed",
+                "resolved": "Resolved",
+            }
+            feedback_model_class.return_value.find_all.return_value = []
+
+            dashboard_response = self.client.get("/dashboard")
+            response = self.client.get("/admin")
+
+        self.assertEqual(dashboard_response.status_code, 302)
+        self.assertTrue(
+            dashboard_response.headers["Location"].endswith("/admin")
+        )
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("Admin Console", html)
+        self.assertIn("Welcome to MediLink Administration!", html)
+        self.assertIn('class="admin-sidebar"', html)
+        self.assertIn('href="/admin/healthcare"', html)
+        self.assertNotIn("Good morning", html)
+
+    def test_regular_login_redirects_to_user_dashboard(self):
+        user = {
+            "id": 3,
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "hashed",
+            "role": "user",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: user
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={"email": "asha@example.com", "password": "Secret123"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/dashboard")
+
+    @staticmethod
+    def _session_cookie(response):
+        for header in response.headers.getlist("Set-Cookie"):
+            if header.startswith("session="):
+                return header
+        return None
+
+    @staticmethod
+    def _cookie_expiry(cookie):
+        for part in cookie.split(";"):
+            part = part.strip()
+            if part.startswith("Expires="):
+                return parsedate_to_datetime(part[len("Expires="):])
+        return None
+
+    def test_api_register_requires_terms(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("terms", response.get_json()["errors"])
+        user_model_class.assert_not_called()
+
+    def test_api_register_rejects_a_string_false_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "false",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("terms", response.get_json()["errors"])
+        user_model_class.assert_not_called()
+
+    def test_api_register_accepts_a_string_true_terms_value(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class, patch.object(
+            self.auth_controller, "_send_verification_code"
+        ):
+            user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.return_value = 9
+
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": "true",
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        user_model_class.return_value.save.assert_called_once_with()
+
+    def test_api_register_creates_user_when_terms_accepted(self):
+        with patch("app.controllers.auth_controller.UserModel") as user_model_class, patch.object(
+            self.auth_controller, "_send_verification_code"
+        ):
+            user_model_class.return_value.email_exists.return_value = False
+            user_model_class.return_value.save.return_value = 9
+
+            response = self.client.post(
+                "/api/register",
+                json={
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                },
+            )
+
+        self.assertEqual(response.status_code, 201)
+        user_model_class.return_value.save.assert_called_once_with()
+
+    def test_api_register_rejects_overlong_fields(self):
+        cases = [
+            ("fullName", "A" * 101, "fullName"),
+            ("email", f"{'a' * 95}@example.com", "email"),
+        ]
+        for field, value, error_key in cases:
+            with self.subTest(field=field):
+                payload = {
+                    "fullName": "Asha Rai",
+                    "email": "asha@example.com",
+                    "password": "Secret123",
+                    "confirmPassword": "Secret123",
+                    "terms": True,
+                }
+                payload[field] = value
+                with patch(
+                    "app.controllers.auth_controller.UserModel"
+                ) as user_model_class:
+                    response = self.client.post("/api/register", json=payload)
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(error_key, response.get_json()["errors"])
+                user_model_class.assert_not_called()
+
+    def test_signup_rejects_overlong_fields(self):
+        response = self.client.post(
+            "/signup",
+            data={
+                "fullName": "A" * 101,
+                "email": "asha@example.com",
+                "password": "Secret123",
+                "confirmPassword": "Secret123",
+                "terms": "on",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Full name must be 100 characters or fewer.", response.get_data(as_text=True))
+
+    def test_logout_requires_post_and_clears_the_session(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 3
+
+        response = self.client.get("/logout")
+
+        self.assertEqual(response.status_code, 405)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_id"], 3)
+
+        response = self.client.post("/logout")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
     def test_security_headers_are_added_to_responses(self):
         response = self.client.get("/")
 
@@ -231,6 +512,28 @@ class OwnedRouteTests(unittest.TestCase):
         )
         self.assertIn("Too many login attempts", html)
 
+    def test_mfa_page_is_still_marked_demo_only(self):
+        response = self.client.get("/mfa")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Demo only", response.data)
+
+    def test_password_reset_pages_are_connected(self):
+        response = self.client.get("/forgot-password")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b"Demo only", response.data)
+        self.assertIn(b'action="/forgot-password"', response.data)
+
+        for path in ("/reset-code", "/reset-password"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(
+                    response.headers["Location"].endswith("/forgot-password")
+                )
+
     def test_admin_requires_admin_role(self):
         response = self.client.get("/admin")
         self.assertEqual(response.status_code, 302)
@@ -244,6 +547,7 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/dashboard", response.headers["Location"])
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
     @patch("app.controllers.admin_controller.FacilityModel")
     @patch("app.controllers.admin_controller.EmergencyContactModel")
     @patch("app.controllers.admin_controller.DoctorModel")
@@ -254,7 +558,14 @@ class OwnedRouteTests(unittest.TestCase):
         doctor_model_class,
         contact_model_class,
         facility_model_class,
+        feedback_model_class,
     ):
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
         user_model_class.return_value.count_all.return_value = 3
         user_model_class.return_value.find_all.return_value = [
             {
@@ -285,7 +596,13 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
         self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
         self.assertIn("Asha Rai", html)
-        self.assertIn("Monthly activity tracking is not available yet.", html)
+        self.assertIn("Live totals across MediLink services and engagement.", html)
+        self.assertIn('class="platform-chart"', html)
+        self.assertIn('title="Users: 3"', html)
+        self.assertIn('title="Hospitals: 2"', html)
+        self.assertIn('title="Doctors: 7"', html)
+        self.assertIn('title="Trauma Centers: 1"', html)
+        self.assertIn('title="Pharmacies: 1"', html)
         self.assertNotIn("2,480", html)
         self.assertNotIn("Aarav Sharma", html)
 
