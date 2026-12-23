@@ -17,20 +17,19 @@
       <h1 class="page-title">Enter your code</h1>
       <p class="page-subtitle">Enter the 6-digit code we sent to your email.</p>
 
-      <p class="demo" role="note">Demo only — reset codes are not sent and this form is not connected yet.</p>
-
       <form id="codeForm" novalidate>
+        <input type="hidden" name="csrf_token" id="csrfToken" value="{{ csrf_token() }}">
         <div class="field">
           <label for="code">Reset code <span>*</span></label>
           <div class="input-box">
             <i data-lucide="key-round"></i>
             <input id="code" type="text" inputmode="numeric" maxlength="6"
-                   placeholder="000000" autocomplete="one-time-code" disabled />
+                   placeholder="000000" autocomplete="one-time-code" />
           </div>
           <small class="error-msg" id="msg" role="alert"></small>
         </div>
 
-        <button type="submit" class="btn-submit" disabled>
+        <button type="submit" class="btn-submit">
           <i data-lucide="arrow-right"></i> Verify code
         </button>
       </form>
@@ -48,5 +47,5 @@
 
 {% block scripts %}
   <script>lucide.createIcons();</script>
-  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/password-reset.js') }}"></script>
 {% endblock %}

@@ -515,18 +515,27 @@ class OwnedRouteTests(unittest.TestCase):
         )
         self.assertIn("Too many login attempts", html)
 
-    def test_demo_auth_pages_are_marked_demo_only(self):
-        for path in (
-            "/forgot-password",
-            "/mfa",
-            "/reset-code",
-            "/reset-password",
-        ):
+    def test_mfa_page_is_still_marked_demo_only(self):
+        response = self.client.get("/mfa")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Demo only", response.data)
+
+    def test_password_reset_pages_are_connected(self):
+        response = self.client.get("/forgot-password")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b"Demo only", response.data)
+        self.assertIn(b"password-reset.js", response.data)
+
+        for path in ("/reset-code", "/reset-password"):
             with self.subTest(path=path):
                 response = self.client.get(path)
 
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(b"Demo only", response.data)
+                self.assertEqual(response.status_code, 302)
+                self.assertTrue(
+                    response.headers["Location"].endswith("/forgot-password")
+                )
 
     def test_admin_requires_admin_role(self):
         response = self.client.get("/admin")

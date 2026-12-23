@@ -13,8 +13,8 @@ This creates all MediLink tables if they do not exist (users, patients,
 emergency contacts, hospitals, doctors and their profile tables, appointments,
 specialties, trauma centers, prescriptions, drug interactions, first aid
 guides, health history, conflict overrides and the medical report vault tables
-including `vault_records`, `vault_share_links`, `vault_audit_logs` and
-`patient_health_profiles`), and adds the administrator account from
+including `vault_records`, `vault_share_links`, `vault_audit_logs`,
+`patient_health_profiles` and `password_reset_codes`), and adds the administrator account from
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` when that account is missing. It has to run
 with an account that may create tables; the application itself only needs to
 read and write rows, which is what `scripts/create_app_user.sql` grants.
@@ -81,6 +81,28 @@ opens Google Maps directions from your location to that center in a new tab.
 If location access is denied, the map falls back to the Kathmandu city view and
 says so. The same data is available as JSON from
 `/api/trauma-centers?lat=<latitude>&lng=<longitude>`, sorted nearest first.
+
+## Password reset emails
+
+The forgot-password flow emails a 6-digit code through SMTP. For local
+development it uses a Mailtrap sandbox inbox:
+
+1. Sign up at mailtrap.io and open **Email Testing → Inboxes → SMTP Settings**.
+2. Copy the username and password into `.env`:
+
+```
+SMTP_HOST=sandbox.smtp.mailtrap.io
+SMTP_PORT=587
+SMTP_USER=<from Mailtrap>
+SMTP_PASSWORD=<from Mailtrap>
+SMTP_FROM=medilink@test.local
+```
+
+3. Run `python setup_db.py` once to create the `password_reset_codes` table.
+
+Codes expire after `RESET_CODE_TTL_MINUTES` (default 10) and lock after
+`RESET_CODE_MAX_ATTEMPTS` (default 5) wrong guesses. Sent emails appear in the
+Mailtrap inbox instead of reaching real recipients.
 
 ## Admin portal
 

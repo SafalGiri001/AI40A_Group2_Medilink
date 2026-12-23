@@ -160,6 +160,10 @@
   font-size: var(--text-xs);
 }
 
+.error-msg.success {
+  color: #1b5e20;
+}
+
 /* Form-level message, e.g. the server-rendered log-in error. */
 .form-error {
   min-height: 18px;

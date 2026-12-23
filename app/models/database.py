@@ -267,6 +267,21 @@ class Database:
                 db.execute("ALTER TABLE users MODIFY COLUMN allergies TEXT NULL")
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS password_reset_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(255) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_password_reset_codes_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_password_reset_codes_user (user_id, used_at, expires_at)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT DEFAULT NULL,

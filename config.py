@@ -72,3 +72,18 @@ OSRM_CAR_URL = os.getenv(
     "https://routing.openstreetmap.de/routed-car/route/v1/driving",
 ).rstrip("/")
 ROUTE_REQUEST_TIMEOUT = float(os.getenv("ROUTE_REQUEST_TIMEOUT", "10"))
+
+# Transactional email (Mailtrap sandbox for development). Password reset codes
+# are only sent when all four SMTP_* values are set.
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "")
+SMTP_TIMEOUT = float(os.getenv("SMTP_TIMEOUT", "10"))
+
+RESET_CODE_TTL_MINUTES = int(os.getenv("RESET_CODE_TTL_MINUTES", "10"))
+RESET_CODE_MAX_ATTEMPTS = int(os.getenv("RESET_CODE_MAX_ATTEMPTS", "5"))
+FORGOT_PASSWORD_RATE_LIMIT = os.getenv("FORGOT_PASSWORD_RATE_LIMIT", "5 per minute")
+RESET_CODE_RATE_LIMIT = os.getenv("RESET_CODE_RATE_LIMIT", "10 per minute")
+RESET_PASSWORD_RATE_LIMIT = os.getenv("RESET_PASSWORD_RATE_LIMIT", "5 per minute")

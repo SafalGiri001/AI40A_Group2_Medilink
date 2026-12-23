@@ -32,3 +32,27 @@ class AuthRoutes:
         self.bp.add_url_rule(
             "/reset-password", "reset_password", self.controller.reset_password
         )
+        self.bp.add_url_rule(
+            "/api/forgot-password",
+            "api_forgot_password",
+            self.controller.api_forgot_password,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/api/resend-reset-code",
+            "api_resend_reset_code",
+            self.controller.api_resend_reset_code,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/api/verify-reset-code",
+            "api_verify_reset_code",
+            self.controller.api_verify_reset_code,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule(
+            "/api/reset-password",
+            "api_reset_password",
+            self.controller.api_reset_password,
+            methods=["POST"],
+        )

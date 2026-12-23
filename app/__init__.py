@@ -184,6 +184,9 @@ def create_app():
     vault_routes.register()
     app.register_blueprint(vault_routes.bp)
 
+    from app.routes.portal_guard import register_admin_portal_guard
+    register_admin_portal_guard(app)
+
     @app.cli.command("seed")
     @click.option(
         "--reset",

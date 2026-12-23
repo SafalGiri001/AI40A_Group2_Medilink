@@ -17,20 +17,19 @@
       <h1 class="page-title">Forgot your password?</h1>
       <p class="page-subtitle">Enter your email address and we'll send you a 6-digit code.</p>
 
-      <p class="demo" role="note">Demo only — password reset emails are not sent and this form is not connected yet.</p>
-
       <form id="forgotForm" novalidate>
+        <input type="hidden" name="csrf_token" id="csrfToken" value="{{ csrf_token() }}">
         <div class="field">
           <label for="email">Email address</label>
           <div class="input-box">
             <i data-lucide="mail"></i>
-            <input id="email" type="email" autocomplete="email" placeholder="Enter your email address" disabled>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="Enter your email address">
           </div>
         </div>
 
         <p id="msg" class="error-msg form-error" role="alert"></p>
 
-        <button class="btn-submit" type="submit" disabled>Send reset code →</button>
+        <button class="btn-submit" type="submit">Send reset code →</button>
       </form>
 
       <hr class="divider">
@@ -44,4 +43,5 @@
 
 {% block scripts %}
   <script>lucide.createIcons();</script>
+  <script src="{{ url_for('static', filename='js/password-reset.js') }}"></script>
 {% endblock %}
