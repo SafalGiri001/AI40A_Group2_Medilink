@@ -14,7 +14,7 @@
 {% block main_attributes %} id="hospitals"{% endblock %}
 
 {% block content %}
-  <header class="page-intro">
+  <header class="page-header">
     <div>
       <div class="pill-badge">
         <i data-lucide="building-2" class="pill-icon" aria-hidden="true"></i>
@@ -54,7 +54,6 @@
       <option value="pharmacy"{% if selected_category == 'pharmacy' %} selected{% endif %}>Pharmacy</option>
       <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
       <option value="specialty"{% if selected_category == 'specialty' %} selected{% endif %}>Specialty Hospital</option>
-      <option value="general"{% if selected_category == 'general' %} selected{% endif %}>General Hospital</option>
     </select>
 
     <select id="mlCitySelect" name="city" class="field select-control" aria-label="Filter by city">
@@ -78,7 +77,7 @@
         <h2 class="section-heading">Hospitals, Clinics &amp; Pharmacies</h2>
         <div class="list-header-meta">
           <span id="mlResultCount" class="count-label" role="status">0 facilities</span>
-          <button type="button" id="mlResetFiltersBtn" class="btn-secondary-sm is-hidden">Reset filters</button>
+          <button type="button" id="mlResetFiltersBtn" class="btn-outline-sm is-hidden">Reset filters</button>
         </div>
       </div>
       <div id="mlDirectoryList" class="facility-grid"></div>
@@ -101,13 +100,13 @@
           <a
             id="mlDirectionsLink"
             href="{{ url_for('map.facility_map') }}"
-            class="btn-secondary-sm"
+            class="btn-outline-sm"
             data-map-base="{{ url_for('map.facility_map') }}"
           >Get Directions</a>
           <a
             id="mlProfileLink"
             href="{{ url_for('hospital.profile') }}"
-            class="btn-secondary-sm"
+            class="btn-outline-sm"
             data-profile-base="{{ url_for('hospital.profile') }}/"
           >View Hospital Profile</a>
         </div>

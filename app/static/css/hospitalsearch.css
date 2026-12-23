@@ -51,7 +51,8 @@
 
 #mlCategorySelect,
 #mlCitySelect {
-  flex: 0 1 160px;
+  flex: 0 1 190px;
+  min-width: 170px;
 }
 
 .search-wrap .field {
@@ -72,6 +73,10 @@
 .field:focus-visible {
   outline: 2px solid var(--brand-blue);
   outline-offset: 1px;
+}
+
+.search-bar .btn-primary-sm {
+  height: 40px;
 }
 
 .clear-btn {
@@ -192,13 +197,27 @@
   padding: 14px 16px;
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .facility-item:hover,
 .facility-item.selected {
   border-color: var(--brand-blue);
   background-color: #f8fbff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .facility-item:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.07);
+  }
+}
+
+.facility-item:active {
+  transform: translateY(0);
 }
 
 .facility-item-top {
@@ -321,30 +340,6 @@
   margin-top: 16px;
 }
 
-.btn-secondary-sm {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  color: var(--text-primary);
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-input);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.btn-secondary-sm:hover {
-  background-color: #f4f7fb;
-  border-color: #c4d1e2;
-}
-
 .toast {
   position: fixed;
   right: 20px;
@@ -386,6 +381,21 @@
 }
 
 @media (max-width: 640px) {
+  .search-bar {
+    padding: 14px;
+  }
+
+  .search-wrap,
+  .search-bar .field,
+  .check {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .search-bar .btn-primary-sm {
+    width: 100%;
+  }
+
   .detail-actions {
     flex-direction: column;
   }
@@ -396,8 +406,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .facility-item,
-  .btn-secondary-sm {
+  .facility-item {
     transition: none;
   }
 }

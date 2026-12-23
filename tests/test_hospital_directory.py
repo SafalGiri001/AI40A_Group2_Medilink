@@ -519,6 +519,8 @@ class HospitalDirectoryPageTests(unittest.TestCase):
         self.assertIn("Om Hospital", html)
         self.assertIn("Research Centre", html)
         self.assertIn('data-profile-base="/hospitalprofile/"', html)
+        self.assertIn('class="page-header"', html)
+        self.assertIn('class="field select-control"', html)
 
     def test_standalone_route_is_part_of_map_blueprint(self):
         rules = {rule.rule: rule.endpoint for rule in self.app.url_map.iter_rules()}
@@ -559,12 +561,26 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertNotIn('category !== "trauma"', self.script)
         self.assertIn("row.open_24_7", self.script)
         self.assertIn("row.emergency_24_7", self.script)
+        self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
-    def test_profile_link_only_uses_numeric_hospital_ids_and_skips_pharmacies(self):
+    def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)
+        self.assertIn(r"^trauma-(\d+)$", self.script)
+        self.assertIn("trauma/${traumaMatch[1]}", self.script)
         self.assertIn('toLowerCase() === "pharmacy"', self.script)
+        self.assertIn("View Trauma Center Profile", self.script)
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
+
+    def test_search_filters_use_shared_select_control(self):
+        self.assertIn(
+            'id="mlCategorySelect" name="category" class="field select-control"',
+            self.template,
+        )
+        self.assertIn(
+            'id="mlCitySelect" name="city" class="field select-control"',
+            self.template,
+        )
 
     def test_directions_link_sends_coordinates_and_facility_name(self):
         self.assertIn('params.set("lat"', self.script)
