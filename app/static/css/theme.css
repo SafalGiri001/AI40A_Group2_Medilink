@@ -226,15 +226,21 @@ html[data-theme="dark"] .medibot-input {
 
 /* Forms */
 
-html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
+html[data-theme="dark"] :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea
+) {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border-color: var(--border-input);
 }
 
 html[data-theme="dark"] .input-box input {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .auth-reset .input-box input {
   background: var(--bg-surface);
 }
 
