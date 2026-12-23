@@ -701,6 +701,15 @@
     return `https://www.google.com/maps/dir/?${params}`;
   }
 
+  function profileUrl(facility) {
+    if (!facility || facility.type === "pharmacy") return null;
+    const id = String(facility.id || "");
+    const traumaMatch = /^trauma-(\d+)$/.exec(id);
+    if (traumaMatch) return `/hospitalprofile/trauma/${traumaMatch[1]}`;
+    const hospitalMatch = /^hospital-(\d+)$/.exec(id);
+    return hospitalMatch ? `/hospitalprofile/${hospitalMatch[1]}` : null;
+  }
+
   function facilityDistanceKm(facility) {
     if (!userCoordinates) return null;
     if (
@@ -769,6 +778,11 @@
   function renderDetails(facility) {
     const hasActiveRoute =
       routeFacility && String(routeFacility.id) === String(facility.id);
+    const profileHref = profileUrl(facility);
+    const profileLabel =
+      facility.type === "trauma"
+        ? "View Trauma Center Profile"
+        : "View Hospital Profile";
 
     detailContent.innerHTML = `
       <div class="detail-content">
@@ -799,6 +813,11 @@
               : ""
           }
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
+          ${
+            profileHref
+              ? `<a href="${profileHref}" class="btn-outline-sm">${profileLabel}</a>`
+              : ""
+          }
           ${
             facility.phone
               ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>`
