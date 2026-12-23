@@ -19,7 +19,7 @@ class HospitalModel:
     @staticmethod
     def get_default():
         return HospitalModel._fetch(
-            "ORDER BY id ASC LIMIT 1",
+            "WHERE COALESCE(facility_type, '') <> 'pharmacy' ORDER BY id ASC LIMIT 1",
             (),
         )
 

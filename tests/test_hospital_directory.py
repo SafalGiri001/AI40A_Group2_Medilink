@@ -211,88 +211,6 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         directory.assert_called_once_with(fake_db, verbose=False)
 
 
-class FacilityProfileSeedTests(unittest.TestCase):
-    def test_pharmacy_profile_builder_populates_life_style_medical_hall(self):
-        profile = seed.build_pharmacy_profile(
-            "Life Style Medical Hall",
-            "Lazimpat, Kathmandu",
-            "Kathmandu",
-            "Prescription medicines & health supplies",
-            "Open daily, 7:30 AM - 8:30 PM",
-        )
-
-        self.assertIn("Life Style Medical Hall", profile["overview"])
-        self.assertIn("Lazimpat", profile["overview"])
-        self.assertIn("7:30 AM - 8:30 PM", profile["overview"])
-        self.assertEqual(profile["opd_hours"], "Open daily, 7:30 AM - 8:30 PM")
-        self.assertEqual(profile["er_hours"], "Not applicable (pharmacy)")
-        self.assertIn("Prescription medicines", profile["services"])
-        self.assertIn("Health supplies", profile["services"])
-        self.assertTrue(profile["departments"])
-        self.assertTrue(profile["facilities"])
-        for department in profile["departments"]:
-            self.assertEqual(
-                set(department), {"name", "tags", "doctor", "role"}
-            )
-        for facility in profile["facilities"]:
-            self.assertEqual(set(facility), {"name", "desc"})
-
-    def test_seed_pharmacy_profiles_backfills_missing_rows_only(self):
-        class _FakeProfileDB:
-            def __init__(self):
-                self.calls = []
-
-            def fetch_all(self, query, params=None):
-                self.query = query
-                return [
-                    {
-                        "id": 124,
-                        "name": "Life Style Medical Hall",
-                        "address": "Lazimpat, Kathmandu",
-                        "city": "Kathmandu",
-                        "specialty": "Prescription medicines & health supplies",
-                        "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
-                        "overview": None,
-                        "opd_hours": None,
-                        "departments": None,
-                        "facilities": None,
-                    },
-                    {
-                        "id": 121,
-                        "name": "RaDiance Pharmacy & Clinic",
-                        "address": "Tinkune, Kathmandu",
-                        "city": "Kathmandu",
-                        "specialty": "Prescription medicines & health supplies",
-                        "hours_badge": "Open daily, 9:00 AM - 9:00 PM",
-                        "overview": "Already populated.",
-                        "opd_hours": "Open daily, 9:00 AM - 9:00 PM",
-                        "departments": '[{"name": "Existing"}]',
-                        "facilities": '[{"name": "Existing"}]',
-                    },
-                ]
-
-            def execute(self, query, params=None):
-                self.calls.append((query, params))
-                return 1
-
-            def close(self):
-                pass
-
-        fake_db = _FakeProfileDB()
-        seed.seed_pharmacy_profiles(db=fake_db, verbose=False)
-
-        self.assertIn("FROM hospitals", fake_db.query)
-        self.assertIn("facility_type = 'pharmacy'", fake_db.query)
-        self.assertEqual(len(fake_db.calls), 1)
-        query, params = fake_db.calls[0]
-        self.assertTrue(query.startswith("UPDATE hospitals SET"))
-        self.assertEqual(params[-1], 124)
-        self.assertIn("Life Style Medical Hall", params[0])
-        self.assertIsInstance(json.loads(params[4]), list)
-        self.assertIsInstance(json.loads(params[5]), list)
-        self.assertIsInstance(json.loads(params[6]), list)
-
-
 class _FakeFacilityDB:
     def __init__(self, hospitals=None, trauma=None):
         self.hospitals = hospitals or []
@@ -642,8 +560,9 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertIn("row.open_24_7", self.script)
         self.assertIn("row.emergency_24_7", self.script)
 
-    def test_profile_link_only_uses_numeric_hospital_ids(self):
+    def test_profile_link_only_uses_numeric_hospital_ids_and_skips_pharmacies(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)
+        self.assertIn('toLowerCase() === "pharmacy"', self.script)
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
 

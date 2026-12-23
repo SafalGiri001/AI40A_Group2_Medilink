@@ -383,6 +383,13 @@
   resize: vertical;
 }
 
+.qr-field input,
+.qr-field select {
+  height: 40px;
+  padding: 0 12px;
+  line-height: 1.2;
+}
+
 .qr-field input::placeholder,
 .qr-field textarea::placeholder {
   color: #94a3b8;

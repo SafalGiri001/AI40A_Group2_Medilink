@@ -18,7 +18,6 @@
   {% set emergency_number = hospital.emergency_phone or hospital.phone %}
   {% set emergency_href = emergency_number|replace(' ', '')|replace('-', '') if emergency_number else '' %}
   {% set has_navigation_coords = hospital.latitude is defined and hospital.longitude is defined and hospital.latitude is not none and hospital.longitude is not none and hospital.latitude != '' and hospital.longitude != '' %}
-  {% set is_pharmacy = (hospital.facility_type or '')|lower == 'pharmacy' %}
   {% set hospital_photo = hospital.photo if hospital.photo is defined and hospital.photo else none %}
 
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -95,19 +94,15 @@
     <div class="col">
       {% if departments %}
         <section class="card section-card">
-          <h2>{% if is_pharmacy %}Pharmacy services{% else %}Departments &amp; specialties{% endif %}</h2>
+          <h2>Departments &amp; specialties</h2>
           <p class="section-sub">
-            {% if is_pharmacy %}
-              Services and pharmacist support available at this pharmacy.
-            {% else %}
-              Find the right department and see its associated doctors.
-            {% endif %}
+            Find the right department and see its associated doctors.
           </p>
 
-          <div class="dept-table" role="table" aria-label="{% if is_pharmacy %}Pharmacy services and staff{% else %}Departments and associated doctors{% endif %}">
+          <div class="dept-table" role="table" aria-label="Departments and associated doctors">
             <div class="dept-row dept-header" role="row">
-              <span role="columnheader">{% if is_pharmacy %}Service &amp; support{% else %}Department &amp; specialties{% endif %}</span>
-              <span role="columnheader">{% if is_pharmacy %}Pharmacist / team{% else %}Associated doctor{% endif %}</span>
+              <span role="columnheader">Department &amp; specialties</span>
+              <span role="columnheader">Associated doctor</span>
             </div>
 
             {% for d in departments %}
@@ -143,33 +138,21 @@
         </section>
       {% else %}
         <section class="card section-card">
-          <h2>{% if is_pharmacy %}Pharmacy services{% else %}Departments &amp; specialties{% endif %}</h2>
+          <h2>Departments &amp; specialties</h2>
           <p class="section-sub">
-            {% if is_pharmacy %}
-              Services and pharmacist support available at this pharmacy.
-            {% else %}
-              Find the right department and see its associated doctors.
-            {% endif %}
+            Find the right department and see its associated doctors.
           </p>
           <p class="empty-note">
-            {% if is_pharmacy %}
-              Pharmacy service details are not listed for this location yet.
-            {% else %}
-              Department details are not listed for this hospital yet.
-            {% endif %}
+            Department details are not listed for this hospital yet.
           </p>
         </section>
       {% endif %}
 
       {% if facilities or not (hospital.specialty or hospital.services or hospital.tags) %}
         <section class="card section-card">
-          <h2>{% if is_pharmacy %}Pharmacy facilities &amp; services{% else %}Hospital facilities{% endif %}</h2>
+          <h2>Hospital facilities</h2>
           <p class="section-sub">
-            {% if is_pharmacy %}
-              In-store services and support available for patients and visitors.
-            {% else %}
-              On-site services and amenities for patients and visitors.
-            {% endif %}
+            On-site services and amenities for patients and visitors.
           </p>
 
           {% if facilities %}
@@ -183,11 +166,7 @@
             </ul>
           {% else %}
             <p class="empty-note">
-              {% if is_pharmacy %}
-                Pharmacy facility details are not listed for this location yet.
-              {% else %}
-                Facility details are not listed for this hospital yet.
-              {% endif %}
+              Facility details are not listed for this hospital yet.
             </p>
           {% endif %}
         </section>
@@ -252,15 +231,6 @@
             <div>
               <dt>Emergency department</dt>
               <dd>{{ hospital.er_hours or hospital.hours_badge or "Not listed" }}</dd>
-            </div>
-          {% elif is_pharmacy %}
-            <div>
-              <dt>Pharmacy hours</dt>
-              <dd>{{ hospital.opd_hours or hospital.hours_badge or "Not listed" }}</dd>
-            </div>
-            <div>
-              <dt>Emergency care</dt>
-              <dd>Not provided at this pharmacy — visit the nearest hospital for emergencies.</dd>
             </div>
           {% else %}
             <div>

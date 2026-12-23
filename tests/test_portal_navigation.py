@@ -257,11 +257,12 @@ class PortalNavigationTests(unittest.TestCase):
         html = self.menu_html()
 
         self.assertIn('id="portalMenu"', html)
+        self.assertIn('class="portal-menu is-collapsed"', html)
         self.assertIn('id="portalMenuHandle"', html)
         self.assertIn('class="menu-handle"', html)
         self.assertIn('aria-controls="portalMenu"', html)
-        self.assertIn('aria-expanded="true"', html)
-        self.assertIn('aria-label="Collapse navigation menu"', html)
+        self.assertIn('aria-expanded="false"', html)
+        self.assertIn('aria-label="Expand navigation menu"', html)
         self.assertIn('data-lucide="chevrons-left-right"', html)
         self.assertNotIn("<span></span>", html)
 
@@ -505,6 +506,9 @@ class NavigationAssetTests(unittest.TestCase):
     def test_script_starts_collapsed_on_narrow_screens(self):
         self.assertIn("(max-width: 820px)", self.script)
         self.assertIn("narrow.matches", self.script)
+
+    def test_script_defaults_to_the_collapsed_rail(self):
+        self.assertIn("setOpen(stored === true)", self.script)
 
     def test_script_closes_the_mobile_drawer_and_traps_hidden_links(self):
         self.assertIn("section.inert = hidden", self.script)
