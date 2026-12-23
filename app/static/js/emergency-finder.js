@@ -2,18 +2,31 @@
   "use strict";
 
   const radios = Array.from(
-    document.querySelectorAll('input[name="facility"][data-detail-id]')
+    document.querySelectorAll(
+      'input[name="facility"][data-detail-target], input[name="facility"][data-detail-id]'
+    )
   );
   const details = Array.from(
-    document.querySelectorAll("[data-detail-panel]")
+    document.querySelectorAll(".detail[data-detail-id], [data-detail-panel]")
   );
 
   if (radios.length && details.length) {
+    const detailTarget = (radio) =>
+      radio.dataset.detailTarget ||
+      radio.dataset.detailId ||
+      radio.getAttribute("data-detail-id") ||
+      "";
+    const detailId = (panel) =>
+      panel.dataset.detailId ||
+      panel.dataset.detailPanel ||
+      panel.getAttribute("data-detail-panel") ||
+      panel.id;
+
     const showDetail = (radio) => {
-      const targetId = radio.getAttribute("data-detail-id");
+      const targetId = detailTarget(radio);
 
       details.forEach((panel) => {
-        const isActive = panel.id === targetId;
+        const isActive = detailId(panel) === targetId;
         panel.classList.toggle("is-active", isActive);
         panel.hidden = !isActive;
       });

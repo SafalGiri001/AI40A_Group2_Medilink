@@ -3,6 +3,7 @@ import logging
 import re
 import struct
 import zlib
+from datetime import datetime
 
 import qrcode
 import qrcode.image.svg
@@ -23,6 +24,7 @@ from app.controllers.base_controller import BaseController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
 from app.models.user_model import UserModel
+from app.utils.opening_hours import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 EMERGENCY_FIELDS = (
@@ -149,19 +151,17 @@ class EmergencyController(BaseController):
         sort = request.args.get("sort", "distance")
         latitude = request.args.get("lat", type=float)
         longitude = request.args.get("lng", type=float)
+        valid_latitude = latitude is not None and -90 <= latitude <= 90
+        valid_longitude = longitude is not None and -180 <= longitude <= 180
+        using_user_location = valid_latitude and valid_longitude
+        if not valid_latitude:
+            latitude = 27.7172
+        if not valid_longitude:
+            longitude = 85.3240
         if radius not in (None, 5, 10, 20):
             radius = None
         if sort not in ("distance", "name"):
             sort = "distance"
-
-        using_user_location = (
-            latitude is not None
-            and longitude is not None
-            and -90 <= latitude <= 90
-            and -180 <= longitude <= 180
-        )
-        if not using_user_location:
-            latitude, longitude = 27.7172, 85.3240
 
         hospitals = FacilityModel.get_all(
             radius_km=radius,
@@ -169,6 +169,15 @@ class EmergencyController(BaseController):
             latitude=latitude,
             longitude=longitude,
         )
+        hospitals = [
+            {
+                **hospital,
+                "open_now": bool(hospital.get("emergency_24_7"))
+                or is_open_now(hospital.get("hours_badge") or ""),
+            }
+            for hospital in hospitals
+        ]
+        checked_at = datetime.now(NEPAL_TZ).strftime("%I:%M %p").lstrip("0")
         return render_template(
             "emergencyfinder.html",
             hospitals=hospitals,
@@ -177,6 +186,8 @@ class EmergencyController(BaseController):
             using_user_location=using_user_location,
             latitude=latitude,
             longitude=longitude,
+            open_count=sum(1 for hospital in hospitals if hospital["open_now"]),
+            checked_at=checked_at,
         )
 
     def emergency_qr(self):
