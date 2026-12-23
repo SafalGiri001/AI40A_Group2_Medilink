@@ -27,4 +27,10 @@ class ProfileRoutes:
             self.controller.profile_photo,
             methods=["GET"],
         )
+        self.bp.add_url_rule(
+            "/profile/password",
+            "change_password",
+            self.controller.change_password,
+            methods=["POST"],
+        )
 

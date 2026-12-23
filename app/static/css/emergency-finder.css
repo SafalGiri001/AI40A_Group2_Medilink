@@ -11,30 +11,50 @@
   box-shadow: var(--shadow-card);
 }
 
-.emergency-finder-page .page-intro {
+.finder-live {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.emergency-finder-page .pill-badge {
-  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 10px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background-color: #fee2e2;
-  color: #b91c1c;
-  font-size: 0.8rem;
-  font-weight: 600;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, var(--brand-blue-softer), var(--bg-surface));
+  box-shadow: var(--shadow-card);
+  animation: finder-live-in var(--motion-base) var(--ease-out) both;
 }
 
-.emergency-finder-page .pill-icon {
-  width: 15px;
-  height: 15px;
+@keyframes finder-live-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.finder-live-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.finder-live-copy strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.finder-live-copy span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.finder-live-time {
+  flex: 0 0 auto;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .emergency-alert {
@@ -291,6 +311,7 @@
 .badge {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   width: auto;
   padding: 5px 9px;
   border-radius: 999px;
@@ -300,8 +321,13 @@
 }
 
 .badge-open {
-  background-color: #dcfce7;
+  background-color: var(--success-bg);
   color: #15803d;
+}
+
+.badge-closed {
+  background-color: var(--danger-bg);
+  color: var(--danger-red);
 }
 
 .selected-label {
@@ -365,7 +391,7 @@
 
 .detail-wrap {
   position: sticky;
-  top: 90px;
+  top: calc(var(--site-header-h, 65px) + 16px);
   min-width: 0;
 }
 
@@ -376,6 +402,18 @@
 
 .detail.is-active {
   display: block;
+  animation: detail-in var(--motion-base) var(--ease-out) both;
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .detail .pill {
@@ -544,6 +582,14 @@
 }
 
 @media (max-width: 640px) {
+  .finder-live {
+    flex-wrap: wrap;
+  }
+
+  .finder-live-time {
+    width: 100%;
+  }
+
   .finder-filters {
     padding: 14px;
   }
@@ -587,6 +633,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .finder-live,
+  .detail.is-active {
+    animation: none;
+  }
+
   .facility,
   .facility-num,
   .btn-directions {

@@ -112,6 +112,9 @@ def create_calendar_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "hospital",
             [
@@ -130,9 +133,6 @@ def create_calendar_app():
             "medicine_reminder",
             [("/medicine-reminder", "index", "medicine-reminder")],
         )
-    )
-    app.register_blueprint(
-        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
 
     calendar_routes = CalendarRoutes()

@@ -1,6 +1,6 @@
 import logging
 from datetime import date
-from re import fullmatch
+from re import fullmatch, search
 
 from flask import (
     abort,
@@ -16,6 +16,7 @@ from werkzeug.security import check_password_hash
 
 import config
 from app.controllers.base_controller import BaseController
+from app.extensions import limiter
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
 from app.utils import profile_photos
@@ -203,6 +204,68 @@ class ProfileController(BaseController):
             flash("Two-step verification disabled.", "success")
         return redirect(url_for("profile.profile"))
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
+    def change_password(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to manage your profile.",
+                "error",
+                "auth.login",
+            )
+
+        user_id = self.get_current_user_id()
+        current_password = request.form.get("currentPassword", "")
+        new_password = request.form.get("newPassword", "")
+        confirm_password = request.form.get("confirmPassword", "")
+
+        errors = self._validate_password_change(
+            current_password, new_password, confirm_password
+        )
+
+        record = self.user_model.find_by_id(user_id)
+        if record is None:
+            return self.flash_and_redirect(
+                "Your account could not be found. Please log in again.",
+                "error",
+                "auth.login",
+            )
+
+        if not errors and not UserModel.from_db(record).check_password(
+            current_password
+        ):
+            errors.append("Current password is incorrect.")
+
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return self._render_profile(self._profile_form_data(record), 400)
+
+        self.user_model.change_password(user_id, new_password)
+        flash("Your password has been updated.", "success")
+        return redirect(url_for("profile.profile"))
+
+    def _profile_form_data(self, record):
+        user = UserModel.from_db(record)
+        date_of_birth = user.date_of_birth
+        if hasattr(date_of_birth, "isoformat"):
+            date_of_birth = date_of_birth.isoformat()
+        health_profile = (
+            self.vault_model.health_profile_for_user(self.get_current_user_id())
+            or {}
+        )
+        allergies = health_profile.get("allergies") or ""
+        if allergies.strip().lower() == "none recorded":
+            allergies = ""
+        allergies = allergies or user.allergies or ""
+        return {
+            "full_name": user.name,
+            "email": user.email,
+            "date_of_birth": date_of_birth or "",
+            "phone": user.phone or "",
+            "address": user.address or "",
+            "allergies": allergies,
+        }
+
     def profile_photo(self):
         if not self.is_logged_in():
             abort(404)
@@ -244,6 +307,25 @@ class ProfileController(BaseController):
             "address": request.form.get("address", "").strip(),
             "allergies": request.form.get("allergies", "").strip(),
         }
+
+    @staticmethod
+    def _validate_password_change(current_password, new_password, confirm_password):
+        errors = []
+        if not current_password:
+            errors.append("Enter your current password.")
+        if (
+            len(new_password) < 8
+            or not search(r"[A-Za-z]", new_password)
+            or not search(r"\d", new_password)
+        ):
+            errors.append(
+                "New password must be at least 8 characters and include a letter and a number."
+            )
+        if new_password != confirm_password:
+            errors.append("New passwords do not match.")
+        if new_password and new_password == current_password:
+            errors.append("New password must be different from your current password.")
+        return errors
 
     @staticmethod
     def _validate(profile):

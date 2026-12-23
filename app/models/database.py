@@ -663,6 +663,8 @@ class Database:
                     reminder VARCHAR(60) NOT NULL DEFAULT '',
                     notes TEXT,
                     status VARCHAR(30) NOT NULL DEFAULT '',
+                    snoozed_until DATETIME DEFAULT NULL,
+                    dismissed_at DATETIME DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     CONSTRAINT fk_calendar_events_user FOREIGN KEY (user_id)
@@ -670,6 +672,15 @@ class Database:
                     KEY idx_calendar_events_user_date (user_id, event_date)
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "calendar_events",
+                {
+                    "snoozed_until": "DATETIME DEFAULT NULL",
+                    "dismissed_at": "DATETIME DEFAULT NULL",
+                },
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS specialties (

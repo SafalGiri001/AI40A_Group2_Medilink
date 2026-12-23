@@ -209,6 +209,50 @@
           </div>
 
         </div>
+
+        <section class="card section-card password-card" aria-labelledby="passwordHeading">
+          <form action="{{ url_for('profile.change_password') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <i data-lucide="key-round" class="icon-sm"></i>
+                </span>
+                <div>
+                  <h2 class="card-title" id="passwordHeading">Change password</h2>
+                  <p class="card-subtitle">Use at least 8 characters with a letter and a number.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label for="currentPassword">Current password *</label>
+                <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required>
+              </div>
+
+              <div class="field">
+                <label for="newPassword">New password *</label>
+                <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" minlength="8" required>
+              </div>
+
+              <div class="field">
+                <label for="confirmPassword">Confirm new password *</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" required>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <div class="form-notes">
+                <span class="validation-note">Your password is stored as a one-way hash.</span>
+              </div>
+              <div class="buttons">
+                <button type="submit" class="btn-primary-sm">Update password</button>
+              </div>
+            </div>
+          </form>
+        </section>
 {% endblock %}
 
 {% block page_scripts %}

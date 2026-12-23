@@ -15,15 +15,9 @@
 {% block content %}
   {% set origin_label = "your location" if using_user_location else "Kathmandu area" %}
 
-  <header class="page-intro">
-    <div>
-      <div class="pill-badge pill-badge-emergency">
-        <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
-        <span>Urgent Care</span>
-      </div>
-      <h1 class="page-title">Emergency Finder</h1>
-      <p class="page-subtitle">Find nearby emergency care and get directions quickly.</p>
-    </div>
+  <header class="page-header">
+    <h1 class="page-title">Emergency Finder</h1>
+    <p class="page-subtitle">Find nearby emergency care and get directions quickly.</p>
   </header>
 
   <div class="card emergency-alert" role="note">
@@ -33,6 +27,21 @@
       Do not delay care to use this finder.
     </p>
     <a href="{{ url_for('emergency.emergency_support') }}" class="text-link">Emergency contacts</a>
+  </div>
+
+  <div class="finder-live" id="finderLive" role="status" aria-live="polite">
+    <span class="live-pulse{{ ' is-closed' if hospitals and not open_count else '' }}" aria-hidden="true"></span>
+    <div class="finder-live-copy">
+      <strong>Live availability</strong>
+      <span id="finderLiveSummary">
+        {% if hospitals %}
+          {{ open_count }} of {{ hospitals|length }} {{ "facility" if hospitals|length == 1 else "facilities" }} open now
+        {% else %}
+          No facilities available to check right now.
+        {% endif %}
+      </span>
+    </div>
+    <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at|default("just now") }} NPT</span>
   </div>
 
   <div class="card finder-filters">
@@ -112,7 +121,7 @@
                 name="facility"
                 id="{{ h.radio_id }}"
                 class="visually-hidden facility-radio"
-                data-detail-id="{{ h.detail_id }}"
+                data-detail-target="{{ h.detail_id }}"
                 {% if loop.first %}checked{% endif %}
               >
               <label class="facility-label" for="{{ h.radio_id }}">
@@ -126,7 +135,10 @@
                   {% endif %}
                 </span>
                 <span class="facility-side">
-                  <span class="badge badge-open">{{ h.hours_badge }}</span>
+                  <span class="badge {{ 'badge-open' if h.open_now else 'badge-closed' }}" title="{{ h.hours_badge }}">
+                    <span class="live-dot {{ 'is-open' if h.open_now else 'is-closed' }}" aria-hidden="true"></span>
+                    {{ "Open now" if h.open_now else "Closed now" }}
+                  </span>
                   <span class="selected-label">Selected</span>
                 </span>
               </label>
@@ -136,7 +148,7 @@
                 </span>
                 {% if not is_pharmacy %}
                   <a
-                    href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                    href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
                     class="text-link"
                     aria-label="View {{ h.name }} profile"
                   >
@@ -164,6 +176,7 @@
         <article
           class="card detail{% if loop.first %} is-active{% endif %}"
           id="{{ h.detail_id }}"
+          data-detail-id="{{ h.detail_id }}"
           data-detail-panel="{{ h.detail_id }}"
           {% if not loop.first %}hidden{% endif %}
         >
@@ -188,15 +201,18 @@
             {% endfor %}
           </ul>
 
-          <span class="badge badge-open badge-wide">{{ h.hours_badge }}</span>
+          <span class="badge {{ 'badge-open' if h.open_now else 'badge-closed' }} badge-wide">
+            <span class="live-dot {{ 'is-open' if h.open_now else 'is-closed' }}" aria-hidden="true"></span>
+            {{ "Open now" if h.open_now else "Closed now" }}{% if h.hours_badge %} · {{ h.hours_badge }}{% endif %}
+          </span>
 
           <div class="detail-actions">
             {% if not is_pharmacy %}
               <a
-                href="{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}"
+                href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
                 class="btn-directions"
               >
-                View hospital profile
+                {% if h.is_trauma|default(false) %}View trauma center profile{% else %}View hospital profile{% endif %}
                 <i data-lucide="arrow-right" aria-hidden="true"></i>
               </a>
             {% endif %}
