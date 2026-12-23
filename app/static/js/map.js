@@ -221,7 +221,10 @@
   // browser refuses or cannot provide one.
   function locateForTraumaSearch() {
     return getUserLocation()
-      .then((coords) => ({ coords, fallbackReason: "" }))
+      .then((coords) => {
+        userCoordinates = coords;
+        return { coords, fallbackReason: "" };
+      })
       .catch((error) => ({
         coords: DEFAULT_CITY,
         fallbackReason:
@@ -698,6 +701,29 @@
     return `https://www.google.com/maps/dir/?${params}`;
   }
 
+  function facilityDistanceKm(facility) {
+    if (!userCoordinates) return null;
+    if (
+      typeof facility.lat !== "number" ||
+      typeof facility.lng !== "number"
+    ) {
+      return null;
+    }
+    return haversineKm(
+      userCoordinates.latitude,
+      userCoordinates.longitude,
+      facility.lat,
+      facility.lng
+    );
+  }
+
+  function detailDistance(facility) {
+    const distance = facilityDistanceKm(facility);
+    return typeof distance === "number"
+      ? `${distance.toFixed(1)} km`
+      : "Not available";
+  }
+
   function detailRows(facility) {
     const rows = [
       ["Address", detailValue(facility.address)],
@@ -720,14 +746,12 @@
         [
           "Last verified",
           detailValue(facility.lastVerified || "Not available"),
-        ],
-        [
-          "Distance",
-          typeof facility.distanceKm === "number"
-            ? `${facility.distanceKm.toFixed(1)} km`
-            : "Not available",
         ]
       );
+    }
+
+    if (facilityDistanceKm(facility) !== null) {
+      rows.push(["Distance", detailDistance(facility)]);
     }
 
     return rows
@@ -855,13 +879,7 @@
     }
 
     filtered.forEach((f) => {
-      const distanceKm =
-        typeof f.distanceKm === "number"
-          ? f.distanceKm
-          : userCoordinates
-          ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-          : null;
-      const showDistance = f.type === "trauma" || proximityEnabled;
+      const distanceKm = facilityDistanceKm(f);
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),
@@ -887,7 +905,7 @@
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
         ${
-          showDistance && distanceKm !== null
+          distanceKm !== null
             ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`
             : ""
         }
