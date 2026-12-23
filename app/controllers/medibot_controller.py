@@ -5,6 +5,7 @@ from app.controllers.base_controller import BaseController
 from app.extensions import limiter
 from app.utils.medibot import (
     DISCLAIMER,
+    MAX_HISTORY_ITEMS,
     UNAVAILABLE_REPLY,
     MediBotUnavailableError,
     answer_message,
@@ -35,6 +36,12 @@ class MediBotController(BaseController):
         history = data.get("history")
         if history is not None and not isinstance(history, list):
             return jsonify({"error": "History must be a list."}), 400
+        if history is not None and len(history) > MAX_HISTORY_ITEMS:
+            return jsonify(
+                {
+                    "error": f"History must contain {MAX_HISTORY_ITEMS} items or fewer."
+                }
+            ), 400
 
         try:
             result = answer_message(message, history)

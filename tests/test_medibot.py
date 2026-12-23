@@ -100,10 +100,40 @@ class MediBotHelperTests(unittest.TestCase):
             "My friend is unconscious",
             "I am thinking about suicide",
             "There is heavy bleeding",
+            "I have severe burns",
             "I think this is an emergency",
         ):
             with self.subTest(message=message):
                 self.assertTrue(medibot.is_emergency(message))
+
+    def test_emergency_replies_include_situation_specific_numbers(self):
+        cases = (
+            ("I have severe chest pain", ("102", "4412505"), ("1166", "4411550")),
+            ("I swallowed poison", ("1166", "102"), ("4412505", "4411550")),
+            (
+                "My child swallowed poison",
+                ("1166", "102", "4411550"),
+                ("4412505", "4221119"),
+            ),
+            (
+                "There was a road accident with heavy bleeding",
+                ("102", "4221119"),
+                ("1166", "4412505"),
+            ),
+            ("I am thinking about suicide", ("102", "1115"), ("4221119",)),
+            ("I can't breathe properly", ("102", "1115"), ("4412505",)),
+            ("This is an emergency", ("102", "1115"), ("1166", "4221119")),
+        )
+        for message, expected_numbers, absent_numbers in cases:
+            with self.subTest(message=message):
+                result = medibot.answer_message(message)
+                self.assertEqual(result["intent"], "emergency")
+                self.assertTrue(result["emergency"])
+                self.assertEqual(result["source"], "safety_rules")
+                for number in expected_numbers:
+                    self.assertIn(number, result["reply"])
+                for number in absent_numbers:
+                    self.assertNotIn(number, result["reply"])
 
     def test_ordinary_questions_are_not_emergencies(self):
         self.assertFalse(medibot.is_emergency("How can I manage a mild headache?"))
@@ -173,6 +203,10 @@ class MediBotHelperTests(unittest.TestCase):
         )
         self.assertIn(
             "plain text without Markdown headings",
+            body["systemInstruction"]["parts"][0]["text"],
+        )
+        self.assertIn(
+            "Never invent emergency numbers",
             body["systemInstruction"]["parts"][0]["text"],
         )
         self.assertEqual(body["contents"][0]["parts"][0]["text"], "What helps a cold?")
@@ -312,8 +346,18 @@ class MediBotEndpointTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("History must be a list", response.get_json()["error"])
 
+    def test_rejects_excessive_history_items(self):
+        history = [{"role": "user", "text": "hi"}] * (medibot.MAX_HISTORY_ITEMS + 1)
+
+        response = self.post(
+            {"message": "What helps a sore throat?", "history": history}
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(str(medibot.MAX_HISTORY_ITEMS), response.get_json()["error"])
+
     def test_emergency_words_return_emergency_link_without_provider(self):
-        with patch("app.utils.medibot.generate_reply") as provider:
+        with patch("app.utils.medibot.MediBot.generate_reply") as provider:
             response = self.post(
                 {"message": "I have severe chest pain and can't breathe"}
             )
@@ -329,6 +373,19 @@ class MediBotEndpointTests(unittest.TestCase):
         })
         self.assertEqual(data["disclaimer"], medibot.DISCLAIMER)
         self.assertEqual(data["source"], "safety_rules")
+        provider.assert_not_called()
+
+    def test_emergency_endpoint_tailors_numbers_to_situation(self):
+        with patch("app.utils.medibot.MediBot.generate_reply") as provider:
+            response = self.post({"message": "My child swallowed poison"})
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["intent"], "emergency")
+        self.assertTrue(data["emergency"])
+        for number in ("1166", "102", "4411550"):
+            self.assertIn(number, data["reply"])
+        self.assertNotIn("4412505", data["reply"])
         provider.assert_not_called()
 
     def test_faq_questions_link_to_platform_pages_without_provider(self):
@@ -351,7 +408,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
         for message, label, url in cases:
             with self.subTest(message=message), patch(
-                "app.utils.medibot.generate_reply"
+                "app.utils.medibot.MediBot.generate_reply"
             ) as provider:
                 response = self.post({"message": message})
 
@@ -367,7 +424,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_health_question_uses_provider_and_returns_disclaimer(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             return_value="Rest and drink fluids. Seek care if symptoms worsen.",
         ) as provider:
             response = self.post(
@@ -392,7 +449,7 @@ class MediBotEndpointTests(unittest.TestCase):
             {"role": "assistant", "text": "Ibuprofen can upset the stomach."},
         ]
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             return_value="Take it with food and follow the label.",
         ) as provider:
             response = self.post(
@@ -407,7 +464,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_provider_failure_returns_clear_unavailable_message(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             side_effect=medibot.MediBotUnavailableError("down"),
         ):
             response = self.post({"message": "What helps a sore throat?"})
@@ -423,7 +480,7 @@ class MediBotEndpointTests(unittest.TestCase):
 
     def test_emergency_reply_still_works_when_provider_is_down(self):
         with patch(
-            "app.utils.medibot.generate_reply",
+            "app.utils.medibot.MediBot.generate_reply",
             side_effect=medibot.MediBotUnavailableError("down"),
         ) as provider:
             response = self.post({"message": "I am bleeding heavily"})
