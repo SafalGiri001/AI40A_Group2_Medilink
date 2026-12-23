@@ -21,7 +21,11 @@
 
     {% block content %}{% endblock %}
 
-    {% block footer %}{% include "partials/site_footer.html" %}{% endblock %}
+    {% block footer %}
+      {% if show_footer is not defined or show_footer %}
+        {% include "partials/site_footer.html" %}
+      {% endif %}
+    {% endblock %}
   {% endblock %}
 
   {% include "partials/medibot_widget.html" %}

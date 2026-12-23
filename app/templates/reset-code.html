@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set show_footer = false %}
 
 {% block title %}MediLink - Enter Code{% endblock %}
 
@@ -13,29 +14,34 @@
 {% block content %}
   <main class="page-shell auth-main">
     <section class="login-card">
-      <div class="card-icon"><i data-lucide="lock"></i></div>
+      <div class="card-badge"><i data-lucide="lock"></i></div>
       <h1 class="page-title">Enter your code</h1>
-      <p class="page-subtitle">Enter the 6-digit code we sent to your email.</p>
+      <p class="page-subtitle">Enter the 6-digit code we sent to <strong>{{ email }}</strong>.</p>
 
-      <p class="demo" role="note">Demo only — reset codes are not sent and this form is not connected yet.</p>
-
-      <form id="codeForm" novalidate>
+      <form id="codeForm" method="POST" action="{{ url_for('auth.reset_code') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="field">
-          <label for="code">Reset code <span>*</span></label>
+          <label for="code">Reset code</label>
           <div class="input-box">
             <i data-lucide="key-round"></i>
-            <input id="code" type="text" inputmode="numeric" maxlength="6"
-                   placeholder="000000" autocomplete="one-time-code" disabled />
+            <input id="code" name="code" type="text" inputmode="numeric" maxlength="6"
+                   pattern="\d{6}" placeholder="000000" autocomplete="one-time-code" autofocus />
           </div>
-          <small class="error-msg" id="msg" role="alert"></small>
+          <small class="error-msg" id="msg" role="alert">{{ error or "" }}</small>
         </div>
 
-        <button type="submit" class="btn-submit" disabled>
-          <i data-lucide="arrow-right"></i> Verify code
-        </button>
+        <button type="submit" class="btn-submit">Verify code →</button>
       </form>
 
-      <p class="switch-auth">Didn't get a code? <span id="resend">Send a new code</span></p>
+      <hr class="divider" />
+
+      <div class="verify-actions">
+        <form method="POST" action="{{ url_for('auth.resend_reset_code') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <p class="switch-auth">Didn't get a code? <button type="submit" class="link-button">Send a new code</button></p>
+        </form>
+        <p class="switch-auth"><a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+      </div>
     </section>
 
     <p class="security-note">
@@ -47,6 +53,10 @@
 
 
 {% block scripts %}
-  <script>lucide.createIcons();</script>
-  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+  <script src="{{ url_for('static', filename='js/verify-email.js') }}"></script>
 {% endblock %}
