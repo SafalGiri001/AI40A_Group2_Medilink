@@ -5,7 +5,7 @@ import os
 
 import click
 from flask import Flask, jsonify, render_template, request
-from pymysql.err import ProgrammingError
+from pymysql.err import OperationalError, ProgrammingError
 
 import config
 from app.extensions import csrf, limiter
@@ -112,6 +112,7 @@ def create_app():
     app.register_error_handler(429, too_many_requests)
 
     @app.errorhandler(ProgrammingError)
+    @app.errorhandler(OperationalError)
     def setup_required(error):
         code = error.args[0] if error.args else None
         if code not in (1146, 1054):

@@ -4,7 +4,7 @@ import os
 import unittest
 from datetime import timedelta
 
-from pymysql.err import ProgrammingError
+from pymysql.err import OperationalError, ProgrammingError
 
 import config
 from app import create_app
@@ -51,18 +51,26 @@ class SessionConfigTests(unittest.TestCase):
     def test_missing_schema_errors_render_setup_required_page(self):
         app = create_app()
 
-        @app.route("/__setup-error/<int:code>")
-        def setup_error(code):
-            raise ProgrammingError(code, "schema mismatch")
+        @app.route("/__setup-error/<error_type>/<int:code>")
+        def setup_error(error_type, code):
+            error_class = (
+                ProgrammingError
+                if error_type == "programming"
+                else OperationalError
+            )
+            raise error_class(code, "schema mismatch")
 
         client = app.test_client()
-        for code in (1054, 1146):
-            with self.subTest(code=code):
-                response = client.get(f"/__setup-error/{code}")
-                self.assertEqual(response.status_code, 503)
-                self.assertIn(
-                    "Database setup required", response.get_data(as_text=True)
-                )
+        for error_type in ("programming", "operational"):
+            for code in (1054, 1146):
+                with self.subTest(error_type=error_type, code=code):
+                    response = client.get(
+                        f"/__setup-error/{error_type}/{code}"
+                    )
+                    self.assertEqual(response.status_code, 503)
+                    self.assertIn(
+                        "Database setup required", response.get_data(as_text=True)
+                    )
 
 
 if __name__ == "__main__":
