@@ -7,7 +7,7 @@ import argparse
 import json
 from datetime import date, timedelta
 
-from app.models.database import Database
+from app.models.database import Database, sync_doctor_review_summaries
 from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
 from app.models.user_model import UserModel
 
@@ -1282,6 +1282,8 @@ def seed_doctors(db=None, verbose=True):
                         )
                         slot_index += 1
                         added_slots += 1
+
+        sync_doctor_review_summaries(db)
 
         if verbose:
             print(

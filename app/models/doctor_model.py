@@ -331,7 +331,7 @@ class DoctorModel(BaseModel):
     @staticmethod
     def _refresh_doctor_summary(db, doctor_id):
         summary = db.fetch_one(
-            "SELECT COUNT(*) AS total, COALESCE(AVG(rating), 0) AS average "
+            "SELECT COUNT(*) AS total, COALESCE(ROUND(AVG(rating), 1), 0) AS average "
             "FROM doctor_reviews WHERE doctor_id = %s",
             (doctor_id,),
         )

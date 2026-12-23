@@ -1107,5 +1107,55 @@ class DoctorReviewModelTests(unittest.TestCase):
         self.assertEqual(deletes, [(77, 1, 7)])
 
 
+class DoctorReviewSummarySyncTests(unittest.TestCase):
+    def test_sync_rebuilds_summary_only_for_reviewed_doctors(self):
+        from app.models.database import sync_doctor_review_summaries
+
+        calls = []
+
+        class _FakeDB:
+            def execute(self, query, params=None):
+                calls.append((query, params))
+
+        sync_doctor_review_summaries(_FakeDB())
+
+        self.assertEqual(len(calls), 1)
+        query, params = calls[0]
+        self.assertIn("UPDATE doctors d", query)
+        self.assertIn("JOIN", query)
+        self.assertIn("FROM doctor_reviews", query)
+        self.assertIn("d.review_count = r.total", query)
+        self.assertIsNone(params)
+
+    def test_seed_doctors_resyncs_review_summaries_after_upsert(self):
+        import seed
+
+        executed = []
+
+        class _FakeSeedDB:
+            def fetch_one(self, query, params=None):
+                return {"id": 1}
+
+            def execute(self, query, params=None):
+                executed.append((query, params))
+                return 1
+
+        with patch.object(seed, "DOCTORS", [seed.DOCTORS[0]]):
+            seed.seed_doctors(db=_FakeSeedDB(), verbose=False)
+
+        summary_index = next(
+            index
+            for index, (query, _) in enumerate(executed)
+            if "UPDATE doctors d" in query
+            and "FROM doctor_reviews" in query
+        )
+        upsert_index = next(
+            index
+            for index, (query, _) in enumerate(executed)
+            if query.strip().startswith("UPDATE doctors SET")
+        )
+        self.assertGreater(summary_index, upsert_index)
+
+
 if __name__ == "__main__":
     unittest.main()

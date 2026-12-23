@@ -125,6 +125,22 @@ def _ensure_foreign_key(db, table, key_name, column, ref_table, on_delete="CASCA
         )
 
 
+def sync_doctor_review_summaries(db):
+    """Rebuild stored doctor rating summaries from existing review rows."""
+    db.execute(
+        """
+        UPDATE doctors d
+        JOIN (
+            SELECT doctor_id, COUNT(*) AS total,
+                   ROUND(AVG(rating), 1) AS average
+            FROM doctor_reviews
+            GROUP BY doctor_id
+        ) r ON r.doctor_id = d.id
+        SET d.review_count = r.total, d.rating = r.average
+        """
+    )
+
+
 PRESCRIPTION_TABLES_SQL = (
     """
     CREATE TABLE IF NOT EXISTS prescriptions (
@@ -455,6 +471,7 @@ class Database:
             _ensure_foreign_key(
                 db, "doctor_reviews", "fk_reviews_user", "user_id", "users"
             )
+            sync_doctor_review_summaries(db)
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS hospital_reviews (
