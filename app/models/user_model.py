@@ -130,6 +130,17 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def change_password(self, user_id, plain_password):
+        """Store a new hashed password for an existing user."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET password = %s WHERE id = %s",
+                (generate_password_hash(plain_password), user_id),
+            )
+        finally:
+            db.close()
+
     def email_exists(self, exclude_id=None):
         """Check if this email is already used. exclude_id skips one user."""
         db = Database()
