@@ -444,7 +444,7 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertIn("Too many login attempts", html)
 
     def test_demo_auth_pages_are_marked_demo_only(self):
-        for path in ("/mfa", "/reset-code", "/reset-password"):
+        for path in ("/mfa", "/reset-code"):
             with self.subTest(path=path):
                 response = self.client.get(path)
 

@@ -1,12 +1,18 @@
+import time
 import unittest
 from unittest.mock import patch
 
+from werkzeug.security import check_password_hash
+
 from app.controllers.auth_controller import (
     PASSWORD_RESET_KEY,
+    PASSWORD_RESET_WINDOW,
 )
+from app.models.user_model import UserModel
 from tests.test_owned_routes import create_owned_routes_app
 
 USER = {"id": 7, "email": "patient@example.com"}
+NEW_PASSWORD = "NewPass1!"
 
 
 class PasswordResetTests(unittest.TestCase):
@@ -20,6 +26,22 @@ class PasswordResetTests(unittest.TestCase):
 
     def start_reset(self, email="patient@example.com"):
         return self.client.post("/forgot-password", data={"email": email})
+
+    def set_reset(self, **reset):
+        with self.client.session_transaction() as session:
+            session[PASSWORD_RESET_KEY] = reset
+
+    def verify(self, age=0):
+        self.set_reset(email=USER["email"], verified_at=int(time.time()) - age)
+
+    def submit(self, password=NEW_PASSWORD, confirm=None):
+        return self.client.post(
+            "/reset-password",
+            data={
+                "password": password,
+                "confirmPassword": password if confirm is None else confirm,
+            },
+        )
 
     # Step 1: email
 
@@ -81,6 +103,70 @@ class PasswordResetTests(unittest.TestCase):
             self.assertEqual(self.controller.pending_reset_email(), USER["email"])
             self.assertTrue(self.controller.mark_reset_code_verified())
             self.assertEqual(self.controller._verified_reset_email(), USER["email"])
+
+    # Step 3: new password
+
+    def test_new_password_is_blocked_without_a_verified_code(self):
+        self.start_reset()
+
+        for response in (self.client.get("/reset-password"), self.submit()):
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(response.headers["Location"].endswith("/forgot-password"))
+        self.user_model.change_password.assert_not_called()
+
+    def test_entering_another_email_discards_the_verification(self):
+        self.verify()
+        self.start_reset("victim@example.com")
+
+        self.assertEqual(self.submit().status_code, 302)
+        self.user_model.change_password.assert_not_called()
+
+    def test_verification_expires(self):
+        self.verify(age=PASSWORD_RESET_WINDOW + 5)
+
+        self.assertEqual(self.submit().status_code, 302)
+        self.user_model.change_password.assert_not_called()
+
+    def test_weak_or_mismatched_passwords_are_rejected(self):
+        cases = {
+            "Aa1!": b"at least 8 characters",
+            "lowercase1!": b"one uppercase letter",
+            "UPPERCASE1!": b"one lowercase letter",
+            "NoNumber!": b"one number",
+            "NoSpecial1": b"one special character",
+        }
+        self.verify()
+        for password, message in cases.items():
+            with self.subTest(password=password):
+                response = self.submit(password)
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(message, response.data)
+
+        response = self.submit(confirm="Different1!")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"Passwords do not match", response.data)
+        self.user_model.change_password.assert_not_called()
+
+    def test_valid_password_is_saved_once_and_ends_the_reset(self):
+        self.verify()
+        response = self.submit()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.headers["Location"].endswith("/login"))
+        self.user_model.change_password.assert_called_once_with(7, NEW_PASSWORD)
+
+        self.submit("Another1!")
+        self.user_model.change_password.assert_called_once()
+
+    @patch("app.models.user_model.Database")
+    def test_model_stores_a_hash_not_the_password(self, database):
+        UserModel().change_password(7, NEW_PASSWORD)
+
+        query, (stored, user_id) = database.return_value.execute.call_args.args
+        self.assertIn("WHERE id = %s", query)
+        self.assertEqual(user_id, 7)
+        self.assertNotEqual(stored, NEW_PASSWORD)
+        self.assertTrue(check_password_hash(stored, NEW_PASSWORD))
 
 
 if __name__ == "__main__":
