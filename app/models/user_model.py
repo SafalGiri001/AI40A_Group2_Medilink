@@ -22,6 +22,7 @@ class UserModel(BaseModel):
         phone=None,
         address=None,
         allergies=None,
+        email_verified=True,
     ):
         self.name = name
         self.email = email
@@ -31,6 +32,7 @@ class UserModel(BaseModel):
         self.phone = phone
         self.address = address
         self.allergies = allergies
+        self.email_verified = email_verified
 
         if password:
             self.set_password(password)
@@ -49,16 +51,37 @@ class UserModel(BaseModel):
         """Insert this user and the patient record linked to it."""
         db = Database()
         try:
-            user_id = db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                (self.name, self.email, self.__password, self.role),
-            )
-            db.execute(
-                "INSERT INTO patients (user_id, patient_code, full_name, email) "
-                "VALUES (%s, %s, %s, %s)",
-                (user_id, f"ML-{user_id:05d}", self.name, self.email),
-            )
+            with db.transaction():
+                user_id = db.execute(
+                    "INSERT INTO users (name, email, password, role, email_verified) "
+                    "VALUES (%s, %s, %s, %s, %s)",
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.role,
+                        1 if self.email_verified else 0,
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (user_id, f"ML-{user_id:05d}", self.name, self.email),
+                )
             return user_id
+        finally:
+            db.close()
+
+    def delete_unverified_account(self, user_id):
+        """Remove a signup that could not be verified (used when emailing fails)."""
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute("DELETE FROM patients WHERE user_id = %s", (user_id,))
+                db.execute(
+                    "DELETE FROM users WHERE id = %s AND email_verified = 0",
+                    (user_id,),
+                )
         finally:
             db.close()
 

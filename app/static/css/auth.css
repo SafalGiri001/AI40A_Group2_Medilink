@@ -326,6 +326,28 @@
   color: var(--brand-blue);
 }
 
+/* Email verification actions */
+
+.verify-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.verify-actions form {
+  margin: 0;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--brand-blue);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 /* Forgot / reset password look. Add "auth-reset" to a page's <main> to use it. */
 
 .page-wrapper:has(.auth-reset) {
