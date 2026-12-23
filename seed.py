@@ -10,7 +10,6 @@ from datetime import date, timedelta
 from app.models.database import Database
 from app.models.trauma_center_model import TRAUMA_CAPABILITY_LABELS
 from app.models.user_model import UserModel
-from app.utils.facility_profiles import build_pharmacy_profile
 
 DEMO_USERS = [
     ("Demo Patient", "demo@medilink.com", "Demo1234", "user"),
@@ -2556,65 +2555,6 @@ def seed_directory_hospitals(db=None, verbose=True):
             db.close()
 
 
-def seed_pharmacy_profiles(db=None, verbose=True):
-    """Fill missing profile details for pharmacy rows in the hospitals table."""
-    owns_connection = db is None
-    if owns_connection:
-        db = Database()
-    try:
-        rows = db.fetch_all(
-            "SELECT id, name, address, city, specialty, hours_badge, overview, "
-            "opd_hours, departments, facilities FROM hospitals "
-            "WHERE facility_type = 'pharmacy'"
-        )
-        updated = 0
-        missing_values = (None, "", "null", "[]")
-        for row in rows:
-            if all(
-                row.get(field) not in missing_values
-                for field in (
-                    "overview",
-                    "opd_hours",
-                    "departments",
-                    "facilities",
-                )
-            ):
-                continue
-            profile = build_pharmacy_profile(
-                row["name"],
-                row["address"],
-                row["city"],
-                row["specialty"],
-                row["hours_badge"],
-            )
-            db.execute(
-                "UPDATE hospitals SET overview = %s, opd_hours = %s, er_hours = %s, "
-                "tags = %s, services = %s, departments = %s, facilities = %s "
-                "WHERE id = %s",
-                (
-                    profile["overview"],
-                    profile["opd_hours"],
-                    profile["er_hours"],
-                    profile["tags"],
-                    json.dumps(profile["services"]),
-                    json.dumps(profile["departments"]),
-                    json.dumps(profile["facilities"]),
-                    row["id"],
-                ),
-            )
-            updated += 1
-
-        if verbose:
-            print(
-                f"updated {updated} pharmacy profiles"
-                if updated
-                else "pharmacy profiles already seeded"
-            )
-    finally:
-        if owns_connection:
-            db.close()
-
-
 def seed_specialties(db=None):
     """Insert or update the sample specialty names."""
     owns_connection = db is None
@@ -2866,7 +2806,6 @@ def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
     sync_seed_data(reset=reset)
-    seed_pharmacy_profiles()
     seed_users()
     link_missing_patients()
     seed_emergency_contacts()

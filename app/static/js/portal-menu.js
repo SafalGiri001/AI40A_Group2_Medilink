@@ -74,5 +74,6 @@
   });
 
   const stored = readStored();
-  setOpen(stored === null ? !narrow.matches : stored);
+  /* Default to the collapsed icon rail until the user opts into the full menu. */
+  setOpen(stored === true);
 })();

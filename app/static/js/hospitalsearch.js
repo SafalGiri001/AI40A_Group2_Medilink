@@ -159,6 +159,7 @@
   function profileHref(h) {
     const profileLink = $("mlProfileLink");
     const base = profileLink?.dataset.profileBase || "/hospitalprofile/";
+    if (String(h?.category || "").toLowerCase() === "pharmacy") return null;
     const match = /^hospital-(\d+)$/.exec(h?.id || "");
     return match ? `${base.replace(/\/?$/, "/")}${match[1]}` : null;
   }
