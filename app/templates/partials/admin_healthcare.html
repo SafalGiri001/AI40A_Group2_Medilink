@@ -221,7 +221,7 @@
         </div>
 
         <div class="admin-toolbar">
-            <div class="admin-toolbar-group">
+            <div class="admin-toolbar-group admin-toolbar-search">
                 <label class="admin-toolbar-label" for="facilitySearch">Search</label>
                 <div class="admin-search">
                     <i data-lucide="search" aria-hidden="true"></i>
@@ -247,7 +247,7 @@
                 </div>
             </div>
 
-            <span class="result-count" id="facilityCount">{{ (hospitals + pharmacies + trauma)|length }} facilities</span>
+            <span class="result-count" id="facilityCount" data-filter-singular="facility" data-filter-plural="facilities">{{ (hospitals + pharmacies + trauma)|length }} facilities</span>
         </div>
 
         <div class="admin-table-wrap">
@@ -390,7 +390,7 @@
         </details>
 
         <div class="admin-toolbar">
-            <div class="admin-toolbar-group">
+            <div class="admin-toolbar-group admin-toolbar-search">
                 <label class="admin-toolbar-label" for="doctorSearch">Search</label>
                 <div class="admin-search">
                     <i data-lucide="search" aria-hidden="true"></i>
@@ -405,7 +405,7 @@
                     >
                 </div>
             </div>
-            <span class="result-count" id="doctorCount">{{ doctors|length }} doctors</span>
+            <span class="result-count" id="doctorCount" data-filter-singular="doctor" data-filter-plural="doctors">{{ doctors|length }} doctors</span>
         </div>
 
         <div class="admin-table-wrap">

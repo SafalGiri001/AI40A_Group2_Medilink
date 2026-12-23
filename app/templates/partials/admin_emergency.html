@@ -52,7 +52,7 @@
         </div>
 
         <div class="admin-toolbar">
-            <div class="admin-toolbar-group">
+            <div class="admin-toolbar-group admin-toolbar-search">
                 <label class="admin-toolbar-label" for="contactSearch">Search</label>
                 <div class="admin-search">
                     <i data-lucide="search" aria-hidden="true"></i>
@@ -67,7 +67,7 @@
                     >
                 </div>
             </div>
-            <span class="result-count" id="contactCount">{{ contacts|length }} contacts</span>
+            <span class="result-count" id="contactCount" data-filter-singular="contact" data-filter-plural="contacts">{{ contacts|length }} contacts</span>
         </div>
 
         <div class="admin-table-wrap">

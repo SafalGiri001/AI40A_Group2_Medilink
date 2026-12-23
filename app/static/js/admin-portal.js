@@ -21,6 +21,8 @@
     const count = input.dataset.filterCount
       ? document.getElementById(input.dataset.filterCount)
       : null;
+    const singular = count ? count.dataset.filterSingular || "" : "";
+    const plural = count ? count.dataset.filterPlural || singular : "";
     const table = body.closest("table");
 
     const state = { query: "", category: "all" };
@@ -53,7 +55,10 @@
         body.appendChild(emptyRow);
       }
 
-      if (count) count.textContent = String(visible);
+      if (count) {
+        const noun = visible === 1 ? singular : plural;
+        count.textContent = noun ? `${visible} ${noun}` : String(visible);
+      }
     };
 
     input.addEventListener("input", update);

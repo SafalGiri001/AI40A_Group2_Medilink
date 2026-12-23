@@ -452,6 +452,7 @@ class AdminPortalPageTests(unittest.TestCase):
                     self.assertNotIn(legacy_link, html)
                 self.assertIn('class="admin-console-footer"', html)
                 self.assertIn("&copy; 2026 MediLink. All rights reserved.", html)
+                self.assertIn("data-theme-toggle", html)
                 self.assertIn("css/ap_style.css", html)
                 self.assertIn("css/admin-portal.css", html)
                 self.assertIn("css/admin-console.css", html)
@@ -477,6 +478,63 @@ class AdminPortalPageTests(unittest.TestCase):
                     self.assertNotIn(retired, html)
 
         self.assertEqual(self.client.get("/admin/medibot").status_code, 404)
+
+    @patch("app.controllers.admin_controller.FeedbackModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_overview_renders_live_stats_and_shared_table(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
+    ):
+        self._configure_empty_dashboard(
+            user_model_class,
+            doctor_model_class,
+            facility_model_class,
+            contact_model_class,
+            feedback_model_class,
+        )
+        user_model_class.return_value.count_all.return_value = 3
+        user_model_class.return_value.find_all.return_value = [
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": None,
+            }
+        ]
+        doctor_model_class.return_value.count_all.return_value = 7
+        contact_model_class.return_value.count_all.return_value = 4
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {"type": "hospital"},
+            {"type": "hospital"},
+            {"type": "trauma"},
+            {"type": "pharmacy"},
+        ]
+        self._login_as_admin()
+
+        response = self.client.get("/admin")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Total Users</p>\s*<h2>3</h2>")
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
+        self.assertIn("Asha Rai", html)
+        self.assertIn("status-badge status-admin", html)
+        self.assertIn('class="admin-table-wrap"', html)
+        self.assertIn('class="admin-table"', html)
+        self.assertIn('class="platform-chart"', html)
+        self.assertNotIn("table-container", html)
+        self.assertNotIn('<span class="active">', html)
+        self.assertNotIn("Monthly activity tracking is not available yet.", html)
+        self.assertNotIn("2,480", html)
+        self.assertNotIn("Aarav Sharma", html)
 
 
 class AdminPortalTemplateHygieneTests(unittest.TestCase):
@@ -619,6 +677,78 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ):
             self.assertIn(f"url_for('{endpoint}')", nav)
         self.assertNotIn("medibot", nav)
+
+    def test_admin_icon_rules_style_lucide_svg_output(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(".admin-search i,\n.admin-search svg {", css)
+        self.assertIn("top: 50%;\n    transform: translateY(-50%);", css)
+        self.assertIn(".readonly-note i,\n.readonly-note svg {", css)
+
+    def test_stat_card_icons_use_soft_tile_and_mobile_hides_only_name(self):
+        css = (ROOT / "app" / "static" / "css" / "ap_style.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(
+            css,
+            r"\.card-icon\s*\{[^}]*display:\s*inline-flex;[^}]*width:\s*40px;[^}]*height:\s*40px;",
+        )
+        self.assertIn(".card-icon svg {", css)
+        self.assertIn(".admin > span {", css)
+
+    def test_overview_table_uses_shared_admin_table_styles(self):
+        overview = (
+            self.TEMPLATE_DIR / "partials" / "admin_overview.html"
+        ).read_text(encoding="utf-8")
+        self.assertIn('<div class="admin-table-wrap">', overview)
+        self.assertIn('<table class="admin-table">', overview)
+        self.assertNotIn("table-container", overview)
+        admin_css = (
+            ROOT / "app" / "static" / "css" / "admin-portal.css"
+        ).read_text(encoding="utf-8")
+        self.assertIn(".admin-table td {", admin_css)
+        ap_style = (
+            ROOT / "app" / "static" / "css" / "ap_style.css"
+        ).read_text(encoding="utf-8")
+        for legacy in (".table-container", "\n.active {", "\n.pending {"):
+            self.assertNotIn(legacy, ap_style)
+
+    def test_admin_toolbar_controls_share_height_and_alignment(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(
+            css,
+            r"\.admin-search input\s*\{[^}]*height:\s*40px;[^}]*padding:\s*0 12px 0 38px;",
+        )
+        self.assertRegex(
+            css,
+            r"\.filter-pill\s*\{[^}]*display:\s*inline-flex;[^}]*min-height:\s*40px;[^}]*padding:\s*0 14px;",
+        )
+        self.assertRegex(
+            css,
+            r"\.admin-toolbar > \.result-count\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*min-height:\s*40px;",
+        )
+
+    def test_filter_counts_use_singular_and_plural_labels(self):
+        js = (ROOT / "app" / "static" / "js" / "admin-portal.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("dataset.filterSingular", js)
+        self.assertIn("dataset.filterPlural", js)
+        for partial in (
+            "admin_users.html",
+            "admin_healthcare.html",
+            "admin_emergency.html",
+        ):
+            with self.subTest(partial=partial):
+                text = (
+                    self.TEMPLATE_DIR / "partials" / partial
+                ).read_text(encoding="utf-8")
+                self.assertIn("admin-toolbar-search", text)
+                self.assertIn("data-filter-singular=", text)
+                self.assertIn("data-filter-plural=", text)
 
 
 if __name__ == "__main__":
