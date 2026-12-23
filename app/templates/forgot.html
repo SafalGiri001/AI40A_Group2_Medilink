@@ -3,6 +3,7 @@
 {% block title %}Forgot password | MediLink{% endblock %}
 
 {% block styles %}
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
 {% endblock %}
 
@@ -11,7 +12,7 @@
 {% block header %}{% include "partials/auth_header.html" %}{% endblock %}
 
 {% block content %}
-  <main class="page-shell auth-main">
+  <main class="page-shell auth-main auth-reset">
     <section class="login-card">
       <div class="card-badge"><i data-lucide="lock"></i></div>
       <h1 class="page-title">Forgot your password?</h1>
@@ -38,11 +39,11 @@
           <label for="email">Email address</label>
           <div class="input-box">
             <i data-lucide="mail"></i>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="Enter your email address" value="{{ email or '' }}" required>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="100" placeholder="Enter your email address" value="{{ email or '' }}" aria-describedby="msg"{% if error %} aria-invalid="true"{% endif %} required>
           </div>
         </div>
 
-        <p id="msg" class="error-msg form-error" role="alert"></p>
+        <p id="msg" class="error-msg form-error" role="alert">{{ error or "" }}</p>
 
         <button class="btn-submit" type="submit">Send reset link →</button>
       </form>

@@ -45,13 +45,23 @@ def create_doctor_app(csrf_enabled=False):
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
             ],
         )
     )
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map", "map")]))
+    app.register_blueprint(_stub_blueprint("calendar", [("/calendar", "index", "calendar")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
+    )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
@@ -81,10 +91,31 @@ def create_doctor_app(csrf_enabled=False):
     )
     app.register_blueprint(
         _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
                 ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
             ],
         )
     )

@@ -1,12 +1,18 @@
 import unittest
 from datetime import date
+from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 from flask import Blueprint, Flask
+from werkzeug.datastructures import FileStorage
 
 from app.extensions import csrf, limiter
+from app.models.user_model import UserModel
 from app.routes.profile_routes import ProfileRoutes
+from app.utils import profile_photos
+from app.utils.profile_photos import UploadError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +47,7 @@ def create_profile_app():
             [
                 ("/", "home"),
                 ("/about", "about"),
+                ("/contact", "contact"),
                 ("/privacy-policy", "privacy"),
                 ("/terms-of-use", "terms"),
                 ("/first-aid", "first_aid"),
@@ -48,7 +55,13 @@ def create_profile_app():
         )
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(_stub_blueprint("calendar", [("/calendar", "index")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("dashboard", [("/dashboard", "dashboard")]))
     app.register_blueprint(
         _stub_blueprint("prescriptions", [("/prescription-checker", "checker")])
@@ -64,12 +77,25 @@ def create_profile_app():
         _stub_blueprint("health_history", [("/health-history", "index")])
     )
     app.register_blueprint(
+        _stub_blueprint("medicine_reminder", [("/medicine-reminder", "index")])
+    )
+    app.register_blueprint(
         _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact"),
                 ("/emergency-support", "emergency_support"),
+                ("/emergencyfinder", "emergency_finder"),
                 ("/emergency-qr", "emergency_qr"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
+            "hospital",
+            [
+                ("/hospitalprofile", "profile"),
+                ("/hospitalprofile/<int:hospital_id>", "profile_by_id"),
             ],
         )
     )
@@ -233,6 +259,277 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn('name="email" value="not-an-email"', html)
         self.assertNotIn('value="None"', html)
         self.assertIn("Enter a valid email address.", html)
+
+
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 24
+WEBP_BYTES = b"RIFF" + (16).to_bytes(4, "little") + b"WEBP" + b"VP8 " + b"\x00" * 8
+
+
+class ProfilePhotoTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.controller = create_profile_app()
+        self.controller.vault_model = MagicMock()
+        self.controller.vault_model.health_profile_for_user.return_value = {}
+        self.client = self.app.test_client()
+        self.temp_dir = TemporaryDirectory()
+        self.photo_dir = Path(self.temp_dir.name)
+        self.dir_patch = patch("config.PROFILE_PHOTO_DIR", str(self.photo_dir))
+        self.dir_patch.start()
+
+    def tearDown(self):
+        self.dir_patch.stop()
+        self.temp_dir.cleanup()
+
+    def _log_in(self):
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["user_name"] = "Asha Rai"
+
+    def _payload(self, **overrides):
+        payload = {
+            "name": "Asha Rai",
+            "dob": "1998-04-12",
+            "email": "asha@example.com",
+            "phone": "+977 9812345678",
+            "address": "Lalitpur",
+            "allergies": "Penicillin",
+        }
+        payload.update(overrides)
+        return payload
+
+    def _write_photo(self, name, data=PNG_BYTES):
+        path = self.photo_dir / name
+        path.write_bytes(data)
+        return path
+
+    def test_profile_form_supports_picture_upload(self):
+        self._log_in()
+        self.controller.user_model.find_by_id = lambda user_id: {
+            **STORED_USER,
+            "profile_photo": None,
+        }
+
+        response = self.client.get("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('enctype="multipart/form-data"', html)
+        self.assertIn('type="file"', html)
+        self.assertIn('name="profile_photo"', html)
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', html)
+        self.assertIn("up to 2 MB", html)
+        self.assertIn("profile.js", html)
+        self.assertNotIn('name="remove_photo"', html)
+
+    def test_profile_with_photo_shows_previews_and_remove_option(self):
+        self._log_in()
+        self._write_photo("current.png")
+        self.controller.user_model.find_by_id = lambda user_id: {
+            **STORED_USER,
+            "profile_photo": "current.png",
+        }
+
+        response = self.client.get("/profile")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("/profile/photo?v=current.png", html)
+        self.assertIn('name="remove_photo"', html)
+        self.assertIn("account-avatar-image", html)
+        self.assertIn("user-avatar--image", html)
+
+    def test_valid_upload_stores_photo_and_replaces_old_one(self):
+        self._log_in()
+        self._write_photo("old.png")
+        self._write_photo("current.png")
+
+        with patch("app.controllers.profile_controller.UserModel") as user_model_class:
+            user_model = user_model_class.return_value
+            user_model.email_exists.return_value = False
+            user_model.replace_profile_photo.return_value = "old.png"
+
+            response = self.client.post(
+                "/profile",
+                data={
+                    **self._payload(),
+                    "profile_photo": (BytesIO(PNG_BYTES), "avatar.png"),
+                },
+                content_type="multipart/form-data",
+            )
+
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/profile", response.headers["Location"])
+            user_model.update_profile.assert_called_once_with(1)
+            replace_args = user_model.replace_profile_photo.call_args.args
+            self.assertEqual(replace_args[0], 1)
+            stored_name = replace_args[1]
+            self.assertTrue(stored_name.endswith(".png"))
+            self.assertEqual((self.photo_dir / stored_name).read_bytes(), PNG_BYTES)
+            self.assertFalse((self.photo_dir / "old.png").exists())
+
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user_photo"], stored_name)
+            self.assertEqual(session["user_name"], "Asha Rai")
+
+    def test_invalid_upload_is_rejected_without_saving_the_profile(self):
+        self._log_in()
+
+        with patch("app.controllers.profile_controller.UserModel") as user_model_class:
+            user_model = user_model_class.return_value
+            user_model.email_exists.return_value = False
+
+            response = self.client.post(
+                "/profile",
+                data={
+                    **self._payload(),
+                    "profile_photo": (BytesIO(b"not an image"), "avatar.png"),
+                },
+                content_type="multipart/form-data",
+            )
+
+            self.assertEqual(response.status_code, 400)
+            html = response.get_data(as_text=True)
+            self.assertIn("That file is not a real JPG, PNG or WebP image.", html)
+            user_model.update_profile.assert_not_called()
+            user_model.replace_profile_photo.assert_not_called()
+
+        self.assertEqual(list(self.photo_dir.iterdir()), [])
+
+    def test_remove_photo_clears_database_file_and_session(self):
+        self._log_in()
+        old_path = self._write_photo("old.png")
+        with self.client.session_transaction() as session:
+            session["user_photo"] = "old.png"
+
+        with patch("app.controllers.profile_controller.UserModel") as user_model_class:
+            user_model = user_model_class.return_value
+            user_model.email_exists.return_value = False
+            user_model.replace_profile_photo.return_value = "old.png"
+
+            response = self.client.post(
+                "/profile",
+                data=self._payload(remove_photo="1"),
+            )
+
+        self.assertEqual(response.status_code, 302)
+        user_model.update_profile.assert_called_once_with(1)
+        user_model.replace_profile_photo.assert_called_once_with(1, None)
+        self.assertFalse(old_path.exists())
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_photo", session)
+
+    def test_uploaded_photo_is_served_only_to_its_owner(self):
+        self._write_photo("avatar.jpg", JPEG_BYTES)
+        response = self.client.get("/profile/photo")
+        self.assertEqual(response.status_code, 404)
+
+        self._log_in()
+        self.controller.user_model.find_by_id = lambda user_id: {
+            **STORED_USER,
+            "profile_photo": "avatar.jpg",
+        }
+
+        response = self.client.get("/profile/photo")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, JPEG_BYTES)
+        self.assertEqual(response.mimetype, "image/jpeg")
+        self.assertIn("private", response.headers["Cache-Control"])
+        self.assertIn("no-cache", response.headers["Cache-Control"])
+
+        response.close()
+
+    def test_photo_route_returns_404_for_missing_photo(self):
+        self._log_in()
+        self.controller.user_model.find_by_id = lambda user_id: {
+            **STORED_USER,
+            "profile_photo": "missing.png",
+        }
+
+        response = self.client.get("/profile/photo")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_photo_validation_accepts_supported_image_formats(self):
+        cases = [
+            ("avatar.png", PNG_BYTES, "png"),
+            ("avatar.jpg", JPEG_BYTES, "jpg"),
+            ("avatar.jpeg", JPEG_BYTES, "jpg"),
+            ("avatar.webp", WEBP_BYTES, "webp"),
+        ]
+        for filename, data, expected in cases:
+            with self.subTest(filename=filename):
+                upload = FileStorage(stream=BytesIO(data), filename=filename)
+                content, extension = profile_photos.read_photo(upload)
+                self.assertEqual(content, data)
+                self.assertEqual(extension, expected)
+
+    def test_photo_validation_rejects_bad_files(self):
+        cases = [
+            ("avatar.gif", PNG_BYTES, "Only JPG, PNG and WebP images are accepted."),
+            ("avatar.png", JPEG_BYTES, "The file content does not match its extension."),
+            ("avatar.png", b"plain text", "That file is not a real JPG, PNG or WebP image."),
+            ("avatar.png", b"", "The uploaded image is empty."),
+        ]
+        for filename, data, message in cases:
+            with self.subTest(filename=filename, size=len(data)):
+                upload = FileStorage(stream=BytesIO(data), filename=filename)
+                with self.assertRaises(UploadError) as caught:
+                    profile_photos.read_photo(upload)
+                self.assertEqual(str(caught.exception), message)
+
+    def test_photo_validation_enforces_size_limit(self):
+        upload = FileStorage(
+            stream=BytesIO(PNG_BYTES + b"\x00" * (1024 * 1024)),
+            filename="avatar.png",
+        )
+        with patch("config.PROFILE_PHOTO_MAX_UPLOAD_MB", 1):
+            with self.assertRaises(UploadError) as caught:
+                profile_photos.read_photo(upload)
+
+        self.assertIn("MB or smaller", str(caught.exception))
+
+    def test_photo_path_rejects_outside_and_missing_files(self):
+        self._write_photo("inside.png")
+        outside = self.photo_dir.parent / "outside-profile.png"
+        outside.write_bytes(PNG_BYTES)
+        try:
+            self.assertIsNone(profile_photos.photo_path("../outside-profile.png"))
+            self.assertIsNone(profile_photos.photo_path("missing.png"))
+            self.assertIsNotNone(profile_photos.photo_path("inside.png"))
+        finally:
+            outside.unlink(missing_ok=True)
+
+    def test_replace_profile_photo_model_returns_previous_name(self):
+        calls = []
+
+        class FakeDatabase:
+            def fetch_one(self, query, params=None):
+                calls.append(("fetch", query, params))
+                return {"profile_photo": "old.png"}
+
+            def execute(self, query, params=None):
+                calls.append(("execute", query, params))
+
+            def close(self):
+                pass
+
+        user = UserModel()
+        with patch("app.models.user_model.Database", return_value=FakeDatabase()):
+            previous = user.replace_profile_photo(7, "new.png")
+
+        self.assertEqual(previous, "old.png")
+        self.assertEqual(user.profile_photo, "new.png")
+        self.assertEqual(calls[0], ("fetch", calls[0][1], (7,)))
+        self.assertIn("SELECT profile_photo", calls[0][1])
+        self.assertIn("UPDATE users SET profile_photo", calls[1][1])
+        self.assertEqual(calls[1][2], ("new.png", 7))
+
+    def test_from_db_reads_profile_photo(self):
+        user = UserModel.from_db({**STORED_USER, "profile_photo": "photo.png"})
+
+        self.assertEqual(user.profile_photo, "photo.png")
 
 
 if __name__ == "__main__":

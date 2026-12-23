@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set show_footer = false %}
+
+{% block title %}Something went wrong — MediLink{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/legal.css') }}" />
+{% endblock %}
+
+{% block body_class %}page-wrapper{% endblock %}
+
+{% block content %}
+    <main class="page-shell">
+      <article class="legal-card">
+        <div class="doc-badge">
+          <i data-lucide="server-crash" class="icon-sm" aria-hidden="true"></i>
+          <span>Error 500</span>
+        </div>
+
+        <h1 class="page-title">Something went wrong</h1>
+        <p class="doc-meta">An unexpected error occurred while loading this page. The problem has been logged.</p>
+
+        <div class="notice-box">
+          Please try again in a moment. If the problem continues, contact the MediLink team.
+        </div>
+
+        <div class="error-page-actions">
+          <a href="{{ url_for('pages.home') }}" class="btn-primary">Back to homepage</a>
+        </div>
+      </article>
+    </main>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    if (window.lucide) lucide.createIcons();
+  </script>
+{% endblock %}

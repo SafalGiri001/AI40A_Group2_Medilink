@@ -9,7 +9,17 @@ import secrets
 from datetime import timedelta
 from urllib.parse import urlencode
 
-from flask import flash, jsonify, redirect, render_template, request, session, url_for
+import pymysql
+from flask import (
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash
 
 import config
@@ -21,6 +31,7 @@ from app.models.auth_security_model import (
     hash_secret,
     utc_now,
 )
+from app.models.email_verification_model import EmailVerificationModel
 from app.models.user_model import UserModel
 from app.security import mark_session_active
 from app.services.email_service import (
@@ -28,25 +39,49 @@ from app.services.email_service import (
     send_mfa_code_email,
     send_password_reset_email,
 )
+from app.utils.mailer import Mailer
 
 auth_logger = logging.getLogger("medilink.auth")
 
 
-def _is_terms_accepted(value):
-    """Only real booleans or explicit true-like strings count as acceptance."""
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return value == 1
-    if isinstance(value, str):
-        return value.strip().lower() in ("true", "1", "yes", "on")
-    return False
-
-
 class AuthController(BaseController):
+    PENDING_USER_KEY = "pending_verify_user_id"
+    PENDING_EMAIL_KEY = "pending_verify_email"
+    VERIFY_ERROR_MESSAGES = {
+        "missing": "That code is no longer valid. Request a new code.",
+        "locked": "Too many wrong attempts. Request a new code.",
+        "expired": "That code has expired. Request a new code.",
+        "invalid": "Incorrect code. Check your email and try again.",
+    }
+
     def __init__(self):
         self.user_model = UserModel()
         self.auth_security_model = AuthSecurityModel()
+
+    def _remember_pending_verification(self, user_id, email):
+        session[self.PENDING_USER_KEY] = user_id
+        session[self.PENDING_EMAIL_KEY] = email
+
+    def _clear_pending_verification(self):
+        session.pop(self.PENDING_USER_KEY, None)
+        session.pop(self.PENDING_EMAIL_KEY, None)
+
+    def _send_verification_code(self, user_id, full_name, email):
+        """Issue a fresh code and send it. Raises when delivery fails."""
+        verification = EmailVerificationModel()
+        code = verification.issue_code(user_id)
+        Mailer.send_verification_code(email, full_name, code)
+
+    @staticmethod
+    def _is_terms_accepted(value):
+        """Only real booleans or explicit true-like strings count as acceptance."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, (int, float)):
+            return value == 1
+        if isinstance(value, str):
+            return value.strip().lower() in ("true", "1", "yes", "on")
+        return False
 
     @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def login(self):
@@ -87,6 +122,15 @@ class AuthController(BaseController):
             if user.get("mfa_enabled"):
                 return self._begin_mfa_login(user, request.form.get("remember"))
 
+            if not user.get("email_verified", 1):
+                self._remember_pending_verification(user["id"], user["email"])
+                return self.flash_and_redirect(
+                    "Please verify your email first. Enter the code we emailed you "
+                    "or request a new one.",
+                    "error",
+                    "auth.verify_email",
+                )
+
             session.clear()
             # Remembered logins get a persistent cookie; others last for the browser session.
             session.permanent = bool(request.form.get("remember"))
@@ -94,10 +138,13 @@ class AuthController(BaseController):
             session["user_name"] = user["name"]
             session["user_email"] = user["email"]
             session["role"] = user["role"]
+            session["user_photo"] = user.get("profile_photo") or ""
             mark_session_active()
             auth_logger.info(
                 "Login succeeded user_id=%s ip=%s", user["id"], request.remote_addr
             )
+            if user["role"] == "admin":
+                return redirect(url_for("admin.admin"))
             return redirect(url_for("dashboard.dashboard"))
 
         return render_template(
@@ -157,7 +204,7 @@ class AuthController(BaseController):
             "fullName", "email", "password", "confirmPassword"
         )
         email = email.lower()
-        terms_accepted = _is_terms_accepted(request.form.get("terms"))
+        terms_accepted = AuthController._is_terms_accepted(request.form.get("terms"))
 
         form_data = {"fullName": full_name, "email": email, "terms": terms_accepted}
 
@@ -170,7 +217,7 @@ class AuthController(BaseController):
         if errors:
             return render_template("signup.html", errors=errors, form=form_data), 400
 
-        user = UserModel(full_name, email, password, role="user")
+        user = UserModel(full_name, email, password, role="user", email_verified=False)
         if user.email_exists():
             return (
                 render_template(
@@ -182,9 +229,40 @@ class AuthController(BaseController):
                 409,
             )
 
-        user.save()
+        try:
+            user_id = user.save()
+        except pymysql.err.IntegrityError:
+            return (
+                render_template(
+                    "signup.html",
+                    errors={},
+                    form=form_data,
+                    duplicate="An account with this email already exists.",
+                ),
+                409,
+            )
 
-        return render_template("signup.html", errors={}, form={}, success=True)
+        try:
+            self._send_verification_code(user_id, full_name, email)
+        except Exception:
+            current_app.logger.exception(
+                "Could not send verification email to %s", email
+            )
+            user.delete_unverified_account(user_id)
+            return (
+                render_template(
+                    "signup.html",
+                    errors={
+                        "email": "We couldn't send the verification email. Please try again."
+                    },
+                    form=form_data,
+                ),
+                502,
+            )
+
+        self._remember_pending_verification(user_id, email)
+        flash(f"We sent a 6-digit verification code to {email}.", "success")
+        return redirect(url_for("auth.verify_email"))
 
     @limiter.limit(config.SIGNUP_RATE_LIMIT, methods=["POST"])
     def api_register(self):
@@ -192,11 +270,27 @@ class AuthController(BaseController):
         if not isinstance(data, dict):
             data = {}
 
-        full_name = str(data.get("fullName", "")).strip()
-        email = str(data.get("email", "")).strip().lower()
-        password = str(data.get("password", ""))
-        confirm_password = str(data.get("confirmPassword", ""))
-        terms_accepted = _is_terms_accepted(data.get("terms"))
+        raw_fields = {
+            "fullName": data.get("fullName", ""),
+            "email": data.get("email", ""),
+            "password": data.get("password", ""),
+            "confirmPassword": data.get("confirmPassword", ""),
+        }
+        field_errors = {}
+        for field in raw_fields:
+            value = raw_fields[field]
+            if value is None:
+                raw_fields[field] = ""
+            elif not isinstance(value, str):
+                field_errors[field] = "Please enter text for this field."
+        if field_errors:
+            return jsonify({"errors": field_errors}), 400
+
+        full_name = raw_fields["fullName"].strip()
+        email = raw_fields["email"].strip().lower()
+        password = raw_fields["password"]
+        confirm_password = raw_fields["confirmPassword"]
+        terms_accepted = AuthController._is_terms_accepted(data.get("terms"))
 
         errors = self.validate_registration(
             full_name, email, password, confirm_password
@@ -207,21 +301,123 @@ class AuthController(BaseController):
         if errors:
             return jsonify({"errors": errors}), 400
 
-        user = UserModel(full_name, email, password, role="user")
+        user = UserModel(full_name, email, password, role="user", email_verified=False)
         if user.email_exists():
             return jsonify(
                 {"errors": {"email": "An account with this email already exists."}}
             ), 409
 
-        user.save()
+        try:
+            user_id = user.save()
+        except pymysql.err.IntegrityError:
+            return jsonify(
+                {"errors": {"email": "An account with this email already exists."}}
+            ), 409
 
+        try:
+            self._send_verification_code(user_id, full_name, email)
+        except Exception:
+            current_app.logger.exception(
+                "Could not send verification email to %s", email
+            )
+            user.delete_unverified_account(user_id)
+            return jsonify(
+                {
+                    "errors": {
+                        "email": "We couldn't send the verification email. Please try again."
+                    }
+                }
+            ), 502
+
+        self._remember_pending_verification(user_id, email)
         return jsonify(
             {
-                "message": "Account created! Please log in.",
-                "redirect": url_for("auth.login"),
+                "message": f"We sent a 6-digit verification code to {email}.",
+                "redirect": url_for("auth.verify_email"),
             }
         ), 201
 
+    @limiter.limit(config.VERIFY_RATE_LIMIT, methods=["POST"])
+    def verify_email(self):
+        user_id = session.get(self.PENDING_USER_KEY)
+        email = session.get(self.PENDING_EMAIL_KEY)
+        if not user_id or not email:
+            return self.flash_and_redirect(
+                "Sign up first, then enter the code we email you.",
+                "error",
+                "auth.signup",
+            )
+
+        if request.method != "POST":
+            return render_template("verify-email.html", email=email, error="")
+
+        code = request.form.get("code", "").strip()
+        if not re.fullmatch(r"\d{6}", code):
+            return (
+                render_template(
+                    "verify-email.html",
+                    email=email,
+                    error="Enter the 6-digit code from your email.",
+                ),
+                400,
+            )
+
+        status = EmailVerificationModel().verify(user_id, code)
+        if status == "ok":
+            self._clear_pending_verification()
+            return self.flash_and_redirect(
+                "Email verified! You can log in now.", "success", "auth.login"
+            )
+
+        return (
+            render_template(
+                "verify-email.html",
+                email=email,
+                error=self.VERIFY_ERROR_MESSAGES.get(
+                    status,
+                    "That code could not be verified. Request a new one.",
+                ),
+            ),
+            400,
+        )
+
+    @limiter.limit(config.VERIFY_RATE_LIMIT, methods=["POST"])
+    def resend_verification(self):
+        user_id = session.get(self.PENDING_USER_KEY)
+        email = session.get(self.PENDING_EMAIL_KEY)
+        if not user_id or not email:
+            return self.flash_and_redirect(
+                "Sign up first to get a verification code.", "error", "auth.signup"
+            )
+
+        user = self.user_model.find_by("id", user_id)
+        if not user:
+            self._clear_pending_verification()
+            return self.flash_and_redirect(
+                "We couldn't find that account. Please sign up again.",
+                "error",
+                "auth.signup",
+            )
+        if user.get("email_verified", 1):
+            self._clear_pending_verification()
+            return self.flash_and_redirect(
+                "Your email is already verified.", "success", "auth.login"
+            )
+
+        try:
+            self._send_verification_code(user_id, user.get("name") or "", email)
+        except Exception:
+            current_app.logger.exception(
+                "Could not resend verification email to %s", email
+            )
+            flash(
+                "We couldn't send a new code right now. Please try again shortly.",
+                "error",
+            )
+            return redirect(url_for("auth.verify_email"))
+
+        flash(f"A new verification code was sent to {email}.", "success")
+        return redirect(url_for("auth.verify_email"))
 
     def _password_reset_url(self, raw_token):
         base_url = (config.PUBLIC_BASE_URL or request.url_root).rstrip("/")
@@ -547,12 +743,15 @@ class AuthController(BaseController):
         session["user_name"] = user["name"]
         session["user_email"] = user["email"]
         session["role"] = user["role"]
+        session["user_photo"] = user.get("profile_photo") or ""
         mark_session_active()
         auth_logger.info(
             "MFA verification succeeded user_id=%s ip=%s",
             user["id"],
             request.remote_addr,
         )
+        if user["role"] == "admin":
+            return redirect(url_for("admin.admin"))
         return redirect(url_for("dashboard.dashboard"))
 
     @limiter.limit(config.MFA_RATE_LIMIT, methods=["POST"])
@@ -580,5 +779,6 @@ class AuthController(BaseController):
             user, message="A new verification code has been sent to your email."
         )
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def reset_code(self):
         return redirect(url_for("auth.forgot_password"))

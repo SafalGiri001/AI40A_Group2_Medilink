@@ -41,25 +41,66 @@ def create_hospital_app(csrf_enabled=False):
     def logout():
         return "logout"
 
-    pages = Blueprint("pages", __name__)
-
-    @pages.get("/")
-    def home():
-        return "home"
-
-    emergency = Blueprint("emergency", __name__)
-
-    @emergency.get("/emergencyfinder")
-    def emergency_finder():
-        return "finder"
-
-    @emergency.get("/emergency-support")
-    def emergency_support():
-        return "emergency-support"
-
     app.register_blueprint(auth)
-    app.register_blueprint(pages)
-    app.register_blueprint(emergency)
+
+    def add_stub(name, routes):
+        bp = Blueprint(name, __name__)
+        for rule, endpoint, response in routes:
+            bp.add_url_rule(rule, endpoint, lambda response=response: response)
+        app.register_blueprint(bp)
+
+    add_stub(
+        "pages",
+        [
+            ("/", "home", "home"),
+            ("/about", "about", "about"),
+            ("/contact", "contact", "contact"),
+            ("/privacy-policy", "privacy", "privacy"),
+            ("/terms-of-use", "terms", "terms"),
+            ("/first-aid", "first_aid", "first-aid"),
+        ],
+    )
+    add_stub(
+        "emergency",
+        [
+            ("/emergency-contact", "emergency_contact", "emergency-contact"),
+            ("/emergency-support", "emergency_support", "emergency-support"),
+            ("/emergencyfinder", "emergency_finder", "emergency-finder"),
+            ("/emergency-qr", "emergency_qr", "emergency-qr"),
+        ],
+    )
+    add_stub(
+        "map",
+        [
+            ("/map", "facility_map", "map"),
+            ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+        ],
+    )
+    add_stub(
+        "doctors",
+        [
+            ("/doctors", "search", "doctors"),
+            ("/doctors/<int:doctor_id>", "doctor_detail", "doctor-detail"),
+        ],
+    )
+    add_stub(
+        "profile",
+        [
+            ("/profile", "profile", "profile"),
+            ("/profile/photo", "profile_photo", "profile-photo"),
+        ],
+    )
+    for name, rule, endpoint in (
+        ("calendar", "/calendar", "index"),
+        ("dashboard", "/dashboard", "dashboard"),
+        ("feedback", "/feedback", "index"),
+        ("health_history", "/health-history", "index"),
+        ("medicine_reminder", "/medicine-reminder", "index"),
+        ("prescriptions", "/prescription-checker", "checker"),
+        ("prescription_records", "/prescriptions", "dashboard"),
+        ("vault", "/vault", "vault"),
+    ):
+        add_stub(name, [(rule, endpoint, name)])
 
     hospital_routes = HospitalRoutes()
     hospital_routes.register()

@@ -42,10 +42,42 @@ class HospitalController(BaseController):
         )
         if hospital is None:
             abort(404)
+        if (hospital.get("facility_type") or "").strip().lower() == "pharmacy":
+            abort(404)
 
-        reviews = HospitalModel.get_reviews(
-            hospital["id"], self.get_current_user_id()
+        try:
+            reviews = HospitalModel.get_reviews(
+                hospital["id"], self.get_current_user_id()
+            )
+        except Exception:
+            reviews = []
+        own_review = next(
+            (review for review in reviews if review.get("is_own")), None
         )
+        review_average, review_count = self._summary(reviews)
+
+        return render_template(
+            "hospitalprofile.html",
+            hospital=hospital,
+            departments=hospital["departments"],
+            facilities=hospital["facilities"],
+            reviews=reviews,
+            own_review=own_review,
+            review_average=review_average,
+            review_count=review_count,
+        )
+
+    def trauma_profile(self, trauma_id):
+        hospital = HospitalModel.get_trauma_by_id(trauma_id)
+        if hospital is None:
+            abort(404)
+
+        try:
+            reviews = HospitalModel.get_reviews(
+                hospital["id"], self.get_current_user_id()
+            )
+        except Exception:
+            reviews = []
         own_review = next(
             (review for review in reviews if review.get("is_own")), None
         )

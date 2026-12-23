@@ -1,6 +1,33 @@
-<nav class="nav-links admin-nav" aria-label="Admin portal navigation">
-    <a href="{{ url_for('admin.admin') }}" class="nav-link{% if request.endpoint == 'admin.admin' %} active{% endif %}">Overview</a>
-    <a href="{{ url_for('admin.hospitals') }}" class="nav-link{% if request.endpoint == 'admin.hospitals' %} active{% endif %}">Hospitals &amp; Doctors</a>
-    <a href="{{ url_for('admin.users') }}" class="nav-link{% if request.endpoint == 'admin.users' %} active{% endif %}">Users &amp; Records</a>
-    <a href="{{ url_for('admin.emergency') }}" class="nav-link{% if request.endpoint == 'admin.emergency' %} active{% endif %}">Emergency &amp; QR</a>
+<nav class="admin-nav" aria-label="Admin console navigation">
+    <span class="admin-nav-label">Workspace</span>
+    <a href="{{ url_for('admin.admin') }}" class="admin-nav-link{% if active_tab == 'overview' %} active{% endif %}"{% if active_tab == 'overview' %} aria-current="page"{% endif %}>
+        <i data-lucide="layout-dashboard" aria-hidden="true"></i>
+        <span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('admin.healthcare') }}" class="admin-nav-link{% if active_tab == 'healthcare' %} active{% endif %}"{% if active_tab == 'healthcare' %} aria-current="page"{% endif %}>
+        <i data-lucide="hospital" aria-hidden="true"></i>
+        <span>Hospitals &amp; Doctors</span>
+    </a>
+    <a href="{{ url_for('admin.map') }}" class="admin-nav-link{% if active_tab == 'map' %} active{% endif %}"{% if active_tab == 'map' %} aria-current="page"{% endif %}>
+        <i data-lucide="map-pin" aria-hidden="true"></i>
+        <span>Map &amp; Navigation</span>
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="admin-nav-link{% if active_tab == 'users' %} active{% endif %}"{% if active_tab == 'users' %} aria-current="page"{% endif %}>
+        <i data-lucide="users" aria-hidden="true"></i>
+        <span>Users &amp; Records</span>
+    </a>
+    <a href="{{ url_for('admin.reviews') }}" class="admin-nav-link{% if active_tab == 'reviews' %} active{% endif %}"{% if active_tab == 'reviews' %} aria-current="page"{% endif %}>
+        <i data-lucide="message-square-text" aria-hidden="true"></i>
+        <span>Reviews &amp; Feedback</span>
+    </a>
+    <a href="{{ url_for('admin.emergency') }}" class="admin-nav-link{% if active_tab == 'emergency' %} active{% endif %}"{% if active_tab == 'emergency' %} aria-current="page"{% endif %}>
+        <i data-lucide="siren" aria-hidden="true"></i>
+        <span>Emergency &amp; QR</span>
+    </a>
+
+    <span class="admin-nav-label">Account</span>
+    <a href="{{ url_for('admin.profile') }}" class="admin-nav-link{% if active_tab == 'profile' %} active{% endif %}"{% if active_tab == 'profile' %} aria-current="page"{% endif %}>
+        <i data-lucide="user-cog" aria-hidden="true"></i>
+        <span>Admin Profile</span>
+    </a>
 </nav>

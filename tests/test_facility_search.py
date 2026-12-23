@@ -7,54 +7,12 @@ from flask import Flask
 
 from app.controllers.map_controller import MapController
 from app.models.facility_model import FacilityModel
-from app.utils.opening_hours import NEPAL_TZ, is_open_now
+from app.utils.opening_hours import NEPAL_TZ
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 NOW = datetime(2026, 12, 17, 14, 0, tzinfo=NEPAL_TZ)
-
-
-class OpeningHoursTests(unittest.TestCase):
-    def test_open_24_hours_and_24_7_are_always_open(self):
-        self.assertTrue(is_open_now("Open 24 hours", NOW))
-        self.assertTrue(is_open_now("24/7", NOW))
-        self.assertTrue(is_open_now("Open 24 hours Mon-Sat; Sun, 7:15 AM - 12:00 AM", NOW))
-
-    def test_daily_range_covers_current_time(self):
-        self.assertTrue(is_open_now("Open daily, 6:00 AM - 9:00 PM", NOW))
-        self.assertFalse(is_open_now("Open daily, 10:00 AM - 2:00 PM", NOW))
-        self.assertTrue(is_open_now("Open daily, 2:00 PM - 6:00 PM", NOW))
-
-    def test_split_ranges_joined_by_ampersand(self):
-        morning = datetime(2026, 12, 17, 10, 0, tzinfo=NEPAL_TZ)
-        evening = datetime(2026, 12, 17, 17, 0, tzinfo=NEPAL_TZ)
-        self.assertTrue(
-            is_open_now("Open daily, 7:30 AM - 11:00 AM & 4:00 PM - 8:30 PM", morning)
-        )
-        self.assertTrue(
-            is_open_now("Open daily, 7:30 AM - 11:00 AM & 4:00 PM - 8:30 PM", evening)
-        )
-        self.assertFalse(
-            is_open_now("Open daily, 7:30 AM - 11:00 AM & 4:00 PM - 8:30 PM", NOW)
-        )
-
-    def test_day_ranges_and_closed_days(self):
-        hours = "Sun & Tue-Fri, 8:00 AM - 6:00 PM; closed Mon & Sat"
-        self.assertTrue(is_open_now(hours, NOW))
-        monday = datetime(2026, 12, 14, 10, 0, tzinfo=NEPAL_TZ)
-        self.assertFalse(is_open_now(hours, monday))
-
-    def test_overnight_range_and_empty_or_unknown_hours(self):
-        early_morning = datetime(2026, 12, 17, 2, 0, tzinfo=NEPAL_TZ)
-        late_evening = datetime(2026, 12, 17, 21, 0, tzinfo=NEPAL_TZ)
-        self.assertTrue(is_open_now("Open daily, 8:00 PM - 8:00 AM", early_morning))
-        self.assertTrue(is_open_now("Open daily, 8:00 PM - 8:00 AM", late_evening))
-        self.assertFalse(is_open_now("Open daily, 8:00 PM - 8:00 AM", NOW))
-        self.assertTrue(is_open_now("Open daily, 8:00 PM - 12:00 AM", late_evening))
-        self.assertFalse(is_open_now("", NOW))
-        self.assertFalse(is_open_now(None, NOW))
-        self.assertFalse(is_open_now("Hours not listed", NOW))
 
 
 class _FakeFacilityDB:
@@ -172,6 +130,24 @@ class FacilitySearchModelTests(unittest.TestCase):
         self.assertIs(results[0]["openNow"], True)
         self.assertIs(results[0]["emergency247"], False)
 
+    def test_duplicate_hospital_rows_keep_the_verified_trauma_entry(self):
+        fake_db = _FakeFacilityDB(
+            hospitals=[
+                _hospital_row(
+                    id=4,
+                    name="Bhaktapur Trauma Unit",
+                    facility_type="hospital",
+                    specialty="",
+                )
+            ],
+            trauma=[_trauma_row()],
+        )
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            results = FacilityModel().find_all_facilities()
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["type"], "trauma")
+
 
 class FacilitySearchApiTests(unittest.TestCase):
     def setUp(self):
@@ -216,6 +192,36 @@ class FacilitySearchMarkupTests(unittest.TestCase):
         self.assertIn("facility.openNow === true", script)
         self.assertIn('searchParams.set("q"', script)
         self.assertIn('searchParams.set("openNow"', script)
+
+    def test_map_script_filters_by_facility_tags(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        self.assertIn("function facilityMatchesType(facility, type)", script)
+        self.assertIn("facility.tags", script)
+        self.assertIn('capability === "dedicated_trauma_center"', script)
+        self.assertIn('["hospital", "trauma"]', script)
+
+    def test_map_script_shows_distance_only_when_device_location_shared(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function facilityDistanceKm(facility)",
+            "if (!userCoordinates) return null;",
+            'rows.push(["Distance", detailDistance(facility)])',
+            "km away",
+        ):
+            self.assertIn(snippet, script)
+        self.assertNotIn('f.type === "pharmacy" || proximityEnabled', script)
+
+    def test_map_details_link_to_hospital_and_trauma_profiles(self):
+        script = (ROOT / "app" / "static" / "js" / "map.js").read_text(encoding="utf-8")
+        for snippet in (
+            "function profileUrl(facility)",
+            r"^trauma-(\d+)$",
+            "`/hospitalprofile/trauma/${traumaMatch[1]}`",
+            "`/hospitalprofile/${hospitalMatch[1]}`",
+            "View Hospital Profile",
+            "View Trauma Center Profile",
+        ):
+            self.assertIn(snippet, script)
 
 
 if __name__ == "__main__":

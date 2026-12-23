@@ -22,6 +22,8 @@ class UserModel(BaseModel):
         phone=None,
         address=None,
         allergies=None,
+        profile_photo=None,
+        email_verified=True,
     ):
         self.name = name
         self.email = email
@@ -31,6 +33,8 @@ class UserModel(BaseModel):
         self.phone = phone
         self.address = address
         self.allergies = allergies
+        self.profile_photo = profile_photo
+        self.email_verified = email_verified
 
         if password:
             self.set_password(password)
@@ -44,17 +48,6 @@ class UserModel(BaseModel):
         if self.__password is None:
             return False
         return check_password_hash(self.__password, plain_password)
-
-    def change_password(self, user_id, new_password):
-        """Replace a user's stored password with a fresh hash."""
-        db = Database()
-        try:
-            db.execute(
-                "UPDATE users SET password=%s WHERE id=%s",
-                (generate_password_hash(new_password), user_id),
-            )
-        finally:
-            db.close()
 
     def set_mfa_enabled(self, user_id, enabled):
         """Turn optional email two-step verification on or off."""
@@ -71,16 +64,37 @@ class UserModel(BaseModel):
         """Insert this user and the patient record linked to it."""
         db = Database()
         try:
-            user_id = db.execute(
-                "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
-                (self.name, self.email, self.__password, self.role),
-            )
-            db.execute(
-                "INSERT INTO patients (user_id, patient_code, full_name, email) "
-                "VALUES (%s, %s, %s, %s)",
-                (user_id, f"ML-{user_id:05d}", self.name, self.email),
-            )
+            with db.transaction():
+                user_id = db.execute(
+                    "INSERT INTO users (name, email, password, role, email_verified) "
+                    "VALUES (%s, %s, %s, %s, %s)",
+                    (
+                        self.name,
+                        self.email,
+                        self.__password,
+                        self.role,
+                        1 if self.email_verified else 0,
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO patients (user_id, patient_code, full_name, email) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (user_id, f"ML-{user_id:05d}", self.name, self.email),
+                )
             return user_id
+        finally:
+            db.close()
+
+    def delete_unverified_account(self, user_id):
+        """Remove a signup that could not be verified (used when emailing fails)."""
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute("DELETE FROM patients WHERE user_id = %s", (user_id,))
+                db.execute(
+                    "DELETE FROM users WHERE id = %s AND email_verified = 0",
+                    (user_id,),
+                )
         finally:
             db.close()
 
@@ -149,6 +163,49 @@ class UserModel(BaseModel):
                     "VALUES (%s, %s) ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
                     (user_id, allergies),
                 )
+        finally:
+            db.close()
+
+    def replace_profile_photo(self, user_id, stored_name):
+        """Set or clear the user's photo and return the previously stored name."""
+        db = Database()
+        try:
+            row = db.fetch_one(
+                "SELECT profile_photo FROM users WHERE id = %s", (user_id,)
+            )
+            previous = row.get("profile_photo") if row else None
+            db.execute(
+                "UPDATE users SET profile_photo = %s WHERE id = %s",
+                (stored_name, user_id),
+            )
+            self.profile_photo = stored_name
+            return previous
+        finally:
+            db.close()
+
+    def change_password(self, user_id, plain_password):
+        """Store a new hashed password for an existing user."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET password=%s WHERE id=%s",
+                (generate_password_hash(plain_password), user_id),
+            )
+        finally:
+            db.close()
+
+    def update_password(self, user_id, plain_password):
+        """Alias kept for the password reset flow."""
+        return self.change_password(user_id, plain_password)
+
+    def update_account(self, user_id, name, email):
+        """Update account name and email (used by the admin profile page)."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET name=%s, email=%s WHERE id=%s",
+                (name, email, user_id),
+            )
         finally:
             db.close()
 
@@ -267,6 +324,7 @@ class UserModel(BaseModel):
         user.phone = data.get("phone")
         user.address = data.get("address")
         user.allergies = data.get("allergies") or ""
+        user.profile_photo = data.get("profile_photo") or None
         return user
 
     def __str__(self):

@@ -73,6 +73,8 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
         ("health_history", "record_type"),
+        ("medicine_reminders", "medicine_name"),
+        ("medicine_reminder_logs", "action"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -275,7 +277,9 @@ class Database:
                     address VARCHAR(255) NULL,
                     allergies TEXT NULL,
                     mfa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+                    profile_photo VARCHAR(255) NULL,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
+                    email_verified TINYINT(1) NOT NULL DEFAULT 1,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
@@ -289,7 +293,9 @@ class Database:
                     "address": "VARCHAR(255) NULL",
                     "allergies": "TEXT NULL",
                     "mfa_enabled": "TINYINT(1) NOT NULL DEFAULT 0",
+                    "profile_photo": "VARCHAR(255) NULL",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
+                    "email_verified": "TINYINT(1) NOT NULL DEFAULT 1",
                 },
             )
             allergies_column = db.fetch_one(
@@ -330,6 +336,41 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS email_verification_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(64) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    purpose VARCHAR(20) NOT NULL DEFAULT 'signup',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_email_verification_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_email_verification_user (user_id)
+                )
+            """)
+            cls._ensure_columns(
+                db,
+                "email_verification_codes",
+                {"purpose": "VARCHAR(20) NOT NULL DEFAULT 'signup'"},
+            )
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS password_reset_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(255) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_password_reset_codes_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_password_reset_codes_user (user_id, used_at, expires_at)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT DEFAULT NULL,
@@ -366,6 +407,7 @@ class Database:
                     overview TEXT NULL,
                     city VARCHAR(100) NOT NULL DEFAULT 'Kathmandu',
                     specialty VARCHAR(255) DEFAULT NULL,
+                    photo VARCHAR(255) DEFAULT NULL,
                     latitude DECIMAL(10, 7) NOT NULL,
                     longitude DECIMAL(10, 7) NOT NULL,
                     hours_badge VARCHAR(100) NOT NULL DEFAULT 'Hours not confirmed',
@@ -383,7 +425,10 @@ class Database:
             cls._ensure_columns(
                 db,
                 "hospitals",
-                {"specialty": "VARCHAR(255) DEFAULT NULL"},
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
 
             cls._seed_hospitals(db)
@@ -537,6 +582,22 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NULL,
+                    name VARCHAR(100) NOT NULL,
+                    email VARCHAR(120) NOT NULL DEFAULT '',
+                    category VARCHAR(60) NOT NULL DEFAULT 'General',
+                    subject VARCHAR(180) NOT NULL DEFAULT '',
+                    message TEXT NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'new',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_feedback_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE SET NULL
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS doctor_slots (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     doctor_id INT NOT NULL,
@@ -584,6 +645,29 @@ class Database:
                         REFERENCES doctors (id) ON DELETE CASCADE,
                     CONSTRAINT fk_appointments_slot FOREIGN KEY (slot_id)
                         REFERENCES doctor_slots (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS calendar_events (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    event_type VARCHAR(20) NOT NULL DEFAULT 'appointment',
+                    title VARCHAR(120) NOT NULL,
+                    category VARCHAR(60) NOT NULL DEFAULT '',
+                    event_date DATE NOT NULL,
+                    start_time VARCHAR(10) NOT NULL DEFAULT '09:00',
+                    end_time VARCHAR(10) DEFAULT NULL,
+                    provider VARCHAR(120) NOT NULL DEFAULT '',
+                    location VARCHAR(180) NOT NULL DEFAULT '',
+                    reminder VARCHAR(60) NOT NULL DEFAULT '',
+                    notes TEXT,
+                    status VARCHAR(30) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_calendar_events_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_calendar_events_user_date (user_id, event_date)
                 )
             """)
 
@@ -831,6 +915,62 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    group_code VARCHAR(30) NOT NULL DEFAULT '',
+                    category VARCHAR(20) NOT NULL DEFAULT 'direct',
+                    status VARCHAR(40) NOT NULL DEFAULT 'In progress',
+                    message VARCHAR(500) NOT NULL,
+                    link VARCHAR(255) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    read_at TIMESTAMP NULL DEFAULT NULL,
+                    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_notifications_user_created (user_id, created_at),
+                    KEY idx_notifications_user_read (user_id, read_at)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminders (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    reminder_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_reminders_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_medicine_reminders_user_time (user_id, reminder_time)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminder_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    reminder_id INT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    scheduled_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    action VARCHAR(20) NOT NULL,
+                    scheduled_date DATE NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_logs_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_medicine_logs_reminder FOREIGN KEY (reminder_id)
+                        REFERENCES medicine_reminders (id) ON DELETE SET NULL,
+                    UNIQUE KEY uq_medicine_log_reminder_day (reminder_id, scheduled_date),
+                    KEY idx_medicine_logs_user_date (user_id, scheduled_date, logged_at)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS conflict_overrides (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT NOT NULL,
@@ -890,6 +1030,26 @@ class Database:
                 return
             Database._ensure_columns(
                 db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS
+            )
+        finally:
+            if owns_connection:
+                db.close()
+
+    @staticmethod
+    def ensure_hospital_columns(db=None):
+        owns_connection = db is None
+        if owns_connection:
+            db = Database()
+        try:
+            if not Database._table_exists(db, "hospitals"):
+                return
+            Database._ensure_columns(
+                db,
+                "hospitals",
+                {
+                    "specialty": "VARCHAR(255) DEFAULT NULL",
+                    "photo": "VARCHAR(255) DEFAULT NULL",
+                },
             )
         finally:
             if owns_connection:

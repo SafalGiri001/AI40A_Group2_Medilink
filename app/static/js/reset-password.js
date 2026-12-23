@@ -50,9 +50,10 @@ if (resetForm) {
       const show = input.type === "password";
       input.type = show ? "text" : "password";
       button.classList.toggle("on", show);
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
       if (window.lucide) {
         button.innerHTML = '<i data-lucide="' + (show ? "eye" : "eye-off") + '"></i>';
-        lucide.createIcons();
+        window.lucide.createIcons();
       }
     });
   });

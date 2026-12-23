@@ -1,7 +1,8 @@
-from flask import abort, render_template
+from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from app.controllers.base_controller import BaseController
 from app.models.database import Database
+from app.models.feedback_model import FeedbackModel
 
 
 class PagesController(BaseController):
@@ -10,6 +11,26 @@ class PagesController(BaseController):
 
     def about(self):
         return render_template("about.html")
+
+    def submit_feedback(self):
+        name = request.form.get("name", "").strip() or session.get("user_name", "")
+        email = request.form.get("email", "").strip() or session.get("user_email", "")
+        _, error = FeedbackModel().create(
+            session.get("user_id"),
+            name,
+            email,
+            request.form.get("category", "General"),
+            request.form.get("subject", ""),
+            request.form.get("message", ""),
+        )
+        if error:
+            flash(error, "error")
+        else:
+            flash("Thank you! Your feedback has been sent to the MediLink team.", "success")
+        return redirect(url_for("pages.about") + "#contact")
+
+    def contact(self):
+        return render_template("contact.html")
 
     def privacy(self):
         return render_template("privacy-policy.html")

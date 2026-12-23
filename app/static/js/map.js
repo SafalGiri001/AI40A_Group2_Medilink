@@ -118,10 +118,18 @@
     }
   }
 
+  function parseCoordinate(value) {
+    if (value === null || value === undefined || value === "") return null;
+    const coordinate = Number(value);
+    return Number.isFinite(coordinate) ? coordinate : null;
+  }
+
   async function loadFacilities() {
     const params = new URLSearchParams(window.location.search);
     const requestedType = params.get("type");
     const requestedCity = params.get("city");
+    const requestedLatitude = parseCoordinate(params.get("lat"));
+    const requestedLongitude = parseCoordinate(params.get("lng"));
     setActiveFilter(FACILITY_TYPES.includes(requestedType) ? requestedType : "all", false);
     setActiveCity(requestedCity, false);
     setSearchQuery(params.get("q") || "", false);
@@ -146,6 +154,18 @@
     }
 
     renderMapAndList();
+
+    const focusId = params.get("facility");
+    if (focusId) {
+      focusFacility(focusId);
+    } else {
+      const target = findRequestedFacility(
+        requestedLatitude,
+        requestedLongitude,
+        params.get("q") || ""
+      );
+      if (target) focusFacility(target.id);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -161,12 +181,19 @@
     const hours =
       center.hours_badge ||
       (center.emergency_24_7 ? "24/7 Emergency" : "Not 24/7");
+    const tags =
+      Array.isArray(center.tags) && center.tags.length
+        ? center.tags
+        : capability === "dedicated_trauma_center"
+        ? ["trauma"]
+        : ["hospital", "trauma"];
     return {
       id: `trauma-${center.id}`,
       name: center.name,
       facilityType: center.facility_type || "hospital",
       type: "trauma",
       typeLabel: "Trauma Center",
+      tags: tags,
       address: center.address,
       city: center.city || "",
       phone: center.phone,
@@ -214,7 +241,10 @@
   // browser refuses or cannot provide one.
   function locateForTraumaSearch() {
     return getUserLocation()
-      .then((coords) => ({ coords, fallbackReason: "" }))
+      .then((coords) => {
+        userCoordinates = coords;
+        return { coords, fallbackReason: "" };
+      })
       .catch((error) => ({
         coords: DEFAULT_CITY,
         fallbackReason:
@@ -299,6 +329,9 @@
   const radiusText = document.getElementById("radiusText");
   const facilityList = document.getElementById("facilityList");
   const facilityCount = document.getElementById("facilityCount");
+  const mapLiveSummary = document.getElementById("mapLiveSummary");
+  const mapLiveUpdated = document.getElementById("mapLiveUpdated");
+  const mapLivePulse = document.getElementById("mapLivePulse");
   const proximityToggle = document.getElementById("proximityToggle");
   const proximityStatus = document.getElementById("proximityStatus");
   const traumaStatus = document.getElementById("traumaStatus");
@@ -528,11 +561,17 @@
   // ---------------------------------------------------------------------------
   // US13 — Proximity filter: geolocation, radius and nearby sorting.
   // ---------------------------------------------------------------------------
+  function facilityMatchesType(facility, type) {
+    if (type === "all") return true;
+    const tags = Array.isArray(facility.tags) ? facility.tags : [facility.type];
+    return tags.includes(type);
+  }
+
   function getVisibleFacilities() {
     let visible =
       activeFilter === "all"
         ? [...facilities]
-        : facilities.filter((facility) => facility.type === activeFilter);
+        : facilities.filter((facility) => facilityMatchesType(facility, activeFilter));
 
     if (activeCity) {
       visible = visible.filter(
@@ -576,6 +615,44 @@
     }
 
     return visible;
+  }
+
+  function nepalTimeLabel() {
+    try {
+      return new Date().toLocaleTimeString("en-US", {
+        timeZone: "Asia/Kathmandu",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    } catch (error) {
+      return new Date().toLocaleTimeString();
+    }
+  }
+
+  function updateLiveStatus(filtered) {
+    if (!mapLiveSummary) return;
+    const total = facilities.length;
+    const openTotal = facilities.filter((facility) => facility.openNow === true).length;
+    const openShown = filtered.filter((facility) => facility.openNow === true).length;
+
+    if (!total) {
+      mapLiveSummary.textContent = facilitiesLoadFailed
+        ? "Live status is unavailable because facilities could not be loaded."
+        : "No facilities are available to check right now.";
+      mapLivePulse?.classList.add("is-closed");
+    } else if (!filtered.length) {
+      mapLiveSummary.textContent = `No facilities match the current filters · ${openTotal} of ${total} open overall`;
+      mapLivePulse?.classList.toggle("is-closed", openTotal === 0);
+    } else {
+      mapLiveSummary.textContent = `${openShown} of ${filtered.length} ${
+        filtered.length === 1 ? "facility" : "facilities"
+      } shown open now · ${filtered.length - openShown} closed`;
+      mapLivePulse?.classList.toggle("is-closed", openShown === 0);
+    }
+
+    if (mapLiveUpdated) {
+      mapLiveUpdated.textContent = `Checked at ${nepalTimeLabel()} NPT`;
+    }
   }
 
   function updateProximityStatus(count) {
@@ -685,6 +762,38 @@
     return `https://www.google.com/maps/dir/?${params}`;
   }
 
+  function profileUrl(facility) {
+    if (!facility || facility.type === "pharmacy") return null;
+    const id = String(facility.id || "");
+    const traumaMatch = /^trauma-(\d+)$/.exec(id);
+    if (traumaMatch) return `/hospitalprofile/trauma/${traumaMatch[1]}`;
+    const hospitalMatch = /^hospital-(\d+)$/.exec(id);
+    return hospitalMatch ? `/hospitalprofile/${hospitalMatch[1]}` : null;
+  }
+
+  function facilityDistanceKm(facility) {
+    if (!userCoordinates) return null;
+    if (
+      typeof facility.lat !== "number" ||
+      typeof facility.lng !== "number"
+    ) {
+      return null;
+    }
+    return haversineKm(
+      userCoordinates.latitude,
+      userCoordinates.longitude,
+      facility.lat,
+      facility.lng
+    );
+  }
+
+  function detailDistance(facility) {
+    const distance = facilityDistanceKm(facility);
+    return typeof distance === "number"
+      ? `${distance.toFixed(1)} km`
+      : "Not available";
+  }
+
   function detailRows(facility) {
     const rows = [
       ["Address", detailValue(facility.address)],
@@ -707,14 +816,12 @@
         [
           "Last verified",
           detailValue(facility.lastVerified || "Not available"),
-        ],
-        [
-          "Distance",
-          typeof facility.distanceKm === "number"
-            ? `${facility.distanceKm.toFixed(1)} km`
-            : "Not available",
         ]
       );
+    }
+
+    if (facilityDistanceKm(facility) !== null) {
+      rows.push(["Distance", detailDistance(facility)]);
     }
 
     return rows
@@ -732,10 +839,22 @@
   function renderDetails(facility) {
     const hasActiveRoute =
       routeFacility && String(routeFacility.id) === String(facility.id);
+    const profileHref = profileUrl(facility);
+    const profileLabel =
+      facility.type === "trauma"
+        ? "View Trauma Center Profile"
+        : "View Hospital Profile";
+    const isOpen = facility.openNow === true;
 
     detailContent.innerHTML = `
       <div class="detail-content">
-        <span class="badge-${escapeHtml(facility.type)}">${escapeHtml(facility.typeLabel)}</span>
+        <div class="detail-badge-row">
+          <span class="badge-${escapeHtml(facility.type)}">${escapeHtml(facility.typeLabel)}</span>
+          <span class="detail-live-status ${isOpen ? "is-open" : "is-closed"}">
+            <span class="live-dot ${isOpen ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+            ${isOpen ? "Open now" : "Closed now"}
+          </span>
+        </div>
         <h2 class="detail-title">${escapeHtml(facility.name)}</h2>
         <p class="detail-specialty">${escapeHtml(facility.specialty)}</p>
 
@@ -747,7 +866,7 @@
           <div class="detail-route-summary">
             <div class="detail-route-head">
               <span id="detailRouteMeta" class="detail-route-meta"></span>
-              <button type="button" class="btn-secondary-sm" id="clearRouteDetailBtn">Clear Route</button>
+              <button type="button" class="btn-outline-sm" id="clearRouteDetailBtn">Clear Route</button>
             </div>
             <div id="detailRouteModes" class="route-mode-chips" role="group" aria-label="Travel mode"></div>
           </div>
@@ -761,13 +880,18 @@
               ? `<a href="${navigationUrl(facility)}" target="_blank" rel="noopener noreferrer" class="btn-emergency-sm">Start Navigation</a>`
               : ""
           }
+          ${
+            profileHref
+              ? `<a href="${profileHref}" class="btn-outline-sm">${profileLabel}</a>`
+              : ""
+          }
           <button type="button" class="btn-primary-sm" id="directionsBtn">Directions</button>
           ${
             facility.phone
-              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-secondary-sm">Call Facility</a>`
+              ? `<a href="tel:${facility.phone.replace(/[^+\d]/g, "")}" class="btn-outline-sm">Call Facility</a>`
               : ""
           }
-          <button type="button" class="btn-secondary-sm" id="centerPinBtn">Center on Pin</button>
+          <button type="button" class="btn-outline-sm" id="centerPinBtn">Center on Pin</button>
         </div>
       </div>
     `;
@@ -804,6 +928,34 @@
     });
   }
 
+  function findRequestedFacility(latitude, longitude, query) {
+    const needle = query.trim().toLowerCase();
+    const named = needle
+      ? facilities.filter((facility) => facility.name.trim().toLowerCase() === needle)
+      : [];
+
+    if (latitude !== null && longitude !== null) {
+      const pool = named.length ? named : facilities;
+      const byCoordinates = pool.find(
+        (facility) =>
+          Number.isFinite(facility.lat) &&
+          Number.isFinite(facility.lng) &&
+          Math.abs(facility.lat - latitude) < 0.0005 &&
+          Math.abs(facility.lng - longitude) < 0.0005
+      );
+      if (byCoordinates) return byCoordinates;
+    }
+
+    if (named.length) return named[0];
+
+    if (needle) {
+      const visible = getVisibleFacilities();
+      if (visible.length === 1) return visible[0];
+    }
+
+    return null;
+  }
+
   function createFacilityMarker(f) {
     const iconName = markerIcons[f.type] || "cross";
     return L.divIcon({
@@ -819,11 +971,13 @@
     markerLayers = [];
 
     const filtered = getVisibleFacilities();
+    facilityList.setAttribute("aria-busy", "false");
     facilityCount.textContent = `${filtered.length} ${
       filtered.length === 1 ? "facility" : "facilities"
     } shown`;
     facilityList.innerHTML = "";
     updateProximityStatus(filtered.length);
+    updateLiveStatus(filtered);
 
     if (filtered.length === 0) {
       facilityList.innerHTML = facilitiesLoadFailed
@@ -842,13 +996,7 @@
     }
 
     filtered.forEach((f) => {
-      const distanceKm =
-        typeof f.distanceKm === "number"
-          ? f.distanceKm
-          : userCoordinates
-          ? haversineKm(userCoordinates.latitude, userCoordinates.longitude, f.lat, f.lng)
-          : null;
-      const showDistance = f.type === "trauma" || proximityEnabled;
+      const distanceKm = facilityDistanceKm(f);
 
       const pin = L.marker([f.lat, f.lng], {
         icon: createFacilityMarker(f),
@@ -861,6 +1009,7 @@
       pin.on("click", () => focusFacility(f.id));
       markerLayers.push(pin);
 
+      const isOpen = f.openNow === true;
       const item = document.createElement("button");
       item.type = "button";
       item.className = "facility-item";
@@ -873,8 +1022,14 @@
         </div>
         <div class="facility-name">${escapeHtml(f.name)}</div>
         <div class="facility-address">${escapeHtml(f.address)}</div>
+        <div class="facility-status-row">
+          <span class="facility-status ${isOpen ? "is-open" : "is-closed"}">
+            <span class="live-dot ${isOpen ? "is-open" : "is-closed"}" aria-hidden="true"></span>
+            ${isOpen ? "Open now" : "Closed now"}
+          </span>
+        </div>
         ${
-          showDistance && distanceKm !== null
+          distanceKm !== null
             ? `<div class="facility-distance"><i data-lucide="navigation" aria-hidden="true"></i>${distanceKm.toFixed(1)} km away</div>`
             : ""
         }

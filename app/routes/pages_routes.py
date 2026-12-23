@@ -12,6 +12,13 @@ class PagesRoutes:
         self.bp.add_url_rule("/home", "home_page", self.controller.home)
         self.bp.add_url_rule("/homepage", "homepage", self.controller.home)
         self.bp.add_url_rule("/about", "about", self.controller.about)
+        self.bp.add_url_rule(
+            "/feedback",
+            "submit_feedback",
+            self.controller.submit_feedback,
+            methods=["POST"],
+        )
+        self.bp.add_url_rule("/contact", "contact", self.controller.contact)
         self.bp.add_url_rule("/privacy-policy", "privacy", self.controller.privacy)
         self.bp.add_url_rule("/terms-of-use", "terms", self.controller.terms)
 

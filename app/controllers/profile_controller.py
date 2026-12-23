@@ -2,12 +2,24 @@ import logging
 from datetime import date
 from re import fullmatch
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import (
+    abort,
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    session,
+    url_for,
+)
 from werkzeug.security import check_password_hash
 
+import config
 from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
+from app.utils import profile_photos
+from app.utils.profile_photos import UploadError
 
 auth_logger = logging.getLogger("medilink.auth")
 
@@ -29,14 +41,25 @@ class ProfileController(BaseController):
         if request.method == "POST":
             profile = self._profile_from_form()
             errors = self._validate(profile)
+
+            upload = request.files.get("profile_photo")
+            has_upload = bool(upload and (upload.filename or "").strip())
+            photo_data = None
+            photo_extension = None
+            if has_upload:
+                try:
+                    photo_data, photo_extension = profile_photos.read_photo(upload)
+                except UploadError as exc:
+                    errors.append(str(exc))
+
+            remove_photo = request.form.get(
+                "remove_photo", ""
+            ).strip().lower() in {"1", "true", "on", "yes"}
+
             if errors:
                 for error in errors:
                     flash(error, "error")
-                return render_template(
-                    "profilemanagement.html",
-                    profile=profile,
-                    mfa_enabled=False,
-                ), 400
+                return self._render_profile(profile, 400)
 
             user = UserModel(
                 profile["name"],
@@ -52,12 +75,37 @@ class ProfileController(BaseController):
                     "That email address is already associated with an account.",
                     "error",
                 )
-                return render_template(
-                    "profilemanagement.html",
-                    profile=profile,
-                    mfa_enabled=False,
-                ), 400
-            user.update_profile(user_id)
+                return self._render_profile(profile, 400)
+
+            stored_photo = None
+            if has_upload:
+                stored_photo = profile_photos.save_photo(
+                    photo_data, photo_extension
+                )
+
+            old_photo = None
+            try:
+                user.update_profile(user_id)
+                if stored_photo:
+                    old_photo = user.replace_profile_photo(user_id, stored_photo)
+                elif remove_photo:
+                    old_photo = user.replace_profile_photo(user_id, None)
+            except Exception:
+                if stored_photo:
+                    profile_photos.delete_photo(stored_photo)
+                raise
+
+            if stored_photo:
+                if old_photo and old_photo != stored_photo:
+                    profile_photos.delete_photo(old_photo)
+                session["user_photo"] = stored_photo
+            elif remove_photo:
+                if old_photo:
+                    profile_photos.delete_photo(old_photo)
+                session.pop("user_photo", None)
+
+            session["user_name"] = profile["name"]
+            session["user_email"] = profile["email"]
             flash("Your profile has been updated.", "success")
             return redirect(url_for("profile.profile"))
 
@@ -73,6 +121,12 @@ class ProfileController(BaseController):
 
     def _render_stored_profile(self, profile_row, status=200):
         user = UserModel.from_db(profile_row)
+        photo = user.profile_photo or ""
+        if photo:
+            session["user_photo"] = photo
+        else:
+            session.pop("user_photo", None)
+
         date_of_birth = user.date_of_birth
         if hasattr(date_of_birth, "isoformat"):
             date_of_birth = date_of_birth.isoformat()
@@ -83,9 +137,8 @@ class ProfileController(BaseController):
         if allergies.strip().lower() == "none recorded":
             allergies = ""
         allergies = allergies or user.allergies or ""
-        return render_template(
-            "profilemanagement.html",
-            profile={
+        return self._render_profile(
+            {
                 "full_name": user.name,
                 "email": user.email,
                 "date_of_birth": date_of_birth or "",
@@ -93,8 +146,9 @@ class ProfileController(BaseController):
                 "address": user.address or "",
                 "allergies": allergies,
             },
+            status=status,
             mfa_enabled=bool(profile_row.get("mfa_enabled")),
-        ), status
+        )
 
     def update_mfa(self):
         if not self.is_logged_in():
@@ -148,6 +202,38 @@ class ProfileController(BaseController):
         else:
             flash("Two-step verification disabled.", "success")
         return redirect(url_for("profile.profile"))
+
+    def profile_photo(self):
+        if not self.is_logged_in():
+            abort(404)
+
+        row = self.user_model.find_by_id(self.get_current_user_id()) or {}
+        stored_name = row.get("profile_photo")
+        path = profile_photos.photo_path(stored_name)
+        if not path:
+            abort(404)
+
+        response = send_file(
+            path, mimetype=profile_photos.photo_mimetype(stored_name)
+        )
+        response.headers["Cache-Control"] = "private, max-age=0, no-cache"
+        return response
+
+    def _render_profile(self, profile, status=200, mfa_enabled=None):
+        context = dict(profile)
+        photo = session.get("user_photo")
+        context["photo_url"] = (
+            url_for("profile.profile_photo", v=photo) if photo else ""
+        )
+        return (
+            render_template(
+                "profilemanagement.html",
+                profile=context,
+                photo_max_mb=config.PROFILE_PHOTO_MAX_UPLOAD_MB,
+                mfa_enabled=bool(mfa_enabled),
+            ),
+            status,
+        )
 
     def _profile_from_form(self):
         return {

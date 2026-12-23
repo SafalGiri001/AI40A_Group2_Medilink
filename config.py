@@ -25,6 +25,7 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 REMEMBER_SESSION_DAYS = int(os.getenv("REMEMBER_SESSION_DAYS", "30"))
 SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
 LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
+PASSWORD_RATE_LIMIT = os.getenv("PASSWORD_RATE_LIMIT", "5 per minute")
 SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
 PASSWORD_RESET_RATE_LIMIT = os.getenv("PASSWORD_RESET_RATE_LIMIT", "5 per minute")
 PASSWORD_RESET_EXPIRY_MINUTES = int(
@@ -33,6 +34,7 @@ PASSWORD_RESET_EXPIRY_MINUTES = int(
 MFA_CODE_EXPIRY_MINUTES = int(os.getenv("MFA_CODE_EXPIRY_MINUTES", "10"))
 MFA_MAX_ATTEMPTS = int(os.getenv("MFA_MAX_ATTEMPTS", "5"))
 MFA_RATE_LIMIT = os.getenv("MFA_RATE_LIMIT", "5 per minute")
+VERIFY_RATE_LIMIT = os.getenv("VERIFY_RATE_LIMIT", "10 per minute")
 RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
@@ -61,6 +63,15 @@ PRESCRIPTION_UPLOAD_DIR = os.getenv(
     ),
 )
 PRESCRIPTION_MAX_UPLOAD_MB = int(os.getenv("PRESCRIPTION_MAX_UPLOAD_MB", "5"))
+
+# Profile pictures are kept outside static and served only to their owner.
+PROFILE_PHOTO_DIR = os.getenv(
+    "PROFILE_PHOTO_DIR",
+    os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "instance", "profile_pictures"
+    ),
+)
+PROFILE_PHOTO_MAX_UPLOAD_MB = int(os.getenv("PROFILE_PHOTO_MAX_UPLOAD_MB", "2"))
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
@@ -93,6 +104,23 @@ OSRM_CAR_URL = os.getenv(
     "https://routing.openstreetmap.de/routed-car/route/v1/driving",
 ).rstrip("/")
 ROUTE_REQUEST_TIMEOUT = float(os.getenv("ROUTE_REQUEST_TIMEOUT", "10"))
+
+# Signup verification and password reset email. Leave SMTP_HOST empty to print
+# codes to the server console instead of emailing them (local development only).
+SMTP_HOST = os.getenv("SMTP_HOST", "")
+SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
+SMTP_USER = os.getenv("SMTP_USER", "")
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USER
+SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "1").lower() not in ("0", "false", "no")
+SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "0").lower() not in ("0", "false", "no")
+SMTP_TIMEOUT = float(os.getenv("SMTP_TIMEOUT", "10"))
+VERIFICATION_CODE_TTL_MINUTES = int(
+    os.getenv("VERIFICATION_CODE_TTL_MINUTES") or "15"
+)
+VERIFICATION_MAX_ATTEMPTS = int(os.getenv("VERIFICATION_MAX_ATTEMPTS") or "5")
+RESET_CODE_TTL_MINUTES = VERIFICATION_CODE_TTL_MINUTES
+RESET_CODE_MAX_ATTEMPTS = VERIFICATION_MAX_ATTEMPTS
 
 # MediBot chat assistant. The provider key stays server-side and is never
 # exposed to templates or committed to the repository.

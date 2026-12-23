@@ -12,10 +12,12 @@ python setup_db.py
 This creates all MediLink tables if they do not exist (users, patients,
 emergency contacts, hospitals, doctors and their profile tables, appointments,
 specialties, trauma centers, prescriptions, drug interactions, first aid
-guides, health history, conflict overrides, account security tables
-`password_reset_tokens` and `mfa_codes`, and the medical report vault tables
-including `vault_records`, `vault_share_links`, `vault_audit_logs` and
-`patient_health_profiles`), and adds the administrator account from
+guides, health history, conflict overrides, account security and signup
+verification tables (`password_reset_tokens`, `mfa_codes`,
+`email_verification_codes`, `password_reset_codes`), and the medical report
+vault tables including `vault_records`, `vault_share_links`,
+`vault_audit_logs`, `patient_health_profiles` and `feedback` /
+`user_feedback`), and adds the administrator account from
 `ADMIN_EMAIL` and `ADMIN_PASSWORD` when that account is missing. It has to run
 with an account that may create tables; the application itself only needs to
 read and write rows, which is what `scripts/create_app_user.sql` grants.
@@ -29,6 +31,8 @@ security features cannot work.
 ## Account security
 
 - Passwords are stored as salted Werkzeug hashes (never plain text).
+- **Signup verification**: new accounts receive a 6-digit code at
+  `/verify-email`; unverified accounts cannot log in until the code is entered.
 - **Forgot password** at `/forgot-password` emails a single-use reset link.
   Links expire after `PASSWORD_RESET_EXPIRY_MINUTES` (default 30), reuse of the
   old password is rejected, and a confirmation is shown on the login page after
@@ -42,11 +46,12 @@ security features cannot work.
 - Failed logins, rate limits, expired sessions and unauthorized access attempts
   are logged to `LOG_FILE` under the `medilink.auth` logger.
 
-Set the `MAIL_*` variables in `.env` to send real email over SMTP. When
-`MAIL_SERVER` is empty during local development, reset links and verification
-codes are written to `LOG_FILE` instead so the flows can be tested locally.
+Set the `MAIL_*` variables in `.env` to send password reset links and MFA
+codes over SMTP. When `MAIL_SERVER` is empty during local development, those
+emails are written to `LOG_FILE` instead so the flows can be tested locally.
 Run `python setup_db.py` once after pulling this update to create
-`password_reset_tokens`, `mfa_codes` and the `users.mfa_enabled` column.
+`password_reset_tokens`, `mfa_codes`, `email_verification_codes` and the
+`users.mfa_enabled` / `users.profile_photo` / `users.email_verified` columns.
 
 ## Seeding the database
 
@@ -106,17 +111,39 @@ If location access is denied, the map falls back to the Kathmandu city view and
 says so. The same data is available as JSON from
 `/api/trauma-centers?lat=<latitude>&lng=<longitude>`, sorted nearest first.
 
+## Signup verification emails
+
+Signup sends a 6-digit verification code through SMTP (see `SMTP_*` in
+`.env.example`). For local development it can use a Mailtrap sandbox inbox:
+
+```
+SMTP_HOST=sandbox.smtp.mailtrap.io
+SMTP_PORT=587
+SMTP_USER=<from Mailtrap>
+SMTP_PASSWORD=<from Mailtrap>
+SMTP_FROM=medilink@test.local
+```
+
+Codes expire after `VERIFICATION_CODE_TTL_MINUTES` (default 15) and lock after
+`VERIFICATION_MAX_ATTEMPTS` (default 5) wrong guesses. When `SMTP_HOST` is
+empty the codes are printed to the server console instead of being emailed.
+
 ## Admin portal
 
-Administrators can open the read-only admin portal after signing in:
+Administrators get a separate Admin Console after signing in, with its own dark
+sidebar, topbar and profile menu instead of the patient portal layout. Admins
+are redirected from `/dashboard` and patient-only pages to the matching admin
+page:
 
-- `/admin` — live totals and recent user registrations
+- `/admin` — dashboard with live totals and recent user registrations
+- `/admin/healthcare` — manage hospitals, pharmacies, trauma centers and doctors
 - `/admin/users` — registered accounts with role and registration date
-- `/admin/hospitals` — hospitals, pharmacies, trauma centers and doctors
+- `/admin/reviews` — moderate doctor reviews and user feedback
 - `/admin/emergency` — emergency contacts and facility counts
+- `/admin/profile` — admin account details, name/email update and password change
 
-Every admin route requires the `admin` role. These pages only display live
-database data with search and category filtering; editing actions, health-record
+Every admin route requires the `admin` role. Legacy links such as
+`/admin/hospitals` and `/admin?tab=users` redirect to the pages above. Health-record
 audit logs, MediBot logs, live QR management and hotline routing are not enabled
 yet.
 

@@ -20,9 +20,10 @@ class PasswordStorageTests(unittest.TestCase):
         user.save()
 
         query, params = database_cls.return_value.execute.call_args_list[0].args
-        name, email, stored_password, role = params
+        name, email, stored_password, role, email_verified = params
         self.assertIn("INSERT INTO users", query)
         self.assertEqual((name, email, role), ("Asha Rai", "asha@example.com", "user"))
+        self.assertEqual(email_verified, 1)
         self.assertNotEqual(stored_password, "Secret123")
         self.assertTrue(stored_password.startswith(("scrypt:", "pbkdf2:")))
         self.assertTrue(user.check_password("Secret123"))
