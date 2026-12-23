@@ -1,3 +1,4 @@
+import re
 import unittest
 from datetime import datetime
 from pathlib import Path
@@ -7,10 +8,18 @@ from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
 from app.routes.admin_routes import AdminRoutes
+from app.routes.dashboard_routes import DashboardRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ADMIN_PAGES = ("/admin/users", "/admin/hospitals", "/admin/emergency")
+ADMIN_PAGES = (
+    "/admin/users",
+    "/admin/healthcare",
+    "/admin/map",
+    "/admin/emergency",
+    "/admin/reviews",
+    "/admin/profile",
+)
 
 
 def _stub_blueprint(name, routes):
@@ -90,6 +99,29 @@ class AdminPortalPageTests(unittest.TestCase):
             session["role"] = "admin"
             session["user_name"] = name
 
+    def _configure_empty_dashboard(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
+    ):
+        user_model_class.return_value.count_all.return_value = 0
+        user_model_class.return_value.find_all.return_value = []
+        doctor_model_class.return_value.count_all.return_value = 0
+        doctor_model_class.return_value.search.return_value = []
+        doctor_model_class.return_value.admin_reviews.return_value = []
+        facility_model_class.return_value.find_all_facilities.return_value = []
+        contact_model_class.return_value.count_all.return_value = 0
+        contact_model_class.return_value.find_all.return_value = []
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
+
     def test_admin_portal_pages_require_admin_role(self):
         for path in ADMIN_PAGES:
             with self.subTest(path=path):
@@ -108,21 +140,39 @@ class AdminPortalPageTests(unittest.TestCase):
                 with self.client.session_transaction() as session:
                     session.clear()
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
     @patch("app.controllers.admin_controller.UserModel")
-    def test_admin_users_page_renders_live_accounts(self, user_model_class):
+    def test_admin_users_tab_renders_live_accounts(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
+    ):
+        self._configure_empty_dashboard(
+            user_model_class,
+            doctor_model_class,
+            facility_model_class,
+            contact_model_class,
+            feedback_model_class,
+        )
         user_model_class.return_value.count_all.return_value = 3
         user_model_class.return_value.find_all.return_value = [
-            {
-                "name": "Asha Rai",
-                "email": "asha@example.com",
-                "role": "admin",
-                "created_at": datetime(2026, 12, 16, 10, 0),
-            },
             {
                 "name": "Bikash Thapa",
                 "email": "bikash@example.com",
                 "role": "user",
                 "created_at": None,
+            },
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": datetime(2026, 12, 16, 10, 0),
             },
             {
                 "name": "Sita Gurung",
@@ -149,11 +199,26 @@ class AdminPortalPageTests(unittest.TestCase):
             self.assertNotIn(fake, html)
         self.assertNotIn("Health Records System Health", html)
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
     @patch("app.controllers.admin_controller.FacilityModel")
     @patch("app.controllers.admin_controller.DoctorModel")
-    def test_admin_hospitals_page_renders_live_facilities_and_doctors(
-        self, doctor_model_class, facility_model_class
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_healthcare_tab_renders_live_facilities_and_doctors(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
     ):
+        self._configure_empty_dashboard(
+            user_model_class,
+            doctor_model_class,
+            facility_model_class,
+            contact_model_class,
+            feedback_model_class,
+        )
         facility_model_class.return_value.find_all_facilities.return_value = [
             {
                 "type": "hospital",
@@ -222,7 +287,7 @@ class AdminPortalPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin/hospitals")
+        response = self.client.get("/admin/healthcare")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -248,11 +313,27 @@ class AdminPortalPageTests(unittest.TestCase):
         ):
             self.assertNotIn(fake, html)
 
-    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.FeedbackModel")
     @patch("app.controllers.admin_controller.EmergencyContactModel")
-    def test_admin_emergency_page_renders_live_contacts_and_counts(
-        self, contact_model_class, facility_model_class
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_emergency_tab_renders_live_contacts_and_counts(
+        self,
+        user_model_class,
+        doctor_model_class,
+        facility_model_class,
+        contact_model_class,
+        feedback_model_class,
     ):
+        self._configure_empty_dashboard(
+            user_model_class,
+            doctor_model_class,
+            facility_model_class,
+            contact_model_class,
+            feedback_model_class,
+        )
+        contact_model_class.return_value.count_all.return_value = 2
         contact_model_class.return_value.find_all.return_value = [
             {
                 "category": "Ambulance",
@@ -301,31 +382,36 @@ class AdminPortalPageTests(unittest.TestCase):
         ):
             self.assertNotIn(fake, html)
 
-    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.FeedbackModel")
     @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.FacilityModel")
     @patch("app.controllers.admin_controller.DoctorModel")
     @patch("app.controllers.admin_controller.UserModel")
-    def test_admin_pages_share_chrome_navigation_and_active_state(
+    def test_admin_dashboard_tabs_share_chrome_navigation_and_active_state(
         self,
         user_model_class,
         doctor_model_class,
-        contact_model_class,
         facility_model_class,
+        contact_model_class,
+        feedback_model_class,
     ):
-        user_model_class.return_value.count_all.return_value = 1
-        user_model_class.return_value.find_all.return_value = []
-        doctor_model_class.return_value.count_all.return_value = 0
-        doctor_model_class.return_value.search.return_value = []
-        contact_model_class.return_value.count_all.return_value = 0
-        contact_model_class.return_value.find_all.return_value = []
-        facility_model_class.return_value.find_all_facilities.return_value = []
+        self._configure_empty_dashboard(
+            user_model_class,
+            doctor_model_class,
+            facility_model_class,
+            contact_model_class,
+            feedback_model_class,
+        )
         self._login_as_admin("Safal Giri")
 
         active_labels = {
-            "/admin": "Overview",
-            "/admin/hospitals": "Hospitals &amp; Doctors",
+            "/admin": "Dashboard",
+            "/admin/healthcare": "Hospitals &amp; Doctors",
+            "/admin/map": "Map &amp; Navigation",
             "/admin/users": "Users &amp; Records",
+            "/admin/reviews": "Reviews &amp; Feedback",
             "/admin/emergency": "Emergency &amp; QR",
+            "/admin/profile": "Admin Profile",
         }
         for path, active_label in active_labels.items():
             with self.subTest(path=path):
@@ -333,30 +419,44 @@ class AdminPortalPageTests(unittest.TestCase):
 
                 self.assertEqual(response.status_code, 200)
                 html = response.data.decode()
-                self.assertIn('class="header-brand"', html)
-                self.assertIn('aria-label="Back to MediLink home"', html)
-                self.assertIn('<div class="admin-icon" aria-hidden="true">SG</div>', html)
-                self.assertIn("<span>Safal Giri</span>", html)
+                self.assertIn('class="admin-sidebar"', html)
+                self.assertIn('class="admin-brand"', html)
+                self.assertIn("Admin Console", html)
                 self.assertIn(
-                    f'class="nav-link active">{active_label}</a>', html
+                    'class="admin-avatar" aria-hidden="true">SG</span>', html
+                )
+                self.assertIn("<strong>Safal Giri</strong>", html)
+                self.assertRegex(
+                    html,
+                    r'class="admin-nav-link active" aria-current="page">\s*'
+                    r'<i[^>]*></i>\s*<span>' + re.escape(active_label) + r"</span>",
                 )
                 for link in (
                     "/admin",
-                    "/admin/hospitals",
+                    "/admin/healthcare",
+                    "/admin/map",
                     "/admin/users",
+                    "/admin/reviews",
                     "/admin/emergency",
+                    "/admin/profile",
                 ):
                     self.assertIn(f'href="{link}"', html)
-                self.assertIn('class="page-footer"', html)
+                for legacy_link in (
+                    'href="/admin/hospitals"',
+                    'href="/dashboard?tab=overview"',
+                    'href="/dashboard?tab=healthcare"',
+                    'href="/dashboard?tab=users"',
+                    'href="/dashboard?tab=reviews"',
+                    'href="/dashboard?tab=emergency"',
+                ):
+                    self.assertNotIn(legacy_link, html)
+                self.assertIn('class="admin-console-footer"', html)
                 self.assertIn("&copy; 2026 MediLink. All rights reserved.", html)
                 self.assertIn("css/ap_style.css", html)
                 self.assertIn("css/admin-portal.css", html)
-                if path == "/admin":
-                    self.assertIn("js/style.js", html)
-                    self.assertNotIn("js/admin-portal.js", html)
-                else:
-                    self.assertIn("js/admin-portal.js", html)
-                    self.assertNotIn("js/style.js", html)
+                self.assertIn("css/admin-console.css", html)
+                self.assertIn("js/admin-portal.js", html)
+                self.assertNotIn("js/style.js", html)
                 for retired in (
                     "medibot.html",
                     "MediBot Logs",
@@ -381,55 +481,82 @@ class AdminPortalPageTests(unittest.TestCase):
 
 class AdminPortalTemplateHygieneTests(unittest.TestCase):
     TEMPLATE_DIR = ROOT / "app" / "templates"
-    NEW_TEMPLATES = (
-        "admin-users.html",
-        "admin-hospitals.html",
-        "admin-emergency.html",
+    PAGE_TEMPLATES = (
+        "admin/overview.html",
+        "admin/healthcare.html",
+        "admin/map.html",
+        "admin/users.html",
+        "admin/reviews.html",
+        "admin/emergency.html",
+        "admin/profile.html",
+    )
+    PARTIAL_TEMPLATES = (
+        "partials/admin_nav.html",
+        "partials/admin_overview.html",
+        "partials/admin_healthcare.html",
+        "partials/admin_map.html",
+        "partials/admin_users.html",
+        "partials/admin_reviews.html",
+        "partials/admin_emergency.html",
+    )
+    RETIRED_TOKENS = (
+        "<style",
+        "onclick=",
+        "showToast",
+        "swapLogo",
+        "renderFallbackCrest",
+        "openModal",
+        "saveProvider",
+        "addProvider",
+        "logoInput",
+        "medibot",
     )
 
-    def test_new_templates_use_base_layout_and_shared_assets(self):
-        for template_name in self.NEW_TEMPLATES:
+    def test_admin_shell_and_pages_use_dedicated_console_layout(self):
+        shell = (self.TEMPLATE_DIR / "admin_base.html").read_text(
+            encoding="utf-8"
+        )
+        self.assertTrue(shell.startswith('{% extends "base.html" %}'))
+        self.assertIn('{% include "partials/admin_nav.html" %}', shell)
+        self.assertIn("css/ap_style.css", shell)
+        self.assertIn("css/admin-portal.css", shell)
+        self.assertIn("css/admin-console.css", shell)
+        self.assertIn("js/admin-portal.js", shell)
+        self.assertIn('class="admin-sidebar"', shell)
+        self.assertIn('class="admin-topbar"', shell)
+        self.assertIn('class="admin-user-dropdown"', shell)
+        self.assertNotIn("js/style.js", shell)
+        self.assertNotIn('partials/site_header.html', shell)
+        self.assertNotIn('partials/site_footer.html', shell)
+        self.assertNotIn('href="#"', shell)
+        for retired in self.RETIRED_TOKENS:
+            self.assertNotIn(retired, shell)
+
+        for template_name in self.PAGE_TEMPLATES:
             with self.subTest(template=template_name):
                 text = (self.TEMPLATE_DIR / template_name).read_text(
                     encoding="utf-8"
                 )
+                self.assertTrue(text.startswith('{% extends "admin_base.html" %}'))
+                self.assertIn("{% block admin_content %}", text)
+                for retired in self.RETIRED_TOKENS:
+                    self.assertNotIn(retired, text)
 
-                self.assertTrue(text.startswith('{% extends "base.html" %}'))
-                self.assertIn('{% include "partials/admin_nav.html" %}', text)
-                self.assertIn("css/ap_style.css", text)
-                self.assertIn("css/admin-portal.css", text)
-                self.assertIn("js/admin-portal.js", text)
-                self.assertIn('class="header-brand"', text)
-                self.assertIn("{% block header %}{% endblock %}", text)
-                self.assertNotIn("{% block footer %}{% endblock %}", text)
-                self.assertNotIn("js/style.js", text)
-                self.assertNotIn("href=\"#\"", text)
-                for old_link in (
-                    'href="overview.html"',
-                    'href="users.html"',
-                    'href="hospital.html"',
-                    'href="emergency.html"',
-                    'href="medibot.html"',
-                ):
-                    self.assertNotIn(old_link, text)
-                for retired in (
-                    "<style",
-                    "onclick=",
-                    "showToast",
-                    "swapLogo",
-                    "renderFallbackCrest",
-                    "openModal",
-                    "saveProvider",
-                    "addProvider",
-                    "logoInput",
-                    "medibot",
-                ):
+        for template_name in self.PARTIAL_TEMPLATES:
+            with self.subTest(partial=template_name):
+                text = (self.TEMPLATE_DIR / template_name).read_text(
+                    encoding="utf-8"
+                )
+                for retired in self.RETIRED_TOKENS:
                     self.assertNotIn(retired, text)
 
     def test_shared_admin_assets_contain_no_prototype_handlers(self):
         css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
             encoding="utf-8"
         )
+        console_css = (
+            ROOT / "app" / "static" / "css" / "admin-console.css"
+        ).read_text(encoding="utf-8")
         js = (ROOT / "app" / "static" / "js" / "admin-portal.js").read_text(
             encoding="utf-8"
         )
@@ -441,7 +568,16 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         for selector in (
-            ".nav-links",
+            ".admin-sidebar",
+            ".admin-topbar",
+            ".admin-nav-link",
+            ".admin-avatar",
+            ".admin-user-dropdown",
+            ".admin-profile-hero",
+        ):
+            self.assertIn(selector, console_css)
+
+        for selector in (
             ".admin-table",
             ".filter-pill",
             ".status-badge",
@@ -460,17 +596,26 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ):
             self.assertIn(token, ap_style)
 
-        self.assertIn("data-filter-input", js)
-        self.assertIn("data-category-filter", js)
+        for token in (
+            "data-filter-input",
+            "data-category-filter",
+            "setupCurrentDate",
+            "setupSidebar",
+            "setupUserMenu",
+        ):
+            self.assertIn(token, js)
         self.assertNotIn("showToast", js)
         self.assertNotIn("openModal", js)
         self.assertNotIn("swapLogo", js)
 
         for endpoint in (
             "admin.admin",
-            "admin.hospitals",
+            "admin.healthcare",
+            "admin.map",
             "admin.users",
+            "admin.reviews",
             "admin.emergency",
+            "admin.profile",
         ):
             self.assertIn(f"url_for('{endpoint}')", nav)
         self.assertNotIn("medibot", nav)

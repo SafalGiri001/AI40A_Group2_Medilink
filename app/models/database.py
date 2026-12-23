@@ -294,6 +294,21 @@ class Database:
             )
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS password_reset_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash VARCHAR(255) NOT NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL DEFAULT NULL,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_password_reset_codes_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_password_reset_codes_user (user_id, used_at, expires_at)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS patients (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT DEFAULT NULL,
@@ -445,6 +460,22 @@ class Database:
                     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                     CONSTRAINT fk_reviews_doctor FOREIGN KEY (doctor_id)
                         REFERENCES doctors (id) ON DELETE CASCADE
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS feedback (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NULL,
+                    name VARCHAR(100) NOT NULL,
+                    email VARCHAR(120) NOT NULL DEFAULT '',
+                    category VARCHAR(60) NOT NULL DEFAULT 'General',
+                    subject VARCHAR(180) NOT NULL DEFAULT '',
+                    message TEXT NOT NULL,
+                    status VARCHAR(20) NOT NULL DEFAULT 'new',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_feedback_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE SET NULL
                 )
             """)
 
@@ -762,6 +793,24 @@ class Database:
                     CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_health_history_user_date (user_id, record_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    group_code VARCHAR(30) NOT NULL DEFAULT '',
+                    category VARCHAR(20) NOT NULL DEFAULT 'direct',
+                    status VARCHAR(40) NOT NULL DEFAULT 'In progress',
+                    message VARCHAR(500) NOT NULL,
+                    link VARCHAR(255) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    read_at TIMESTAMP NULL DEFAULT NULL,
+                    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_notifications_user_created (user_id, created_at),
+                    KEY idx_notifications_user_read (user_id, read_at)
                 )
             """)
 

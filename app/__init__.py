@@ -4,7 +4,7 @@ from logging.handlers import RotatingFileHandler
 import os
 
 import click
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, current_app, jsonify, render_template, request, session
 from flask_wtf.csrf import CSRFError
 from pymysql.err import ProgrammingError
 
@@ -55,6 +55,91 @@ def add_security_headers(response):
     )
     if not is_static and is_sensitive and "Cache-Control" not in response.headers:
         response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+NOTIFICATION_EVENTS = {
+    ("profile.profile", "POST"): {
+        "group_code": "PROFILE-03",
+        "category": "watching",
+        "status": "Completed",
+        "message": "Your profile details were updated.",
+        "link": "/profile",
+    },
+    ("vault.upload_record", "POST"): {
+        "group_code": "VAULT-02",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A new record was added to your health vault.",
+        "link": "/vault",
+    },
+    ("vault.update_record", "POST"): {
+        "group_code": "VAULT-02",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A health vault record was updated.",
+        "link": "/vault",
+    },
+    ("vault.delete_record", "POST"): {
+        "group_code": "VAULT-02",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A health vault record was removed.",
+        "link": "/vault",
+    },
+    ("vault.create_share_link", "POST"): {
+        "group_code": "VAULT-02",
+        "category": "watching",
+        "status": "In progress",
+        "message": "A new health record share link was created.",
+        "link": "/vault",
+    },
+    ("vault.revoke_share_link", "POST"): {
+        "group_code": "VAULT-02",
+        "category": "watching",
+        "status": "Completed",
+        "message": "A health record share link was revoked.",
+        "link": "/vault",
+    },
+    ("prescription_records.upload", "POST"): {
+        "group_code": "RX-01",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A prescription was saved to your records.",
+        "link": "/prescriptions",
+    },
+    ("prescription_records.edit", "POST"): {
+        "group_code": "RX-01",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A prescription record was updated.",
+        "link": "/prescriptions",
+    },
+    ("prescription_records.delete", "POST"): {
+        "group_code": "RX-01",
+        "category": "direct",
+        "status": "Completed",
+        "message": "A prescription record was deleted.",
+        "link": "/prescriptions",
+    },
+}
+
+
+def create_action_notification(response):
+    if request.method != "POST" or response.status_code >= 400:
+        return response
+
+    user_id = session.get("user_id")
+    event = NOTIFICATION_EVENTS.get((request.endpoint or "", request.method))
+    if not user_id or not event:
+        return response
+
+    try:
+        from app.models.notification_model import NotificationModel
+
+        NotificationModel().create(user_id, **event)
+    except Exception:
+        current_app.logger.exception("Could not save action notification.")
     return response
 
 
@@ -127,6 +212,7 @@ def create_app():
     app.config["LOG_LEVEL"] = config.LOG_LEVEL
     app.config["LOG_FILE"] = config.LOG_FILE
     app.after_request(add_security_headers)
+    app.after_request(create_action_notification)
 
     app.teardown_appcontext(close_request_connection)
 
@@ -272,6 +358,11 @@ def create_app():
     map_routes.register()
     app.register_blueprint(map_routes.bp)
 
+    from app.routes.notification_routes import NotificationRoutes
+    notification_routes = NotificationRoutes()
+    notification_routes.register()
+    app.register_blueprint(notification_routes.bp)
+
     from app.routes.medibot_routes import MediBotRoutes
     medibot_routes = MediBotRoutes()
     medibot_routes.register()
@@ -301,6 +392,9 @@ def create_app():
     vault_routes = VaultRoutes()
     vault_routes.register()
     app.register_blueprint(vault_routes.bp)
+
+    from app.routes.portal_guard import register_admin_portal_guard
+    register_admin_portal_guard(app)
 
     @app.cli.command("seed")
     @click.option(
