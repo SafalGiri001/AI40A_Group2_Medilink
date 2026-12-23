@@ -1,10 +1,11 @@
 import unittest
 from pathlib import Path
 
-from flask import Blueprint, Flask, render_template
+from flask import Flask, render_template
 from jinja2 import ChoiceLoader, DictLoader
 
 from app.extensions import csrf, limiter
+from tests.auth_helpers import inject_current_year, stub_blueprint
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,13 +17,6 @@ LAYOUT_OVERRIDE_TEMPLATE = """
 {% block layout %}<main id="custom-layout">Custom layout</main>{% endblock %}
 {% block scripts %}<script src="/static/js/custom-test.js"></script>{% endblock %}
 """
-
-
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-    for rule, endpoint in routes:
-        bp.add_url_rule(rule, endpoint, lambda: "")
-    return bp
 
 
 def create_widget_app():
@@ -43,12 +37,10 @@ def create_widget_app():
     csrf.init_app(app)
     limiter.init_app(app)
 
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
+    app.context_processor(inject_current_year)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/", "home"),
@@ -60,16 +52,16 @@ def create_widget_app():
             ],
         )
     )
-    app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
+    app.register_blueprint(stub_blueprint("doctors", [("/doctors", "search")]))
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
         )
     )
-    app.register_blueprint(_stub_blueprint("profile", [("/profile", "profile")]))
+    app.register_blueprint(stub_blueprint("profile", [("/profile", "profile")]))
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact"),
@@ -79,7 +71,7 @@ def create_widget_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "auth",
             [("/login", "login"), ("/signup", "signup"), ("/logout", "logout")],
         )

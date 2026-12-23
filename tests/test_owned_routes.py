@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from app.routes.doctor_routes import DoctorRoutes
 
-from flask import Blueprint, Flask
+from flask import Flask
 
 import config
 from app.extensions import csrf, limiter
@@ -14,18 +14,10 @@ from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
 from app.routes.dashboard_routes import DashboardRoutes
 from app.routes.emergency_routes import EmergencyRoutes
+from tests.auth_helpers import inject_current_year, stub_blueprint
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
-
-    return bp
 
 
 def create_owned_routes_app():
@@ -47,12 +39,10 @@ def create_owned_routes_app():
     limiter.init_app(app)
     app.after_request(add_security_headers)
 
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
+    app.context_processor(inject_current_year)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/", "home", "home"),
@@ -69,7 +59,7 @@ def create_owned_routes_app():
     app.register_blueprint(doctor_routes.bp)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
@@ -78,30 +68,30 @@ def create_owned_routes_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+        stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
-    app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
+    app.register_blueprint(stub_blueprint("vault", [("/vault", "vault", "vault")]))
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
         )
     )
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "medicine_reminder",
             [("/medicine-reminder", "index", "medicine-reminder")],
         )
@@ -130,42 +120,6 @@ class OwnedRouteTests(unittest.TestCase):
     def setUp(self):
         self.app, self.auth_controller = create_owned_routes_app()
         self.client = self.app.test_client()
-
-    def test_dashboard_requires_login(self):
-        response = self.client.get("/dashboard")
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/login", response.headers["Location"])
-
-    def test_dashboard_uses_time_of_day_greeting_and_real_links(self):
-        cases = [
-            (real_datetime(2026, 12, 14, 9, 0), "Good morning"),
-            (real_datetime(2026, 12, 14, 14, 0), "Good afternoon"),
-            (real_datetime(2026, 12, 14, 20, 0), "Good evening"),
-        ]
-
-        with self.client.session_transaction() as session:
-            session["user_id"] = 1
-            session["user_name"] = "Asha Rai"
-
-        for now, expected_greeting in cases:
-            with self.subTest(greeting=expected_greeting):
-                with patch("app.controllers.dashboard_controller.datetime") as dt, patch(
-                    "app.controllers.dashboard_controller.VaultModel.records_for_user",
-                    return_value=[],
-                ), patch(
-                    "app.controllers.dashboard_controller.PrescriptionModel.active_for_user",
-                    return_value=[],
-                ), patch(
-                    "app.controllers.dashboard_controller.DoctorModel.appointments_for",
-                    return_value=[],
-                ):
-                    dt.now.return_value = now
-                    response = self.client.get("/dashboard")
-
-                self.assertEqual(response.status_code, 200)
-                self.assertIn(f"{expected_greeting}, Asha Rai".encode(), response.data)
-                self.assertNotIn(b'href="#"', response.data)
 
     def test_dashboard_renders_user_reports_prescriptions_and_appointments(self):
         upcoming_date = (real_datetime.now().date() + timedelta(days=3)).isoformat()

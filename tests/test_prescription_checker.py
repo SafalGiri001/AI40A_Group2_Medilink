@@ -3,23 +3,15 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from flask import Blueprint, Flask
+from flask import Flask
 
 from app.extensions import csrf, limiter
 from app.models.drug_interaction_model import DrugInteractionModel
 from app.routes.prescription_routes import PrescriptionRoutes
+from tests.auth_helpers import inject_current_year, stub_blueprint
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
-
-    return bp
 
 
 def create_prescription_app(csrf_enabled=False):
@@ -34,12 +26,10 @@ def create_prescription_app(csrf_enabled=False):
     csrf.init_app(app)
     limiter.init_app(app)
 
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
+    app.context_processor(inject_current_year)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/", "home", "home"),
@@ -52,7 +42,7 @@ def create_prescription_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "auth",
             [
                 ("/login", "login", "login"),
@@ -62,10 +52,10 @@ def create_prescription_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+        stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
@@ -74,37 +64,37 @@ def create_prescription_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+        stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "medicine_reminder",
             [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+        stub_blueprint("vault", [("/vault", "vault", "vault")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "dashboard",
             [("/dashboard", "dashboard", "dashboard")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),

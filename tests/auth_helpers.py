@@ -16,13 +16,19 @@ from app.routes.emergency_routes import EmergencyRoutes
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _stub_blueprint(name, routes):
+def stub_blueprint(name, routes):
     bp = Blueprint(name, __name__)
 
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
+    for route in routes:
+        rule, endpoint = route[0], route[1]
+        response = route[2] if len(route) > 2 else ""
+        bp.add_url_rule(rule, endpoint, lambda response=response: response)
 
     return bp
+
+
+def inject_current_year():
+    return {"current_year": 2026}
 
 
 def create_auth_test_app():
@@ -44,12 +50,10 @@ def create_auth_test_app():
     limiter.init_app(app)
     app.after_request(add_security_headers)
 
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
+    app.context_processor(inject_current_year)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/", "home", "home"),
@@ -65,7 +69,7 @@ def create_auth_test_app():
     doctor_routes.register()
     app.register_blueprint(doctor_routes.bp)
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
@@ -74,7 +78,7 @@ def create_auth_test_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "hospital",
             [
                 ("/hospitalprofile/<hospital_id>", "profile_by_id", "hospital"),
@@ -87,23 +91,23 @@ def create_auth_test_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+        stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
-    app.register_blueprint(_stub_blueprint("vault", [("/vault", "vault", "vault")]))
+    app.register_blueprint(stub_blueprint("vault", [("/vault", "vault", "vault")]))
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
         )

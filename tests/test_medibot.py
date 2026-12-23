@@ -3,22 +3,14 @@ import unittest
 import urllib.error
 from unittest.mock import MagicMock, patch
 
-from flask import Blueprint, Flask
+from flask import Flask
 from flask_wtf.csrf import generate_csrf
 
 import config
 from app.extensions import csrf, limiter
 from app.routes.medibot_routes import MediBotRoutes
 from app.utils import medibot
-
-
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
-
-    return bp
+from tests.auth_helpers import stub_blueprint
 
 
 def create_medibot_app(csrf_enabled=False):
@@ -30,7 +22,7 @@ def create_medibot_app(csrf_enabled=False):
     limiter.init_app(app)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/contact", "contact", "contact"),
@@ -39,10 +31,10 @@ def create_medibot_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+        stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
@@ -51,13 +43,13 @@ def create_medibot_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescription_records",
             [
                 ("/prescriptions", "dashboard", "prescriptions"),
@@ -66,16 +58,16 @@ def create_medibot_app(csrf_enabled=False):
         )
     )
     app.register_blueprint(
-        _stub_blueprint("health_history", [("/health-history", "index", "health-history")])
+        stub_blueprint("health_history", [("/health-history", "index", "health-history")])
     )
     app.register_blueprint(
-        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+        stub_blueprint("vault", [("/vault", "vault", "vault")])
     )
     app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+        stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "emergency",
             [("/emergency-support", "emergency_support", "emergency-support")],
         )

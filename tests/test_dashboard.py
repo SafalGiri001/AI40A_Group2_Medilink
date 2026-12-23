@@ -5,7 +5,7 @@ from datetime import time, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from flask import Blueprint, Flask, url_for
+from flask import Flask, url_for
 
 from app.controllers.dashboard_controller import (
     _next_appointment_iso,
@@ -13,6 +13,7 @@ from app.controllers.dashboard_controller import (
 )
 from app.extensions import csrf, limiter
 from app.routes.dashboard_routes import DashboardRoutes
+from tests.auth_helpers import inject_current_year, stub_blueprint
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,15 +29,6 @@ EXPECTED_CALL_TO_ACTIONS = [
 ]
 
 
-def _stub_blueprint(name, routes):
-    bp = Blueprint(name, __name__)
-
-    for rule, endpoint, path in routes:
-        bp.add_url_rule(rule, endpoint, lambda path=path: path)
-
-    return bp
-
-
 def create_dashboard_app():
     app = Flask(
         "medilink-dashboard-slider-tests",
@@ -49,12 +41,10 @@ def create_dashboard_app():
     csrf.init_app(app)
     limiter.init_app(app)
 
-    @app.context_processor
-    def inject_current_year():
-        return {"current_year": 2026}
+    app.context_processor(inject_current_year)
 
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "pages",
             [
                 ("/", "home", "home"),
@@ -67,7 +57,7 @@ def create_dashboard_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "auth",
             [
                 ("/login", "login", "login"),
@@ -77,10 +67,10 @@ def create_dashboard_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("doctors", [("/doctors", "search", "doctors")])
+        stub_blueprint("doctors", [("/doctors", "search", "doctors")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "map",
             [
                 ("/map", "facility_map", "map"),
@@ -89,37 +79,37 @@ def create_dashboard_app():
         )
     )
     app.register_blueprint(
-        _stub_blueprint("profile", [("/profile", "profile", "profile")])
+        stub_blueprint("profile", [("/profile", "profile", "profile")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescriptions",
             [("/prescription-checker", "checker", "prescription-checker")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "prescription_records",
             [("/prescriptions", "dashboard", "prescriptions")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint("vault", [("/vault", "vault", "vault")])
+        stub_blueprint("vault", [("/vault", "vault", "vault")])
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "health_history",
             [("/health-history", "index", "health-history")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "medicine_reminder",
             [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
-        _stub_blueprint(
+        stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),
