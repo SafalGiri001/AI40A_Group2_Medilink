@@ -1,42 +1,44 @@
-.page-shell {
-    color: #1e293b;
-}
+/* First aid guide detail — shared tokens, cards and page shell come from base.css. */
 
 /* Breadcrumb */
 
 .guide-breadcrumb {
     display: flex;
-    gap: 8px;
-    margin-bottom: 30px;
-    color: #64748b;
-    font-size: 14px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
 }
 
 .guide-breadcrumb a {
-    color: #087cf0;
+    color: var(--brand-blue);
     text-decoration: none;
+}
+
+.guide-breadcrumb a:hover {
+    text-decoration: underline;
 }
 
 /* Hero */
 
 .guide-hero {
-    background: #ffffff;
-    padding: 40px;
-    border-radius: 16px;
-    border: 1px solid #e2eaf5;
-    margin-bottom: 25px;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    margin-bottom: var(--space-5);
+    box-shadow: var(--shadow-card);
 }
 
 .guide-icon {
     width: 60px;
     height: 60px;
-    background: #eaf3ff;
-    color: #087cf0;
-    border-radius: 14px;
+    background: var(--bg-subtle);
+    color: var(--brand-blue);
+    border-radius: var(--radius-md);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20px;
+    margin-bottom: var(--space-4);
 }
 
 .guide-icon svg {
@@ -45,41 +47,42 @@
 }
 
 .guide-category {
-    color: #087cf0;
-    font-size: 13px;
-    font-weight: 600;
+    color: var(--brand-blue);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .guide-hero .page-title {
-    color: #183d68;
     margin: var(--space-3) 0;
 }
 
 .guide-hero .page-subtitle {
-    color: #7187a2;
-    line-height: 1.8;
+    color: var(--text-secondary);
+    line-height: 1.7;
 }
 
 /* General Sections */
 
 .guide-section {
-    background: #ffffff;
-    padding: 30px;
-    border-radius: 14px;
-    border: 1px solid #e2eaf5;
-    margin-bottom: 22px;
+    background: var(--bg-surface);
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    margin-bottom: var(--space-5);
+    box-shadow: var(--shadow-card);
 }
 
 .guide-section h2 {
-    color: #183d68;
-    font-size: 22px;
-    margin-bottom: 18px;
+    color: var(--text-primary);
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-4);
 }
 
 .guide-section p {
-    color: #64748b;
-    line-height: 1.8;
+    color: var(--text-secondary);
+    line-height: 1.7;
 }
 
 /* Instructions */
@@ -89,23 +92,23 @@
 }
 
 .guide-steps li {
-    padding: 10px 0 10px 8px;
-    color: #52677f;
+    padding: 10px 0 10px var(--space-2);
+    color: var(--text-secondary);
     line-height: 1.7;
 }
 
 /* Avoid Section */
 
 .avoid-section {
-    background: #fffafa;
-    border-color: #fee2e2;
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
 }
 
 .avoid-section h2 {
     display: flex;
     align-items: center;
-    gap: 10px;
-    color: #dc2626;
+    gap: var(--space-3);
+    color: var(--danger-red);
 }
 
 .avoid-section ul {
@@ -113,56 +116,57 @@
 }
 
 .avoid-section li {
-    padding: 8px 0;
-    color: #64748b;
+    padding: var(--space-2) 0;
+    color: var(--text-secondary);
 }
 
 /* Warning */
 
 .guide-warning {
     display: flex;
-    gap: 20px;
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    border-radius: 14px;
-    padding: 28px;
-    margin-bottom: 22px;
+    gap: var(--space-5);
+    background: var(--warning-bg);
+    border: 1px solid var(--warning-bg);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+    margin-bottom: var(--space-5);
 }
 
 .warning-icon {
-    color: #ea580c;
+    color: var(--warning-amber);
 }
 
 .guide-warning h2 {
-    color: #9a3412;
-    margin-bottom: 10px;
-    font-size: 20px;
+    color: var(--warning-amber);
+    margin-bottom: var(--space-2);
+    font-size: var(--text-xl);
 }
 
 .guide-warning p {
-    color: #7c5540;
-    line-height: 1.8;
+    color: var(--warning-amber);
+    line-height: 1.7;
 }
 
 /* Disclaimer */
 
 .guide-disclaimer {
     display: flex;
-    gap: 15px;
-    background: #eff6ff;
-    border-radius: 12px;
-    padding: 24px;
-    margin-bottom: 30px;
-    color: #2563eb;
+    gap: var(--space-4);
+    background: var(--brand-blue-softer);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: var(--space-5);
+    margin-bottom: var(--space-6);
+    color: var(--brand-blue);
 }
 
 .guide-disclaimer h3 {
-    margin-bottom: 8px;
-    color: #1e40af;
+    margin-bottom: var(--space-2);
+    color: var(--brand-blue-hover);
 }
 
 .guide-disclaimer p {
-    color: #64748b;
+    color: var(--text-secondary);
     line-height: 1.7;
 }
 
@@ -171,31 +175,63 @@
 .back-button {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    padding: 13px 20px;
-    background: #2563c9;
-    color: white;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    background: var(--brand-blue);
+    color: #ffffff;
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: var(--text-sm);
     font-weight: 600;
-    transition: background 0.2s ease;
+    transition: background-color var(--motion-base) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-standard),
+        box-shadow var(--motion-base) var(--ease-standard);
+}
+
+.back-button i,
+.back-button svg {
+    width: 16px;
+    height: 16px;
 }
 
 .back-button:hover {
-    background: #1d4fa3;
+    background: var(--brand-blue-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .back-button:hover {
+        transform: translateY(var(--lift-sm));
+        box-shadow: 0 6px 14px rgba(47, 104, 184, 0.24);
+    }
+}
+
+.back-button:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: none;
 }
 
 /* Responsive */
 
 @media (max-width: 768px) {
-
     .guide-hero,
     .guide-section {
-        padding: 24px;
+        padding: var(--space-5);
     }
 
     .guide-warning {
-        padding: 20px;
+        padding: var(--space-4);
     }
+}
 
+@media (prefers-reduced-motion: reduce) {
+  .back-button {
+    transition: none;
+  }
+
+  .back-button:hover,
+  .back-button:active {
+    transform: none;
+  }
 }
