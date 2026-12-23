@@ -310,6 +310,35 @@
   color: var(--text-secondary);
 }
 
+.mfa-resend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.mfa-resend form {
+  display: inline;
+  margin: 0;
+}
+
+.link-button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--brand-blue);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
 .security-note {
   display: flex;
   align-items: center;

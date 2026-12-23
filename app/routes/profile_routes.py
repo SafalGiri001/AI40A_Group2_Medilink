@@ -15,4 +15,10 @@ class ProfileRoutes:
             self.controller.profile,
             methods=["GET", "POST"],
         )
+        self.bp.add_url_rule(
+            "/profile/mfa",
+            "update_mfa",
+            self.controller.update_mfa,
+            methods=["POST"],
+        )
 

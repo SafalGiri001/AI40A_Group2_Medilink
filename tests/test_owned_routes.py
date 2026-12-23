@@ -461,11 +461,11 @@ class OwnedRouteTests(unittest.TestCase):
         self.assertNotIn("Demo only", reset_html)
         self.assertIn("invalid or has expired", reset_html)
 
-    def test_mfa_page_is_marked_demo_only_until_mfa_is_connected(self):
+    def test_mfa_requires_a_pending_login(self):
         response = self.client.get("/mfa")
 
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Demo only", response.data)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
 
     def test_admin_requires_admin_role(self):
         response = self.client.get("/admin")

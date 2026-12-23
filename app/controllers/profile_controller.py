@@ -1,10 +1,15 @@
+import logging
 from datetime import date
 from re import fullmatch
 
 from flask import flash, redirect, render_template, request, url_for
+from werkzeug.security import check_password_hash
+
 from app.controllers.base_controller import BaseController
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
+
+auth_logger = logging.getLogger("medilink.auth")
 
 
 class ProfileController(BaseController):
@@ -30,6 +35,7 @@ class ProfileController(BaseController):
                 return render_template(
                     "profilemanagement.html",
                     profile=profile,
+                    mfa_enabled=False,
                 ), 400
 
             user = UserModel(
@@ -49,6 +55,7 @@ class ProfileController(BaseController):
                 return render_template(
                     "profilemanagement.html",
                     profile=profile,
+                    mfa_enabled=False,
                 ), 400
             user.update_profile(user_id)
             flash("Your profile has been updated.", "success")
@@ -62,11 +69,16 @@ class ProfileController(BaseController):
                 "auth.login",
             )
 
-        user = UserModel.from_db(profile)
+        return self._render_stored_profile(profile)
+
+    def _render_stored_profile(self, profile_row, status=200):
+        user = UserModel.from_db(profile_row)
         date_of_birth = user.date_of_birth
         if hasattr(date_of_birth, "isoformat"):
             date_of_birth = date_of_birth.isoformat()
-        health_profile = self.vault_model.health_profile_for_user(user_id) or {}
+        health_profile = (
+            self.vault_model.health_profile_for_user(profile_row["id"]) or {}
+        )
         allergies = health_profile.get("allergies") or ""
         if allergies.strip().lower() == "none recorded":
             allergies = ""
@@ -81,7 +93,61 @@ class ProfileController(BaseController):
                 "address": user.address or "",
                 "allergies": allergies,
             },
+            mfa_enabled=bool(profile_row.get("mfa_enabled")),
+        ), status
+
+    def update_mfa(self):
+        if not self.is_logged_in():
+            return self.flash_and_redirect(
+                "Please log in to manage two-step verification.",
+                "error",
+                "auth.login",
+            )
+
+        user_id = self.get_current_user_id()
+        profile_row = self.user_model.find_by_id(user_id)
+        if profile_row is None:
+            return self.flash_and_redirect(
+                "Your account could not be found. Please log in again.",
+                "error",
+                "auth.login",
+            )
+
+        action = (
+            request.form.get("mfa_action") or request.form.get("action") or ""
+        ).strip().lower()
+        if action not in ("enable", "disable"):
+            flash(
+                "Choose whether to enable or disable two-step verification.",
+                "error",
+            )
+            return self._render_stored_profile(profile_row, status=400)
+
+        current_password = request.form.get("currentPassword", "")
+        if not current_password or not check_password_hash(
+            profile_row.get("password") or "", current_password
+        ):
+            auth_logger.warning(
+                "MFA settings blocked reason=bad_password user_id=%s ip=%s",
+                user_id,
+                request.remote_addr,
+            )
+            flash("Incorrect current password.", "error")
+            return self._render_stored_profile(profile_row, status=400)
+
+        enable = action == "enable"
+        self.user_model.set_mfa_enabled(user_id, enable)
+        auth_logger.info(
+            "MFA settings updated user_id=%s enabled=%s ip=%s",
+            user_id,
+            enable,
+            request.remote_addr,
         )
+        if enable:
+            flash("Two-step verification enabled.", "success")
+        else:
+            flash("Two-step verification disabled.", "success")
+        return redirect(url_for("profile.profile"))
 
     def _profile_from_form(self):
         return {

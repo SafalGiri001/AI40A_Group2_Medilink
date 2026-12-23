@@ -17,6 +17,7 @@ from app.controllers.base_controller import BaseController
 from app.extensions import limiter
 from app.models.auth_security_model import (
     AuthSecurityModel,
+    hash_mfa_code,
     hash_secret,
     utc_now,
 )
@@ -24,6 +25,7 @@ from app.models.user_model import UserModel
 from app.security import mark_session_active
 from app.services.email_service import (
     EmailDeliveryError,
+    send_mfa_code_email,
     send_password_reset_email,
 )
 
@@ -81,6 +83,9 @@ class AuthController(BaseController):
                 return self.flash_and_redirect(
                     "Wrong email or password.", "error", "auth.login"
                 )
+
+            if user.get("mfa_enabled"):
+                return self._begin_mfa_login(user, request.form.get("remember"))
 
             session.clear()
             # Remembered logins get a persistent cookie; others last for the browser session.
@@ -384,8 +389,195 @@ class AuthController(BaseController):
         )
         return redirect(url_for("auth.login", reset="success"))
 
+    def _begin_mfa_login(self, user, remember):
+        session.clear()
+        session["pending_mfa_user_id"] = user["id"]
+        session["pending_mfa_remember"] = bool(remember)
+        if not self._send_mfa_code(user):
+            session.clear()
+            flash(
+                "We could not send your verification code. Please try again later.",
+                "error",
+            )
+            return redirect(url_for("auth.login"))
+        auth_logger.info(
+            "MFA challenge sent user_id=%s ip=%s", user["id"], request.remote_addr
+        )
+        return redirect(url_for("auth.mfa"))
+
+    def _send_mfa_code(self, user):
+        code = f"{secrets.randbelow(1000000):06d}"
+        now = utc_now()
+        self.auth_security_model.create_mfa_code(
+            user["id"],
+            hash_mfa_code(user["id"], code),
+            now + timedelta(minutes=config.MFA_CODE_EXPIRY_MINUTES),
+            now=now,
+        )
+        try:
+            send_mfa_code_email(
+                user["email"], code, config.MFA_CODE_EXPIRY_MINUTES
+            )
+        except EmailDeliveryError:
+            auth_logger.error(
+                "MFA code delivery failed user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+            self.auth_security_model.invalidate_mfa_codes(user["id"], now=now)
+            return False
+        return True
+
+    def _pending_mfa_user(self):
+        user_id = session.get("pending_mfa_user_id")
+        if not user_id:
+            return None
+        user = self.user_model.find_by_id(user_id)
+        if not user or not user.get("mfa_enabled"):
+            return None
+        return user
+
+    @staticmethod
+    def _mask_email(email):
+        if not email or "@" not in email:
+            return "your email"
+        name, domain = email.split("@", 1)
+        hidden = "*" * max(1, len(name) - 1)
+        return f"{name[:1]}{hidden}@{domain}"
+
+    def _render_mfa(self, user, error=None, message=None, status=200):
+        return (
+            render_template(
+                "mfa.html",
+                masked_email=self._mask_email(user.get("email")),
+                error=error,
+                message=message,
+            ),
+            status,
+        )
+
+    @limiter.limit(config.MFA_RATE_LIMIT, methods=["POST"])
     def mfa(self):
-        return render_template("mfa.html")
+        user = self._pending_mfa_user()
+        if not user:
+            auth_logger.warning(
+                "MFA verification blocked reason=no_pending_login ip=%s",
+                request.remote_addr,
+            )
+            return self.flash_and_redirect(
+                "Please log in to continue.", "error", "auth.login"
+            )
+
+        if request.method != "POST":
+            return self._render_mfa(user)
+
+        code = request.form.get("code", "").strip()
+        if not re.fullmatch(r"\d{6}", code):
+            return self._render_mfa(
+                user, error="Enter the 6-digit verification code.", status=400
+            )
+
+        code_row = self.auth_security_model.find_latest_mfa_code(user["id"])
+        now = utc_now()
+        if not code_row:
+            auth_logger.warning(
+                "MFA verification blocked reason=missing_code user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+            return self._render_mfa(
+                user,
+                error="Your verification code has expired or was already used. Request a new code.",
+                status=400,
+            )
+
+        if code_row["expires_at"] <= now:
+            self.auth_security_model.mark_mfa_code_used(code_row["id"], now=now)
+            auth_logger.warning(
+                "MFA verification blocked reason=expired_code user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+            return self._render_mfa(
+                user,
+                error="Your verification code has expired. Request a new code.",
+                status=400,
+            )
+
+        attempts = int(code_row.get("attempts") or 0)
+        if attempts >= config.MFA_MAX_ATTEMPTS:
+            self.auth_security_model.mark_mfa_code_used(code_row["id"], now=now)
+            auth_logger.warning(
+                "MFA verification blocked reason=too_many_attempts user_id=%s ip=%s",
+                user["id"],
+                request.remote_addr,
+            )
+            return self._render_mfa(
+                user,
+                error="Too many incorrect attempts. Request a new code.",
+                status=400,
+            )
+
+        if not secrets.compare_digest(
+            code_row["code_hash"], hash_mfa_code(user["id"], code)
+        ):
+            self.auth_security_model.increment_mfa_code_attempts(code_row["id"])
+            attempts += 1
+            if attempts >= config.MFA_MAX_ATTEMPTS:
+                self.auth_security_model.mark_mfa_code_used(
+                    code_row["id"], now=now
+                )
+                error = "Too many incorrect attempts. Request a new code."
+            else:
+                error = "Incorrect verification code. Please try again."
+            auth_logger.warning(
+                "MFA verification failed reason=invalid_code user_id=%s attempts=%s ip=%s",
+                user["id"],
+                attempts,
+                request.remote_addr,
+            )
+            return self._render_mfa(user, error=error, status=400)
+
+        remember = bool(session.get("pending_mfa_remember"))
+        self.auth_security_model.mark_mfa_code_used(code_row["id"], now=now)
+        session.clear()
+        session.permanent = remember
+        session["user_id"] = user["id"]
+        session["user_name"] = user["name"]
+        session["user_email"] = user["email"]
+        session["role"] = user["role"]
+        mark_session_active()
+        auth_logger.info(
+            "MFA verification succeeded user_id=%s ip=%s",
+            user["id"],
+            request.remote_addr,
+        )
+        return redirect(url_for("dashboard.dashboard"))
+
+    @limiter.limit(config.MFA_RATE_LIMIT, methods=["POST"])
+    def resend_mfa_code(self):
+        user = self._pending_mfa_user()
+        if not user:
+            auth_logger.warning(
+                "MFA resend blocked reason=no_pending_login ip=%s",
+                request.remote_addr,
+            )
+            return self.flash_and_redirect(
+                "Please log in to continue.", "error", "auth.login"
+            )
+
+        if not self._send_mfa_code(user):
+            return self._render_mfa(
+                user,
+                error="We could not send a new code. Please try again later.",
+                status=503,
+            )
+        auth_logger.info(
+            "MFA code resent user_id=%s ip=%s", user["id"], request.remote_addr
+        )
+        return self._render_mfa(
+            user, message="A new verification code has been sent to your email."
+        )
 
     def reset_code(self):
         return redirect(url_for("auth.forgot_password"))

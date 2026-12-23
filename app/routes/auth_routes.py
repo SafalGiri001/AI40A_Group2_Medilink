@@ -30,7 +30,15 @@ class AuthRoutes:
             self.controller.forgot_password,
             methods=["GET", "POST"],
         )
-        self.bp.add_url_rule("/mfa", "mfa", self.controller.mfa)
+        self.bp.add_url_rule(
+            "/mfa", "mfa", self.controller.mfa, methods=["GET", "POST"]
+        )
+        self.bp.add_url_rule(
+            "/mfa/resend",
+            "resend_mfa_code",
+            self.controller.resend_mfa_code,
+            methods=["POST"],
+        )
         self.bp.add_url_rule("/reset-code", "reset_code", self.controller.reset_code)
         self.bp.add_url_rule(
             "/reset-password",

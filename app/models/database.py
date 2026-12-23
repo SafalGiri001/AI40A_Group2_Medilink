@@ -274,6 +274,7 @@ class Database:
                     phone VARCHAR(20) NULL,
                     address VARCHAR(255) NULL,
                     allergies TEXT NULL,
+                    mfa_enabled TINYINT(1) NOT NULL DEFAULT 0,
                     emergency_qr_version INT NOT NULL DEFAULT 0,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -287,6 +288,7 @@ class Database:
                     "phone": "VARCHAR(20) NULL",
                     "address": "VARCHAR(255) NULL",
                     "allergies": "TEXT NULL",
+                    "mfa_enabled": "TINYINT(1) NOT NULL DEFAULT 0",
                     "emergency_qr_version": "INT NOT NULL DEFAULT 0",
                 },
             )
@@ -309,6 +311,21 @@ class Database:
                     CONSTRAINT fk_password_reset_tokens_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_password_reset_tokens_user (user_id, used_at, expires_at)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS mfa_codes (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    code_hash CHAR(64) NOT NULL,
+                    expires_at DATETIME NOT NULL,
+                    used_at DATETIME NULL,
+                    attempts INT NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_mfa_codes_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_mfa_codes_user (user_id, used_at, expires_at)
                 )
             """)
 

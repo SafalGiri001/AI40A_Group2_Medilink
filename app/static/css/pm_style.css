@@ -172,6 +172,40 @@
   border-color: transparent;
 }
 
+.mfa-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mfa-status-row .muted-text {
+  margin-top: 0;
+}
+
+.mfa-status.enabled {
+  background-color: #e8f5e9;
+  color: #1b5e20;
+}
+
+.mfa-status.disabled {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.mfa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.mfa-form .btn-primary-sm,
+.mfa-form .btn-outline-sm {
+  width: 100%;
+  justify-content: center;
+}
+
 .privacy-card .card-title {
   margin-top: 14px;
 }

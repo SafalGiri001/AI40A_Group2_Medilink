@@ -120,6 +120,49 @@
               <p class="muted-text">Accurate contact details help you receive appointment reminders and important health updates.</p>
             </section>
 
+            <section class="card section-card mfa-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="section-icon-badge" aria-hidden="true">
+                    <i data-lucide="shield-check" class="icon-sm"></i>
+                  </span>
+                  <div>
+                    <h2 class="card-title">Two-step verification (MFA)</h2>
+                    <p class="card-subtitle">Optional email verification code at login.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mfa-status-row">
+                <span class="muted-text">Status</span>
+                <span class="pill mfa-status {{ 'enabled' if mfa_enabled else 'disabled' }}">{{ "Enabled" if mfa_enabled else "Disabled" }}</span>
+              </div>
+
+              <form class="mfa-form" action="{{ url_for('profile.update_mfa') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mfa_action" value="{{ 'disable' if mfa_enabled else 'enable' }}">
+
+                <div class="field">
+                  <label for="currentPassword">Current password *</label>
+                  <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" placeholder="Confirm with your password" required>
+                </div>
+
+                {% if mfa_enabled %}
+                  <button type="submit" class="btn-outline-sm">Disable two-step verification</button>
+                {% else %}
+                  <button type="submit" class="btn-primary-sm">Enable two-step verification</button>
+                {% endif %}
+              </form>
+
+              <p class="muted-text">
+                {% if mfa_enabled %}
+                  You will enter a 6-digit code sent to your email each time you log in.
+                {% else %}
+                  Protect your account with a 6-digit code sent to your email when you log in.
+                {% endif %}
+              </p>
+            </section>
+
             <section class="card section-card privacy-card">
               <span class="section-icon-badge" aria-hidden="true">
                 <i data-lucide="shield-check" class="icon-sm"></i>

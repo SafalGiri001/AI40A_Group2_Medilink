@@ -56,6 +56,17 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
+    def set_mfa_enabled(self, user_id, enabled):
+        """Turn optional email two-step verification on or off."""
+        db = Database()
+        try:
+            db.execute(
+                "UPDATE users SET mfa_enabled=%s WHERE id=%s",
+                (1 if enabled else 0, user_id),
+            )
+        finally:
+            db.close()
+
     def save(self):
         """Insert this user and the patient record linked to it."""
         db = Database()
