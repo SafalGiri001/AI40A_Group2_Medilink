@@ -10,6 +10,8 @@
     {% set current_section = 'calendar' %}
   {% elif endpoint.startswith('doctors.') %}
     {% set current_section = 'doctors' %}
+  {% elif endpoint == 'map.hospital_search' %}
+    {% set current_section = 'hospitals' %}
   {% elif endpoint == 'map.facility_map' %}
     {% set current_section = 'map' %}
   {% elif endpoint == 'emergency.emergency_finder' %}
@@ -22,7 +24,9 @@
     {% set current_section = 'health_history' %}
   {% elif endpoint == 'vault.vault' %}
     {% set current_section = 'vault' %}
-  {% elif endpoint in ['emergency.emergency_support', 'emergency.emergency_qr'] %}
+  {% elif endpoint == 'emergency.emergency_qr' %}
+    {% set current_section = 'emergency_qr' %}
+  {% elif endpoint == 'emergency.emergency_support' %}
     {% set current_section = 'emergency' %}
   {% elif endpoint == 'profile.profile' %}
     {% set current_section = 'profile' %}
@@ -33,76 +37,76 @@
 <aside class="portal-menu" id="portalMenu" aria-label="Portal navigation">
   <button
     type="button"
-    class="menu-close"
-    id="portalMenuClose"
-    aria-label="Close navigation menu"
-  >
-    <i data-lucide="x" class="icon-sm" aria-hidden="true"></i>
-  </button>
-  <button
-    type="button"
     class="menu-handle"
     id="portalMenuHandle"
     aria-controls="portalMenu"
     aria-expanded="true"
     aria-label="Collapse navigation menu"
   >
-    <i data-lucide="chevron-left" class="handle-icon" aria-hidden="true"></i>
+    <i data-lucide="chevrons-left-right" class="handle-icon" aria-hidden="true"></i>
   </button>
 
   <nav class="menu-nav">
     <span class="menu-group-label">MENU</span>
-    <a href="{{ url_for('dashboard.dashboard') }}" class="menu-link{% if current_section == 'dashboard' %} active{% endif %}"{% if current_section == 'dashboard' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('dashboard.dashboard') }}" class="menu-link{% if current_section == 'dashboard' %} active{% endif %}"{% if current_section == 'dashboard' %} aria-current="page"{% endif %} title="Dashboard">
       <i data-lucide="layout-dashboard" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Dashboard</span>
     </a>
-    <a href="{{ url_for('calendar.index') }}" class="menu-link{% if current_section == 'calendar' %} active{% endif %}"{% if current_section == 'calendar' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('calendar.index') }}" class="menu-link{% if current_section == 'calendar' %} active{% endif %}"{% if current_section == 'calendar' %} aria-current="page"{% endif %} title="Calendar">
       <i data-lucide="calendar-days" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Calendar</span>
     </a>
-    <a href="{{ url_for('doctors.search') }}" class="menu-link{% if current_section == 'doctors' %} active{% endif %}"{% if current_section == 'doctors' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('doctors.search') }}" class="menu-link{% if current_section == 'doctors' %} active{% endif %}"{% if current_section == 'doctors' %} aria-current="page"{% endif %} title="Find a Doctor">
       <i data-lucide="stethoscope" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Find a Doctor</span>
     </a>
-    <a href="{{ url_for('map.facility_map') }}" class="menu-link{% if current_section == 'map' %} active{% endif %}"{% if current_section == 'map' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('map.hospital_search') }}" class="menu-link{% if current_section == 'hospitals' %} active{% endif %}"{% if current_section == 'hospitals' %} aria-current="page"{% endif %} title="Find Hospitals">
       <i data-lucide="hospital" class="menu-icon" aria-hidden="true"></i>
-      <span class="menu-label">Interactive Map</span>
+      <span class="menu-label">Find Hospitals</span>
     </a>
-    <a href="{{ url_for('emergency.emergency_finder') }}" class="menu-link{% if current_section == 'emergency_finder' %} active{% endif %}"{% if current_section == 'emergency_finder' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('map.facility_map') }}" class="menu-link{% if current_section == 'map' %} active{% endif %}"{% if current_section == 'map' %} aria-current="page"{% endif %} title="Facility Map">
+      <i data-lucide="map-pin" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">Facility Map</span>
+    </a>
+    <a href="{{ url_for('emergency.emergency_finder') }}" class="menu-link{% if current_section == 'emergency_finder' %} active{% endif %}"{% if current_section == 'emergency_finder' %} aria-current="page"{% endif %} title="Emergency Finder">
       <i data-lucide="navigation" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Emergency Finder</span>
     </a>
-    <a href="{{ url_for('prescription_records.dashboard') }}" class="menu-link{% if current_section == 'prescriptions' %} active{% endif %}"{% if current_section == 'prescriptions' %} aria-current="page"{% endif %}>
-      <i data-lucide="clipboard-list" class="menu-icon" aria-hidden="true"></i>
+    <a href="{{ url_for('prescription_records.dashboard') }}" class="menu-link{% if current_section == 'prescriptions' %} active{% endif %}"{% if current_section == 'prescriptions' %} aria-current="page"{% endif %} title="Prescription Records">
+      <i data-lucide="file-text" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Prescription Records</span>
     </a>
-    <a href="{{ url_for('prescriptions.checker') }}" class="menu-link{% if current_section == 'checker' %} active{% endif %}"{% if current_section == 'checker' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('prescriptions.checker') }}" class="menu-link{% if current_section == 'checker' %} active{% endif %}"{% if current_section == 'checker' %} aria-current="page"{% endif %} title="Prescription Checker">
       <i data-lucide="shield-check" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Prescription Checker</span>
     </a>
-    <a href="{{ url_for('medicine_reminder.index') }}" class="menu-link{% if current_section == 'medicine_reminder' %} active{% endif %}"{% if current_section == 'medicine_reminder' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('medicine_reminder.index') }}" class="menu-link{% if current_section == 'medicine_reminder' %} active{% endif %}"{% if current_section == 'medicine_reminder' %} aria-current="page"{% endif %} title="Medicine Reminder">
       <i data-lucide="pill" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Medicine Reminder</span>
     </a>
-    <a href="{{ url_for('health_history.index') }}" class="menu-link{% if current_section == 'health_history' %} active{% endif %}"{% if current_section == 'health_history' %} aria-current="page"{% endif %}>
-      <i data-lucide="clipboard-list" class="menu-icon" aria-hidden="true"></i>
+    <a href="{{ url_for('health_history.index') }}" class="menu-link{% if current_section == 'health_history' %} active{% endif %}"{% if current_section == 'health_history' %} aria-current="page"{% endif %} title="Health History">
+      <i data-lucide="heart-pulse" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Health History</span>
     </a>
-    <a href="{{ url_for('vault.vault') }}" class="menu-link{% if current_section == 'vault' %} active{% endif %}"{% if current_section == 'vault' %} aria-current="page"{% endif %}>
-      <i data-lucide="file-heart" class="menu-icon" aria-hidden="true"></i>
+    <a href="{{ url_for('vault.vault') }}" class="menu-link{% if current_section == 'vault' %} active{% endif %}"{% if current_section == 'vault' %} aria-current="page"{% endif %} title="My Health">
+      <i data-lucide="folder-heart" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">My Health</span>
     </a>
-    <a href="{{ url_for('emergency.emergency_support') }}" class="menu-link menu-link-emergency{% if current_section == 'emergency' %} active{% endif %}"{% if current_section == 'emergency' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('emergency.emergency_qr') }}" class="menu-link{% if current_section == 'emergency_qr' %} active{% endif %}"{% if current_section == 'emergency_qr' %} aria-current="page"{% endif %} title="Emergency QR">
+      <i data-lucide="qr-code" class="menu-icon" aria-hidden="true"></i>
+      <span class="menu-label">Emergency QR</span>
+    </a>
+    <a href="{{ url_for('emergency.emergency_support') }}" class="menu-link menu-link-emergency{% if current_section == 'emergency' %} active{% endif %}"{% if current_section == 'emergency' %} aria-current="page"{% endif %} title="Emergency Support">
       <i data-lucide="siren" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Emergency Support</span>
     </a>
 
     <span class="menu-group-label">ACCOUNT</span>
-    <a href="{{ url_for('profile.profile') }}" class="menu-link{% if current_section == 'profile' %} active{% endif %}"{% if current_section == 'profile' %} aria-current="page"{% endif %}>
-      <i data-lucide="user-cog" class="menu-icon" aria-hidden="true"></i>
+    <a href="{{ url_for('profile.profile') }}" class="menu-link{% if current_section == 'profile' %} active{% endif %}"{% if current_section == 'profile' %} aria-current="page"{% endif %} title="Profile">
+      <i data-lucide="user-round" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">Profile</span>
     </a>
-    <a href="{{ url_for('pages.about') }}" class="menu-link{% if current_section == 'about' %} active{% endif %}"{% if current_section == 'about' %} aria-current="page"{% endif %}>
+    <a href="{{ url_for('pages.about') }}" class="menu-link{% if current_section == 'about' %} active{% endif %}"{% if current_section == 'about' %} aria-current="page"{% endif %} title="About MediLink">
       <i data-lucide="info" class="menu-icon" aria-hidden="true"></i>
       <span class="menu-label">About MediLink</span>
     </a>
@@ -111,7 +115,7 @@
   <div class="menu-footer">
     <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="menu-link menu-link-logout">
+      <button type="submit" class="menu-link menu-link-logout" title="Log out">
         <i data-lucide="log-out" class="menu-icon" aria-hidden="true"></i>
         <span class="menu-label">Log out</span>
       </button>

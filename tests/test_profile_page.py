@@ -56,7 +56,12 @@ def create_profile_app():
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
     app.register_blueprint(_stub_blueprint("calendar", [("/calendar", "index")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("dashboard", [("/dashboard", "dashboard")]))
     app.register_blueprint(
         _stub_blueprint("prescriptions", [("/prescription-checker", "checker")])

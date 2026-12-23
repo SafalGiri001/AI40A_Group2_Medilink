@@ -61,7 +61,12 @@ def create_widget_app():
         )
     )
     app.register_blueprint(_stub_blueprint("doctors", [("/doctors", "search")]))
-    app.register_blueprint(_stub_blueprint("map", [("/map", "facility_map")]))
+    app.register_blueprint(
+        _stub_blueprint(
+            "map",
+            [("/map", "facility_map"), ("/hospitalsearch", "hospital_search")],
+        )
+    )
     app.register_blueprint(_stub_blueprint("profile", [("/profile", "profile")]))
     app.register_blueprint(
         _stub_blueprint(
@@ -69,6 +74,7 @@ def create_widget_app():
             [
                 ("/emergency-contact", "emergency_contact"),
                 ("/emergency-support", "emergency_support"),
+                ("/emergency-qr", "emergency_qr"),
             ],
         )
     )

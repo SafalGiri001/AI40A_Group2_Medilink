@@ -97,7 +97,13 @@ def create_emergency_qr_app():
         _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
     )
     app.register_blueprint(
-        _stub_blueprint("map", [("/map", "facility_map", "map")])
+        _stub_blueprint(
+            "map",
+            [
+                ("/map", "facility_map", "map"),
+                ("/hospitalsearch", "hospital_search", "hospitalsearch"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])

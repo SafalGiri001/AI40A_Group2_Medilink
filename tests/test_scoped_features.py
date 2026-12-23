@@ -69,10 +69,14 @@ def create_test_app():
     app.register_blueprint(pages)
 
     # The shared header, footer and menu link to these on every page.
+    map_bp = Blueprint("map", __name__)
+    map_bp.add_url_rule("/map", "facility_map", lambda: "map")
+    map_bp.add_url_rule("/hospitalsearch", "hospital_search", lambda: "hospitalsearch")
+    app.register_blueprint(map_bp)
+
     for name, rule, endpoint in (
         ("calendar", "/calendar", "index"),
         ("doctors", "/doctors", "search"),
-        ("map", "/map", "facility_map"),
         ("prescriptions", "/prescription-checker", "checker"),
         ("prescription_records", "/prescriptions", "dashboard"),
         ("dashboard", "/dashboard", "dashboard"),

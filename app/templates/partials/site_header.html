@@ -7,18 +7,6 @@
 <header class="top-header">
   <div class="header-container">
     <div class="header-start">
-      {% if portal_menu_toggle %}
-        <button
-          type="button"
-          class="portal-nav-toggle"
-          id="portalMenuToggle"
-          aria-controls="portalMenu"
-          aria-expanded="false"
-          aria-label="Open navigation menu"
-        >
-          <i data-lucide="menu" class="icon-sm" aria-hidden="true"></i>
-        </button>
-      {% endif %}
       <a href="{{ url_for('pages.home') }}" class="brand" aria-label="MediLink Home">
         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="MediLink Logo" class="brand-logo" />
         <span class="brand-name">MediLink</span>
@@ -29,7 +17,8 @@
       {% if session.get('user_id') %}
         <a href="{{ url_for('doctors.search') }}" class="nav-link{% if active_page == 'doctors' %} active{% endif %}"{% if active_page == 'doctors' %} aria-current="page"{% endif %}>Find a Doctor</a>
       {% endif %}
-      <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %}>Interactive Map</a>
+      <a href="{{ url_for('map.hospital_search') }}" class="nav-link{% if active_page == 'hospitals' %} active{% endif %}"{% if active_page == 'hospitals' %} aria-current="page"{% endif %}>Find Hospitals</a>
+      <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %}>Facility Map</a>
       <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-link{% if active_page == 'emergency_finder' %} active{% endif %}"{% if active_page == 'emergency_finder' %} aria-current="page"{% endif %}>Emergency Finder</a>
       <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}"{% if active_page == 'first_aid' %} aria-current="page"{% endif %}>First Aid</a>
       <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %}>Emergency</a>

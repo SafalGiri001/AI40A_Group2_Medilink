@@ -1,5 +1,5 @@
 /* Shared portal layout: the sliding menu and the content area it resizes.
-   Used by every page that extends portal_base.html. */
+   Used by the dashboard and the profile page. */
 
 :root {
   --emergency-red: #dc2626;
@@ -10,29 +10,23 @@
 }
 
 .portal-shell {
-  min-height: 100vh;
+  display: flex;
+  min-height: calc(100vh - var(--site-header-h, 65px));
 }
 
 .portal-body {
-  margin-left: var(--menu-open-w);
-  height: 100vh;
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  transition: margin-left var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.portal-shell.is-collapsed .portal-body {
-  margin-left: var(--menu-closed-w);
-}
-
-.portal-body > .page-shell {
-  flex: 1;
-}
-
+/* The footer lives inside the content column, so it resizes with the menu. */
 .portal-body > .page-footer {
-  flex-shrink: 0;
+  padding-left: clamp(20px, 3vw, 32px);
+  padding-right: clamp(20px, 3vw, 32px);
+  border-top: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.55);
 }
 
 /* Content shell: one column and one spacing rhythm for every portal page. */
@@ -43,23 +37,29 @@
   gap: 22px;
 }
 
+.page-shell > .page-header {
+  margin-bottom: 0;
+}
+
 /* Cards */
 
 .card {
   background-color: var(--bg-surface);
-  border: 1px solid #e8eef5;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Static cards stay still; only the surface responds so dense pages do not
+   shift while the pointer moves across them. */
 .card:hover {
-  transform: translateY(-2px);
+  border-color: #d9e3ef;
   box-shadow: var(--shadow-card-hover);
 }
 
 .section-card {
-  padding: 24px 26px;
+  padding: var(--space-5) 26px;
 }
 
 .card-header {
@@ -115,12 +115,9 @@
 /* Menu */
 
 .portal-menu {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 150;
-  height: 100vh;
+  position: sticky;
+  top: var(--site-header-h, 65px);
+  height: calc(100vh - var(--site-header-h, 65px));
   flex-shrink: 0;
   width: var(--menu-open-w);
   display: flex;
@@ -165,7 +162,14 @@
   padding-top: 2px;
 }
 
+.menu-group-label:not(:first-child) {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
 .menu-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -180,14 +184,25 @@
 }
 
 .menu-link:hover {
-  background-color: #f4f7fb;
+  background-color: var(--surface-hover);
   color: var(--text-primary);
 }
 
 .menu-link.active {
-  background-color: var(--bg-subtle);
+  background-color: var(--brand-blue-soft);
   color: var(--brand-blue);
   font-weight: 600;
+}
+
+.menu-link.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-blue);
 }
 
 .menu-link-emergency,
@@ -204,6 +219,13 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.menu-link:hover .menu-icon,
+.menu-link.active .menu-icon {
+  color: currentColor;
 }
 
 .menu-label {
@@ -228,6 +250,10 @@
   justify-content: center;
 }
 
+.portal-menu.is-collapsed .menu-link.active::before {
+  left: -2px;
+}
+
 .portal-menu.is-collapsed .menu-label,
 .portal-menu.is-collapsed .menu-group-label {
   max-width: 0;
@@ -239,33 +265,35 @@
   padding-right: 0;
 }
 
-/* Handle: a slim tab on the menu edge that slides it open or closed. */
+/* Handle: a round button on the menu edge that slides it open or closed. */
 
 .menu-handle {
   position: absolute;
   top: 50%;
-  right: -12px;
+  right: -18px;
   transform: translateY(-50%);
   z-index: 2;
-  width: 24px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border-color);
-  border-left: 0;
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 50%;
   background-color: var(--bg-surface);
-  color: var(--text-secondary);
-  box-shadow: 2px 0 10px rgba(22, 34, 56, 0.08);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .menu-handle:hover {
-  background-color: #f4f7fb;
-  color: var(--text-primary);
+  background-color: var(--surface-hover);
+  border-color: #c8d3e2;
+  color: var(--brand-blue);
+  box-shadow: 0 2px 4px rgba(22, 34, 56, 0.1), 0 6px 16px rgba(22, 34, 56, 0.18);
 }
 
 .menu-handle:focus-visible {
@@ -274,8 +302,9 @@
 }
 
 .handle-icon {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.2;
   transition: transform var(--menu-speed) ease;
 }
 
@@ -288,48 +317,60 @@
   height: 17px;
 }
 
-/* Mobile drawer controls stay hidden until the small-screen breakpoint. */
-
-.portal-nav-toggle,
-.menu-close {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.portal-nav-toggle:hover,
-.menu-close:hover {
-  background-color: #f4f7fb;
-}
-
-.portal-nav-toggle:focus-visible,
-.menu-close:focus-visible {
-  outline: 2px solid var(--brand-blue);
-  outline-offset: 2px;
-}
-
-.portal-backdrop {
-  display: none;
-}
-
 /* Responsive */
 
-@media (max-width: 560px) {
+/* Narrow screens: the menu becomes an overlay drawer instead of taking
+   layout width away from the page content. */
+@media (max-width: 820px) {
   :root {
-    --menu-open-w: min(248px, 44vw);
+    --menu-open-w: min(248px, 82vw);
   }
 
+  .portal-menu {
+    position: fixed;
+    top: var(--site-header-h, 65px);
+    left: 0;
+    z-index: 90;
+    height: calc(100vh - var(--site-header-h, 65px));
+    width: var(--menu-open-w);
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
+    transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
+      box-shadow var(--menu-speed) ease;
+  }
+
+  .portal-menu.is-collapsed {
+    width: var(--menu-open-w);
+    transform: translateX(-100%);
+    box-shadow: none;
+  }
+
+  .menu-handle {
+    width: 34px;
+    height: 34px;
+    right: -17px;
+  }
+
+  .menu-handle .handle-icon {
+    width: 15px;
+    height: 15px;
+  }
+
+  .portal-menu.is-collapsed .menu-handle {
+    right: -35px;
+  }
+}
+
+@media (max-width: 560px) {
   .portal-body .page-shell {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .portal-body > .page-footer {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 18px;
   }
 
   .section-card {
@@ -350,91 +391,6 @@
   }
 }
 
-@media (max-width: 767px) {
-  .portal-body,
-  .portal-shell.is-collapsed .portal-body {
-    margin-left: 0;
-  }
-
-  .portal-nav-toggle {
-    display: inline-flex;
-  }
-
-  .portal-menu,
-  .portal-menu.is-collapsed {
-    width: min(280px, 82vw);
-    z-index: 200;
-    transform: translateX(-100%);
-    visibility: hidden;
-    box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
-    transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
-      visibility var(--menu-speed);
-  }
-
-  .portal-menu.is-open {
-    transform: translateX(0);
-    visibility: visible;
-  }
-
-  .menu-handle {
-    display: none;
-  }
-
-  .menu-close {
-    display: inline-flex;
-    position: absolute;
-    top: 14px;
-    right: 12px;
-    z-index: 3;
-  }
-
-  .portal-menu .menu-nav {
-    padding: 56px 14px 16px;
-  }
-
-  .portal-menu .menu-footer {
-    padding: 14px;
-  }
-
-  .portal-menu.is-collapsed .menu-nav,
-  .portal-menu.is-collapsed .menu-footer {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
-  .portal-menu.is-collapsed .menu-link {
-    gap: 11px;
-    padding: 10px 12px;
-    justify-content: flex-start;
-  }
-
-  .portal-menu.is-collapsed .menu-label,
-  .portal-menu.is-collapsed .menu-group-label {
-    max-width: 200px;
-    opacity: 1;
-  }
-
-  .portal-menu.is-collapsed .menu-group-label {
-    padding: 12px 12px 4px;
-  }
-
-  .portal-backdrop {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 190;
-    background-color: rgba(22, 34, 56, 0.42);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
-  }
-
-  .portal-shell.is-open .portal-backdrop {
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;
@@ -445,8 +401,6 @@
   }
 
   .portal-menu,
-  .portal-body,
-  .portal-backdrop,
   .menu-link,
   .menu-label,
   .menu-group-label,
