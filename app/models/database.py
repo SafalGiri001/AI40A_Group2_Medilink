@@ -797,6 +797,24 @@ class Database:
             """)
 
             db.execute("""
+                CREATE TABLE IF NOT EXISTS notifications (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    group_code VARCHAR(30) NOT NULL DEFAULT '',
+                    category VARCHAR(20) NOT NULL DEFAULT 'direct',
+                    status VARCHAR(40) NOT NULL DEFAULT 'In progress',
+                    message VARCHAR(500) NOT NULL,
+                    link VARCHAR(255) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    read_at TIMESTAMP NULL DEFAULT NULL,
+                    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_notifications_user_created (user_id, created_at),
+                    KEY idx_notifications_user_read (user_id, read_at)
+                )
+            """)
+
+            db.execute("""
                 CREATE TABLE IF NOT EXISTS medicine_reminders (
                     id INT AUTO_INCREMENT PRIMARY KEY,
                     user_id INT NOT NULL,

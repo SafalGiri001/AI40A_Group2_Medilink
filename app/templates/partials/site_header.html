@@ -36,6 +36,7 @@
 
     <div class="header-actions">
       {% if session.get('user_id') %}
+        {% include "partials/notification_center.html" %}
         <a href="{{ '/admin' if is_admin else url_for('profile.profile') }}" class="user-chip" aria-label="{{ 'Admin Dashboard' if is_admin else 'User Profile' }}">
           {% if current_photo %}
             <img src="{{ url_for('profile.profile_photo', v=current_photo) }}" alt="" class="user-avatar user-avatar--image">
