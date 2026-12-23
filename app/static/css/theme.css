@@ -337,6 +337,54 @@ html[data-theme="dark"] .ec-tag-trauma {
 
 /* Facility map */
 
+html[data-theme="dark"] .live-status-bar {
+  background: linear-gradient(120deg, var(--bg-subtle), var(--bg-surface));
+}
+
+html[data-theme="dark"] .live-dot.is-open,
+html[data-theme="dark"] .live-pulse::after {
+  background: var(--success-green);
+}
+
+html[data-theme="dark"] .live-dot.is-open {
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+
+html[data-theme="dark"] .live-pulse::before {
+  background: rgba(52, 211, 153, 0.35);
+}
+
+html[data-theme="dark"] .live-dot.is-closed,
+html[data-theme="dark"] .live-pulse.is-closed::after {
+  background: var(--danger-red);
+}
+
+html[data-theme="dark"] .detail-live-status.is-open,
+html[data-theme="dark"] .facility-status.is-open {
+  background-color: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .detail-live-status.is-closed,
+html[data-theme="dark"] .facility-status.is-closed {
+  background-color: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .detail-route-summary,
+html[data-theme="dark"] .distance-control-card {
+  background-color: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .reset-proximity-btn:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .proximity-status.is-active,
+html[data-theme="dark"] .facility-distance {
+  color: var(--success-green);
+}
+
 html[data-theme="dark"] .filter-btn.active {
   background-color: var(--brand-blue-soft);
   color: var(--brand-blue);
