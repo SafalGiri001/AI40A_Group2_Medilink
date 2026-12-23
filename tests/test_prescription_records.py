@@ -105,6 +105,12 @@ def create_prescription_records_app():
             [("/health-history", "index", "health-history")],
         )
     )
+    app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
 
     routes = PrescriptionRecordsRoutes()
     routes.register()

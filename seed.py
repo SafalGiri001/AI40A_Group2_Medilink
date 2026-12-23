@@ -61,6 +61,13 @@ HEALTH_HISTORY_SAMPLES = [
     ),
 ]
 
+MEDICINE_REMINDER_SAMPLES = [
+    ("Metformin", "500 mg", "08:00", "After breakfast"),
+    ("Amlodipine", "5 mg", "09:00", "After breakfast"),
+    ("Metformin", "500 mg", "13:30", "After lunch"),
+    ("Atorvastatin", "10 mg", "21:00", "Before bed"),
+]
+
 VERIFIED_DATE = "2026-12-16"
 
 TRAUMA_HOSPITALS = [
@@ -1562,6 +1569,38 @@ def seed_health_history():
     finally:
         db.close()
 
+
+def seed_medicine_reminders():
+    """Insert sample medicine reminders for the demo patient."""
+    db = Database()
+    try:
+        user = db.fetch_one(
+            "SELECT id FROM users WHERE email = %s", ("demo@medilink.com",)
+        )
+        if not user:
+            print("demo user not found; skipping medicine reminders")
+            return
+
+        existing = db.fetch_one(
+            "SELECT COUNT(*) AS total FROM medicine_reminders WHERE user_id = %s",
+            (user["id"],),
+        )
+        if existing and existing["total"]:
+            print("medicine reminders already seeded")
+            return
+
+        for medicine, dose, time, instruction in MEDICINE_REMINDER_SAMPLES:
+            db.execute(
+                "INSERT INTO medicine_reminders "
+                "(user_id, medicine_name, dosage, reminder_time, instruction) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (user["id"], medicine, dose, time, instruction),
+            )
+        print(f"added {len(MEDICINE_REMINDER_SAMPLES)} medicine reminders")
+    finally:
+        db.close()
+
+
 def seed_database(reset=False):
     """Create any missing tables, then insert or update the sample data."""
     Database.create_tables()
@@ -1572,6 +1611,7 @@ def seed_database(reset=False):
     seed_drug_interactions()
     seed_first_aid_guides()
     seed_health_history()
+    seed_medicine_reminders()
 
     print(
         f"Synced {len(DOCTORS)} doctors, {len(SPECIALTIES)} specialties, "

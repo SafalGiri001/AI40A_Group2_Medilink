@@ -365,6 +365,12 @@ def create_hospital_search_app(model):
     )
     app.register_blueprint(
         _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "emergency",
             [
                 ("/emergency-contact", "emergency_contact", "emergency-contact"),

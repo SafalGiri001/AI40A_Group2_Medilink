@@ -81,6 +81,12 @@ def create_vault_app():
         )
     )
     app.register_blueprint(
+        _stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
+    app.register_blueprint(
         _stub_blueprint("dashboard", [("/dashboard", "dashboard", "dashboard")])
     )
     app.register_blueprint(

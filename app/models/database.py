@@ -73,6 +73,8 @@ def _check_schema_conflict(db):
         ("trauma_centers", "name"),
         ("drug_interactions", "drug_a"),
         ("health_history", "record_type"),
+        ("medicine_reminders", "medicine_name"),
+        ("medicine_reminder_logs", "action"),
     ):
         table_exists = db.fetch_one(
             "SELECT COUNT(*) AS total FROM information_schema.TABLES "
@@ -708,6 +710,44 @@ class Database:
                     CONSTRAINT fk_health_history_user FOREIGN KEY (user_id)
                         REFERENCES users (id) ON DELETE CASCADE,
                     KEY idx_health_history_user_date (user_id, record_date)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminders (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    reminder_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                        ON UPDATE CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_reminders_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    KEY idx_medicine_reminders_user_time (user_id, reminder_time)
+                )
+            """)
+
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS medicine_reminder_logs (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    reminder_id INT NULL,
+                    medicine_name VARCHAR(150) NOT NULL,
+                    dosage VARCHAR(80) NOT NULL DEFAULT '',
+                    scheduled_time TIME NOT NULL,
+                    instruction VARCHAR(120) NOT NULL DEFAULT '',
+                    action VARCHAR(20) NOT NULL,
+                    scheduled_date DATE NOT NULL,
+                    logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT fk_medicine_logs_user FOREIGN KEY (user_id)
+                        REFERENCES users (id) ON DELETE CASCADE,
+                    CONSTRAINT fk_medicine_logs_reminder FOREIGN KEY (reminder_id)
+                        REFERENCES medicine_reminders (id) ON DELETE SET NULL,
+                    UNIQUE KEY uq_medicine_log_reminder_day (reminder_id, scheduled_date),
+                    KEY idx_medicine_logs_user_date (user_id, scheduled_date, logged_at)
                 )
             """)
 
