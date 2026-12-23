@@ -30,7 +30,13 @@ def create_medibot_app(csrf_enabled=False):
     limiter.init_app(app)
 
     app.register_blueprint(
-        _stub_blueprint("pages", [("/first-aid", "first_aid", "first-aid")])
+        _stub_blueprint(
+            "pages",
+            [
+                ("/contact", "contact", "contact"),
+                ("/first-aid", "first_aid", "first-aid"),
+            ],
+        )
     )
     app.register_blueprint(
         _stub_blueprint("doctors", [("/doctors", "search", "doctors")])

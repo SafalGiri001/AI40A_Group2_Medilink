@@ -49,6 +49,10 @@ def create_test_app():
     def about():
         return "about"
 
+    @pages.get("/contact")
+    def contact():
+        return "contact"
+
     @pages.get("/privacy-policy")
     def privacy():
         return "privacy"

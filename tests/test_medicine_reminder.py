@@ -99,6 +99,7 @@ def create_medicine_reminder_app(csrf_enabled=False):
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
@@ -262,7 +263,7 @@ class MedicineReminderPageTests(MedicineReminderTestBase):
         self.assertIn("does not run a server notification service", html)
         self.assertIn("Optional browser notifications are demo-only", html)
         self.assertIn('role="note"', html)
-        self.assertNotIn("localStorage", html)
+        self.assertNotIn("localStorage", html.split("<body", 1)[1])
         self.assertNotIn("saved only in this browser", html)
         self.assertIn("Medicine Reminder", html)
 

@@ -53,6 +53,7 @@ def create_widget_app():
             [
                 ("/", "home"),
                 ("/about", "about"),
+                ("/contact", "contact"),
                 ("/privacy-policy", "privacy"),
                 ("/terms-of-use", "terms"),
                 ("/first-aid", "first_aid"),
@@ -155,7 +156,11 @@ class MediBotWidgetMarkupTests(unittest.TestCase):
         self.assertEqual(base.count("partials/medibot_widget.html"), 1)
         self.assertRegex(
             base,
-            r"{% endblock %}\s*\n\s*{% include \"partials/medibot_widget\.html\" %}",
+            r"{% if show_medibot %}\s*\n\s*{% include \"partials/medibot_widget\.html\" %}\s*\n\s*{% endif %}",
+        )
+        self.assertLess(
+            base.index('{% include "partials/site_footer.html" %}'),
+            base.index("partials/medibot_widget.html"),
         )
         self.assertLess(
             base.index("partials/medibot_widget.html"),
