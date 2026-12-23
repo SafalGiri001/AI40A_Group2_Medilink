@@ -1,11 +1,14 @@
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from app.controllers.base_controller import BaseController
-from app.models.database import Database
 from app.models.feedback_model import FeedbackModel
+from app.models.first_aid_model import FirstAidModel
 
 
 class PagesController(BaseController):
+    def __init__(self):
+        self.first_aid_model = FirstAidModel()
+
     def home(self):
         return render_template("homepage.html")
 
@@ -42,52 +45,11 @@ class PagesController(BaseController):
         return render_template("first_aid.html")
 
     def first_aid_guide(self, topic):
+        guide = self.first_aid_model.find_guide(topic)
+        if not guide:
+            abort(404)
 
-        db = Database()
-
-        try:
-            # Retrieve guide information
-            guide = db.fetch_one(
-                """
-                SELECT *
-                FROM first_aid_guides
-                WHERE slug = %s
-                """,
-                (topic,)
-            )
-
-            # Check whether guide exists
-            if not guide:
-                abort(404)
-
-            # Retrieve all instructions
-            items = db.fetch_all(
-                """
-                SELECT item_type, item_order, content
-                FROM first_aid_guide_items
-                WHERE guide_id = %s
-                ORDER BY item_type, item_order
-                """,
-                (guide["guide_id"],)
-            )
-
-            # Separate steps and things to avoid
-            guide["steps"] = []
-            guide["avoid"] = []
-
-            for item in items:
-
-                if item["item_type"] == "step":
-                    guide["steps"].append(item["content"])
-
-                elif item["item_type"] == "avoid":
-                    guide["avoid"].append(item["content"])
-
-            # Display guide page
-            return render_template(
-                "first_aid_guides/guide_detail.html",
-                guide=guide
-            )
-
-        finally:
-            db.close()
+        return render_template(
+            "first_aid_guides/guide_detail.html",
+            guide=guide,
+        )
