@@ -1107,6 +1107,254 @@ html[data-theme="dark"] .health-type-report {
   color: var(--warning-amber);
 }
 
+/* Calendar */
+
+html[data-theme="dark"] .calendar-shell {
+  --cal-border: var(--border-color);
+  --cal-grid-line: #20242a;
+  --cal-past-bg: var(--bg-subtle);
+  --cal-past-border: #3a424d;
+  --cal-past-text: var(--text-muted);
+}
+
+html[data-theme="dark"] .calendar-shell .tone-blue {
+  --ev-accent: #60a5fa;
+  --ev-bg: rgba(59, 130, 246, 0.16);
+  --ev-border: rgba(96, 165, 250, 0.35);
+  --ev-text: #bfdbfe;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-teal {
+  --ev-accent: #2dd4bf;
+  --ev-bg: rgba(20, 184, 166, 0.14);
+  --ev-border: rgba(45, 212, 191, 0.32);
+  --ev-text: #99f6e4;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-violet {
+  --ev-accent: #a78bfa;
+  --ev-bg: rgba(139, 92, 246, 0.16);
+  --ev-border: rgba(167, 139, 250, 0.35);
+  --ev-text: #ddd6fe;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-amber {
+  --ev-accent: #fbbf24;
+  --ev-bg: rgba(245, 158, 11, 0.14);
+  --ev-border: rgba(251, 191, 36, 0.32);
+  --ev-text: #fde68a;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-green {
+  --ev-accent: #34d399;
+  --ev-bg: rgba(16, 185, 129, 0.14);
+  --ev-border: rgba(52, 211, 153, 0.32);
+  --ev-text: #a7f3d0;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-rose {
+  --ev-accent: #fb7185;
+  --ev-bg: rgba(244, 63, 94, 0.14);
+  --ev-border: rgba(251, 113, 133, 0.32);
+  --ev-text: #fecdd3;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-slate {
+  --ev-accent: #94a3b8;
+  --ev-bg: rgba(100, 116, 139, 0.16);
+  --ev-border: rgba(148, 163, 184, 0.3);
+  --ev-text: #cbd5e1;
+}
+
+html[data-theme="dark"] .calendar-shell .is-past {
+  --ev-accent: #64748b;
+  --ev-bg: rgba(100, 116, 139, 0.1);
+  --ev-border: rgba(148, 163, 184, 0.22);
+  --ev-text: #94a3b8;
+}
+
+html[data-theme="dark"] .cal-eyebrow,
+html[data-theme="dark"] .nextup-when,
+html[data-theme="dark"] .day-count-pill.is-upcoming,
+html[data-theme="dark"] .day-empty-icon {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .cal-sync-badge {
+  border-color: var(--border-color);
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .view-switch,
+html[data-theme="dark"] .day-count-pill {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .cal-today-btn:hover,
+html[data-theme="dark"] .cal-icon-btn:hover,
+html[data-theme="dark"] .month-cell:hover,
+html[data-theme="dark"] .month-day-btn:hover,
+html[data-theme="dark"] .week-day-btn:hover,
+html[data-theme="dark"] .coming-item:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .month-more:hover {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .month-weekday,
+html[data-theme="dark"] .week-corner,
+html[data-theme="dark"] .week-day-head {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .week-day-head.is-today {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .month-cell.is-outside {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .month-cell.is-today {
+  background: rgba(96, 165, 250, 0.08);
+}
+
+html[data-theme="dark"] .month-cell.is-selected {
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.4);
+}
+
+html[data-theme="dark"] .month-event-chip:hover {
+  filter: brightness(1.15);
+}
+
+html[data-theme="dark"] .week-times {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .week-day-col {
+  background-color: var(--bg-surface);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--hour-h) / 2 - 1px),
+    #23272e calc(var(--hour-h) / 2 - 1px),
+    #23272e calc(var(--hour-h) / 2),
+    transparent calc(var(--hour-h) / 2),
+    transparent calc(var(--hour-h) - 1px),
+    #2c313a calc(var(--hour-h) - 1px),
+    #2c313a var(--hour-h)
+  );
+}
+
+html[data-theme="dark"] .week-day-col.is-weekend {
+  background-color: var(--bg-page);
+}
+
+html[data-theme="dark"] .week-day-col.is-today {
+  background-color: rgba(96, 165, 250, 0.07);
+}
+
+html[data-theme="dark"] .day-agenda-item::before {
+  background: var(--border-color);
+}
+
+html[data-theme="dark"] .day-event-icon,
+html[data-theme="dark"] .cal-tag,
+html[data-theme="dark"] .cal-tag.state-tag.upcoming {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .cal-tag.state-tag.past {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .day-empty {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .nextup-card {
+  background: linear-gradient(160deg, var(--bg-surface) 0%, var(--bg-subtle) 100%);
+}
+
+html[data-theme="dark"] .nextup-empty svg {
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .cal-legend-past-sample {
+  border-color: var(--cal-past-border);
+  background: var(--cal-past-bg);
+}
+
+html[data-theme="dark"] .cal-legend-today-sample {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .cal-modal {
+  border: 1px solid var(--border-color);
+}
+
+html[data-theme="dark"] .cal-modal-close {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .cal-modal-close:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .detail-hero {
+  background: linear-gradient(135deg, var(--ev-bg) 0%, var(--bg-surface) 85%);
+}
+
+html[data-theme="dark"] .detail-hero.is-past {
+  background: linear-gradient(135deg, rgba(100, 116, 139, 0.16) 0%, var(--bg-surface) 85%);
+}
+
+html[data-theme="dark"] .detail-icon {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .detail-grid > div,
+html[data-theme="dark"] .detail-notes {
+  border-color: var(--border-color);
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .detail-delete {
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .detail-delete:hover {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+html[data-theme="dark"] .cal-form-error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .cal-field label span {
+  color: var(--danger-red);
+}
+
+html[data-theme="dark"] .cal-field input::placeholder,
+html[data-theme="dark"] .cal-field textarea::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .cal-field input:focus,
+html[data-theme="dark"] .cal-field select:focus,
+html[data-theme="dark"] .cal-field textarea:focus {
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
+}
+
 /* Vault */
 
 html[data-theme="dark"] .vault-hero {
