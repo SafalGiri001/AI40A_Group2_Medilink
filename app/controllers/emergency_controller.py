@@ -366,14 +366,25 @@ class EmergencyController(BaseController):
         )
 
     @staticmethod
+    def _audit_value(value, limit=120):
+        text = "" if value is None else str(value)
+        cleaned = re.sub(r"[\r\n\t]+", " ", text).strip()
+        return cleaned[:limit]
+
+    @staticmethod
     def _audit(event, user_id, **fields):
         parts = [
-            f"event={event}",
-            f"user_id={user_id}",
-            f"ip={request.remote_addr or ''}",
-            f"user_agent={request.headers.get('User-Agent', '')}",
+            f"event={EmergencyController._audit_value(event, 60)}",
+            f"user_id={EmergencyController._audit_value(user_id, 40)}",
+            f"ip={EmergencyController._audit_value(request.remote_addr, 60)}",
+            "user_agent="
+            + EmergencyController._audit_value(request.headers.get("User-Agent", "")),
         ]
-        parts.extend(f"{key}={value}" for key, value in fields.items())
+        parts.extend(
+            f"{EmergencyController._audit_value(key, 40)}="
+            f"{EmergencyController._audit_value(value, 200)}"
+            for key, value in fields.items()
+        )
         logger.info(" ".join(parts))
 
     @staticmethod

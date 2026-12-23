@@ -457,6 +457,7 @@ class AdminPortalPageTests(unittest.TestCase):
                     self.assertNotIn(legacy_link, html)
                 self.assertIn('class="admin-console-footer"', html)
                 self.assertIn("&copy; 2026 MediLink. All rights reserved.", html)
+                self.assertIn("data-theme-toggle", html)
                 self.assertIn("css/ap_style.css", html)
                 self.assertIn("css/admin-portal.css", html)
                 self.assertIn("css/admin-console.css", html)
@@ -624,6 +625,37 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         ):
             self.assertIn(f"url_for('{endpoint}')", nav)
         self.assertNotIn("medibot", nav)
+
+    def test_admin_icon_rules_style_lucide_svg_output(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(".admin-search i,\n.admin-search svg {", css)
+        self.assertIn("top: 50%;\n    transform: translateY(-50%);", css)
+        self.assertIn(".readonly-note i,\n.readonly-note svg {", css)
+
+    def test_admin_toolbar_searches_use_shared_width_and_no_result_counts(self):
+        css = (ROOT / "app" / "static" / "css" / "admin-portal.css").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(".admin-toolbar-search {", css)
+        self.assertRegex(
+            css,
+            r"\.admin-search input\s*\{[^}]*height:\s*40px;[^}]*padding:\s*0 12px 0 38px;",
+        )
+        for partial in (
+            "admin_users.html",
+            "admin_healthcare.html",
+            "admin_reviews.html",
+            "admin_emergency.html",
+        ):
+            with self.subTest(partial=partial):
+                text = (
+                    self.TEMPLATE_DIR / "partials" / partial
+                ).read_text(encoding="utf-8")
+                self.assertIn("admin-toolbar-search", text)
+                self.assertNotIn("result-count", text)
+                self.assertNotIn("data-filter-count=", text)
 
 
 if __name__ == "__main__":

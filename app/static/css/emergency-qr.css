@@ -1,19 +1,11 @@
 /* Emergency QR Card page */
 
-.qr-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
 .qr-page a:focus-visible,
 .qr-page button:focus-visible,
 .qr-page input:focus-visible,
 .qr-page select:focus-visible,
 .qr-page textarea:focus-visible {
-  outline: 2px solid #2f68b8;
+  outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
 }
 
@@ -25,10 +17,10 @@
   gap: 12px;
   padding: 14px 16px;
   margin-bottom: 18px;
-  background: #fff8e6;
-  border: 1px solid #f3d28c;
-  border-radius: 14px;
-  color: #7c4a03;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-bg);
+  border-radius: var(--radius-md);
+  color: var(--warning-amber);
   font-size: 0.86rem;
   line-height: 1.55;
 }
@@ -38,7 +30,7 @@
   height: 20px;
   flex-shrink: 0;
   margin-top: 1px;
-  color: #b45309;
+  color: var(--warning-amber);
 }
 
 .qr-notice strong {
@@ -56,10 +48,10 @@
 .qr-errors {
   padding: 14px 18px;
   margin-bottom: 18px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 14px;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  color: var(--danger-red-hover);
   font-size: 0.86rem;
   line-height: 1.55;
 }
@@ -91,9 +83,9 @@
   align-items: center;
   gap: 18px;
   padding: 26px 24px;
-  background: #ffffff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
@@ -107,10 +99,10 @@
   width: 100%;
   max-width: 340px;
   padding: 24px 22px 22px;
-  background: #ffffff;
-  border: 3px solid #162238;
-  border-radius: 24px;
-  box-shadow: 0 14px 30px rgba(22, 34, 56, 0.1);
+  background: var(--bg-surface);
+  border: 3px solid var(--text-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card-hover);
   text-align: center;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -121,7 +113,7 @@
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: #162238;
+  color: var(--text-primary);
   word-break: break-word;
 }
 
@@ -138,14 +130,14 @@
   height: 26px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid #e6ecf4;
+  border: 1px solid var(--border-color);
 }
 
 .qr-card-brand-name {
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #162238;
+  color: var(--text-primary);
 }
 
 .qr-card-eyebrow {
@@ -153,7 +145,7 @@
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.12em;
-  color: #162238;
+  color: var(--text-primary);
   text-transform: uppercase;
 }
 
@@ -169,9 +161,9 @@
   max-width: 284px;
   margin: 0 auto 16px;
   padding: 12px;
-  background: #ffffff;
-  border: 1px solid #d9e6f2;
-  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,10 +182,10 @@
   justify-content: center;
   gap: 8px;
   padding: 8px 18px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 999px;
-  color: #b91c1c;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-pill);
+  color: var(--danger-red-hover);
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -208,7 +200,7 @@
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: #d32f2f;
+  background: var(--danger-red);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -235,9 +227,9 @@
   justify-content: center;
   gap: 8px;
   height: 42px;
-  padding: 0 16px;
+  padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -245,36 +237,52 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .qr-btn:hover {
+    transform: translateY(var(--lift-sm));
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.12);
+  }
+}
+
+.qr-btn:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
 }
 
 .qr-btn-primary {
-  background: #2f68b8;
+  background: var(--brand-blue);
   color: #ffffff;
 }
 
 .qr-btn-primary:hover {
-  background: #255599;
+  background: var(--brand-blue-hover);
 }
 
 .qr-btn-outline {
-  background: #ffffff;
-  color: #162238;
-  border-color: #d6dfeb;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-input);
 }
 
 .qr-btn-outline:hover {
-  background: #f4f7fb;
-  border-color: #c4d1e2;
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
 
 .qr-btn-ghost {
   background: transparent;
-  color: #2f68b8;
+  color: var(--brand-blue);
 }
 
 .qr-btn-ghost:hover {
-  background: #e7eef6;
+  background: var(--bg-subtle);
 }
 
 .qr-hint {
@@ -282,16 +290,16 @@
   text-align: center;
   font-size: 0.78rem;
   line-height: 1.55;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 /* Editor form */
 
 .qr-editor {
   padding: 26px 28px;
-  background: #ffffff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
@@ -303,14 +311,14 @@
   margin: 0 0 5px;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #162238;
+  color: var(--text-primary);
 }
 
 .qr-editor-head p {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.6;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .qr-identity {
@@ -319,9 +327,9 @@
   gap: 3px;
   padding: 14px 16px;
   margin-bottom: 20px;
-  background: #f4f7fb;
-  border: 1px solid #e6ecf4;
-  border-radius: 14px;
+  background: var(--brand-blue-softer);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
 }
 
 .qr-identity-label {
@@ -329,19 +337,19 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--text-secondary);
 }
 
 .qr-identity-name {
   font-size: 1rem;
   font-weight: 700;
-  color: #162238;
+  color: var(--text-primary);
 }
 
 .qr-identity-note {
   font-size: 0.78rem;
   line-height: 1.5;
-  color: #8292a6;
+  color: var(--text-muted);
 }
 
 .qr-form {
@@ -359,7 +367,7 @@
 .qr-field label {
   font-size: 0.82rem;
   font-weight: 600;
-  color: #162238;
+  color: var(--text-primary);
 }
 
 .qr-field input,
@@ -370,11 +378,10 @@
   font-family: inherit;
   font-size: 0.9rem;
   line-height: 1.5;
-  color: #162238;
-  background: #ffffff;
-  border: 1px solid #d6dfeb;
-  border-radius: 10px;
-  outline: none;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -392,14 +399,14 @@
 
 .qr-field input::placeholder,
 .qr-field textarea::placeholder {
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .qr-field input:focus,
 .qr-field select:focus,
 .qr-field textarea:focus {
-  border-color: #2f68b8;
-  box-shadow: 0 0 0 3px rgba(47, 104, 184, 0.14);
+  border-color: var(--brand-blue);
+  box-shadow: var(--focus-ring);
 }
 
 .qr-field-grid {
@@ -466,7 +473,7 @@
 
   .top-header,
   .portal-menu,
-  .qr-heading,
+  .page-header,
   .qr-notice,
   .qr-errors,
   .qr-editor,
@@ -557,5 +564,17 @@
     font-size: 9.5pt;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr-btn,
+  .qr-field textarea {
+    transition: none;
+  }
+
+  .qr-btn:hover,
+  .qr-btn:active {
+    transform: none;
   }
 }

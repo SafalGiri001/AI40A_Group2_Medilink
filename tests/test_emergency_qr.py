@@ -8,6 +8,7 @@ from itsdangerous import URLSafeSerializer
 
 from app import add_security_headers
 from app.controllers.emergency_controller import (
+    EmergencyController,
     make_emergency_token,
     read_emergency_token,
 )
@@ -466,6 +467,28 @@ class EmergencyQRTests(unittest.TestCase):
                     "Sita Sharma",
                 ):
                     self.assertNotIn(private_value, log_text)
+
+    def test_audit_log_sanitizes_and_truncates_user_agent(self):
+        self.assertEqual(
+            EmergencyController._audit_value("client\nINFO\tforged"),
+            "client INFO forged",
+        )
+        self.assertEqual(EmergencyController._audit_value("z" * 200), "z" * 120)
+
+        token = self.token_for()
+        user_agent = "client/1.0 " + "z" * 200
+        with patch.object(
+            UserModel, "find_emergency_profile", return_value=PROFILE_ROW
+        ), self.assertLogs("medilink.emergency_qr", level="INFO") as logs:
+            response = self.client.get(
+                f"/emergency-qr/{token}/image.svg?download=1",
+                headers={"User-Agent": user_agent},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        log_text = "\n".join(logs.output)
+        self.assertIn("user_agent=client/1.0 z", log_text)
+        self.assertNotIn("z" * 121, log_text)
 
     def test_rotate_requires_login_and_post(self):
         response = self.client.post("/emergency-qr/rotate")
