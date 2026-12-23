@@ -15,4 +15,10 @@ class ProfileRoutes:
             self.controller.profile,
             methods=["GET", "POST"],
         )
+        self.bp.add_url_rule(
+            "/profile/photo",
+            "profile_photo",
+            self.controller.profile_photo,
+            methods=["GET"],
+        )
 

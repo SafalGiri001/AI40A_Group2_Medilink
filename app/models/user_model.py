@@ -22,6 +22,7 @@ class UserModel(BaseModel):
         phone=None,
         address=None,
         allergies=None,
+        profile_photo=None,
         email_verified=True,
     ):
         self.name = name
@@ -32,6 +33,7 @@ class UserModel(BaseModel):
         self.phone = phone
         self.address = address
         self.allergies = allergies
+        self.profile_photo = profile_photo
         self.email_verified = email_verified
 
         if password:
@@ -150,6 +152,23 @@ class UserModel(BaseModel):
                     "VALUES (%s, %s) ON DUPLICATE KEY UPDATE allergies = VALUES(allergies)",
                     (user_id, allergies),
                 )
+        finally:
+            db.close()
+
+    def replace_profile_photo(self, user_id, stored_name):
+        """Set or clear the user's photo and return the previously stored name."""
+        db = Database()
+        try:
+            row = db.fetch_one(
+                "SELECT profile_photo FROM users WHERE id = %s", (user_id,)
+            )
+            previous = row.get("profile_photo") if row else None
+            db.execute(
+                "UPDATE users SET profile_photo = %s WHERE id = %s",
+                (stored_name, user_id),
+            )
+            self.profile_photo = stored_name
+            return previous
         finally:
             db.close()
 
@@ -279,6 +298,7 @@ class UserModel(BaseModel):
         user.phone = data.get("phone")
         user.address = data.get("address")
         user.allergies = data.get("allergies") or ""
+        user.profile_photo = data.get("profile_photo") or None
         return user
 
     def __str__(self):

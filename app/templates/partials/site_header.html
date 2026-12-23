@@ -2,6 +2,7 @@
 {% set current_name = session.get('user_name', '') %}
 {% set name_parts = current_name.split() %}
 {% set current_initials = ((name_parts[0][0] ~ name_parts[-1][0]) if name_parts|length > 1 else current_name[:2]) | upper %}
+{% set current_photo = session.get('user_photo') %}
 
 <header class="top-header">
   <div class="header-container">
@@ -18,6 +19,7 @@
       {% endif %}
       <a href="{{ url_for('map.hospital_search') }}" class="nav-link{% if active_page == 'hospitals' %} active{% endif %}"{% if active_page == 'hospitals' %} aria-current="page"{% endif %}>Find Hospitals</a>
       <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %}>Facility Map</a>
+      <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-link{% if active_page == 'emergency_finder' %} active{% endif %}"{% if active_page == 'emergency_finder' %} aria-current="page"{% endif %}>Emergency Finder</a>
       <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}"{% if active_page == 'first_aid' %} aria-current="page"{% endif %}>First Aid</a>
       <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %}>Emergency</a>
     </nav>
@@ -25,7 +27,11 @@
     <div class="header-actions">
       {% if session.get('user_id') %}
         <a href="{{ url_for('profile.profile') }}" class="user-chip" aria-label="User Profile">
-          <span class="user-avatar">{{ current_initials or 'ML' }}</span>
+          {% if current_photo %}
+            <img src="{{ url_for('profile.profile_photo', v=current_photo) }}" alt="" class="user-avatar user-avatar--image">
+          {% else %}
+            <span class="user-avatar">{{ current_initials or 'ML' }}</span>
+          {% endif %}
           <span class="user-name">{{ current_name or 'User' }}</span>
         </a>
       {% else %}
