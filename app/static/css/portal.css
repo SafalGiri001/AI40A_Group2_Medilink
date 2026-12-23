@@ -180,12 +180,14 @@
   font-weight: 500;
   color: var(--text-secondary);
   transition: background-color 0.2s ease, color 0.2s ease,
+    box-shadow 0.2s ease,
     gap var(--menu-speed) ease, padding var(--menu-speed) ease;
 }
 
 .menu-link:hover {
   background-color: var(--surface-hover);
   color: var(--text-primary);
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.14), 0 0 12px rgba(37, 99, 235, 0.2);
 }
 
 .menu-link.active {
@@ -205,13 +207,34 @@
   background-color: var(--brand-blue);
 }
 
-.menu-link-emergency,
-.menu-link-logout:hover {
-  color: var(--emergency-red);
+.menu-link-emergency {
+  background-color: var(--emergency-red);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.2), 0 0 14px rgba(220, 38, 38, 0.35);
 }
 
-.menu-link-emergency:hover,
+.menu-link-emergency .menu-icon {
+  color: #ffffff;
+}
+
+.menu-link-emergency:hover {
+  background-color: var(--danger-red-hover);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.26), 0 0 16px rgba(220, 38, 38, 0.42);
+}
+
+.menu-link-emergency.active {
+  background-color: var(--danger-red-hover);
+  color: #ffffff;
+}
+
+.menu-link-emergency.active::before {
+  background-color: #ffffff;
+}
+
 .menu-link-logout:hover {
+  color: var(--emergency-red);
   background-color: var(--emergency-bg);
 }
 

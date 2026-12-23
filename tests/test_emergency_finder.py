@@ -133,13 +133,14 @@ class EmergencyFinderRouteTests(unittest.TestCase):
         self.assertIn('data-detail-target="detail-12"', html)
         self.assertRegex(
             html,
-            r'<article class="card detail is-active" id="detail-11" '
-            r'data-detail-id="detail-11">',
+            r'<article\s+class="card detail is-active"\s+id="detail-11"\s+'
+            r'data-detail-id="detail-11"\s+data-detail-panel="detail-11"\s*>',
         )
         self.assertRegex(
             html,
-            r'<article class="card detail" id="detail-12" '
-            r'data-detail-id="detail-12">',
+            r'<article\s+class="card detail"\s+id="detail-12"\s+'
+            r'data-detail-id="detail-12"\s+data-detail-panel="detail-12"\s+'
+            r'hidden\s*>',
         )
         self.assertIn("js/emergency-finder.js", html)
         self.assertIn(

@@ -16,6 +16,8 @@ class HospitalController(BaseController):
         )
         if hospital is None:
             abort(404)
+        if (hospital.get("facility_type") or "").strip().lower() == "pharmacy":
+            abort(404)
 
         return render_template(
             "hospitalprofile.html",

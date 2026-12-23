@@ -177,6 +177,14 @@ html[data-theme="dark"] .pill-badge {
   background-color: rgba(21, 23, 26, 0.6);
   background-image: var(--brand-gradient-soft);
   border-color: rgba(96, 165, 250, 0.28);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .pill-badge-emergency {
+  background-color: rgba(239, 68, 68, 0.16);
+  background-image: none;
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--danger-red-hover);
 }
 
 html[data-theme="dark"] .emblem-frame {
@@ -226,15 +234,21 @@ html[data-theme="dark"] .medibot-input {
 
 /* Forms */
 
-html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
+html[data-theme="dark"] :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea
+) {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border-color: var(--border-input);
 }
 
 html[data-theme="dark"] .input-box input {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .auth-reset .input-box input {
   background: var(--bg-surface);
 }
 
@@ -314,6 +328,181 @@ html[data-theme="dark"] .favorite-btn.is-saved {
   background: rgba(225, 29, 72, 0.16);
 }
 
+html[data-theme="dark"] .badge-available {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+/* Doctor profile */
+
+html[data-theme="dark"] .doctor-profile-content {
+  --blue: var(--brand-blue);
+  --blue-mid: var(--brand-blue-hover);
+  --blue-dark: var(--brand-blue-deep);
+  --blue-soft: var(--brand-blue-soft);
+  --blue-softer: var(--bg-subtle);
+  --ink: var(--text-primary);
+  --text: var(--text-secondary);
+  --muted: var(--text-muted);
+  --line: var(--border-color);
+  --border: var(--border-input);
+  --bg: var(--bg-page);
+  --white: var(--bg-surface);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-input {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-input:focus {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .doctor-profile-content .search-thumb,
+html[data-theme="dark"] .doctor-profile-content .doctor-photo-box {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .license-box {
+  background: var(--bg-subtle);
+  border-color: rgba(160, 125, 91, 0.6);
+}
+
+html[data-theme="dark"] .doctor-profile-content .reviewer-avatar {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .doctor-profile-content .date-card.active,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active {
+  background: var(--brand-blue-soft);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-month,
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-short,
+html[data-theme="dark"] .doctor-profile-content .date-card.active .date-day {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn .slot-status {
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active .slot-type,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.active .slot-status {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.booked,
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn:disabled {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .doctor-profile-content .time-slot-btn.unavailable {
+  background: transparent;
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.available::before {
+  background: var(--bg-surface);
+  border-color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.booked::before {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .doctor-profile-content .legend-item.unavailable::before {
+  background: transparent;
+}
+
+html[data-theme="dark"] .doctor-profile-content .btn-book {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .doctor-profile-content .btn-book:hover {
+  background: var(--brand-blue-hover);
+}
+
+html[data-theme="dark"] .doctor-profile-content .booking-status.success {
+  background: var(--success-bg);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .booking-status.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appt-item {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appt-badge {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form h3 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .doctor-profile-content .star-choice span {
+  color: var(--border-strong);
+}
+
+html[data-theme="dark"] .doctor-profile-content .star-choice:hover span,
+html[data-theme="dark"] .doctor-profile-content .star-choice:has(~ .star-choice:hover) span,
+html[data-theme="dark"] .doctor-profile-content .star-choice.active span {
+  color: #f5b301;
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form textarea {
+  background: var(--bg-surface);
+  border-color: var(--border-input);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .doctor-profile-content .review-form textarea:focus {
+  border-color: var(--brand-blue);
+  outline-color: rgba(96, 165, 250, 0.35);
+}
+
+html[data-theme="dark"] .doctor-profile-content .appointments-btn:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap rect {
+  fill: #1d2024;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="none"] {
+  stroke: #2c323b;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="#cde5c9"] {
+  fill: #1f3325;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap path[fill="#bdd8f1"] {
+  fill: #1b2c3e;
+}
+
+html[data-theme="dark"] .doctor-profile-content .clinic-minimap circle[fill="#d9e7f5"] {
+  fill: #33465a;
+}
+
 /* Emergency contact */
 
 html[data-theme="dark"] .emergency-hero {
@@ -329,7 +518,449 @@ html[data-theme="dark"] .ec-tag-trauma {
   color: #fca5a5;
 }
 
+/* Shared headings: some page stylesheets hardcode light ink for titles. */
+
+html[data-theme="dark"] .page-shell {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .page-title,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] .page-heading h1 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .page-subtitle,
+html[data-theme="dark"] .section-subtitle {
+  color: var(--text-secondary);
+}
+
+/* First aid */
+
+html[data-theme="dark"] .icon-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .pillar-title,
+html[data-theme="dark"] .card-heading {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .pillar-desc,
+html[data-theme="dark"] .instruction-list,
+html[data-theme="dark"] .card-body {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .text-button {
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .text-button:hover {
+  color: var(--brand-blue-hover);
+}
+
+html[data-theme="dark"] .empty-message {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .hero-card .search-box,
+html[data-theme="dark"] .support-search {
+  background-color: var(--bg-surface);
+  border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .hero-card .search-box > i,
+html[data-theme="dark"] .support-search > i {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .hero-card .search-box input,
+html[data-theme="dark"] .support-search input {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .hero-card .search-box input::placeholder,
+html[data-theme="dark"] .support-search input::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .scope-card.emergency-card {
+  background-color: transparent;
+  background-image: linear-gradient(120deg, #c2354a 0%, #9d2135 100%);
+  border-color: rgba(248, 113, 113, 0.3);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-icon {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-title {
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .scope-card.emergency-card .scope-text {
+  color: #ffe4e8;
+}
+
+html[data-theme="dark"] .disclaimer-card {
+  background-color: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .disclaimer-card .icon-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+/* Medicine reminders */
+
+html[data-theme="dark"] .reminder-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .reminder-demo-note {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: var(--warning-bg);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .reminder-demo-icon {
+  background: rgba(251, 191, 36, 0.18);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .reminder-kpi-icon-green,
+html[data-theme="dark"] .pill-taken {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .reminder-kpi-icon-amber,
+html[data-theme="dark"] .pill-pending {
+  background: var(--warning-bg);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .pill-skipped {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .reminder-item,
+html[data-theme="dark"] .reminder-history-item {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .reminder-item.is-taken {
+  background: rgba(16, 185, 129, 0.09);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+html[data-theme="dark"] .reminder-item.is-skipped {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .reminder-action-btn {
+  background: var(--bg-surface);
+  border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .reminder-action-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .reminder-action-btn.action-take:hover {
+  background: var(--success-bg);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .reminder-action-btn.action-skip:hover {
+  background: var(--warning-bg);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .reminder-action-btn.action-remove:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .reminder-field input,
+html[data-theme="dark"] .reminder-field select {
+  background-color: var(--bg-surface);
+}
+
+html[data-theme="dark"] .reminder-field input:focus,
+html[data-theme="dark"] .reminder-field select:focus {
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
+}
+
+html[data-theme="dark"] .reminder-status.is-success {
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .reminder-status.is-error {
+  color: var(--danger-red-hover);
+}
+
+/* Emergency QR */
+
+html[data-theme="dark"] .qr-notice {
+  background: var(--warning-bg);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .qr-notice-icon {
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .qr-notice code {
+  background: rgba(251, 191, 36, 0.16);
+}
+
+html[data-theme="dark"] .qr-errors {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .qr-card-panel,
+html[data-theme="dark"] .qr-editor {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .qr-btn-primary {
+  background: var(--brand-blue);
+}
+
+html[data-theme="dark"] .qr-btn-primary:hover {
+  background: var(--brand-blue-hover);
+}
+
+html[data-theme="dark"] .qr-btn-outline {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .qr-btn-outline:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .qr-btn-ghost {
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .qr-btn-ghost:hover {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .qr-hint {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .qr-editor-head h2,
+html[data-theme="dark"] .qr-identity-name,
+html[data-theme="dark"] .qr-field label {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .qr-editor-head p,
+html[data-theme="dark"] .qr-identity-label,
+html[data-theme="dark"] .qr-identity-note {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .qr-identity {
+  background: var(--bg-subtle);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .qr-field input,
+html[data-theme="dark"] .qr-field select,
+html[data-theme="dark"] .qr-field textarea {
+  background-color: var(--bg-surface);
+  border-color: var(--border-input);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .qr-field input::placeholder,
+html[data-theme="dark"] .qr-field textarea::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .qr-field input:focus,
+html[data-theme="dark"] .qr-field select:focus,
+html[data-theme="dark"] .qr-field textarea:focus {
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
+}
+
+/* Emergency contacts */
+
+html[data-theme="dark"] .section h2 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .grid .card p,
+html[data-theme="dark"] .contacts-loading {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .contacts-error {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .call-btn {
+  background: var(--brand-blue);
+}
+
+html[data-theme="dark"] .call-btn:hover {
+  background: var(--brand-blue-hover);
+}
+
+/* First aid guide detail */
+
+html[data-theme="dark"] .guide-breadcrumb {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .guide-breadcrumb a,
+html[data-theme="dark"] .guide-category {
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-hero,
+html[data-theme="dark"] .guide-section {
+  background: var(--bg-surface);
+  border-color: var(--border-color);
+}
+
+html[data-theme="dark"] .guide-icon {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-section h2 {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .guide-section p,
+html[data-theme="dark"] .guide-section li,
+html[data-theme="dark"] .guide-steps li {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .avoid-section {
+  background: rgba(239, 68, 68, 0.07);
+  border-color: rgba(248, 113, 113, 0.32);
+}
+
+html[data-theme="dark"] .avoid-section h2 {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .guide-warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+html[data-theme="dark"] .warning-icon,
+html[data-theme="dark"] .guide-warning h2 {
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .guide-warning p {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .guide-disclaimer {
+  background: var(--brand-blue-softer);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .guide-disclaimer h3 {
+  color: var(--brand-blue-deep);
+}
+
+html[data-theme="dark"] .guide-disclaimer p {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .back-button {
+  background: var(--brand-blue);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .back-button:hover {
+  background: var(--brand-blue-hover);
+}
+
 /* Facility map */
+
+html[data-theme="dark"] .live-status-bar {
+  background: linear-gradient(120deg, var(--bg-subtle), var(--bg-surface));
+}
+
+html[data-theme="dark"] .live-dot.is-open,
+html[data-theme="dark"] .live-pulse::after {
+  background: var(--success-green);
+}
+
+html[data-theme="dark"] .live-dot.is-open {
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+
+html[data-theme="dark"] .live-pulse::before {
+  background: rgba(52, 211, 153, 0.35);
+}
+
+html[data-theme="dark"] .live-dot.is-closed,
+html[data-theme="dark"] .live-pulse.is-closed::after {
+  background: var(--danger-red);
+}
+
+html[data-theme="dark"] .detail-live-status.is-open,
+html[data-theme="dark"] .facility-status.is-open {
+  background-color: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .detail-live-status.is-closed,
+html[data-theme="dark"] .facility-status.is-closed {
+  background-color: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .detail-route-summary,
+html[data-theme="dark"] .distance-control-card {
+  background-color: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .reset-proximity-btn:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .proximity-status.is-active,
+html[data-theme="dark"] .facility-distance {
+  color: var(--success-green);
+}
 
 html[data-theme="dark"] .filter-btn.active {
   background-color: var(--brand-blue-soft);
@@ -386,6 +1017,344 @@ html[data-theme="dark"] .cover {
     linear-gradient(135deg, var(--bg-subtle), #15171a 70%);
 }
 
+/* Emergency finder */
+
+html[data-theme="dark"] .emergency-alert {
+  border-color: var(--danger-border);
+  background-color: var(--emergency-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .emergency-alert .text-link {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .facility:hover {
+  border-color: var(--border-strong);
+}
+
+html[data-theme="dark"] .badge-open {
+  background-color: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .facility-footer,
+html[data-theme="dark"] .detail hr {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .btn-directions-secondary:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Hospital profile */
+
+html[data-theme="dark"] .hospital-cover {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(59, 130, 246, 0.22), transparent 45%),
+    linear-gradient(135deg, #15171a 0%, #1b2432 58%, #15171a 100%);
+  color: rgba(96, 165, 250, 0.35);
+}
+
+html[data-theme="dark"] .hospital-cover.hospital-cover-photo {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .dept-row,
+html[data-theme="dark"] .dept-header + .dept-row {
+  border-top-color: var(--border-color);
+}
+
+html[data-theme="dark"] .btn-call:hover {
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+}
+
+html[data-theme="dark"] .emergency-card {
+  border-color: var(--danger-border);
+  background-color: var(--emergency-bg);
+}
+
+html[data-theme="dark"] .emergency-card h2,
+html[data-theme="dark"] .emergency-phone,
+html[data-theme="dark"] .emergency-phone .phone-link,
+html[data-theme="dark"] .emergency-warning {
+  color: var(--danger-red-hover);
+}
+
+/* Hospital directory */
+
+html[data-theme="dark"] .btn-secondary-sm:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Health history */
+
+html[data-theme="dark"] .health-badge {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .health-type-treatment {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .health-type-report {
+  background: var(--warning-bg);
+  color: var(--warning-amber);
+}
+
+/* Calendar */
+
+html[data-theme="dark"] .calendar-shell {
+  --cal-border: var(--border-color);
+  --cal-grid-line: #20242a;
+  --cal-past-bg: var(--bg-subtle);
+  --cal-past-border: #3a424d;
+  --cal-past-text: var(--text-muted);
+}
+
+html[data-theme="dark"] .calendar-shell .tone-blue {
+  --ev-accent: #60a5fa;
+  --ev-bg: rgba(59, 130, 246, 0.16);
+  --ev-border: rgba(96, 165, 250, 0.35);
+  --ev-text: #bfdbfe;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-teal {
+  --ev-accent: #2dd4bf;
+  --ev-bg: rgba(20, 184, 166, 0.14);
+  --ev-border: rgba(45, 212, 191, 0.32);
+  --ev-text: #99f6e4;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-violet {
+  --ev-accent: #a78bfa;
+  --ev-bg: rgba(139, 92, 246, 0.16);
+  --ev-border: rgba(167, 139, 250, 0.35);
+  --ev-text: #ddd6fe;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-amber {
+  --ev-accent: #fbbf24;
+  --ev-bg: rgba(245, 158, 11, 0.14);
+  --ev-border: rgba(251, 191, 36, 0.32);
+  --ev-text: #fde68a;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-green {
+  --ev-accent: #34d399;
+  --ev-bg: rgba(16, 185, 129, 0.14);
+  --ev-border: rgba(52, 211, 153, 0.32);
+  --ev-text: #a7f3d0;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-rose {
+  --ev-accent: #fb7185;
+  --ev-bg: rgba(244, 63, 94, 0.14);
+  --ev-border: rgba(251, 113, 133, 0.32);
+  --ev-text: #fecdd3;
+}
+
+html[data-theme="dark"] .calendar-shell .tone-slate {
+  --ev-accent: #94a3b8;
+  --ev-bg: rgba(100, 116, 139, 0.16);
+  --ev-border: rgba(148, 163, 184, 0.3);
+  --ev-text: #cbd5e1;
+}
+
+html[data-theme="dark"] .calendar-shell .is-past {
+  --ev-accent: #64748b;
+  --ev-bg: rgba(100, 116, 139, 0.1);
+  --ev-border: rgba(148, 163, 184, 0.22);
+  --ev-text: #94a3b8;
+}
+
+html[data-theme="dark"] .cal-eyebrow,
+html[data-theme="dark"] .nextup-when,
+html[data-theme="dark"] .day-count-pill.is-upcoming,
+html[data-theme="dark"] .day-empty-icon {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .cal-sync-badge {
+  border-color: var(--border-color);
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .view-switch,
+html[data-theme="dark"] .day-count-pill {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .cal-today-btn:hover,
+html[data-theme="dark"] .cal-icon-btn:hover,
+html[data-theme="dark"] .month-cell:hover,
+html[data-theme="dark"] .month-day-btn:hover,
+html[data-theme="dark"] .week-day-btn:hover,
+html[data-theme="dark"] .coming-item:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .month-more:hover {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .month-weekday,
+html[data-theme="dark"] .week-corner,
+html[data-theme="dark"] .week-day-head {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .week-day-head.is-today {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .month-cell.is-outside {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .month-cell.is-today {
+  background: rgba(96, 165, 250, 0.08);
+}
+
+html[data-theme="dark"] .month-cell.is-selected {
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.4);
+}
+
+html[data-theme="dark"] .month-event-chip:hover {
+  filter: brightness(1.15);
+}
+
+html[data-theme="dark"] .week-times {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .week-day-col {
+  background-color: var(--bg-surface);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--hour-h) / 2 - 1px),
+    #23272e calc(var(--hour-h) / 2 - 1px),
+    #23272e calc(var(--hour-h) / 2),
+    transparent calc(var(--hour-h) / 2),
+    transparent calc(var(--hour-h) - 1px),
+    #2c313a calc(var(--hour-h) - 1px),
+    #2c313a var(--hour-h)
+  );
+}
+
+html[data-theme="dark"] .week-day-col.is-weekend {
+  background-color: var(--bg-page);
+}
+
+html[data-theme="dark"] .week-day-col.is-today {
+  background-color: rgba(96, 165, 250, 0.07);
+}
+
+html[data-theme="dark"] .day-agenda-item::before {
+  background: var(--border-color);
+}
+
+html[data-theme="dark"] .day-event-icon,
+html[data-theme="dark"] .cal-tag,
+html[data-theme="dark"] .cal-tag.state-tag.upcoming {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .cal-tag.state-tag.past {
+  border-color: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .day-empty {
+  background: var(--bg-page);
+}
+
+html[data-theme="dark"] .nextup-card {
+  background: linear-gradient(160deg, var(--bg-surface) 0%, var(--bg-subtle) 100%);
+}
+
+html[data-theme="dark"] .nextup-empty svg {
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .cal-legend-past-sample {
+  border-color: var(--cal-past-border);
+  background: var(--cal-past-bg);
+}
+
+html[data-theme="dark"] .cal-legend-today-sample {
+  background: var(--brand-blue-soft);
+}
+
+html[data-theme="dark"] .cal-modal {
+  border: 1px solid var(--border-color);
+}
+
+html[data-theme="dark"] .cal-modal-close {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .cal-modal-close:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .detail-hero {
+  background: linear-gradient(135deg, var(--ev-bg) 0%, var(--bg-surface) 85%);
+}
+
+html[data-theme="dark"] .detail-hero.is-past {
+  background: linear-gradient(135deg, rgba(100, 116, 139, 0.16) 0%, var(--bg-surface) 85%);
+}
+
+html[data-theme="dark"] .detail-icon {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .detail-grid > div,
+html[data-theme="dark"] .detail-notes {
+  border-color: var(--border-color);
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .detail-delete {
+  border-color: var(--danger-border);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .detail-delete:hover {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+html[data-theme="dark"] .cal-form-error {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .cal-field label span {
+  color: var(--danger-red);
+}
+
+html[data-theme="dark"] .cal-field input::placeholder,
+html[data-theme="dark"] .cal-field textarea::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .cal-field input:focus,
+html[data-theme="dark"] .cal-field select:focus,
+html[data-theme="dark"] .cal-field textarea:focus {
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22);
+}
+
 /* Vault */
 
 html[data-theme="dark"] .vault-hero {
@@ -398,6 +1367,102 @@ html[data-theme="dark"] .vault-tone-purple,
 html[data-theme="dark"] .vault-side-icon-purple {
   background: rgba(139, 92, 246, 0.18);
   color: #c4b5fd;
+}
+
+html[data-theme="dark"] .vault-kpi-icon-blue,
+html[data-theme="dark"] .vault-count-pill,
+html[data-theme="dark"] .vault-tone-blue {
+  background: var(--brand-blue-soft);
+  color: var(--brand-blue);
+}
+
+html[data-theme="dark"] .vault-kpi-icon-green,
+html[data-theme="dark"] .vault-tone-green,
+html[data-theme="dark"] .vault-status-indexed,
+html[data-theme="dark"] .vault-status-attached,
+html[data-theme="dark"] .vault-verified-pill {
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+html[data-theme="dark"] .vault-status-processing,
+html[data-theme="dark"] .vault-allergy-pill {
+  background: var(--warning-bg);
+  color: var(--warning-amber);
+}
+
+html[data-theme="dark"] .vault-status-failed,
+html[data-theme="dark"] .vault-btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .vault-btn-danger {
+  border-color: var(--danger-border);
+}
+
+html[data-theme="dark"] .vault-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+html[data-theme="dark"] .vault-status-empty {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .vault-side-icon-red {
+  background: rgba(239, 68, 68, 0.16);
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .vault-blood-value {
+  color: var(--danger-red-hover);
+}
+
+html[data-theme="dark"] .vault-export-btn:hover,
+html[data-theme="dark"] .vault-filter-btn:hover,
+html[data-theme="dark"] .vault-filter-btn.is-active,
+html[data-theme="dark"] .vault-record-row:hover {
+  background: var(--surface-hover);
+}
+
+html[data-theme="dark"] .vault-search-box input {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .vault-filter-panel select,
+html[data-theme="dark"] .vault-field input,
+html[data-theme="dark"] .vault-field select {
+  background-color: var(--bg-surface);
+}
+
+html[data-theme="dark"] .vault-table thead th {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .vault-record-row,
+html[data-theme="dark"] .vault-detail-list div {
+  border-bottom-color: var(--border-color);
+}
+
+html[data-theme="dark"] .vault-emergency-box,
+html[data-theme="dark"] .vault-modal-empty,
+html[data-theme="dark"] .vault-tag-card,
+html[data-theme="dark"] .vault-record-thumb,
+html[data-theme="dark"] .vault-file-preview,
+html[data-theme="dark"] .vault-export-records,
+html[data-theme="dark"] .vault-share-item {
+  background: var(--bg-subtle);
+}
+
+html[data-theme="dark"] .vault-btn-secondary,
+html[data-theme="dark"] .vault-copy-btn {
+  background: var(--bg-surface);
+}
+
+html[data-theme="dark"] .vault-btn-secondary:hover,
+html[data-theme="dark"] .vault-copy-btn:hover {
+  background: var(--surface-hover);
 }
 
 /* Portal sidebar */

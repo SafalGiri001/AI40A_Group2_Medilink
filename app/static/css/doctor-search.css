@@ -16,7 +16,8 @@
 .search-bar input,
 .search-bar select {
   min-width: 0;
-  padding: 12px 14px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
@@ -33,7 +34,8 @@
 }
 
 .search-bar button {
-  padding: 12px 22px;
+  height: 40px;
+  padding: 0 22px;
   border: none;
   border-radius: var(--radius-md);
   background: var(--brand-blue);

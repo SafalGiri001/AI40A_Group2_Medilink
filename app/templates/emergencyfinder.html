@@ -114,6 +114,7 @@
       {% if hospitals %}
         <div class="facility-list">
           {% for h in hospitals %}
+            {% set is_pharmacy = (h.facility_type or '')|lower == 'pharmacy' %}
             <article class="facility">
               <input
                 type="radio"
@@ -145,14 +146,16 @@
                 <span class="facility-distance">
                   {{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}
                 </span>
-                <a
-                  href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
-                  class="text-link"
-                  aria-label="View {{ h.name }} profile"
-                >
-                  View profile
-                  <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
-                </a>
+                {% if not is_pharmacy %}
+                  <a
+                    href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
+                    class="text-link"
+                    aria-label="View {{ h.name }} profile"
+                  >
+                    View profile
+                    <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
+                  </a>
+                {% endif %}
               </div>
             </article>
           {% endfor %}
@@ -169,7 +172,14 @@
 
     <aside class="detail-wrap" aria-live="polite">
       {% for h in hospitals %}
-        <article class="card detail{% if loop.first %} is-active{% endif %}" id="{{ h.detail_id }}" data-detail-id="{{ h.detail_id }}">
+        {% set is_pharmacy = (h.facility_type or '')|lower == 'pharmacy' %}
+        <article
+          class="card detail{% if loop.first %} is-active{% endif %}"
+          id="{{ h.detail_id }}"
+          data-detail-id="{{ h.detail_id }}"
+          data-detail-panel="{{ h.detail_id }}"
+          {% if not loop.first %}hidden{% endif %}
+        >
           <span class="pill">{% if loop.first %}Nearest facility{% else %}Facility details{% endif %}</span>
           <h2>{{ h.name }}</h2>
           <p class="detail-type">{{ h.facility_type }}</p>
@@ -197,13 +207,15 @@
           </span>
 
           <div class="detail-actions">
-            <a
-              href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
-              class="btn-directions"
-            >
-              {% if h.is_trauma|default(false) %}View trauma center profile{% else %}View hospital profile{% endif %}
-              <i data-lucide="arrow-right" aria-hidden="true"></i>
-            </a>
+            {% if not is_pharmacy %}
+              <a
+                href="{% if h.is_trauma|default(false) %}{{ url_for('hospital.profile_trauma', trauma_id=h.trauma_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.hospital_id) }}{% endif %}"
+                class="btn-directions"
+              >
+                {% if h.is_trauma|default(false) %}View trauma center profile{% else %}View hospital profile{% endif %}
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+              </a>
+            {% endif %}
             {% if h.phone %}
               <a href="tel:{{ h.phone|replace(' ', '')|replace('-', '') }}" class="btn-directions btn-directions-secondary">
                 Call {{ h.phone }}

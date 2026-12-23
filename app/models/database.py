@@ -6,7 +6,6 @@ from flask import g, has_app_context
 from werkzeug.security import generate_password_hash
 
 import config
-from app.utils.facility_profiles import build_pharmacy_profile
 
 
 def _ssl_options():
@@ -545,6 +544,8 @@ class Database:
                     reminder VARCHAR(60) NOT NULL DEFAULT '',
                     notes TEXT,
                     status VARCHAR(30) NOT NULL DEFAULT '',
+                    snoozed_until DATETIME DEFAULT NULL,
+                    dismissed_at DATETIME DEFAULT NULL,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     CONSTRAINT fk_calendar_events_user FOREIGN KEY (user_id)
@@ -552,6 +553,15 @@ class Database:
                     KEY idx_calendar_events_user_date (user_id, event_date)
                 )
             """)
+
+            cls._ensure_columns(
+                db,
+                "calendar_events",
+                {
+                    "snoozed_until": "DATETIME DEFAULT NULL",
+                    "dismissed_at": "DATETIME DEFAULT NULL",
+                },
+            )
 
             db.execute("""
                 CREATE TABLE IF NOT EXISTS specialties (
@@ -1816,22 +1826,6 @@ class Database:
             "facilities",
         )
         for hospital in hospitals:
-            if (hospital.get("facility_type") or "").strip().lower() == "pharmacy":
-                pharmacy_profile = build_pharmacy_profile(
-                    hospital.get("name"),
-                    hospital.get("address"),
-                    hospital.get("city"),
-                    hospital.get("specialty"),
-                    hospital.get("hours_badge"),
-                )
-                hospital = {
-                    **pharmacy_profile,
-                    **{
-                        key: value
-                        for key, value in hospital.items()
-                        if value is not None
-                    },
-                }
             db.execute(
                 f"""
                 INSERT IGNORE INTO hospitals ({", ".join(columns)})
