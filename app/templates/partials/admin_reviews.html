@@ -63,11 +63,9 @@
                         aria-label="Search user reviews"
                         data-filter-input
                         data-filter-target="reviewsBody"
-                        data-filter-count="reviewCount"
                     >
                 </div>
             </div>
-            <span class="result-count" id="reviewCount">{{ reviews|length }} reviews</span>
         </div>
 
         <div class="admin-table-wrap">
@@ -133,7 +131,6 @@
                         aria-label="Search user feedback"
                         data-filter-input
                         data-filter-target="feedbackBody"
-                        data-filter-count="feedbackCount"
                     >
                 </div>
             </div>
@@ -147,8 +144,6 @@
                     <button type="button" class="filter-pill" data-category-filter="feedback" data-filter-target="feedbackBody" data-category="resolved" aria-pressed="false">Resolved</button>
                 </div>
             </div>
-
-            <span class="result-count" id="feedbackCount">{{ feedback|length }} entries</span>
         </div>
 
         <div class="admin-table-wrap">

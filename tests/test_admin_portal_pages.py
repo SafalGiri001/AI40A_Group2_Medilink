@@ -370,7 +370,9 @@ class AdminPortalPageTests(unittest.TestCase):
         self.assertIn("Nepal Ambulance Service", html)
         self.assertIn("24/7 emergency ambulance dispatch", html)
         self.assertIn("Police Emergency", html)
-        self.assertIn("Not enabled yet", html)
+        self.assertNotIn("Emergency QR System", html)
+        self.assertNotIn("First Aid Guides", html)
+        self.assertNotIn("Read-only view. Emergency contact editing", html)
         for fake in (
             "4,820",
             "99.4%",
@@ -411,7 +413,7 @@ class AdminPortalPageTests(unittest.TestCase):
             "/admin": "Dashboard",
             "/admin/healthcare": "Hospitals &amp; Doctors",
             "/admin/map": "Map &amp; Navigation",
-            "/admin/users": "Users &amp; Records",
+            "/admin/users": "Users",
             "/admin/reviews": "Reviews &amp; Feedback",
             "/admin/emergency": "Emergency &amp; QR",
             "/admin/profile": "Admin Profile",
