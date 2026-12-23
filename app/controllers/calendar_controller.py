@@ -1,19 +1,22 @@
 import re
 from datetime import date, datetime, timedelta
 
-from flask import jsonify, render_template, request
+from flask import current_app, jsonify, render_template, request
 
 from app.controllers.base_controller import BaseController
 from app.models.calendar_model import CalendarModel, EVENT_TYPES
 from app.models.doctor_model import DoctorModel
+from app.models.notification_model import NotificationModel
 from app.utils.follow_up_reminders import (
     ALLOWED_SNOOZE_MINUTES,
     CLOSED_REMINDER_STATUSES,
     DEFAULT_FOLLOW_UP_REMINDER,
     DEFAULT_SNOOZE_MINUTES,
     FOLLOW_UP_TYPE,
+    event_window,
     format_clock,
     format_local_datetime,
+    lead_minutes,
     parse_local_datetime,
     reminder_timing,
 )
@@ -40,6 +43,7 @@ FIELD_LIMITS = {
 }
 
 TIME_PATTERN = re.compile(r"^(\d{1,2}):(\d{2})$")
+MAX_SCHEDULED_NOTIFICATION = datetime(2038, 1, 19, 3, 14, 7)
 
 
 def _iso_date(value):
@@ -77,6 +81,7 @@ class CalendarController(BaseController):
     def __init__(self):
         self.calendar_model = CalendarModel()
         self.doctor_model = DoctorModel()
+        self.notification_model = NotificationModel()
 
     def _appointment_event(self, row):
         event_date = _iso_date(row.get("appointment_date"))
@@ -303,6 +308,73 @@ class CalendarController(BaseController):
 
         return cleaned, None
 
+    def _calendar_notifications(self, event, now):
+        if event["status"].strip().lower() in CLOSED_REMINDER_STATUSES:
+            return []
+        if not event["date"]:
+            return []
+
+        start_dt, _ = event_window(event["date"], event["start"], event["end"])
+        if not start_dt:
+            return []
+
+        if event["type"] == FOLLOW_UP_TYPE:
+            timing = reminder_timing(event, now)
+            notify_at = parse_local_datetime(timing.get("notify_at")) or start_dt
+        else:
+            notify_at = start_dt - timedelta(
+                minutes=lead_minutes(event.get("reminder"))
+            )
+
+        date_label = start_dt.strftime("%d %b %Y")
+        time_label = format_clock(event["start"])
+        title = event["title"] or "Calendar event"
+        reminder = {
+            "category": "direct",
+            "status": "Reminder",
+            "message": f"Reminder: {title} is on {date_label} at {time_label}.",
+            "link": "/calendar",
+            "created_at": None,
+        }
+        if notify_at <= now:
+            return [reminder]
+
+        items = [
+            {
+                "category": "direct",
+                "status": "Scheduled",
+                "message": f"{title} is scheduled for {date_label} at {time_label}.",
+                "link": "/calendar",
+                "created_at": None,
+            }
+        ]
+        if notify_at <= MAX_SCHEDULED_NOTIFICATION:
+            items.append({**reminder, "created_at": notify_at})
+        return items
+
+    def _sync_event_notifications(self, user_id, row, now=None):
+        if not row:
+            return
+        now = now or datetime.now()
+        event = self._custom_event(row, now)
+        self.notification_model.replace_calendar_event(
+            user_id,
+            row.get("id"),
+            self._calendar_notifications(event, now),
+        )
+
+    def _sync_notifications_safely(self, user_id, row, now=None):
+        try:
+            self._sync_event_notifications(user_id, row, now)
+        except Exception:
+            current_app.logger.exception("Could not sync calendar notifications.")
+
+    def _clear_event_notifications(self, user_id, event_id):
+        try:
+            self.notification_model.replace_calendar_event(user_id, event_id, [])
+        except Exception:
+            current_app.logger.exception("Could not clear calendar notifications.")
+
     def index(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(
@@ -340,6 +412,7 @@ class CalendarController(BaseController):
                 jsonify({"error": "Could not save this event. Please try again."}),
                 500,
             )
+        self._sync_notifications_safely(user_id, row)
         return jsonify({"event": self._custom_event(row)}), 201
 
     def update_event(self, event_id):
@@ -354,6 +427,7 @@ class CalendarController(BaseController):
         row = self.calendar_model.update_event(event_id, user_id, data)
         if not row:
             return jsonify({"error": "Calendar event not found."}), 404
+        self._sync_notifications_safely(user_id, row)
         return jsonify({"event": self._custom_event(row)})
 
     def list_active_reminders(self):
@@ -415,6 +489,7 @@ class CalendarController(BaseController):
         updated = self.calendar_model.snooze_event(event_id, user_id, snoozed_until)
         if not updated:
             return jsonify({"error": "Follow-up reminder not found."}), 404
+        self._sync_notifications_safely(user_id, updated, now)
         return jsonify({"reminder": self._custom_event(updated, now)})
 
     def dismiss_reminder(self, event_id):
@@ -430,6 +505,7 @@ class CalendarController(BaseController):
         updated = self.calendar_model.dismiss_event(event_id, user_id, now)
         if not updated:
             return jsonify({"error": "Follow-up reminder not found."}), 404
+        self._sync_notifications_safely(user_id, updated, now)
         return jsonify({"reminder": self._custom_event(updated, now)})
 
     def delete_event(self, event_id):
@@ -439,4 +515,5 @@ class CalendarController(BaseController):
 
         if not self.calendar_model.delete_event(event_id, user_id):
             return jsonify({"error": "Calendar event not found."}), 404
+        self._clear_event_notifications(user_id, event_id)
         return jsonify({"deleted": True})

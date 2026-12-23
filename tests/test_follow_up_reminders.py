@@ -321,6 +321,12 @@ class FollowUpApiTests(unittest.TestCase):
     def setUp(self):
         self.app = create_follow_up_app()
         self.client = self.app.test_client()
+        notification_patch = patch(
+            "app.models.notification_model.NotificationModel."
+            "replace_calendar_event"
+        )
+        self.replace_calendar_event = notification_patch.start()
+        self.addCleanup(notification_patch.stop)
 
     def _login(self, user_id=7):
         with self.client.session_transaction() as session:
@@ -521,6 +527,12 @@ class FollowUpApiTests(unittest.TestCase):
         self.assertTrue(reminder["active"])
         self.assertFalse(reminder["due"])
         self.assertIn("9:45 AM", reminder["snoozed_label"])
+        user_id, event_id, items = (
+            self.replace_calendar_event.call_args.args
+        )
+        self.assertEqual((user_id, event_id), (7, 21))
+        self.assertEqual([item["status"] for item in items], ["Scheduled", "Reminder"])
+        self.assertEqual(items[1]["created_at"], expected)
 
     @patch("app.controllers.calendar_controller.CalendarModel.snooze_event")
     @patch("app.controllers.calendar_controller.CalendarModel.find_for_user")
@@ -604,6 +616,9 @@ class FollowUpApiTests(unittest.TestCase):
         self.assertFalse(reminder["active"])
         self.assertFalse(reminder["due"])
         self.assertTrue(reminder["dismissed_at"])
+        self.replace_calendar_event.assert_called_once_with(
+            7, 21, []
+        )
 
 
 class FollowUpPageTests(unittest.TestCase):

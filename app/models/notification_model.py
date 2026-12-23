@@ -72,7 +72,7 @@ class NotificationModel:
                 SELECT id, group_code, category, status, message, link,
                        created_at, read_at
                 FROM notifications
-                WHERE user_id = %s
+                WHERE user_id = %s AND created_at <= NOW()
                 ORDER BY created_at DESC, id DESC
                 LIMIT %s
                 """,
@@ -93,6 +93,24 @@ class NotificationModel:
         finally:
             db.close()
 
+    @staticmethod
+    def _fields(
+        group_code="ML-01",
+        category="direct",
+        status="In progress",
+        message="",
+        link="",
+    ):
+        if category not in NOTIFICATION_CATEGORIES:
+            category = "direct"
+        return (
+            (group_code or "ML-01")[:30],
+            category,
+            (status or "In progress")[:40],
+            (message or "You have a new MediLink update.")[:500],
+            (link or "")[:255],
+        )
+
     def create(
         self,
         user_id,
@@ -102,8 +120,6 @@ class NotificationModel:
         message="",
         link="",
     ):
-        if category not in NOTIFICATION_CATEGORIES:
-            category = "direct"
         db = Database()
         try:
             db.execute(
@@ -114,13 +130,53 @@ class NotificationModel:
                 """,
                 (
                     int(user_id),
-                    (group_code or "ML-01")[:30],
-                    category,
-                    (status or "In progress")[:40],
-                    (message or "You have a new MediLink update.")[:500],
-                    (link or "")[:255],
+                    *self._fields(group_code, category, status, message, link),
                 ),
             )
+        finally:
+            db.close()
+
+    def replace_calendar_event(self, user_id, event_id, notifications):
+        """Replace scheduled calendar notifications for one event."""
+        group_code = f"CAL-{int(event_id)}"[:30]
+        db = Database()
+        try:
+            with db.transaction():
+                db.execute(
+                    """
+                    DELETE FROM notifications
+                    WHERE user_id = %s AND group_code = %s
+                    """,
+                    (int(user_id), group_code),
+                )
+                for item in notifications or ():
+                    fields = self._fields(
+                        group_code=group_code,
+                        category=item.get("category", "direct"),
+                        status=item.get("status", "Reminder"),
+                        message=item.get("message", ""),
+                        link=item.get("link", "/calendar"),
+                    )
+                    created_at = item.get("created_at")
+                    if created_at is None:
+                        db.execute(
+                            """
+                            INSERT INTO notifications
+                                (user_id, group_code, category, status, message, link)
+                            VALUES (%s, %s, %s, %s, %s, %s)
+                            """,
+                            (int(user_id), *fields),
+                        )
+                    else:
+                        db.execute(
+                            """
+                            INSERT INTO notifications
+                                (user_id, group_code, category, status, message,
+                                 link, created_at)
+                            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                            """,
+                            (int(user_id), *fields, created_at),
+                        )
         finally:
             db.close()
 
@@ -145,7 +201,7 @@ class NotificationModel:
                 """
                 UPDATE notifications
                 SET read_at = NOW()
-                WHERE user_id = %s AND read_at IS NULL
+                WHERE user_id = %s AND read_at IS NULL AND created_at <= NOW()
                 """,
                 (int(user_id),),
             )

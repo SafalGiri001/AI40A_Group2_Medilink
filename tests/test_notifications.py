@@ -323,6 +323,7 @@ class NotificationModelTests(unittest.TestCase):
 
         self.assertEqual(rows, [{"id": 1}])
         query, params = db.fetch_all.call_args.args
+        self.assertIn("created_at <= NOW()", query)
         self.assertIn("ORDER BY created_at DESC, id DESC", query)
         self.assertIn("LIMIT %s", query)
         self.assertEqual(params, (7, 25))
@@ -360,6 +361,62 @@ class NotificationModelTests(unittest.TestCase):
         self.assertEqual(len(params[5]), 255)
         db.close.assert_called_once_with()
 
+    def test_replace_calendar_event_replaces_and_schedules_rows(self):
+        db = MagicMock()
+        db.transaction.return_value.__enter__.return_value = db
+        due_at = datetime.datetime(2026, 12, 25, 8, 30)
+        with patch("app.models.notification_model.Database", return_value=db):
+            NotificationModel().replace_calendar_event(
+                7,
+                12,
+                [
+                    {
+                        "status": "Scheduled",
+                        "message": "Blood test is scheduled for 25 Dec 2026.",
+                        "created_at": None,
+                    },
+                    {
+                        "status": "Reminder",
+                        "message": "Reminder: Blood test is on 25 Dec 2026.",
+                        "created_at": due_at,
+                    },
+                ],
+            )
+
+        db.transaction.assert_called_once_with()
+        self.assertEqual(db.execute.call_count, 3)
+        delete_query, delete_params = db.execute.call_args_list[0].args
+        self.assertIn("DELETE FROM notifications", delete_query)
+        self.assertEqual(delete_params, (7, "CAL-12"))
+        first_query, first_params = db.execute.call_args_list[1].args
+        self.assertIn("INSERT INTO notifications", first_query)
+        self.assertEqual(first_params, (
+            7,
+            "CAL-12",
+            "direct",
+            "Scheduled",
+            "Blood test is scheduled for 25 Dec 2026.",
+            "/calendar",
+        ))
+        second_query, second_params = db.execute.call_args_list[2].args
+        self.assertIn("created_at", second_query)
+        self.assertEqual(second_params[1], "CAL-12")
+        self.assertEqual(second_params[3], "Reminder")
+        self.assertEqual(second_params[-1], due_at)
+        db.close.assert_called_once_with()
+
+    def test_replace_calendar_event_with_no_items_only_clears(self):
+        db = MagicMock()
+        db.transaction.return_value.__enter__.return_value = db
+        with patch("app.models.notification_model.Database", return_value=db):
+            NotificationModel().replace_calendar_event(7, 12, [])
+
+        self.assertEqual(db.execute.call_count, 1)
+        query, params = db.execute.call_args.args
+        self.assertIn("DELETE FROM notifications", query)
+        self.assertEqual(params, (7, "CAL-12"))
+        db.close.assert_called_once_with()
+
     def test_create_uses_fallbacks_for_blank_fields(self):
         db = Mock()
         with patch("app.models.notification_model.Database", return_value=db):
@@ -386,6 +443,7 @@ class NotificationModelTests(unittest.TestCase):
         self.assertIn("WHERE id = %s AND user_id = %s", first_query)
         self.assertEqual(first_params, (9, 7))
         self.assertIn("WHERE user_id = %s AND read_at IS NULL", second_query)
+        self.assertIn("created_at <= NOW()", second_query)
         self.assertEqual(second_params, (7,))
         self.assertEqual(db.close.call_count, 2)
 

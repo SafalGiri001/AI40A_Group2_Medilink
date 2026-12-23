@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -299,6 +299,12 @@ class CalendarApiTests(unittest.TestCase):
     def setUp(self):
         self.app = create_calendar_app()
         self.client = self.app.test_client()
+        notification_patch = patch(
+            "app.models.notification_model.NotificationModel."
+            "replace_calendar_event"
+        )
+        self.replace_calendar_event = notification_patch.start()
+        self.addCleanup(notification_patch.stop)
 
     def _login(self, user_id=7):
         with self.client.session_transaction() as session:
@@ -460,6 +466,156 @@ class CalendarApiTests(unittest.TestCase):
         self.assertEqual(args[2]["status"], "Completed")
         self.assertEqual(response.get_json()["event"]["title"], "Updated reminder")
 
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_create_event_schedules_blood_test_reminder_notification(self, create):
+        self._login(user_id=7)
+        target = date.today() + timedelta(days=2)
+        create.return_value = self._row(
+            id=12,
+            event_type="appointment",
+            title="Blood test",
+            category="Lab",
+            event_date=target,
+            start_time="09:00",
+            provider="",
+            location="City Lab",
+            reminder="30 minutes before",
+            status="Confirmed",
+        )
+        payload = self._valid_payload(
+            type="appointment",
+            title="Blood test",
+            category="Lab",
+            date=target.isoformat(),
+            start="09:00",
+            provider="",
+            location="City Lab",
+            reminder="30 minutes before",
+            status="",
+        )
+
+        response = self.client.post("/api/calendar/events", json=payload)
+
+        self.assertEqual(response.status_code, 201)
+        replace = self.replace_calendar_event
+        replace.assert_called_once()
+        user_id, event_id, items = replace.call_args.args
+        self.assertEqual((user_id, event_id), (7, 12))
+        self.assertEqual(len(items), 2)
+        date_label = target.strftime("%d %b %Y")
+        scheduled, reminder = items
+        self.assertEqual(scheduled["status"], "Scheduled")
+        self.assertEqual(
+            scheduled["message"],
+            f"Blood test is scheduled for {date_label} at 9:00 AM.",
+        )
+        self.assertIsNone(scheduled["created_at"])
+        expected_due = datetime(target.year, target.month, target.day, 8, 30)
+        self.assertEqual(reminder["status"], "Reminder")
+        self.assertEqual(
+            reminder["message"],
+            f"Reminder: Blood test is on {date_label} at 9:00 AM.",
+        )
+        self.assertEqual(reminder["created_at"], expected_due)
+        for item in items:
+            self.assertEqual(item["category"], "direct")
+            self.assertEqual(item["link"], "/calendar")
+
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_event_without_reminder_choice_schedules_at_event_time(self, create):
+        self._login(user_id=7)
+        target = date.today() + timedelta(days=3)
+        create.return_value = self._row(
+            id=12,
+            event_type="appointment",
+            title="Blood test",
+            category="Lab",
+            event_date=target,
+            start_time="10:15",
+            reminder="",
+            status="Confirmed",
+        )
+        payload = self._valid_payload(
+            type="appointment",
+            title="Blood test",
+            category="Lab",
+            date=target.isoformat(),
+            start="10:15",
+            reminder="",
+            status="",
+        )
+
+        response = self.client.post("/api/calendar/events", json=payload)
+
+        self.assertEqual(response.status_code, 201)
+        _, _, items = self.replace_calendar_event.call_args.args
+        self.assertEqual(len(items), 2)
+        expected_due = datetime(target.year, target.month, target.day, 10, 15)
+        self.assertEqual(items[1]["created_at"], expected_due)
+
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_past_event_creates_one_immediate_reminder_notification(self, create):
+        self._login(user_id=7)
+        target = date.today() - timedelta(days=1)
+        create.return_value = self._row(
+            id=12,
+            event_type="appointment",
+            title="Blood test",
+            event_date=target,
+            start_time="09:00",
+            reminder="At time",
+            status="Confirmed",
+        )
+        payload = self._valid_payload(
+            type="appointment",
+            title="Blood test",
+            date=target.isoformat(),
+            start="09:00",
+            reminder="At time",
+            status="",
+        )
+
+        response = self.client.post("/api/calendar/events", json=payload)
+
+        self.assertEqual(response.status_code, 201)
+        _, _, items = self.replace_calendar_event.call_args.args
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["status"], "Reminder")
+        self.assertIsNone(items[0]["created_at"])
+        self.assertIn("Blood test", items[0]["message"])
+
+    @patch("app.controllers.calendar_controller.CalendarModel.create_event")
+    def test_notification_failure_does_not_block_saving_event(self, create):
+        self._login(user_id=7)
+        self.replace_calendar_event.side_effect = RuntimeError("db down")
+        create.return_value = self._row()
+
+        with patch.object(self.app.logger, "exception") as log_exception:
+            response = self.client.post(
+                "/api/calendar/events", json=self._valid_payload()
+            )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["event"]["record_id"], 12)
+        log_exception.assert_called_once_with(
+            "Could not sync calendar notifications."
+        )
+
+    @patch("app.controllers.calendar_controller.CalendarModel.update_event")
+    def test_completing_event_clears_its_calendar_notifications(self, update):
+        self._login(user_id=7)
+        update.return_value = self._row(status="Completed")
+
+        response = self.client.put(
+            "/api/calendar/events/12",
+            json=self._valid_payload(status="Completed"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.replace_calendar_event.assert_called_once_with(
+            7, 12, []
+        )
+
     @patch("app.controllers.calendar_controller.CalendarModel.update_event")
     def test_update_event_returns_404_when_not_owned(self, update):
         self._login()
@@ -482,6 +638,9 @@ class CalendarApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.get_json(), {"deleted": True})
         delete.assert_called_once_with(12, 7)
+        self.replace_calendar_event.assert_called_once_with(
+            7, 12, []
+        )
 
     @patch("app.controllers.calendar_controller.CalendarModel.delete_event")
     def test_delete_event_returns_404_when_not_owned(self, delete):
