@@ -29,7 +29,7 @@ RATELIMIT_STORAGE_URI = os.getenv("RATELIMIT_STORAGE_URI", "memory://")
 SYNC_SEED_ON_START = os.getenv("SYNC_SEED_ON_START", "1") == "1"
 FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
 # Leave off for local HTTP development; set to 1 when the app is served over HTTPS.
-SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == ""
 
 # Uploaded prescriptions stay outside the static folder so they are never
 # served without an ownership check.
