@@ -113,7 +113,7 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="admin-btn admin-btn-primary">{% if facility_editing %}Save Changes{% else %}Add Facility{% endif %}</button>
                     {% if facility_editing %}
-                    <a href="{{ url_for('admin.admin', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
+                    <a href="{{ url_for('dashboard.dashboard', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
                     {% endif %}
                 </div>
             </form>
@@ -205,7 +205,7 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="admin-btn admin-btn-primary">{% if trauma_editing %}Save Changes{% else %}Add Trauma Center{% endif %}</button>
                     {% if trauma_editing %}
-                    <a href="{{ url_for('admin.admin', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
+                    <a href="{{ url_for('dashboard.dashboard', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
                     {% endif %}
                 </div>
             </form>
@@ -278,7 +278,7 @@
                         <td>{{ item.hours or "—" }}</td>
                         <td class="admin-actions">
                             {% if item.id %}
-                            <a href="{{ url_for('admin.admin', tab='healthcare', edit=item.id) }}" class="admin-btn admin-btn-sm">Edit</a>
+                            <a href="{{ url_for('dashboard.dashboard', tab='healthcare', edit=item.id) }}" class="admin-btn admin-btn-sm">Edit</a>
                             <form method="post" action="{{ url_for('admin.delete_facility') }}" class="inline-form" data-confirm="Remove this facility from MediLink?">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="record_key" value="{{ item.id }}">
@@ -382,7 +382,7 @@
                 <div class="admin-form-actions">
                     <button type="submit" class="admin-btn admin-btn-primary">{% if editing_doctor %}Save Changes{% else %}Add Doctor{% endif %}</button>
                     {% if editing_doctor %}
-                    <a href="{{ url_for('admin.admin', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
+                    <a href="{{ url_for('dashboard.dashboard', tab='healthcare') }}" class="admin-btn">Cancel Edit</a>
                     {% endif %}
                 </div>
             </form>
@@ -454,7 +454,7 @@
                         </td>
                         <td class="admin-actions">
                             {% if doctor.id is defined and doctor.id %}
-                            <a href="{{ url_for('admin.admin', tab='healthcare', edit='doctor-' ~ doctor.id) }}" class="admin-btn admin-btn-sm">Edit</a>
+                            <a href="{{ url_for('dashboard.dashboard', tab='healthcare', edit='doctor-' ~ doctor.id) }}" class="admin-btn admin-btn-sm">Edit</a>
                             <form method="post" action="{{ url_for('admin.delete_doctor') }}" class="inline-form" data-confirm="Remove this doctor profile from MediLink?">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="record_key" value="doctor-{{ doctor.id }}">

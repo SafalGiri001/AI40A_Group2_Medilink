@@ -40,6 +40,11 @@ class DashboardController(BaseController):
                 "Please log in to view your dashboard.", "error", "auth.login"
             )
 
+        if str(self.get_current_role() or "").strip().lower() == "admin":
+            from app.controllers.admin_controller import AdminController
+
+            return AdminController().admin()
+
         user_id = self.get_current_user_id()
         records = self.vault_model.records_for_user(user_id) or []
         prescriptions = self.prescription_model.active_for_user(user_id) or []

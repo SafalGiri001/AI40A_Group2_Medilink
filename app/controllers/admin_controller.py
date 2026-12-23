@@ -229,7 +229,7 @@ class AdminController(BaseController):
         edit_key = (request.args.get("edit") or "").strip()
         if edit_key:
             params["edit"] = edit_key
-        return redirect(url_for("admin.admin", **params))
+        return redirect(url_for("dashboard.dashboard", **params))
 
     def users(self):
         return self._redirect_to_tab("users")
@@ -276,7 +276,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Healthcare information saved successfully.", "success")
-        return redirect(url_for("admin.admin", tab="healthcare"))
+        return redirect(url_for("dashboard.dashboard", tab="healthcare"))
 
     def delete_facility(self):
         guard = self._guard()
@@ -290,7 +290,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Healthcare facility removed.", "success")
-        return redirect(url_for("admin.admin", tab="healthcare"))
+        return redirect(url_for("dashboard.dashboard", tab="healthcare"))
 
     def save_doctor(self):
         guard = self._guard()
@@ -319,7 +319,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Doctor profile saved successfully.", "success")
-        return redirect(url_for("admin.admin", tab="healthcare"))
+        return redirect(url_for("dashboard.dashboard", tab="healthcare"))
 
     def delete_doctor(self):
         guard = self._guard()
@@ -333,7 +333,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Doctor profile removed.", "success")
-        return redirect(url_for("admin.admin", tab="healthcare"))
+        return redirect(url_for("dashboard.dashboard", tab="healthcare"))
 
     @staticmethod
     def _format_timestamp(value):
@@ -353,7 +353,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Review removed. Doctor rating summary updated.", "success")
-        return redirect(url_for("admin.admin", tab="reviews"))
+        return redirect(url_for("dashboard.dashboard", tab="reviews"))
 
     def update_feedback_status(self, feedback_id):
         guard = self._guard()
@@ -367,7 +367,7 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Feedback status updated.", "success")
-        return redirect(url_for("admin.admin", tab="reviews"))
+        return redirect(url_for("dashboard.dashboard", tab="reviews"))
 
     def delete_feedback(self, feedback_id):
         guard = self._guard()
@@ -379,4 +379,4 @@ class AdminController(BaseController):
             flash(error, "error")
         else:
             flash("Feedback entry removed.", "success")
-        return redirect(url_for("admin.admin", tab="reviews"))
+        return redirect(url_for("dashboard.dashboard", tab="reviews"))

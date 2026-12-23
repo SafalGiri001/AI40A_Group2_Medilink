@@ -1,7 +1,7 @@
 <nav class="nav-links admin-nav" aria-label="Admin portal navigation">
-    <a href="{{ url_for('admin.admin', tab='overview') }}" class="nav-link{% if active_tab == 'overview' %} active{% endif %}">Overview</a>
-    <a href="{{ url_for('admin.admin', tab='healthcare') }}" class="nav-link{% if active_tab == 'healthcare' %} active{% endif %}">Hospitals &amp; Doctors</a>
-    <a href="{{ url_for('admin.admin', tab='users') }}" class="nav-link{% if active_tab == 'users' %} active{% endif %}">Users &amp; Records</a>
-    <a href="{{ url_for('admin.admin', tab='reviews') }}" class="nav-link{% if active_tab == 'reviews' %} active{% endif %}">Reviews &amp; Feedback</a>
-    <a href="{{ url_for('admin.admin', tab='emergency') }}" class="nav-link{% if active_tab == 'emergency' %} active{% endif %}">Emergency &amp; QR</a>
+    <a href="{{ url_for('dashboard.dashboard', tab='overview') }}" class="nav-link{% if active_tab == 'overview' %} active{% endif %}">Overview</a>
+    <a href="{{ url_for('dashboard.dashboard', tab='healthcare') }}" class="nav-link{% if active_tab == 'healthcare' %} active{% endif %}">Hospitals &amp; Doctors</a>
+    <a href="{{ url_for('dashboard.dashboard', tab='users') }}" class="nav-link{% if active_tab == 'users' %} active{% endif %}">Users &amp; Records</a>
+    <a href="{{ url_for('dashboard.dashboard', tab='reviews') }}" class="nav-link{% if active_tab == 'reviews' %} active{% endif %}">Reviews &amp; Feedback</a>
+    <a href="{{ url_for('dashboard.dashboard', tab='emergency') }}" class="nav-link{% if active_tab == 'emergency' %} active{% endif %}">Emergency &amp; QR</a>
 </nav>

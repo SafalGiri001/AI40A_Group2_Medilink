@@ -213,20 +213,20 @@ class AdminManagementPageTests(unittest.TestCase):
             "Registered Users",
             "User Reviews",
             "Emergency Contacts",
-            'href="/admin?tab=healthcare"',
-            'href="/admin?tab=users"',
-            'href="/admin?tab=reviews"',
-            'href="/admin?tab=emergency"',
+            'href="/dashboard?tab=healthcare"',
+            'href="/dashboard?tab=users"',
+            'href="/dashboard?tab=reviews"',
+            'href="/dashboard?tab=emergency"',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
 
         redirects = {
-            "/admin/hospitals": "/admin?tab=healthcare",
-            "/admin/hospitals?edit=hospital-1": "/admin?tab=healthcare&edit=hospital-1",
-            "/admin/users": "/admin?tab=users",
-            "/admin/reviews": "/admin?tab=reviews",
-            "/admin/emergency": "/admin?tab=emergency",
+            "/admin/hospitals": "/dashboard?tab=healthcare",
+            "/admin/hospitals?edit=hospital-1": "/dashboard?tab=healthcare&edit=hospital-1",
+            "/admin/users": "/dashboard?tab=users",
+            "/admin/reviews": "/dashboard?tab=reviews",
+            "/admin/emergency": "/dashboard?tab=emergency",
         }
         for path, expected_location in redirects.items():
             with self.subTest(path=path):
@@ -286,10 +286,10 @@ class AdminManagementPageTests(unittest.TestCase):
             "Add Trauma Center",
             "Manage Healthcare Information",
             "Add Doctor",
-            'href="/admin?tab=healthcare&amp;edit=hospital-1"',
-            'href="/admin?tab=healthcare&amp;edit=trauma-2"',
-            'href="/admin?tab=healthcare&amp;edit=pharmacy-3"',
-            'href="/admin?tab=healthcare&amp;edit=doctor-5"',
+            'href="/dashboard?tab=healthcare&amp;edit=hospital-1"',
+            'href="/dashboard?tab=healthcare&amp;edit=trauma-2"',
+            'href="/dashboard?tab=healthcare&amp;edit=pharmacy-3"',
+            'href="/dashboard?tab=healthcare&amp;edit=doctor-5"',
             'value="Bir Hospital"',
             ">Emergency, ICU</textarea>",
             "Dr. Anita Sharma",
@@ -431,7 +431,7 @@ class AdminManagementPageTests(unittest.TestCase):
             },
         )
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin?tab=healthcare", response.headers["Location"])
+        self.assertIn("/dashboard?tab=healthcare", response.headers["Location"])
         facility_model_class.return_value.admin_save_facility.assert_called_once()
         record_key, data = (
             facility_model_class.return_value.admin_save_facility.call_args.args
@@ -504,7 +504,7 @@ class AdminManagementPageTests(unittest.TestCase):
 
         response = self.client.post("/admin/reviews/7/delete")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/admin?tab=reviews", response.headers["Location"])
+        self.assertIn("/dashboard?tab=reviews", response.headers["Location"])
         doctor_model_class.return_value.admin_delete_review.assert_called_once_with(7)
 
         response = self.client.post(

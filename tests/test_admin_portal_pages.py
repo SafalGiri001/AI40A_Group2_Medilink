@@ -7,6 +7,7 @@ from flask import Blueprint, Flask
 
 from app.extensions import csrf, limiter
 from app.routes.admin_routes import AdminRoutes
+from app.routes.dashboard_routes import DashboardRoutes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -63,12 +64,9 @@ def create_admin_test_app():
             ],
         )
     )
-    app.register_blueprint(
-        _stub_blueprint(
-            "dashboard",
-            [("/dashboard", "dashboard", "dashboard")],
-        )
-    )
+    dashboard_routes = DashboardRoutes()
+    dashboard_routes.register()
+    app.register_blueprint(dashboard_routes.bp)
 
     admin_routes = AdminRoutes()
     admin_routes.register()
@@ -172,7 +170,7 @@ class AdminPortalPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=users")
+        response = self.client.get("/dashboard?tab=users")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -276,7 +274,7 @@ class AdminPortalPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=healthcare")
+        response = self.client.get("/dashboard?tab=healthcare")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -345,7 +343,7 @@ class AdminPortalPageTests(unittest.TestCase):
         ]
         self._login_as_admin()
 
-        response = self.client.get("/admin?tab=emergency")
+        response = self.client.get("/dashboard?tab=emergency")
 
         self.assertEqual(response.status_code, 200)
         html = response.data.decode()
@@ -394,11 +392,11 @@ class AdminPortalPageTests(unittest.TestCase):
         self._login_as_admin("Safal Giri")
 
         active_labels = {
-            "/admin": "Overview",
-            "/admin?tab=healthcare": "Hospitals &amp; Doctors",
-            "/admin?tab=users": "Users &amp; Records",
-            "/admin?tab=reviews": "Reviews &amp; Feedback",
-            "/admin?tab=emergency": "Emergency &amp; QR",
+            "/dashboard": "Overview",
+            "/dashboard?tab=healthcare": "Hospitals &amp; Doctors",
+            "/dashboard?tab=users": "Users &amp; Records",
+            "/dashboard?tab=reviews": "Reviews &amp; Feedback",
+            "/dashboard?tab=emergency": "Emergency &amp; QR",
         }
         for path, active_label in active_labels.items():
             with self.subTest(path=path):
@@ -414,11 +412,11 @@ class AdminPortalPageTests(unittest.TestCase):
                     f'class="nav-link active">{active_label}</a>', html
                 )
                 for link in (
-                    "/admin?tab=overview",
-                    "/admin?tab=healthcare",
-                    "/admin?tab=users",
-                    "/admin?tab=reviews",
-                    "/admin?tab=emergency",
+                    "/dashboard?tab=overview",
+                    "/dashboard?tab=healthcare",
+                    "/dashboard?tab=users",
+                    "/dashboard?tab=reviews",
+                    "/dashboard?tab=emergency",
                 ):
                     self.assertIn(f'href="{link}"', html)
                 for legacy_link in (
@@ -570,7 +568,7 @@ class AdminPortalTemplateHygieneTests(unittest.TestCase):
         self.assertNotIn("swapLogo", js)
 
         for tab in ("overview", "healthcare", "users", "reviews", "emergency"):
-            self.assertIn(f"url_for('admin.admin', tab='{tab}')", nav)
+            self.assertIn(f"url_for('dashboard.dashboard', tab='{tab}')", nav)
         self.assertNotIn("medibot", nav)
 
 

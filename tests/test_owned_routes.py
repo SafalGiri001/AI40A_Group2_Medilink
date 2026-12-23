@@ -261,6 +261,84 @@ class OwnedRouteTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertFalse(session.permanent)
 
+    def test_admin_login_uses_admin_dashboard_at_dashboard_route(self):
+        admin = {
+            "id": 1,
+            "name": "Safal Giri",
+            "email": "admin@example.com",
+            "password": "hashed",
+            "role": "admin",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: admin
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={
+                    "email": "admin@example.com",
+                    "password": "Secret123",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/dashboard")
+
+        with patch("app.controllers.admin_controller.UserModel") as user_model_class, patch(
+            "app.controllers.admin_controller.DoctorModel"
+        ) as doctor_model_class, patch(
+            "app.controllers.admin_controller.FacilityModel"
+        ) as facility_model_class, patch(
+            "app.controllers.admin_controller.EmergencyContactModel"
+        ) as contact_model_class, patch(
+            "app.controllers.admin_controller.FeedbackModel"
+        ) as feedback_model_class:
+            user_model_class.return_value.count_all.return_value = 1
+            user_model_class.return_value.find_all.return_value = []
+            doctor_model_class.return_value.count_all.return_value = 0
+            doctor_model_class.return_value.search.return_value = []
+            doctor_model_class.return_value.admin_reviews.return_value = []
+            facility_model_class.return_value.find_all_facilities.return_value = []
+            contact_model_class.return_value.count_all.return_value = 0
+            contact_model_class.return_value.find_all.return_value = []
+            feedback_model_class.STATUS_LABELS = {
+                "new": "New",
+                "reviewed": "Reviewed",
+                "resolved": "Resolved",
+            }
+            feedback_model_class.return_value.find_all.return_value = []
+
+            response = self.client.get("/dashboard")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("Admin Management Portal", html)
+        self.assertIn("Manage Healthcare Information", html)
+        self.assertIn('href="/dashboard?tab=healthcare"', html)
+        self.assertNotIn("Good morning", html)
+
+    def test_regular_login_redirects_to_user_dashboard(self):
+        user = {
+            "id": 3,
+            "name": "Asha Rai",
+            "email": "asha@example.com",
+            "password": "hashed",
+            "role": "user",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: user
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={"email": "asha@example.com", "password": "Secret123"},
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/dashboard")
+
     @staticmethod
     def _session_cookie(response):
         for header in response.headers.getlist("Set-Cookie"):
