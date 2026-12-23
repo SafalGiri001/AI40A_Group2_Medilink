@@ -27,6 +27,9 @@
   const REMINDER_CATEGORIES = [
     "Medicine", "Refill", "Monitoring", "Exercise", "Other",
   ];
+  const FOLLOW_UP_CATEGORIES = [
+    "Follow-up", "Check-up", "Lab test", "Imaging", "Therapy", "Other",
+  ];
 
   const TONE_BY_CATEGORY = {
     "Consultation": "blue",
@@ -83,7 +86,11 @@
     start: document.getElementById("eventStart"),
     end: document.getElementById("eventEnd"),
     provider: document.getElementById("eventProvider"),
+    providerLabel: document.getElementById("eventProviderLabel"),
+    providerRequired: document.getElementById("eventProviderRequired"),
     location: document.getElementById("eventLocation"),
+    locationLabel: document.getElementById("eventLocationLabel"),
+    followUpHint: document.getElementById("eventFollowUpHint"),
     notes: document.getElementById("eventNotes"),
     toast: document.getElementById("calendarToast"),
   };
@@ -231,7 +238,13 @@
 
   /* ---------- Event helpers ---------- */
 
+  function eventTypeOf(value) {
+    if (value === "follow_up") return "follow_up";
+    return value === "reminder" ? "reminder" : "appointment";
+  }
+
   function toneFor(event) {
+    if (event.type === "follow_up") return "teal";
     return (
       TONE_BY_CATEGORY[event.category] ||
       (event.type === "reminder" ? "amber" : "blue")
@@ -239,6 +252,7 @@
   }
 
   function iconFor(event) {
+    if (event.type === "follow_up") return "bell-plus";
     return (
       ICON_BY_CATEGORY[event.category] ||
       (event.type === "reminder" ? "bell-ring" : "stethoscope")
@@ -246,11 +260,26 @@
   }
 
   function typeLabel(event) {
+    if (event.type === "follow_up") return "Follow-up";
     return event.type === "reminder" ? "Reminder" : "Appointment";
   }
 
   function defaultStatus(type) {
-    return type === "reminder" ? "Active" : "Confirmed";
+    return type === "reminder" || type === "follow_up" ? "Active" : "Confirmed";
+  }
+
+  function isClosedStatus(status) {
+    return ["dismissed", "completed", "cancelled", "canceled"].includes(
+      String(status || "").trim().toLowerCase()
+    );
+  }
+
+  function isOpenFollowUp(event) {
+    return (
+      event.type === "follow_up" &&
+      event.active &&
+      !isClosedStatus(event.status)
+    );
   }
 
   function isEventPast(event, now) {
@@ -317,7 +346,12 @@
     const date = String(raw.date || "");
     if (!title || !parseISODate(date)) return null;
 
-    const type = raw.type === "reminder" ? "reminder" : "appointment";
+    const type =
+      raw.type === "reminder"
+        ? "reminder"
+        : raw.type === "follow_up"
+          ? "follow_up"
+          : "appointment";
     const start = normalizeTime(raw.start) || "09:00";
     let end = normalizeTime(raw.end) || "";
     if (end && (parseTime(end) || 0) <= (parseTime(start) || 0)) end = "";
@@ -335,7 +369,11 @@
       title: title.slice(0, 80),
       category:
         String(raw.category || "").trim().slice(0, 40) ||
-        (type === "reminder" ? "Medicine" : "Consultation"),
+        (type === "reminder"
+          ? "Medicine"
+          : type === "follow_up"
+            ? "Follow-up"
+            : "Consultation"),
       date,
       start,
       end,
@@ -345,6 +383,13 @@
       notes: String(raw.notes || "").trim().slice(0, 600),
       status:
         String(raw.status || "").trim().slice(0, 30) || defaultStatus(type),
+      snoozedUntil: String(raw.snoozed_until || "").slice(0, 19),
+      dismissedAt: String(raw.dismissed_at || "").slice(0, 19),
+      notifyAt: String(raw.notify_at || "").slice(0, 19),
+      due: Boolean(raw.due),
+      active: Boolean(raw.active),
+      isSnoozed: Boolean(raw.is_snoozed),
+      snoozedLabel: String(raw.snoozed_label || "").slice(0, 60),
       source,
       editable:
         source !== "appointment" &&
@@ -703,6 +748,10 @@
             '<i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>' +
             "<span>Add event on this day</span>" +
           "</button>" +
+          `<button type="button" class="btn-outline-sm" data-add-followup-date="${isoDate}">` +
+            '<i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>' +
+            "<span>Add follow-up on this day</span>" +
+          "</button>" +
         "</div>";
 
     return (
@@ -712,7 +761,13 @@
             `<span class="day-date-weekday">${WEEKDAYS[state.cursor.getDay()]}</span>` +
             `<h3 class="day-date-title">${MONTHS[state.cursor.getMonth()]} ${state.cursor.getDate()}, ${state.cursor.getFullYear()}</h3>` +
           "</div>" +
-          `<div class="day-summary-pills">${pills.join("")}</div>` +
+          '<div class="day-summary-pills">' +
+            '<button type="button" class="day-back-btn" data-back-to-calendar>' +
+              '<i data-lucide="chevron-left" aria-hidden="true"></i>' +
+              "<span>Back to calendar</span>" +
+            "</button>" +
+            pills.join("") +
+          "</div>" +
         "</div>" +
         body +
       "</div>"
@@ -960,6 +1015,28 @@
 
   /* ---------- Event details ---------- */
 
+  function followUpStatusText(event) {
+    if (event.type !== "follow_up") {
+      return event.status || defaultStatus(event.type);
+    }
+    if (event.isSnoozed && event.snoozedLabel) {
+      return `Snoozed until ${event.snoozedLabel}`;
+    }
+    if (event.due) return `Due now · ${event.status || "Active"}`;
+    return event.status || "Active";
+  }
+
+  function reminderDetailText(event) {
+    if (event.type !== "follow_up") {
+      return event.reminder || "No reminder set";
+    }
+    if (event.isSnoozed && event.snoozedLabel) {
+      return `Snoozed until ${event.snoozedLabel}`;
+    }
+    if (event.due) return "Alerting now";
+    return event.reminder || "At time";
+  }
+
   function detailHtml(event, now) {
     const date = parseISODate(event.date);
     const past = isEventPast(event, now);
@@ -972,6 +1049,18 @@
     const notes = event.notes
       ? escapeHtml(event.notes).replace(/\n/g, "<br>")
       : "No additional notes.";
+    const providerLabel =
+      event.type === "follow_up" ? "Doctor" : "Provider / Contact";
+    const followUpActions = isOpenFollowUp(event)
+      ? '<div class="detail-reminder-actions" role="group" aria-label="Follow-up reminder actions">' +
+          '<button type="button" class="btn-outline-sm" data-detail-action="snooze" data-snooze-minutes="10">' +
+            '<i data-lucide="clock" class="icon-xs" aria-hidden="true"></i><span>Snooze 10 min</span>' +
+          "</button>" +
+          '<button type="button" class="btn-outline-sm reminder-dismiss-btn" data-detail-action="dismiss">' +
+            '<i data-lucide="bell-off" class="icon-xs" aria-hidden="true"></i><span>Dismiss</span>' +
+          "</button>" +
+        "</div>"
+      : "";
 
     return (
       `<div class="detail-hero tone-${tone}${past ? " is-past" : ""}">` +
@@ -983,7 +1072,7 @@
             `<span class="cal-tag state-tag ${past ? "past" : "upcoming"}">${stateText}</span>` +
           "</div>" +
           `<h2 id="detailModalTitle">${escapeHtml(event.title)}</h2>` +
-          `<p class="detail-sub">Status: ${escapeHtml(event.status || defaultStatus(event.type))}</p>` +
+          `<p class="detail-sub">Status: ${escapeHtml(followUpStatusText(event))}</p>` +
         "</div>" +
       "</div>" +
       '<div class="detail-body">' +
@@ -1001,7 +1090,7 @@
             `<dd>${escapeHtml(event.category)}</dd>` +
           "</div>" +
           "<div>" +
-            '<dt><i data-lucide="user-round" aria-hidden="true"></i>Provider / Contact</dt>' +
+            `<dt><i data-lucide="user-round" aria-hidden="true"></i>${providerLabel}</dt>` +
             `<dd>${escapeHtml(event.provider || "Not specified")}</dd>` +
           "</div>" +
           '<div class="detail-grid-wide">' +
@@ -1010,13 +1099,14 @@
           "</div>" +
           '<div class="detail-grid-wide">' +
             '<dt><i data-lucide="bell" aria-hidden="true"></i>Reminder</dt>' +
-            `<dd>${escapeHtml(event.reminder || "No reminder set")}</dd>` +
+            `<dd>${escapeHtml(reminderDetailText(event))}</dd>` +
           "</div>" +
         "</dl>" +
         '<div class="detail-notes">' +
           "<h3>Notes</h3>" +
           `<p>${notes}</p>` +
         "</div>" +
+        followUpActions +
         '<div class="detail-actions">' +
           (event.editable
             ? '<button type="button" class="btn-outline-sm detail-delete" data-detail-action="delete">' +
@@ -1042,7 +1132,25 @@
     openModal(els.detailModal);
   }
 
-  async function handleDetailAction(action) {
+  function refreshOpenDetail() {
+    if (els.detailModal.hidden || !state.activeEventId) return;
+    const current = state.events.find((item) => item.id === state.activeEventId);
+    if (!current) return;
+    els.detailBody.innerHTML = detailHtml(current, new Date());
+    initIcons();
+  }
+
+  function applyReminderUpdate(reminder) {
+    const saved = normalizeEvent(reminder);
+    if (!saved || saved.recordId === null) return;
+    state.events = state.events.map((item) =>
+      item.id === saved.id ? saved : item
+    );
+    render();
+    refreshOpenDetail();
+  }
+
+  async function handleDetailAction(action, trigger) {
     const event = state.events.find((item) => item.id === state.activeEventId);
     if (!event) return;
     if (action === "edit") {
@@ -1073,21 +1181,98 @@
       state.events = state.events.filter((item) => item.id !== event.id);
       closeModals();
       render();
+      if (window.MediLinkReminders && window.MediLinkReminders.refresh) {
+        window.MediLinkReminders.refresh();
+      }
       showToast("Event deleted.");
+      return;
+    }
+    if (action === "snooze" || action === "dismiss") {
+      if (event.type !== "follow_up" || !event.editable) {
+        showToast("Only follow-up reminders can be snoozed or dismissed.");
+        return;
+      }
+      const minutes =
+        action === "snooze" && trigger && trigger.dataset.snoozeMinutes
+          ? Number(trigger.dataset.snoozeMinutes)
+          : 10;
+      const bridge = window.MediLinkReminders;
+      let reminder = null;
+      try {
+        if (action === "snooze") {
+          reminder =
+            bridge && typeof bridge.snooze === "function"
+              ? await bridge.snooze(event.recordId, minutes, { silent: true })
+              : (
+                  await apiRequest(
+                    `/api/calendar/reminders/${event.recordId}/snooze`,
+                    { method: "POST", body: JSON.stringify({ minutes }) }
+                  )
+                ).reminder;
+        } else {
+          reminder =
+            bridge && typeof bridge.dismiss === "function"
+              ? await bridge.dismiss(event.recordId, { silent: true })
+              : (
+                  await apiRequest(
+                    `/api/calendar/reminders/${event.recordId}/dismiss`,
+                    { method: "POST", body: JSON.stringify({}) }
+                  )
+                ).reminder;
+        }
+      } catch (error) {
+        showToast(
+          error.message || "Could not update this follow-up reminder."
+        );
+        return;
+      }
+      applyReminderUpdate(reminder);
+      if (action === "dismiss") {
+        closeModals();
+        showToast("Follow-up reminder dismissed.");
+      } else {
+        const until = reminder && reminder.snoozed_label
+          ? `until ${reminder.snoozed_label}`
+          : "for later";
+        showToast(`Follow-up reminder snoozed ${until}.`);
+      }
     }
   }
 
   /* ---------- Add and edit form ---------- */
 
   function updateCategoryOptions(preferred) {
-    const type = els.type.value === "reminder" ? "reminder" : "appointment";
+    const type = eventTypeOf(els.type.value);
     const options =
-      type === "reminder" ? REMINDER_CATEGORIES : APPOINTMENT_CATEGORIES;
+      type === "follow_up"
+        ? FOLLOW_UP_CATEGORIES
+        : type === "reminder"
+          ? REMINDER_CATEGORIES
+          : APPOINTMENT_CATEGORIES;
     const current = preferred || els.category.value;
     els.category.innerHTML = options
       .map((option) => `<option value="${escapeHtml(option)}">${escapeHtml(option)}</option>`)
       .join("");
     els.category.value = options.includes(current) ? current : options[0];
+  }
+
+  function syncTypeFields() {
+    const isFollowUp = els.type.value === "follow_up";
+    if (els.providerLabel) {
+      els.providerLabel.textContent = isFollowUp ? "Doctor name" : "Doctor / Provider";
+    }
+    if (els.providerRequired) els.providerRequired.hidden = !isFollowUp;
+    els.provider.required = isFollowUp;
+    els.provider.placeholder = "e.g. Dr. Sunita Maharjan";
+    if (els.locationLabel) {
+      els.locationLabel.textContent = isFollowUp ? "Clinic / Hospital" : "Location";
+    }
+    els.location.placeholder = "e.g. City Care Hospital";
+    if (els.followUpHint) els.followUpHint.hidden = !isFollowUp;
+
+    const noReminder = els.reminder.querySelector('option[value=""]');
+    if (noReminder) noReminder.disabled = isFollowUp;
+    if (isFollowUp && !els.reminder.value) els.reminder.value = "At time";
   }
 
   function clearFormError() {
@@ -1110,41 +1295,61 @@
     }
   }
 
-  function fillForm(event) {
+  function fillForm(event, presetType) {
     state.editingId = event ? event.id : null;
     els.form.reset();
     clearFormError();
 
-    els.type.value = event ? event.type : "appointment";
-    updateCategoryOptions(event ? event.category : null);
+    const type = event ? event.type : eventTypeOf(presetType);
+    els.type.value = type;
+    updateCategoryOptions(
+      event ? event.category : type === "follow_up" ? "Follow-up" : null
+    );
+    syncTypeFields();
     els.title.value = event ? event.title : "";
     els.date.value = event ? event.date : toISODate(state.cursor);
     els.start.value = event ? event.start : "09:00";
-    els.end.value = event ? event.end : "09:45";
-    els.reminder.value = event ? (event.reminder || "") : "30 minutes before";
+    els.end.value = event ? event.end : type === "follow_up" ? "" : "09:45";
+    els.reminder.value = event
+      ? event.reminder || ""
+      : type === "follow_up"
+        ? "At time"
+        : "30 minutes before";
     els.provider.value = event ? event.provider : "";
     els.location.value = event ? event.location : "";
     els.notes.value = event ? event.notes : "";
 
-    if (!event) updateCategoryOptions("Consultation");
+    if (!event && type !== "follow_up") updateCategoryOptions("Consultation");
+    syncTypeFields();
     if (event && els.reminder.value !== (event.reminder || "")) {
-      els.reminder.value = "";
+      els.reminder.value = type === "follow_up" ? "At time" : "";
     }
 
-    els.formEyebrow.textContent = event ? "Edit schedule item" : "New schedule item";
-    els.formTitle.textContent = event ? "Edit event" : "Add to calendar";
+    els.formEyebrow.textContent = event
+      ? "Edit schedule item"
+      : type === "follow_up"
+        ? "New follow-up reminder"
+        : "New schedule item";
+    els.formTitle.textContent = event
+      ? "Edit event"
+      : type === "follow_up"
+        ? "Add follow-up reminder"
+        : "Add to calendar";
     els.saveBtn.querySelector("span").textContent = event ? "Save changes" : "Save event";
     openModal(els.formModal, "#eventTitle");
   }
 
-  function openFormForDate(isoDate) {
+  function openFormForDate(isoDate, presetType) {
     state.cursor = parseISODate(isoDate) || state.cursor;
-    fillForm(null);
+    fillForm(null, presetType);
     els.date.value = isoDate;
   }
 
   els.addEventBtn.addEventListener("click", () => fillForm(null));
-  els.type.addEventListener("change", () => updateCategoryOptions());
+  els.type.addEventListener("change", () => {
+    updateCategoryOptions();
+    syncTypeFields();
+  });
   els.form.addEventListener("input", (event) => {
     if (event.target.classList) event.target.classList.remove("is-invalid");
     if (!els.formError.hidden) {
@@ -1158,15 +1363,24 @@
     clearFormError();
 
     const data = new FormData(els.form);
-    const type = data.get("type") === "reminder" ? "reminder" : "appointment";
+    const type = eventTypeOf(String(data.get("type") || ""));
     const title = String(data.get("title") || "").trim();
     const category = String(data.get("category") || "").trim();
     const date = String(data.get("date") || "");
     const start = String(data.get("start") || "");
     const end = String(data.get("end") || "");
+    const provider = String(data.get("provider") || "").trim();
+    const reminderChoice = String(data.get("reminder") || "").trim();
 
     if (!title) {
       showFormError("Add a title so you can recognise this event.", els.title);
+      return;
+    }
+    if (type === "follow_up" && !provider) {
+      showFormError(
+        "Add the doctor's name for this follow-up reminder.",
+        els.provider
+      );
       return;
     }
     if (!parseISODate(date)) {
@@ -1208,9 +1422,12 @@
       date,
       start: minutesToTime(startMinutes),
       end: normalizedEnd,
-      provider: String(data.get("provider") || ""),
+      provider,
       location: String(data.get("location") || ""),
-      reminder: String(data.get("reminder") || ""),
+      reminder:
+        type === "follow_up"
+          ? reminderChoice || "At time"
+          : reminderChoice,
       notes: String(data.get("notes") || ""),
       status: existing ? existing.status : "",
     };
@@ -1244,7 +1461,16 @@
       state.cursor = parseISODate(saved.date);
       closeModals();
       render();
-      showToast(existing ? "Event updated." : "Event added to your calendar.");
+      if (window.MediLinkReminders && window.MediLinkReminders.refresh) {
+        window.MediLinkReminders.refresh();
+      }
+      showToast(
+        existing
+          ? "Event updated."
+          : saved.type === "follow_up"
+            ? "Follow-up reminder added to your calendar."
+            : "Event added to your calendar."
+      );
     } catch (error) {
       showFormError(
         error.message || "Could not save this event. Check the details and try again."
@@ -1266,9 +1492,24 @@
     /* Event buttons are handled by the shared document listener. */
     if (target.closest("[data-event-id]")) return;
 
+    const backButton = target.closest("[data-back-to-calendar]");
+    if (backButton) {
+      setView("month");
+      return;
+    }
+
     const addButton = target.closest("[data-add-date]");
     if (addButton) {
       openFormForDate(addButton.dataset.addDate);
+      return;
+    }
+
+    const addFollowUpButton = target.closest("[data-add-followup-date]");
+    if (addFollowUpButton) {
+      openFormForDate(
+        addFollowUpButton.dataset.addFollowupDate,
+        "follow_up"
+      );
       return;
     }
 
@@ -1316,12 +1557,17 @@
 
     const detailAction = target.closest("[data-detail-action]");
     if (detailAction) {
-      handleDetailAction(detailAction.dataset.detailAction);
+      handleDetailAction(detailAction.dataset.detailAction, detailAction);
       return;
     }
 
     const eventTrigger = target.closest("[data-event-id]");
     if (eventTrigger) openDetail(eventTrigger.dataset.eventId);
+  });
+
+  document.addEventListener("medilink:reminder-updated", (event) => {
+    const reminder = event.detail && event.detail.reminder;
+    if (reminder) applyReminderUpdate(reminder);
   });
 
   function showToast(message) {
@@ -1334,4 +1580,7 @@
   }
 
   render();
+  if (new URLSearchParams(window.location.search).get("add") === "follow-up") {
+    fillForm(null, "follow_up");
+  }
 })();
