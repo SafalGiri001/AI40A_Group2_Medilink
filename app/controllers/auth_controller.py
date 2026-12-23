@@ -4,6 +4,7 @@ and owns a UserModel instance to talk to the users table (composition).
 """
 
 import re
+import time
 
 from flask import jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -12,6 +13,11 @@ import config
 from app.controllers.base_controller import BaseController
 from app.extensions import limiter
 from app.models.user_model import UserModel
+
+
+EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+PASSWORD_RESET_KEY = "password_reset"
+PASSWORD_RESET_WINDOW = 15 * 60  # seconds allowed after the code is verified
 
 
 def _is_terms_accepted(value):
@@ -164,8 +170,66 @@ class AuthController(BaseController):
         ), 201
 
 
+    @limiter.limit(config.LOGIN_RATE_LIMIT, methods=["POST"])
     def forgot_password(self):
-        return render_template("forgot.html")
+        """Step 1: take the email address and hand over to the code step."""
+        if request.method != "POST":
+            return render_template("forgot.html", email="")
+
+        (email,) = self.get_form_data("email")
+        email = email.lower()
+        if len(email) > 100 or not EMAIL_PATTERN.fullmatch(email):
+            return (
+                render_template(
+                    "forgot.html",
+                    email=email,
+                    error="Please enter a valid email address.",
+                ),
+                400,
+            )
+
+        # Starting again always discards any earlier verification.
+        session[PASSWORD_RESET_KEY] = {"email": email}
+
+        user = self.user_model.find_by("email", email)
+        if user:
+            self.send_reset_code(user)
+
+        # Same response either way, so this form cannot reveal who has an account.
+        return redirect(url_for("auth.reset_code"))
+
+    def send_reset_code(self, user):
+        """Step 2 connection point: create and send this user's 6-digit code.
+
+        Not implemented yet, so no code is sent. It belongs to the code step,
+        together with the POST handling in reset_code().
+        """
+
+    def pending_reset_email(self):
+        """Return the email entered in step 1, or None if no reset was started."""
+        return session.get(PASSWORD_RESET_KEY, {}).get("email")
+
+    def mark_reset_code_verified(self):
+        """Step 2 connection point: call only after the code has been checked.
+
+        Unlocks /reset-password for the email entered in step 1.
+        """
+        email = self.pending_reset_email()
+        if not email:
+            return False
+        session[PASSWORD_RESET_KEY] = {
+            "email": email,
+            "verified_at": int(time.time()),
+        }
+        return True
+
+    def _verified_reset_email(self):
+        """Return the email allowed to set a new password right now, or None."""
+        reset = session.get(PASSWORD_RESET_KEY, {})
+        verified_at = reset.get("verified_at")
+        if not verified_at or time.time() - verified_at > PASSWORD_RESET_WINDOW:
+            return None
+        return reset.get("email")
 
     def mfa(self):
         return render_template("mfa.html")
