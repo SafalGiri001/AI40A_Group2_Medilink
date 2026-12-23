@@ -158,10 +158,12 @@
 
   function profileHref(h) {
     const profileLink = $("mlProfileLink");
-    const base = profileLink?.dataset.profileBase || "/hospitalprofile/";
+    const base = (profileLink?.dataset.profileBase || "/hospitalprofile/").replace(/\/?$/, "/");
     if (String(h?.category || "").toLowerCase() === "pharmacy") return null;
-    const match = /^hospital-(\d+)$/.exec(h?.id || "");
-    return match ? `${base.replace(/\/?$/, "/")}${match[1]}` : null;
+    const hospitalMatch = /^hospital-(\d+)$/.exec(h?.id || "");
+    if (hospitalMatch) return `${base}${hospitalMatch[1]}`;
+    const traumaMatch = /^trauma-(\d+)$/.exec(h?.id || "");
+    return traumaMatch ? `${base}trauma/${traumaMatch[1]}` : null;
   }
 
   function directionsHref(h) {

@@ -1,11 +1,11 @@
     <section class="welcome">
         <div>
-            <h2>Users &amp; Records Oversight</h2>
-            <p>Review registered MediLink accounts and roles. Health-record audit logs and sync health are not tracked yet.</p>
+            <h2>Users Overview</h2>
+            <p>Review registered MediLink accounts and roles.</p>
         </div>
     </section>
 
-    <section class="stats">
+    <section class="stats stats-users">
         <div class="stat-card">
             <div class="card-icon">
                 <i data-lucide="users"></i>
@@ -33,14 +33,6 @@
             <small>User role accounts</small>
         </div>
 
-        <div class="stat-card">
-            <div class="card-icon">
-                <i data-lucide="file-text"></i>
-            </div>
-            <p>Health Records</p>
-            <h2>—</h2>
-            <small>Not tracked yet</small>
-        </div>
     </section>
 
     <section class="content-box portal-section">
@@ -63,34 +55,34 @@
                         aria-label="Search registered users"
                         data-filter-input
                         data-filter-target="usersBody"
-                        data-filter-count="usersCount"
                     >
                 </div>
             </div>
-            <span class="result-count" id="usersCount">{{ users|length }} users</span>
         </div>
 
         <div class="admin-table-wrap">
             <table class="admin-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Email</th>
+                        <th>User ID</th>
+                        <th>User Name</th>
+                        <th>Email Address</th>
+                        <th>Registration Date</th>
                         <th>Role</th>
-                        <th>Registered</th>
                     </tr>
                 </thead>
                 <tbody id="usersBody">
                     {% for user in users %}
-                    <tr data-filter-row data-search="{{ user.name }} {{ user.email }} {{ user.role }}">
+                    <tr data-filter-row data-search="{{ user.id }} {{ user.name }} {{ user.email }} {{ user.role }}">
+                        <td class="cell-nowrap">{% if user.id %}{{ "%04d"|format(user.id) }}{% else %}—{% endif %}</td>
                         <td>{{ user.name or "—" }}</td>
                         <td>{{ user.email or "—" }}</td>
-                        <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                         <td class="cell-nowrap">{{ user.created_at }}</td>
+                        <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="empty-note">No registered users yet.</td>
+                        <td colspan="5" class="empty-note">No registered users yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -100,5 +92,5 @@
 
     <p class="readonly-note">
         <i data-lucide="shield-check" aria-hidden="true"></i>
-        <span>Read-only view. Editing accounts, health-record audit logs and sync status are not available yet.</span>
+        <span>Read-only view. Editing accounts is not available yet.</span>
     </p>

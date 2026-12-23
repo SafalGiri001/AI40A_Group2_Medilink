@@ -239,7 +239,7 @@ class AdminManagementPageTests(unittest.TestCase):
 
         pages = {
             "/admin/healthcare": "Manage Healthcare Information",
-            "/admin/users": "Users &amp; Records Oversight",
+            "/admin/users": "Review registered MediLink accounts and roles.",
             "/admin/reviews": "Reviews &amp; Feedback Management",
             "/admin/emergency": "Emergency &amp; QR Management",
         }

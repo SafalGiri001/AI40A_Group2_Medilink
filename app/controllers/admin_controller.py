@@ -93,6 +93,7 @@ class AdminController(BaseController):
                 created_at = created_at.strftime("%d %b %Y")
             users.append(
                 {
+                    "id": user.get("id", ""),
                     "name": user.get("name", ""),
                     "email": user.get("email", ""),
                     "role": user.get("role", "user"),

@@ -63,11 +63,9 @@
                         aria-label="Search emergency contacts"
                         data-filter-input
                         data-filter-target="contactsBody"
-                        data-filter-count="contactCount"
                     >
                 </div>
             </div>
-            <span class="result-count" id="contactCount">{{ contacts|length }} contacts</span>
         </div>
 
         <div class="admin-table-wrap">
@@ -98,24 +96,3 @@
         </div>
     </section>
 
-    <section class="main-grid">
-        <div class="content-box">
-            <div class="section-head">
-                <div>
-                    <h3>Emergency QR System</h3>
-                    <p class="description">QR profile generation, scanning and verification are not enabled yet.</p>
-                </div>
-                <span class="status-badge status-unavailable">Not enabled yet</span>
-            </div>
-        </div>
-
-        <div class="content-box">
-            <h3>First Aid Guides</h3>
-            <p class="description">First-aid guide management is not tracked in the admin portal yet.</p>
-        </div>
-    </section>
-
-    <p class="readonly-note">
-        <i data-lucide="shield-check" aria-hidden="true"></i>
-        <span>Read-only view. Emergency contact editing, hotline routing and QR management are not available yet.</span>
-    </p>

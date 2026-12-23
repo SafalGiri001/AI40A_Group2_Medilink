@@ -6,7 +6,7 @@
         <p id="current-date"></p>
     </section>
 
-    <section class="stats">
+    <section class="stats stats-overview">
 
         <div class="stat-card">
             <div class="card-icon">
@@ -37,11 +37,20 @@
 
         <div class="stat-card">
             <div class="card-icon">
-<i data-lucide="file-text"></i>
+<i data-lucide="pill"></i>
 </div>
-            <p>Medical Reports</p>
-            <h2>—</h2>
-            <small>Not tracked yet</small>
+            <p>Pharmacies</p>
+            <h2>{{ stats.pharmacies }}</h2>
+            <small>Listed pharmacies</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+<i data-lucide="siren"></i>
+</div>
+            <p>Trauma Centers</p>
+            <h2>{{ stats.trauma_centers }}</h2>
+            <small>Listed trauma centers</small>
         </div>
 
     </section>
@@ -85,23 +94,23 @@
                 <span>Pharmacies</span>
                 <strong>{{ stats.pharmacies }}</strong>
             </div>
-
-            <div class="overview-item">
-                <span>Health Records</span>
-                <strong>—</strong>
-            </div>
         </div>
 
     </section>
 
-    <section class="content-box recent-section">
-        <h3>Recent User Registrations</h3>
-        <p class="description">Latest users who joined MediLink</p>
+    <section class="content-box portal-section recent-section">
+        <div class="section-head">
+            <div>
+                <h3>Recent User Registrations</h3>
+                <p class="description">Latest users who joined MediLink</p>
+            </div>
+        </div>
 
-        <div class="table-container">
-            <table>
+        <div class="admin-table-wrap">
+            <table class="admin-table">
                 <thead>
                     <tr>
+                        <th>User ID</th>
                         <th>User Name</th>
                         <th>Email Address</th>
                         <th>Registration Date</th>
@@ -112,14 +121,15 @@
                 <tbody>
                     {% for user in recent_users %}
                     <tr>
+                        <td class="cell-nowrap">{% if user.id %}{{ "%04d"|format(user.id) }}{% else %}—{% endif %}</td>
                         <td>{{ user.name }}</td>
                         <td>{{ user.email }}</td>
-                        <td>{{ user.created_at }}</td>
+                        <td class="cell-nowrap">{{ user.created_at }}</td>
                         <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="empty-note">No registered users yet.</td>
+                        <td colspan="5" class="empty-note">No registered users yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

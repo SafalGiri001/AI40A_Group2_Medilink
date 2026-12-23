@@ -475,6 +475,15 @@
     margin-bottom: 25px;
 }
 
+.admin-content .stats-users {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.admin-content .stats-overview {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+}
+
 .admin-content .stat-card {
     padding: 20px;
     border: 0;

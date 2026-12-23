@@ -232,7 +232,6 @@
                         aria-label="Search healthcare facilities"
                         data-filter-input
                         data-filter-target="facilityBody"
-                        data-filter-count="facilityCount"
                     >
                 </div>
             </div>
@@ -246,8 +245,6 @@
                     <button type="button" class="filter-pill" data-category-filter="facility" data-filter-target="facilityBody" data-category="pharmacy" aria-pressed="false">Pharmacies</button>
                 </div>
             </div>
-
-            <span class="result-count" id="facilityCount">{{ (hospitals + pharmacies + trauma)|length }} facilities</span>
         </div>
 
         <div class="admin-table-wrap">
@@ -401,11 +398,9 @@
                         aria-label="Search registered doctors"
                         data-filter-input
                         data-filter-target="doctorsBody"
-                        data-filter-count="doctorCount"
                     >
                 </div>
             </div>
-            <span class="result-count" id="doctorCount">{{ doctors|length }} doctors</span>
         </div>
 
         <div class="admin-table-wrap">
