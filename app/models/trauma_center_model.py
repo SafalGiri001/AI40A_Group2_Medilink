@@ -21,6 +21,16 @@ VERIFICATION_LABELS = {
     "unverified": "Unverified",
 }
 
+DEDICATED_TRAUMA_CAPABILITY = "dedicated_trauma_center"
+
+
+def trauma_facility_tags(capability):
+    """Filter tags for a trauma center; general trauma hospitals are also hospitals."""
+    capability = (capability or "unverified").strip().lower()
+    if capability == DEDICATED_TRAUMA_CAPABILITY:
+        return ["trauma"]
+    return ["hospital", "trauma"]
+
 
 def haversine_km(lat1, lng1, lat2, lng2):
     """Straight-line distance between two coordinates, in kilometres."""
@@ -62,6 +72,7 @@ class TraumaCenterModel(BaseModel):
             )
             center["trauma_capability"] = capability
             center["trauma_capability_label"] = capability_label
+            center["tags"] = trauma_facility_tags(capability)
             center["trauma_level"] = center.get("trauma_level") or capability_label
             center["verification_status"] = verification
             center["verification_label"] = VERIFICATION_LABELS.get(
