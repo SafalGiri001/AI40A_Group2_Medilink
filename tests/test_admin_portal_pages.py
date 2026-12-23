@@ -65,7 +65,14 @@ def create_admin_test_app():
         )
     )
     app.register_blueprint(
+<<<<<<< HEAD
         _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+=======
+        _stub_blueprint(
+            "emergency",
+            [("/emergency-support", "emergency_support", "emergency-support")],
+        )
+>>>>>>> origin/sprint-5
     )
 
     admin_routes = AdminRoutes()
