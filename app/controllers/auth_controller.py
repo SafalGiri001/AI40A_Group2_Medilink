@@ -237,5 +237,44 @@ class AuthController(BaseController):
     def reset_code(self):
         return render_template("reset-code.html")
 
+    def validate_new_password(self, password, confirm_password):
+        """Return the first problem with a new password, or None when valid."""
+        rules = (
+            (len(password) >= 8, "at least 8 characters"),
+            (re.search(r"[A-Z]", password), "one uppercase letter"),
+            (re.search(r"[a-z]", password), "one lowercase letter"),
+            (re.search(r"[0-9]", password), "one number"),
+            (re.search(r"[^A-Za-z0-9\s]", password), "one special character"),
+        )
+        for passed, requirement in rules:
+            if not passed:
+                return f"Password must contain {requirement}."
+        if password != confirm_password:
+            return "Passwords do not match."
+        return None
+
     def reset_password(self):
-        return render_template("reset-password.html")
+        """Step 3: save a new password once the code step has been passed."""
+        email = self._verified_reset_email()
+        user = self.user_model.find_by("email", email) if email else None
+        if not user:
+            session.pop(PASSWORD_RESET_KEY, None)
+            return self.flash_and_redirect(
+                "Please verify your reset code before choosing a new password.",
+                "error",
+                "auth.forgot_password",
+            )
+
+        if request.method != "POST":
+            return render_template("reset-password.html")
+
+        password, confirm_password = self.get_form_data("password", "confirmPassword")
+        error = self.validate_new_password(password, confirm_password)
+        if error:
+            return render_template("reset-password.html", error=error), 400
+
+        self.user_model.change_password(user["id"], password)
+        session.clear()
+        return self.flash_and_redirect(
+            "Your password has been reset. Please log in.", "success", "auth.login"
+        )
