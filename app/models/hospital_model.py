@@ -2,6 +2,7 @@ import json
 
 from pymysql.err import IntegrityError
 
+from app.models.base_model import BaseModel
 from app.models.database import Database
 from app.models.doctor_model import _serialize_review
 from app.models.trauma_center_model import (
@@ -11,7 +12,11 @@ from app.models.trauma_center_model import (
 )
 
 
-class HospitalModel:
+class HospitalModel(BaseModel):
+    @property
+    def table(self):
+        return "hospitals"
+
     @staticmethod
     def get_by_id(hospital_id):
         return HospitalModel._fetch(

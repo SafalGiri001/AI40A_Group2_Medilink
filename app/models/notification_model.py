@@ -1,3 +1,4 @@
+from app.models.base_model import BaseModel
 from app.models.database import Database
 
 
@@ -63,7 +64,11 @@ DEMO_NOTIFICATIONS = (
 )
 
 
-class NotificationModel:
+class NotificationModel(BaseModel):
+    @property
+    def table(self):
+        return "notifications"
+
     def list_for_user(self, user_id, limit=80):
         db = Database()
         try:
