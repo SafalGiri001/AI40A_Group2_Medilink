@@ -72,13 +72,18 @@ class DoctorModel(BaseModel):
 
         if keyword:
             clauses.append(
-                "(d.full_name LIKE %s OR d.short_name LIKE %s OR d.specialty LIKE %s OR h.name LIKE %s)"
+                "(d.full_name LIKE %s OR d.short_name LIKE %s OR d.specialty LIKE %s "
+                "OR h.name LIKE %s OR EXISTS (SELECT 1 FROM doctor_specialties kds "
+                "WHERE kds.doctor_id = d.id AND kds.tag_name LIKE %s))"
             )
-            params.extend([f"%{keyword}%"] * 4)
+            params.extend([f"%{keyword}%"] * 5)
 
         if specialty:
-            clauses.append("d.specialty LIKE %s")
-            params.append(f"%{specialty}%")
+            clauses.append(
+                "(d.specialty LIKE %s OR EXISTS (SELECT 1 FROM doctor_specialties fds "
+                "WHERE fds.doctor_id = d.id AND fds.tag_name LIKE %s))"
+            )
+            params.extend([f"%{specialty}%"] * 2)
 
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
 
@@ -89,7 +94,20 @@ class DoctorModel(BaseModel):
                 SELECT d.id, d.full_name, d.short_name, d.specialty, d.qualification,
                        d.rating, d.review_count, d.experience_years, d.experience_label,
                        d.opd_fee_usd, d.opd_fee_npr, d.image_url, d.available,
-                       h.name AS hospital_name
+                       h.id AS hospital_id, h.name AS hospital_name,
+                       (SELECT GROUP_CONCAT(ds.tag_name ORDER BY ds.id SEPARATOR '||')
+                        FROM doctor_specialties ds
+                        WHERE ds.doctor_id = d.id) AS specialties_list,
+                       COALESCE((
+                           SELECT COUNT(*) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date = CURDATE()
+                             AND s.slot_status = 'available'
+                       ), 0) AS slots_today,
+                       (
+                           SELECT MIN(s.slot_date) FROM doctor_slots s
+                           WHERE s.doctor_id = d.id AND s.slot_date >= CURDATE()
+                             AND s.slot_status = 'available'
+                       ) AS next_slot_date
                 FROM doctors d
                 JOIN hospitals h ON h.id = d.hospital_id
                 {where}
@@ -102,6 +120,20 @@ class DoctorModel(BaseModel):
 
         for row in rows:
             row["rating"] = float(row["rating"])
+            row["slots_today"] = int(row.get("slots_today") or 0)
+            row["next_slot_date"] = (
+                str(row["next_slot_date"])[:10]
+                if row.get("next_slot_date")
+                else None
+            )
+            specialties = []
+            if row.get("specialty"):
+                specialties.append(str(row["specialty"]).strip())
+            for part in str(row.pop("specialties_list", "") or "").split("||"):
+                name = part.strip()
+                if name and name.lower() not in {item.lower() for item in specialties}:
+                    specialties.append(name)
+            row["specialties"] = specialties
         return rows
 
     def specialties(self):

@@ -17,11 +17,12 @@
 .search-bar select {
   min-width: 0;
   height: 40px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   font: inherit;
+  font-size: var(--text-sm);
   color: var(--text-primary);
 }
 
@@ -35,18 +36,24 @@
 
 .search-bar button {
   height: 40px;
-  padding: 0 22px;
+  padding: 0 18px;
   border: none;
   border-radius: var(--radius-md);
   background: var(--brand-blue);
   color: #ffffff;
   font: inherit;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
 
 .search-bar button:hover {
   background: var(--brand-blue-hover);
+}
+
+.search-bar button:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 .clear-link {
@@ -100,9 +107,95 @@
 
 /* Results */
 
+.results-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
 .result-count {
+  display: inline-block;
+  margin-bottom: 0;
   color: var(--text-secondary);
   font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.result-count.is-ticking {
+  animation: count-pop 260ms var(--ease-out);
+}
+
+@keyframes count-pop {
+  0% {
+    transform: scale(0.96);
+    color: var(--brand-blue);
+  }
+
+  55% {
+    transform: scale(1.04);
+    color: var(--brand-blue);
+  }
+
+  100% {
+    transform: scale(1);
+    color: var(--text-secondary);
+  }
+}
+
+.availability-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.availability-toggle:hover {
+  border-color: var(--success-green);
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+.availability-toggle.is-active {
+  border-color: var(--success-green);
+  background: var(--success-bg);
+  color: var(--success-green);
+  box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.12);
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success-green);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.42);
+  animation: status-pulse 2.2s var(--ease-out) infinite;
+}
+
+@keyframes status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.42);
+  }
+
+  70% {
+    box-shadow: 0 0 0 5px rgba(4, 120, 87, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0);
+  }
 }
 
 .doctor-list {
@@ -112,9 +205,31 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.doctor-list.is-swapping,
+.doctor-skeleton[hidden] {
+  display: none;
+}
+
 @keyframes list-fade {
   from { opacity: 0.4; }
   to { opacity: 1; }
+}
+
+@keyframes card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
 
 .doctor-list.is-updating {
@@ -122,17 +237,77 @@
 }
 
 .doctor-card {
+  position: relative;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  animation: list-fade var(--motion-base) var(--ease-out) both;
+  transition: box-shadow 160ms ease, border-color 160ms ease,
+    transform 160ms var(--ease-out);
+}
+
+.doctor-list.is-revealing .doctor-card {
+  animation: card-reveal 320ms var(--ease-out) both;
+  animation-delay: calc(var(--reveal-index, 0) * 42ms);
+}
+
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 190px;
+  padding: 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    #f8fbff 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+.skeleton-line-title {
+  width: 65%;
+  height: 16px;
+}
+
+.skeleton-line-pill {
+  width: 38%;
+  height: 20px;
+  margin-bottom: 6px;
+}
+
+.skeleton-line-short {
+  width: 72%;
 }
 
 .doctor-card:hover {
-  transform: translateY(-3px);
+  border-color: var(--border-strong);
   box-shadow: var(--shadow-card-hover);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .doctor-card:hover {
+    transform: translateY(var(--lift-md));
+  }
+}
+
+.doctor-card:focus-within {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 .doctor-card.is-highlighted {
@@ -145,11 +320,21 @@
   line-height: 1.35;
 }
 
-.doctor-card h2 a,
-.doctor-card h2 a:hover,
-.doctor-card h2 a:focus {
-  color: var(--text-primary);
+.doctor-card-link {
+  color: inherit;
   text-decoration: none;
+}
+
+.doctor-card-link:focus-visible {
+  outline: none;
+}
+
+/* The link's hit area covers the whole card. */
+.doctor-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .card-top {
@@ -157,6 +342,88 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+}
+
+.card-top-actions {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.favorite-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-input);
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+.favorite-btn:hover {
+  color: #e11d48;
+  border-color: #fecdd3;
+  background: #fff1f2;
+}
+
+.favorite-btn:active {
+  transform: scale(0.92);
+}
+
+.favorite-btn.is-saved {
+  color: #e11d48;
+  border-color: #fecdd3;
+  background: #fff1f2;
+}
+
+.favorite-btn.is-saved svg {
+  fill: currentColor;
+}
+
+.favorite-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.favorite-btn.is-pop {
+  animation: heart-pop 360ms var(--ease-out);
+}
+
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.28); }
+  65% { transform: scale(0.94); }
+  100% { transform: scale(1); }
+}
+
+.availability-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--success-bg);
+  color: var(--success-green);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.availability-live .live-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--success-green);
 }
 
 .specialty {
@@ -170,10 +437,16 @@
   font-size: 0.9rem;
 }
 
-.doctor-card .meta-hospital,
-.doctor-card .specialty + .meta + .meta {
+.hospital-link {
+  position: relative;
+  z-index: 1;
   color: var(--brand-blue);
-  font-weight: 600;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.hospital-link:hover {
+  text-decoration: underline;
 }
 
 /* Availability badges */
@@ -183,7 +456,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
@@ -198,8 +471,12 @@
 }
 
 .badge-available {
-  background: #e6f6ec;
-  color: #1a7f43;
+  background: var(--success-bg);
+  color: var(--success-green);
+}
+
+.badge-available::before {
+  animation: status-pulse 1.8s var(--ease-out) infinite;
 }
 
 .badge-unavailable {
@@ -242,5 +519,35 @@
 @media (max-width: 560px) {
   .doctor-list {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doctor-card,
+  .doctor-list.is-updating,
+  .doctor-list.is-revealing .doctor-card,
+  .suggestions:not([hidden]),
+  .skeleton-line,
+  .badge-available::before,
+  .live-dot,
+  .result-count.is-ticking,
+  .favorite-btn.is-pop {
+    animation: none;
+  }
+
+  .doctor-card {
+    transition: none;
+  }
+
+  .doctor-card:hover {
+    transform: none;
+  }
+
+  .favorite-btn {
+    transition: none;
+  }
+
+  .favorite-btn:active {
+    transform: none;
   }
 }
