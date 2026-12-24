@@ -330,4 +330,3 @@ class Database:
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s",
             (table, column),
         )["total"]
-

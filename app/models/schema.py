@@ -882,4 +882,3 @@ def _copy_flat_prescriptions(db, legacy_rows):
         )
 
     db.execute("DROP TABLE prescriptions_flat_legacy")
-
