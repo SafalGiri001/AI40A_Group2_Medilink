@@ -12,6 +12,7 @@ from app.models.auth_security_model import (
     utc_now,
 )
 from app.models.database import Database
+from app.models import schema
 from app.models.user_model import UserModel
 from app.services.email_service import EmailDeliveryError
 from tests.auth_helpers import create_auth_test_app
@@ -353,7 +354,7 @@ class MfaLoginTests(unittest.TestCase):
 
 class MfaModelAndSchemaTests(unittest.TestCase):
     def test_schema_adds_mfa_column_and_codes_table(self):
-        source = inspect.getsource(Database.create_tables)
+        source = inspect.getsource(schema.create_schema)
 
         self.assertIn('"mfa_enabled": "TINYINT(1) NOT NULL DEFAULT 0"', source)
         self.assertIn("CREATE TABLE IF NOT EXISTS mfa_codes", source)

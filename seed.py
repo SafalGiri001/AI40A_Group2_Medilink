@@ -1473,7 +1473,7 @@ HOSPITAL_PROFILES = {
 
 # Hospitals verified on 2026-12-17 that are not part of the trauma center list.
 # These live in the canonical hospitals table and are kept separate from the
-# verified pharmacy dataset in Database._seed_hospitals().
+# verified pharmacy dataset in app/models/facility_seed.py.
 DIRECTORY_HOSPITALS = [
     {
         "name": "Kathmandu Model Hospital",

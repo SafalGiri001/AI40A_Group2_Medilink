@@ -12,6 +12,7 @@ from app.models.auth_security_model import (
     utc_now,
 )
 from app.models.database import Database
+from app.models import schema
 from app.models.user_model import UserModel
 from app.services.email_service import (
     EmailDeliveryError,
@@ -89,7 +90,7 @@ class PasswordResetTokenModelTests(unittest.TestCase):
         db.close.assert_called_once()
 
     def test_schema_creates_the_password_reset_tokens_table(self):
-        source = inspect.getsource(Database.create_tables)
+        source = inspect.getsource(schema.create_schema)
 
         self.assertIn("CREATE TABLE IF NOT EXISTS password_reset_tokens", source)
         self.assertIn("token_hash CHAR(64) NOT NULL UNIQUE", source)
