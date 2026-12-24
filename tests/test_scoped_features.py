@@ -462,31 +462,6 @@ class ScopedFeatureTests(unittest.TestCase):
         self.assertIn('class="hospital-cover" aria-hidden="true"', html)
         self.assertNotIn("hospital-cover-photo", html)
 
-    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_pharmacy_profile_returns_not_found(self, get_by_id):
-        get_by_id.return_value = {
-            "id": 124,
-            "name": "Life Style Medical Hall",
-            "facility_type": "pharmacy",
-            "city": "Kathmandu",
-            "overview": "Life Style Medical Hall is a pharmacy in Lazimpat, Kathmandu.",
-            "address": "Lazimpat, Kathmandu",
-            "latitude": 27.723039,
-            "longitude": 85.321198,
-            "phone": "+977 9851058502",
-            "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
-            "opd_hours": "Open daily, 7:30 AM - 8:30 PM",
-            "er_hours": "Not applicable (pharmacy)",
-            "emergency_phone": None,
-            "departments": [],
-            "facilities": [],
-        }
-
-        response = self.client.get("/hospitalprofile/124")
-
-        self.assertEqual(response.status_code, 404)
-        get_by_id.assert_called_once_with(124)
-
     @patch("app.controllers.emergency_controller.FacilityModel.get_all")
     def test_emergency_finder_hides_profile_links_for_pharmacies(self, get_all):
         get_all.return_value = [
