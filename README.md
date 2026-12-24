@@ -55,7 +55,7 @@ Run `python setup_db.py` once after pulling this update to create
 
 ## Seeding the database
 
-The Doctor Search page and the Interactive Map read their data from the
+The Doctor Search page and the Facility Map read their data from the
 database. To fill it with sample data, run this from the project root:
 
 ```
@@ -63,7 +63,7 @@ python seed.py
 ```
 
 The script creates any missing tables, then inserts or updates in place 24
-sample doctors across 7 specialties, 12 sample trauma centers, the demo patient
+sample doctors across 7 specialties, 28 verified trauma centers, the demo patient
 accounts, emergency contacts, drug interaction rules and first aid guides. It
 prints a confirmation when it finishes. Running it again updates those same
 rows in place instead of duplicating them, and rows that are not part of the
@@ -99,7 +99,7 @@ in `.env`.
 
 ## Finding nearby trauma centers
 
-Open the Interactive Map and choose the **Trauma Centers** filter. The page asks
+Open the Facility Map and choose the **Trauma Centers** filter. The page asks
 for your location, then lists the trauma centers nearest to you with the
 distance in kilometres and marks each one on the map in red.
 

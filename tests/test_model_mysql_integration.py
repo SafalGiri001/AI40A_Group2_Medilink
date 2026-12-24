@@ -173,6 +173,9 @@ class DatabaseMySQLTests(MySQLIntegrationTestCase):
             ):
                 with self.subTest(table=table):
                     self.assertTrue(Database._table_exists(db, table))
+            for column in ("services", "departments", "facilities"):
+                with self.subTest(hospital_column=column):
+                    self.assertTrue(Database._column_exists(db, "hospitals", column))
         finally:
             db.close()
 

@@ -182,6 +182,9 @@ def create_schema(db):
         {
             "specialty": "VARCHAR(255) DEFAULT NULL",
             "photo": "VARCHAR(255) DEFAULT NULL",
+            "services": "JSON NULL",
+            "departments": "JSON NULL",
+            "facilities": "JSON NULL",
         },
     )
 
