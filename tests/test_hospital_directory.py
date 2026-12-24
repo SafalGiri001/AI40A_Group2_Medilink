@@ -46,10 +46,57 @@ class HospitalDirectoryDatasetTests(unittest.TestCase):
                 self.assertIn("24", item["hours_badge"])
                 self.assertIn("24", item["er_hours"])
                 self.assertTrue(item["services"])
+                self.assertTrue(item["opd_hours"].strip())
+                self.assertTrue(item["overview"].strip())
+                self.assertTrue(item["departments"])
+                self.assertTrue(item["facilities"])
+                for department in item["departments"]:
+                    for key in ("name", "tags", "doctor", "role"):
+                        self.assertTrue(department[key].strip())
+                for facility in item["facilities"]:
+                    for key in ("name", "desc"):
+                        self.assertTrue(facility[key].strip())
                 self.assertGreaterEqual(item["latitude"], 27.6)
                 self.assertLessEqual(item["latitude"], 27.8)
                 self.assertGreaterEqual(item["longitude"], 85.2)
                 self.assertLessEqual(item["longitude"], 85.5)
+
+    def test_doctor_hospitals_have_complete_profile_details(self):
+        hospital_names = {item[0] for item in seed.HOSPITALS}
+        self.assertEqual(set(seed.HOSPITAL_PROFILES), hospital_names)
+
+        for name, profile in seed.HOSPITAL_PROFILES.items():
+            with self.subTest(hospital=name):
+                self.assertTrue(profile["overview"].strip())
+                self.assertTrue(profile["opd_hours"].strip())
+                self.assertTrue(profile["er_hours"].strip())
+                self.assertTrue(profile["departments"])
+                self.assertTrue(profile["facilities"])
+                self.assertTrue(profile["services"])
+                self.assertTrue(profile["tags"].strip())
+                self.assertTrue(profile["entrance"].strip())
+                self.assertTrue(profile["emergency_phone"].startswith("+977"))
+
+    def test_every_seeded_hospital_has_a_local_photo_asset(self):
+        hospital_names = {item[0] for item in seed.HOSPITALS}
+        directory_names = {item["name"] for item in seed.DIRECTORY_HOSPITALS}
+        self.assertEqual(set(seed.HOSPITAL_PHOTOS), hospital_names | directory_names)
+
+        for name in sorted(hospital_names | directory_names):
+            with self.subTest(hospital=name):
+                photo = seed.hospital_photo(name)
+                self.assertTrue(photo.startswith("images/hospitals/"))
+                asset = ROOT / "app" / "static" / photo
+                self.assertTrue(asset.is_file(), asset)
+                self.assertGreater(asset.stat().st_size, 1000)
+
+    def test_stale_hospital_aliases_share_the_canonical_photo(self):
+        for alias, canonical in seed.HOSPITAL_PHOTO_ALIASES.items():
+            with self.subTest(alias=alias):
+                self.assertEqual(
+                    seed.hospital_photo(alias),
+                    seed.hospital_photo(canonical),
+                )
 
     def test_directory_does_not_duplicate_or_replace_trauma_dataset_rows(self):
         trauma_names = {item["name"] for item in seed.TRAUMA_HOSPITALS}
@@ -116,10 +163,15 @@ class HospitalDirectorySeedTests(unittest.TestCase):
         for query, params in fake_db.calls:
             self.assertTrue(query.startswith("INSERT INTO hospitals"))
             self.assertIn("ON DUPLICATE KEY UPDATE", query)
-            self.assertEqual(query.count("%s"), 13)
-            self.assertEqual(len(params), 13)
+            self.assertIn("photo = new.photo", query)
+            self.assertEqual(query.count("%s"), 17)
+            self.assertEqual(len(params), 17)
             self.assertNotIn("pharmacy", query.lower())
             self.assertIsInstance(json.loads(params[12]), list)
+            self.assertTrue(params[13])
+            self.assertIsInstance(json.loads(params[14]), list)
+            self.assertIsInstance(json.loads(params[15]), list)
+            self.assertTrue(params[16].startswith("images/hospitals/"))
 
         names = {params[0] for _, params in fake_db.calls}
         self.assertEqual(names, MISSING_HOSPITALS)
@@ -140,15 +192,19 @@ class HospitalDirectorySeedTests(unittest.TestCase):
                 pass
 
         fake_db = _TransactionDB()
-        with patch.object(seed, "Database", return_value=fake_db), patch.object(
+        with patch.object(seed, "Database") as database_cls, patch.object(
             seed, "seed_specialties"
-        ) as specialties, patch.object(seed, "seed_doctors") as doctors, patch.object(
+        ) as specialties, patch.object(
+            seed, "seed_doctors"
+        ) as doctors, patch.object(
             seed, "seed_trauma_centers"
         ) as trauma, patch.object(
             seed, "seed_directory_hospitals"
         ) as directory:
+            database_cls.return_value = fake_db
             seed.sync_seed_data()
 
+        database_cls.ensure_hospital_columns.assert_called_once_with(fake_db)
         specialties.assert_called_once_with(fake_db)
         doctors.assert_called_once_with(fake_db, verbose=False)
         trauma.assert_called_once_with(fake_db, verbose=False)
@@ -320,6 +376,7 @@ def create_hospital_search_app(model):
             [
                 ("/", "home", "home"),
                 ("/about", "about", "about"),
+                ("/contact", "contact", "contact"),
                 ("/privacy-policy", "privacy", "privacy"),
                 ("/terms-of-use", "terms", "terms"),
                 ("/first-aid", "first_aid", "first_aid"),
@@ -341,6 +398,9 @@ def create_hospital_search_app(model):
     )
     app.register_blueprint(
         _stub_blueprint("profile", [("/profile", "profile", "profile")])
+    )
+    app.register_blueprint(
+        _stub_blueprint("feedback", [("/feedback", "index", "feedback")])
     )
     app.register_blueprint(
         _stub_blueprint(
@@ -365,17 +425,35 @@ def create_hospital_search_app(model):
     )
     app.register_blueprint(
         _stub_blueprint(
-            "emergency",
-            [
-                ("/emergency-contact", "emergency_contact", "emergency-contact"),
-                ("/emergency-support", "emergency_support", "emergency-support"),
-            ],
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
         )
     )
     app.register_blueprint(
         _stub_blueprint(
+            "emergency",
+            [
+                ("/emergency-contact", "emergency_contact", "emergency-contact"),
+                ("/emergency-support", "emergency_support", "emergency-support"),
+                ("/emergencyfinder", "emergency_finder", "emergency-finder"),
+                ("/emergency-qr", "emergency_qr", "emergency-qr"),
+            ],
+        )
+    )
+    app.register_blueprint(
+        _stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        _stub_blueprint(
             "hospital",
-            [("/hospitalprofile", "profile", "hospitalprofile")],
+            [
+                ("/hospitalprofile", "profile", "hospitalprofile"),
+                (
+                    "/hospitalprofile/<int:hospital_id>",
+                    "profile_by_id",
+                    "hospitalprofile",
+                ),
+            ],
         )
     )
 
@@ -444,6 +522,8 @@ class HospitalDirectoryPageTests(unittest.TestCase):
         self.assertIn("Om Hospital", html)
         self.assertIn("Research Centre", html)
         self.assertIn('data-profile-base="/hospitalprofile/"', html)
+        self.assertIn('class="page-header"', html)
+        self.assertIn('class="field select-control"', html)
 
     def test_standalone_route_is_part_of_map_blueprint(self):
         rules = {rule.rule: rule.endpoint for rule in self.app.url_map.iter_rules()}
@@ -484,11 +564,26 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
         self.assertNotIn('category !== "trauma"', self.script)
         self.assertIn("row.open_24_7", self.script)
         self.assertIn("row.emergency_24_7", self.script)
+        self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
-    def test_profile_link_only_uses_numeric_hospital_ids(self):
+    def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
         self.assertIn(r"^hospital-(\d+)$", self.script)
+        self.assertIn(r"^trauma-(\d+)$", self.script)
+        self.assertIn("trauma/${traumaMatch[1]}", self.script)
+        self.assertIn('toLowerCase() === "pharmacy"', self.script)
+        self.assertIn("View Trauma Center Profile", self.script)
         self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
         self.assertIn("profileLink.classList.add", self.script)
+
+    def test_search_filters_use_shared_select_control(self):
+        self.assertIn(
+            'id="mlCategorySelect" name="category" class="field select-control"',
+            self.template,
+        )
+        self.assertIn(
+            'id="mlCitySelect" name="city" class="field select-control"',
+            self.template,
+        )
 
     def test_directions_link_sends_coordinates_and_facility_name(self):
         self.assertIn('params.set("lat"', self.script)

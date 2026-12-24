@@ -35,6 +35,11 @@
   }
 
   function setBusy(busy) {
+    if (window.MediLink && window.MediLink.setLoading) {
+      window.MediLink.setLoading(checkButton, busy);
+      if (checkActiveButton) window.MediLink.setLoading(checkActiveButton, busy);
+      return;
+    }
     checkButton.disabled = busy;
     if (checkActiveButton) checkActiveButton.disabled = busy;
   }
@@ -203,9 +208,12 @@
 
     if (!medicine && !medicineB) {
       setStatus("Enter at least one medicine name to check.", "error");
+      input.setAttribute("aria-invalid", "true");
       input.focus();
       return;
     }
+    input.removeAttribute("aria-invalid");
+    if (inputB) inputB.removeAttribute("aria-invalid");
 
     runCheck(medicine, medicineB);
   });
@@ -229,11 +237,17 @@
     if (!justification) {
       overrideStatus.textContent = "Enter a clinical justification before recording an override.";
       overrideStatus.className = "checker-status is-error";
+      textarea.setAttribute("aria-invalid", "true");
       textarea.focus();
       return;
     }
+    textarea.removeAttribute("aria-invalid");
 
-    button.disabled = true;
+    if (window.MediLink && window.MediLink.setLoading) {
+      window.MediLink.setLoading(button, true);
+    } else {
+      button.disabled = true;
+    }
     overrideStatus.textContent = "Recording override...";
     overrideStatus.className = "checker-status is-loading";
 
@@ -258,18 +272,29 @@
       if (!response.ok) {
         overrideStatus.textContent = data.error || "Could not record the override. Please try again.";
         overrideStatus.className = "checker-status is-error";
-        button.disabled = false;
+        if (window.MediLink && window.MediLink.setLoading) {
+          window.MediLink.setLoading(button, false);
+        } else {
+          button.disabled = false;
+        }
         return;
       }
 
       overrideStatus.textContent = data.message || "Override recorded with documented clinical justification.";
       overrideStatus.className = "checker-status is-success";
       textarea.disabled = true;
+      if (window.MediLink && window.MediLink.setLoading) {
+        window.MediLink.setLoading(button, false);
+      }
       button.disabled = true;
     } catch (error) {
       overrideStatus.textContent = "Network error while recording the override. Please try again.";
       overrideStatus.className = "checker-status is-error";
-      button.disabled = false;
+      if (window.MediLink && window.MediLink.setLoading) {
+        window.MediLink.setLoading(button, false);
+      } else {
+        button.disabled = false;
+      }
     }
   });
 })();

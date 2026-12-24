@@ -1,0 +1,143 @@
+{% extends "portal_base.html" %}
+{% set active_page = "calendar" %}
+
+{% block title %}Calendar — MediLink{% endblock %}
+
+{% block meta_description %}Track appointments, medicine reminders, and health schedules in month, week, or day view.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/calendar.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/reminders.css') }}" />
+{% endblock %}
+
+{% block main_class %}calendar-shell{% endblock %}
+
+{% block content %}
+        <header class="cal-page-head">
+          <div class="cal-page-heading">
+            <span class="cal-eyebrow">
+              <i data-lucide="calendar-days" class="icon-xs" aria-hidden="true"></i>
+              <span>Health Schedule</span>
+            </span>
+            <h1 class="page-title">My Calendar</h1>
+            <p class="page-subtitle">
+              Track appointments and reminders, add follow-up check-ups with your doctor, and dismiss or snooze reminders when they alert you.
+            </p>
+          </div>
+
+          <div class="cal-head-actions">
+            <span class="cal-sync-badge">
+              <span class="cal-sync-dot" aria-hidden="true"></span>
+              Saved to your account
+            </span>
+            <a href="{{ url_for('calendar.index', view='follow-up') }}" class="btn-outline-sm" id="addFollowUpBtn">
+              <i data-lucide="bell-ring" class="icon-xs" aria-hidden="true"></i>
+              <span>Follow-up</span>
+            </a>
+            <button type="button" class="btn-primary-sm" id="addEventBtn">
+              <i data-lucide="plus" class="icon-xs" aria-hidden="true"></i>
+              <span>Add event</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="cal-layout">
+          <section class="card cal-calendar-card" aria-label="Interactive calendar">
+            <div class="cal-toolbar">
+              <div class="cal-nav-group">
+                <button type="button" class="cal-today-btn" id="todayBtn">Today</button>
+                <div class="cal-arrow-group">
+                  <button type="button" class="cal-icon-btn" id="prevBtn" aria-label="Previous period">
+                    <i data-lucide="chevron-left" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="cal-icon-btn" id="nextBtn" aria-label="Next period">
+                    <i data-lucide="chevron-right" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <h2 class="cal-range-title" id="rangeTitle" aria-live="polite">Calendar</h2>
+              </div>
+
+              <div class="view-switch" role="tablist" aria-label="Calendar view">
+                <button type="button" class="view-tab is-active" id="tab-month" role="tab" aria-selected="true" aria-controls="calendarView" data-view="month">Month</button>
+                <button type="button" class="view-tab" id="tab-week" role="tab" aria-selected="false" aria-controls="calendarView" data-view="week" tabindex="-1">Week</button>
+                <button type="button" class="view-tab" id="tab-day" role="tab" aria-selected="false" aria-controls="calendarView" data-view="day" tabindex="-1">Day</button>
+              </div>
+            </div>
+
+            <div id="calendarView" class="cal-view" role="tabpanel" aria-labelledby="tab-month">
+              <noscript>
+                <p class="cal-noscript">Turn on JavaScript to use the interactive month, week, and day calendar views.</p>
+              </noscript>
+            </div>
+          </section>
+
+          <aside class="cal-side" aria-label="Schedule summary">
+            <div id="nextUpCard"></div>
+            <div id="comingUpCard"></div>
+
+            <section class="card cal-side-card cal-reminder-card" aria-labelledby="followUpAlertsTitle">
+              <h2 class="cal-side-title" id="followUpAlertsTitle">Follow-up alerts</h2>
+              <p class="cal-reminder-copy">
+                Follow-up reminders alert you at the chosen reminder time while MediLink is open. Snooze one for later or dismiss it once it appears.
+              </p>
+              <div data-reminder-permission>
+                <p class="cal-reminder-permission-note">Checking browser notification support…</p>
+              </div>
+            </section>
+
+            <section class="card cal-side-card cal-legend-card" aria-labelledby="legendTitle">
+              <h2 class="cal-side-title" id="legendTitle">How to read the calendar</h2>
+              <ul class="cal-legend-list">
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-dot cal-legend-dot--appt"></span></span>
+                  <span>Appointment</span>
+                </li>
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-dot cal-legend-dot--rem"></span></span>
+                  <span>Reminder</span>
+                </li>
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-dot cal-legend-dot--followup"></span></span>
+                  <span>Follow-up reminder</span>
+                </li>
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-past-sample"></span></span>
+                  <span>Past event — muted &amp; dashed</span>
+                </li>
+                <li>
+                  <span class="cal-legend-swatch"><span class="cal-legend-today-sample"></span></span>
+                  <span>Today</span>
+                </li>
+              </ul>
+              <p class="cal-legend-note">
+                Click any event to see its full details. Booked appointments appear automatically; use <strong>Add event</strong> to save a new appointment or reminder to your account.
+              </p>
+            </section>
+          </aside>
+        </div>
+
+        <!-- Event details dialog -->
+        <div class="cal-modal-backdrop" id="detailModal" hidden>
+          <div class="cal-modal cal-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle" tabindex="-1">
+            <button type="button" class="cal-modal-close" data-close-modal aria-label="Close event details">
+              <i data-lucide="x" aria-hidden="true"></i>
+            </button>
+            <div id="detailModalBody"></div>
+          </div>
+        </div>
+
+        {% include "partials/follow_up_form_modal.html" %}
+
+        <div class="cal-toast" id="calendarToast" role="status" aria-live="polite" hidden></div>
+        {% include "partials/reminder_alerts.html" %}
+{% endblock %}
+
+{% block page_scripts %}
+  <script>
+    window.CSRF_TOKEN = "{{ csrf_token() }}";
+    window.INITIAL_CALENDAR_EVENTS = {{ events | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/calendar.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/follow-up-reminders.js') }}" defer></script>
+{% endblock %}

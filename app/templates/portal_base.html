@@ -1,21 +1,23 @@
 {% extends "base.html" %}
 
 {% block layout %}
+  {% include "partials/site_header.html" %}
+
   <div class="portal-shell">
     {% include "partials/portal_menu.html" %}
-    <div class="portal-backdrop" id="portalBackdrop" aria-hidden="true"></div>
 
     <div class="portal-body">
-      {% set portal_menu_toggle = true %}
-      {% include "partials/site_header.html" %}
+      <div id="main-content" class="main-content" tabindex="-1">
+        {% include "partials/flash_messages.html" %}
 
-      {% include "partials/flash_messages.html" %}
+        <main class="page-shell {% block main_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
+          {% block content %}{% endblock %}
+        </main>
+      </div>
 
-      <main class="page-shell {% block main_class %}{% endblock %}"{% block main_attributes %}{% endblock %}>
-        {% block content %}{% endblock %}
-      </main>
-
-      {% include "partials/site_footer.html" %}
+      {% if show_footer is not defined or show_footer %}
+        {% include "partials/site_footer.html" %}
+      {% endif %}
     </div>
   </div>
 {% endblock %}

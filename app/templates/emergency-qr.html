@@ -1,5 +1,5 @@
 {% extends "portal_base.html" %}
-{% set active_page = "emergency" %}
+{% set active_page = "emergency_qr" %}
 
 {% block title %}Emergency QR Card — MediLink{% endblock %}
 
@@ -11,7 +11,7 @@
 {% endblock %}
 
 {% block content %}
-        <header class="qr-heading">
+        <header class="page-header page-header-split">
           <div>
             <h1 class="page-title">Emergency QR Card</h1>
             <p class="page-subtitle">Save your emergency details and print a QR card that opens as a text message when scanned.</p>
@@ -112,7 +112,7 @@
 
               <div class="qr-field">
                 <label for="blood_group">Blood group</label>
-                <select id="blood_group" name="blood_group">
+                <select id="blood_group" name="blood_group" class="select-control">
                   <option value="">Select blood group</option>
                   {% for group in blood_groups %}
                     <option value="{{ group }}"{% if form.get('blood_group', '') == group %} selected{% endif %}>{{ group }}</option>

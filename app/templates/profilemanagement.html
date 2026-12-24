@@ -16,6 +16,7 @@
   {% set phone = profile.get("phone", "") %}
   {% set address = profile.get("address", "") %}
   {% set allergies = profile.get("allergies", "") %}
+  {% set photo_url = profile.get("photo_url") or "" %}
   {% set avatar_text = (full_name[:2] | upper) if full_name else "ME" %}
 
         <section class="page-head">
@@ -32,7 +33,7 @@
         <div class="profile-grid">
 
           <!-- Profile form -->
-          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post">
+          <form class="card section-card" action="{{ url_for('profile.profile') }}" method="post" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <div class="card-header">
@@ -44,6 +45,36 @@
                   <h2 class="card-title">Personal information</h2>
                   <p class="card-subtitle">Fields marked * are required.</p>
                 </div>
+              </div>
+            </div>
+
+            <div class="photo-editor">
+              <div class="profile-photo-preview" aria-hidden="true">
+                <img
+                  id="photoPreview"
+                  class="profile-photo-img"
+                  alt=""
+                  {% if photo_url %}src="{{ photo_url }}"{% else %}hidden{% endif %}
+                >
+                <span id="photoPreviewFallback" class="profile-photo-fallback"{% if photo_url %} hidden{% endif %}>{{ avatar_text }}</span>
+              </div>
+              <div class="photo-controls">
+                <label for="profile_photo" class="photo-label">Profile picture</label>
+                <input
+                  type="file"
+                  id="profile_photo"
+                  name="profile_photo"
+                  class="photo-input"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-describedby="photoHelp"
+                >
+                <small id="photoHelp">JPG, PNG or WebP &middot; up to {{ photo_max_mb|default(2) }} MB.</small>
+                {% if photo_url %}
+                  <label class="photo-remove" for="remove_photo">
+                    <input type="checkbox" id="remove_photo" name="remove_photo" value="1">
+                    <span>Remove current photo</span>
+                  </label>
+                {% endif %}
               </div>
             </div>
 
@@ -109,7 +140,11 @@
               </div>
 
               <div class="account-summary">
-                <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+                {% if photo_url %}
+                  <img class="account-avatar account-avatar-image" src="{{ photo_url }}" alt="{{ full_name or 'User' }} profile picture">
+                {% else %}
+                  <span class="account-avatar" aria-hidden="true">{{ avatar_text }}</span>
+                {% endif %}
                 <div>
                   <p class="account-name" id="card-name">{{ full_name or "Not set yet" }}</p>
                   <p class="account-email" id="card-email">{{ email or "No email connected yet" }}</p>
@@ -120,15 +155,106 @@
               <p class="muted-text">Accurate contact details help you receive appointment reminders and important health updates.</p>
             </section>
 
+            <section class="card section-card mfa-card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <span class="section-icon-badge" aria-hidden="true">
+                    <i data-lucide="shield-check" class="icon-sm"></i>
+                  </span>
+                  <div>
+                    <h2 class="card-title">Two-step verification (MFA)</h2>
+                    <p class="card-subtitle">Optional email verification code at login.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mfa-status-row">
+                <span class="muted-text">Status</span>
+                <span class="pill mfa-status {{ 'enabled' if mfa_enabled else 'disabled' }}">{{ "Enabled" if mfa_enabled else "Disabled" }}</span>
+              </div>
+
+              <form class="mfa-form" action="{{ url_for('profile.update_mfa') }}" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mfa_action" value="{{ 'disable' if mfa_enabled else 'enable' }}">
+
+                <div class="field">
+                  <label for="currentPassword">Current password *</label>
+                  <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" placeholder="Confirm with your password" required>
+                </div>
+
+                {% if mfa_enabled %}
+                  <button type="submit" class="btn-outline-sm">Disable two-step verification</button>
+                {% else %}
+                  <button type="submit" class="btn-primary-sm">Enable two-step verification</button>
+                {% endif %}
+              </form>
+
+              <p class="muted-text">
+                {% if mfa_enabled %}
+                  You will enter a 6-digit code sent to your email each time you log in.
+                {% else %}
+                  Protect your account with a 6-digit code sent to your email when you log in.
+                {% endif %}
+              </p>
+            </section>
+
             <section class="card section-card privacy-card">
               <span class="section-icon-badge" aria-hidden="true">
                 <i data-lucide="shield-check" class="icon-sm"></i>
               </span>
               <h2 class="card-title">Only you can edit your profile</h2>
               <p class="muted-text">Your personal information stays private. Unauthorized changes are blocked to protect your account.</p>
-              <a href="{{ url_for('pages.about') }}#contact" class="text-link">Need help? Contact support</a>
+              <a href="{{ url_for('pages.contact') }}" class="text-link">Need help? Contact support</a>
             </section>
           </div>
 
         </div>
+
+        <section class="card section-card password-card" aria-labelledby="passwordHeading">
+          <form action="{{ url_for('profile.change_password') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="section-icon-badge" aria-hidden="true">
+                  <i data-lucide="key-round" class="icon-sm"></i>
+                </span>
+                <div>
+                  <h2 class="card-title" id="passwordHeading">Change password</h2>
+                  <p class="card-subtitle">Use at least 8 characters with a letter and a number.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field full">
+                <label for="currentPassword">Current password *</label>
+                <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required>
+              </div>
+
+              <div class="field">
+                <label for="newPassword">New password *</label>
+                <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" minlength="8" required>
+              </div>
+
+              <div class="field">
+                <label for="confirmPassword">Confirm new password *</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" required>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <div class="form-notes">
+                <span class="validation-note">Your password is stored as a one-way hash.</span>
+              </div>
+              <div class="buttons">
+                <button type="submit" class="btn-primary-sm">Update password</button>
+              </div>
+            </div>
+          </form>
+        </section>
+{% endblock %}
+
+{% block page_scripts %}
+  <script src="{{ url_for('static', filename='js/profile.js') }}" defer></script>
 {% endblock %}

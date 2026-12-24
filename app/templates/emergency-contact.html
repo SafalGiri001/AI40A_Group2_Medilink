@@ -1,50 +1,83 @@
-{% extends "base.html" %}
+{% extends "portal_base.html" %}
 {% set active_page = 'emergency' %}
 
 {% block title %}Emergency Contacts — MediLink{% endblock %}
 
 {% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-contact.css') }}" />
 {% endblock %}
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block content %}
-  <main class="main-content">
-    <!-- Hero Section -->
-    <section class="card hero-card" aria-labelledby="emergency-heading">
-      <div class="pill-badge">
-        <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
-        <span>MediLink Emergency Guide</span>
-      </div>
-      <h1 id="emergency-heading" class="page-title">Emergency Contacts</h1>
-      <p class="page-subtitle">
-        Quick access to emergency services, trauma centers and support lines.
-        Call the right number when every second matters.
-      </p>
-      <div class="search-box">
-        <i data-lucide="search"></i>
-        <input
-          type="search"
-          id="searchInput"
-          placeholder="Search emergency contacts, hospitals, or hotlines..."
-          aria-label="Search emergency contacts"
-        />
-      </div>
-    </section>
+{% block main_class %}emergency-shell{% endblock %}
 
-    <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-    <section class="section-block">
-      <div class="section-header">
-        <h2 class="section-title">Emergency Services</h2>
-        <p class="section-subtitle">Find the right helpline for your situation.</p>
-      </div>
-      <div id="sectionsContainer"></div>
-    </section>
-  </main>
+{% block content %}
+  <header class="page-header emergency-hero">
+    <div class="pill-badge">
+      <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
+      <span>MediLink Emergency Guide</span>
+    </div>
+    <h1 class="page-title">Emergency Contacts</h1>
+    <p class="page-subtitle">
+      Quick access to national emergency hotlines and 24/7 trauma centers across
+      the Kathmandu Valley. Call the right number when every second matters.
+    </p>
+    <div class="emergency-actions">
+      <a href="{{ url_for('emergency.emergency_finder') }}" class="btn-primary-sm">
+        <i data-lucide="navigation" class="icon-xs" aria-hidden="true"></i>
+        <span>Emergency Finder</span>
+      </a>
+      <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-outline-sm">
+        <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
+        <span>Emergency QR Card</span>
+      </a>
+    </div>
+  </header>
+
+  <section class="card ec-toolbar" aria-label="Search emergency numbers">
+    <div class="ec-search">
+      <i data-lucide="search" aria-hidden="true"></i>
+      <input
+        type="search"
+        id="searchInput"
+        placeholder="Search emergency numbers, trauma centers, cities or services..."
+        aria-label="Search emergency contacts"
+        autocomplete="off"
+      />
+      <button
+        type="button"
+        id="clearSearchBtn"
+        class="ec-clear-btn is-hidden"
+        aria-label="Clear search"
+      >
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <button type="button" id="resetFiltersBtn" class="ec-reset-btn is-hidden">
+      Reset filters
+    </button>
+  </section>
+
+  <div class="emergency-live" id="emergencyLive" role="status" aria-live="polite">
+    <span class="live-pulse" id="emergencyLivePulse" aria-hidden="true"></span>
+    <div class="emergency-live-copy">
+      <strong>Live emergency status</strong>
+      <span id="emergencyLiveSummary">Checking emergency numbers and trauma centers…</span>
+    </div>
+    <span class="emergency-live-time" id="emergencyLiveTime"></span>
+  </div>
+
+  <div id="emergencyMeta" class="emergency-meta" aria-live="polite"></div>
+
+  <div
+    id="sectionsContainer"
+    class="ec-sections"
+    data-map-base="{{ url_for('map.facility_map') }}"
+  ></div>
 {% endblock %}
 
-{% block scripts %}
+{% block page_scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
     if (window.lucide) lucide.createIcons();

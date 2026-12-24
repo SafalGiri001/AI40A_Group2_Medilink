@@ -1,0 +1,96 @@
+    <section class="welcome">
+        <div>
+            <h2>Users Overview</h2>
+            <p>Review registered MediLink accounts and roles.</p>
+        </div>
+    </section>
+
+    <section class="stats stats-users">
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="users"></i>
+            </div>
+            <p>Total Users</p>
+            <h2>{{ stats.total_users }}</h2>
+            <small>Registered accounts</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="shield-check"></i>
+            </div>
+            <p>Administrators</p>
+            <h2>{{ stats.admins }}</h2>
+            <small>Admin role accounts</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="user"></i>
+            </div>
+            <p>Regular Users</p>
+            <h2>{{ stats.regular_users }}</h2>
+            <small>User role accounts</small>
+        </div>
+
+    </section>
+
+    <section class="content-box portal-section">
+        <div class="section-head">
+            <div>
+                <h3>Registered Users</h3>
+                <p class="description">Live accounts from the users table, newest first.</p>
+            </div>
+        </div>
+
+        <div class="admin-toolbar">
+            <div class="admin-toolbar-group admin-toolbar-search">
+                <label class="admin-toolbar-label" for="userSearch">Search</label>
+                <div class="admin-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <input
+                        type="search"
+                        id="userSearch"
+                        placeholder="Search by name, email or role..."
+                        aria-label="Search registered users"
+                        data-filter-input
+                        data-filter-target="usersBody"
+                    >
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>User ID</th>
+                        <th>User Name</th>
+                        <th>Email Address</th>
+                        <th>Registration Date</th>
+                        <th>Role</th>
+                    </tr>
+                </thead>
+                <tbody id="usersBody">
+                    {% for user in users %}
+                    <tr data-filter-row data-search="{{ user.id }} {{ user.name }} {{ user.email }} {{ user.role }}">
+                        <td class="cell-nowrap">{% if user.id %}{{ "%04d"|format(user.id) }}{% else %}—{% endif %}</td>
+                        <td>{{ user.name or "—" }}</td>
+                        <td>{{ user.email or "—" }}</td>
+                        <td class="cell-nowrap">{{ user.created_at }}</td>
+                        <td><span class="status-badge status-{{ user.role|lower }}">{{ user.role }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="empty-note">No registered users yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="readonly-note">
+        <i data-lucide="shield-check" aria-hidden="true"></i>
+        <span>Read-only view. Editing accounts is not available yet.</span>
+    </p>

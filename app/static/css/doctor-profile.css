@@ -553,6 +553,43 @@
   color: var(--ink);
 }
 
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.review-head .stars-row {
+  margin-bottom: 0;
+}
+
+.review-date {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.own-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e2edf9;
+  color: #0d5488;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.review-item.own-review {
+  cursor: pointer;
+}
+
+.review-item.own-review:focus-visible {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
 /* ---------- Right Column: Book an Appointment ---------- */
 .booking-card {
   padding: 18px;
@@ -1118,4 +1155,163 @@
 
 .review-login-note {
   margin-top: 14px;
+}
+
+.review-own-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #dbe6f3;
+  border-radius: 8px;
+  background: #f4f8fd;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.review-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.review-form-actions .btn-book {
+  flex: 1 1 160px;
+  margin-top: 0;
+}
+
+.review-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #d8dee9;
+  border-radius: 8px;
+  background: var(--white);
+  color: #2b3f52;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.review-cancel-btn:hover {
+  background: #f1f6fb;
+  border-color: #c2d2e4;
+}
+
+.review-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #f3c4c2;
+  border-radius: 8px;
+  background: var(--white);
+  color: #b42318;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.review-delete-btn:hover {
+  background: #fef2f2;
+  border-color: #e9a8a4;
+}
+
+.review-delete-btn:focus-visible {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 1px;
+}
+
+.review-delete-btn .review-action-icon.lucide {
+  width: 14px;
+  height: 14px;
+}
+
+#reviewFormWrap[hidden],
+#reviewOwnNote[hidden],
+#reviewStatus[hidden],
+#cancelEditBtn[hidden],
+#deleteReviewBtn[hidden],
+#toggleAllReviewsBtn[hidden] {
+  display: none !important;
+}
+
+/* Hospital links in profile header and clinic card */
+.doctor-hospital a,
+.clinic-dept a {
+  color: var(--brand-blue);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.doctor-hospital a:hover,
+.clinic-dept a:hover {
+  text-decoration: underline;
+}
+
+/* Search loading skeleton */
+.search-loading {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-skeleton-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-skeleton-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+  background-color: var(--skeleton-base);
+}
+
+.search-skeleton-lines {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-skeleton-lines .skeleton-line + .skeleton-line {
+  margin-top: 7px;
+}
+
+.appointments-btn span {
+  white-space: nowrap;
+}
+
+/* Appointments loading skeleton */
+.appointments-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.appt-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.appt-skeleton .skeleton-line + .skeleton-line {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appt-item {
+    animation: none;
+  }
 }

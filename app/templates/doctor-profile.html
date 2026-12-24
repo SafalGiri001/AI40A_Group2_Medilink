@@ -78,13 +78,17 @@
               <div class="doctor-summary">
                 <h1 id="doctorFullName">{{ doc.full_name }}</h1>
                 <p class="doctor-specialty" id="doctorSpecialty">{{ doc.specialty }}</p>
-                <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% if doc.hospital_id %}
+                  <p class="doctor-hospital"><a id="doctorHospital" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a></p>
+                {% else %}
+                  <p class="doctor-hospital" id="doctorHospital">{{ doc.hospital_name }}</p>
+                {% endif %}
 
                 <div class="doctor-stats">
                   <span class="rating-group">
                     <span class="star-icon" aria-hidden="true">&#9733;</span>
                     <strong id="doctorRating">{{ '%.1f'|format(doc.rating) }}</strong>
-                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> reviews)</span>
+                    <span class="review-count">(<span id="doctorReviewCount">{{ doc.review_count }}</span> <span id="doctorReviewCountWord">{{ 'review' if doc.review_count == 1 else 'reviews' }}</span>)</span>
                   </span>
 
                   <span class="exp-badge">
@@ -133,19 +137,24 @@
             <section class="card reviews-card" aria-labelledby="reviewsHeading">
               <div class="card-head-row">
                 <h2 id="reviewsHeading">Patient Reviews</h2>
-                <button type="button" class="link-btn" id="toggleAllReviewsBtn">
-                  View all <span id="reviewsCountLink">{{ doc.review_count }}</span> reviews
+                <button type="button" class="link-btn" id="toggleAllReviewsBtn"{% if profile.reviews|length <= 2 %} hidden{% endif %}>
+                  View all <span id="reviewsCountLink">{{ profile.reviews|length }}</span> <span id="reviewsCountWord">{{ 'review' if profile.reviews|length == 1 else 'reviews' }}</span>
                   <i data-lucide="arrow-right" class="link-icon" aria-hidden="true"></i>
                 </button>
               </div>
 
               <div class="reviews-list" id="reviewsList">
                 {% for rev in profile.reviews[:2] %}
-                  <article class="review-item">
-                    <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
-                      {% for _ in range(rev.rating) %}
-                        <span class="star-icon" aria-hidden="true">&#9733;</span>
-                      {% endfor %}
+                  <article class="review-item{% if rev.is_own %} own-review{% endif %}" data-review-id="{{ rev.id }}"{% if rev.is_own %} tabindex="0" aria-label="Your review. Activate to edit."{% endif %}>
+                    <div class="review-head">
+                      <div class="stars-row" aria-label="{{ rev.rating }} out of 5 stars">
+                        {% for _ in range(rev.rating) %}
+                          <span class="star-icon" aria-hidden="true">&#9733;</span>
+                        {% endfor %}
+                      </div>
+                      <span class="review-date">
+                        {{ rev.display_date }}{% if rev.edited %} &middot; Edited{% endif %}
+                      </span>
                     </div>
                     <p class="review-quote">"{{ rev.comment }}"</p>
                     <div class="reviewer-row">
@@ -153,33 +162,54 @@
                         <i data-lucide="user" class="reviewer-user-icon"></i>
                       </span>
                       <span class="reviewer-name">- {{ rev.patient_name }}</span>
+                      {% if rev.is_own %}
+                        <span class="own-badge">Your review</span>
+                      {% endif %}
                     </div>
                   </article>
+                {% else %}
+                  <p class="muted-note">No patient reviews yet.</p>
                 {% endfor %}
               </div>
 
               {% if session.get('user_id') %}
-                <form class="review-form" id="reviewForm">
-                  <h3>Write a review</h3>
-                  <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Your rating">
-                    {% for value in [1, 2, 3, 4, 5] %}
-                      <label class="star-choice" title="{{ value }} star{{ '' if value == 1 else 's' }}">
-                        <input type="radio" name="rating" value="{{ value }}"{% if value == 5 %} checked{% endif %} />
-                        <span aria-hidden="true">&#9733;</span>
-                      </label>
-                    {% endfor %}
-                  </div>
-                  <textarea
-                    id="reviewComment"
-                    rows="3"
-                    maxlength="1000"
-                    required
-                    aria-label="Your review"
-                    placeholder="Share your experience with this doctor..."
-                  ></textarea>
-                  <button type="submit" class="btn-book" id="submitReviewBtn">Submit review</button>
-                  <div id="reviewStatus" class="booking-status" role="status" aria-live="polite" hidden></div>
-                </form>
+                <div id="reviewFormWrap"{% if own_review %} hidden{% endif %}>
+                  <form class="review-form" id="reviewForm">
+                    <h3 id="reviewFormTitle">{{ 'Edit your review' if own_review else 'Write a review' }}</h3>
+                    <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Your rating">
+                      {% for value in [1, 2, 3, 4, 5] %}
+                        <label class="star-choice" title="{{ value }} star{{ '' if value == 1 else 's' }}">
+                          <input type="radio" name="rating" value="{{ value }}"{% if value == (own_review.rating if own_review else 5) %} checked{% endif %} />
+                          <span aria-hidden="true">&#9733;</span>
+                        </label>
+                      {% endfor %}
+                    </div>
+                    <textarea
+                      id="reviewComment"
+                      rows="3"
+                      maxlength="1000"
+                      required
+                      aria-label="Your review"
+                      placeholder="Share your experience with this doctor..."
+                    >{{ own_review.comment if own_review else '' }}</textarea>
+                    <div class="review-form-actions">
+                      <button type="submit" class="btn-book" id="submitReviewBtn">
+                        {{ 'Save changes' if own_review else 'Submit review' }}
+                      </button>
+                      <button type="button" class="review-cancel-btn" id="cancelEditBtn"{% if not own_review %} hidden{% endif %}>
+                        Cancel edit
+                      </button>
+                      <button type="button" class="review-delete-btn" id="deleteReviewBtn" hidden>
+                        <i data-lucide="trash-2" class="review-action-icon" aria-hidden="true"></i>
+                        Delete review
+                      </button>
+                    </div>
+                  </form>
+                </div>
+                <p class="muted-note review-own-note" id="reviewOwnNote"{% if not own_review %} hidden{% endif %}>
+                  You have already reviewed this doctor. Click your review to edit or delete it.
+                </p>
+                <div id="reviewStatus" class="booking-status" role="status" aria-live="polite" hidden></div>
               {% else %}
                 <p class="muted-note review-login-note">
                   <a href="{{ url_for('auth.login') }}">Log in</a> to write a review.
@@ -278,7 +308,7 @@
               <div class="clinic-body">
                 <div class="clinic-details">
                   <p class="clinic-dept" id="clinicDepartment">
-                    {{ doc.hospital_name }} -<br>{{ doc.clinic_department }}
+                    {% if doc.hospital_id %}<a class="hospital-link" href="{{ url_for('hospital.profile_by_id', hospital_id=doc.hospital_id) }}">{{ doc.hospital_name }}</a>{% else %}{{ doc.hospital_name }}{% endif %} -<br>{{ doc.clinic_department }}
                   </p>
 
                   <div class="clinic-row">
@@ -295,7 +325,7 @@
                   </div>
                 </div>
 
-                <a href="{{ url_for('map.facility_map') }}" class="clinic-minimap" title="View on Interactive Map" aria-label="View clinic location on map">
+                <a href="{{ url_for('map.facility_map') }}" class="clinic-minimap" title="View on Facility Map" aria-label="View clinic location on map">
                   <svg viewBox="0 0 110 88" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">
                     <rect width="110" height="88" rx="8" fill="#e9eef4" />
                     <path d="M0 24 L42 32 L54 0" fill="none" stroke="#ffffff" stroke-width="5" />
@@ -339,8 +369,20 @@
           <i data-lucide="x"></i>
         </button>
       </div>
-      <div id="appointmentsModalBody" class="modal-body">
-        <p class="muted-note">Loading appointments...</p>
+      <div id="appointmentsModalBody" class="modal-body" aria-live="polite">
+        <div class="appointments-skeleton" role="status">
+          <span class="visually-hidden">Loading appointments...</span>
+          <div class="appt-item appt-skeleton" aria-hidden="true">
+            <div class="skeleton-line is-short"></div>
+            <div class="skeleton-line is-medium"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="appt-item appt-skeleton" aria-hidden="true">
+            <div class="skeleton-line is-short"></div>
+            <div class="skeleton-line is-medium"></div>
+            <div class="skeleton-line"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

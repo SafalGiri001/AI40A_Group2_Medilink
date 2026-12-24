@@ -88,11 +88,94 @@
     });
   }
 
+  function setupConfirmForms() {
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+      form.addEventListener("submit", (event) => {
+        if (!window.confirm(form.dataset.confirm)) {
+          event.preventDefault();
+        }
+      });
+    });
+  }
+
+  function setupCurrentDate() {
+    const dateElement = document.getElementById("current-date");
+    if (!dateElement) return;
+    dateElement.textContent = new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
+
+  function setupSidebar() {
+    const sidebar = document.getElementById("adminSidebar");
+    const toggle = document.getElementById("adminMenuToggle");
+    if (!sidebar || !toggle) return;
+    const closeButton = document.getElementById("adminSidebarClose");
+    const backdrop = document.getElementById("adminSidebarBackdrop");
+
+    const setOpen = (open) => {
+      sidebar.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (backdrop) backdrop.hidden = !open;
+    };
+
+    toggle.addEventListener("click", () => {
+      setOpen(!sidebar.classList.contains("open"));
+    });
+    if (closeButton) {
+      closeButton.addEventListener("click", () => setOpen(false));
+    }
+    if (backdrop) {
+      backdrop.addEventListener("click", () => setOpen(false));
+    }
+    sidebar.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false));
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+  }
+
+  function setupUserMenu() {
+    const toggle = document.getElementById("adminUserToggle");
+    const menu = document.getElementById("adminUserMenu");
+    if (!toggle || !menu) return;
+
+    const setOpen = (open) => {
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
+
+    toggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      setOpen(menu.hidden);
+    });
+    document.addEventListener("click", (event) => {
+      if (
+        !menu.hidden &&
+        !menu.contains(event.target) &&
+        !toggle.contains(event.target)
+      ) {
+        setOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+  }
+
   function init() {
+    setupCurrentDate();
+    setupSidebar();
+    setupUserMenu();
     document.querySelectorAll("[data-filter-input]").forEach(setupTableFilter);
     document
       .querySelectorAll("[data-category-filter]")
       .forEach(setupCategoryButtons);
+    setupConfirmForms();
   }
 
   if (document.readyState === "loading") {

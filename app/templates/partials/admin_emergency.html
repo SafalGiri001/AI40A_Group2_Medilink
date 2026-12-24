@@ -1,0 +1,97 @@
+    <section class="welcome">
+        <div>
+            <h2>Emergency &amp; QR Management</h2>
+            <p>Review emergency contacts and facility coverage from the MediLink database. Hotline routing and QR controls are not enabled yet.</p>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="phone-call"></i>
+            </div>
+            <p>Emergency Contacts</p>
+            <h2>{{ stats.emergency_contacts }}</h2>
+            <small>Listed contacts</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="siren"></i>
+            </div>
+            <p>Trauma Centers</p>
+            <h2>{{ stats.trauma_centers }}</h2>
+            <small>Listed trauma centers</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="hospital"></i>
+            </div>
+            <p>Hospitals</p>
+            <h2>{{ stats.hospitals }}</h2>
+            <small>Listed hospitals</small>
+        </div>
+
+        <div class="stat-card">
+            <div class="card-icon">
+                <i data-lucide="pill"></i>
+            </div>
+            <p>Pharmacies</p>
+            <h2>{{ stats.pharmacies }}</h2>
+            <small>Listed pharmacies</small>
+        </div>
+    </section>
+
+    <section class="content-box portal-section">
+        <div class="section-head">
+            <div>
+                <h3>Emergency Contacts</h3>
+                <p class="description">Live hotlines and emergency contacts shown on MediLink.</p>
+            </div>
+        </div>
+
+        <div class="admin-toolbar">
+            <div class="admin-toolbar-group admin-toolbar-search">
+                <label class="admin-toolbar-label" for="contactSearch">Search</label>
+                <div class="admin-search">
+                    <i data-lucide="search" aria-hidden="true"></i>
+                    <input
+                        type="search"
+                        id="contactSearch"
+                        placeholder="Search category, contact, description or phone..."
+                        aria-label="Search emergency contacts"
+                        data-filter-input
+                        data-filter-target="contactsBody"
+                    >
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Contact</th>
+                        <th>Description</th>
+                        <th>Phone</th>
+                    </tr>
+                </thead>
+                <tbody id="contactsBody">
+                    {% for contact in contacts %}
+                    <tr data-filter-row data-search="{{ contact.category }} {{ contact.title }} {{ contact.description }} {{ contact.phone }}">
+                        <td><span class="status-badge">{{ contact.category or "General" }}</span></td>
+                        <td>{{ contact.title or "—" }}</td>
+                        <td>{{ contact.description or "—" }}</td>
+                        <td class="cell-nowrap">{{ contact.phone or "—" }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-note">No emergency contacts found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
