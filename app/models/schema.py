@@ -248,6 +248,12 @@ def create_schema(db):
         )
     """)
 
+    Database._ensure_columns(
+        db,
+        "doctor_specialties",
+        {"tag_name": "VARCHAR(100) NOT NULL DEFAULT ''"},
+    )
+
     db.execute("""
         CREATE TABLE IF NOT EXISTS doctor_education (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -445,6 +451,17 @@ def create_schema(db):
             name VARCHAR(80) NOT NULL UNIQUE
         )
     """)
+
+    if Database._column_exists(db, "doctor_specialties", "specialty_id"):
+        db.execute(
+            "ALTER TABLE doctor_specialties "
+            "MODIFY COLUMN specialty_id INT NULL DEFAULT NULL"
+        )
+        db.execute(
+            "UPDATE doctor_specialties ds JOIN specialties s "
+            "ON s.id = ds.specialty_id SET ds.tag_name = s.name "
+            "WHERE ds.tag_name = ''"
+        )
 
     db.execute("""
         CREATE TABLE IF NOT EXISTS trauma_centers (
@@ -756,27 +773,15 @@ def create_schema(db):
         )
     """)
 
-    has_available = db.fetch_one(
-        "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
-        "AND COLUMN_NAME = 'available'"
-    )["total"]
-
-    if not has_available:
-        db.execute(
-            "ALTER TABLE doctors ADD COLUMN available TINYINT(1) NOT NULL DEFAULT 1"
-        )
-
-    has_qualification = db.fetch_one(
-        "SELECT COUNT(*) AS total FROM information_schema.COLUMNS "
-        "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'doctors' "
-        "AND COLUMN_NAME = 'qualification'"
-    )["total"]
-
-    if not has_qualification:
-        db.execute(
-            "ALTER TABLE doctors ADD COLUMN qualification VARCHAR(160) NOT NULL DEFAULT ''"
-        )
+    Database._ensure_columns(
+        db,
+        "doctors",
+        {
+            "available": "TINYINT(1) NOT NULL DEFAULT 1",
+            "qualification": "VARCHAR(160) NOT NULL DEFAULT ''",
+            "specialty": "VARCHAR(160) NOT NULL DEFAULT ''",
+        },
+    )
 
     _ensure_unique_key(db, "trauma_centers", "uq_trauma_centers_name", "name")
     Database._ensure_columns(db, "trauma_centers", TRAUMA_CENTER_EXTRA_COLUMNS)
