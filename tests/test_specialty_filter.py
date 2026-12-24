@@ -36,7 +36,10 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
         self.assertIn('<option value="">All specialties</option>', html)
         self.assertIn('<option value="Cardiology" selected>Cardiology</option>', html)
         self.assertIn('<option value="Neurology">Neurology</option>', html)
-        self.assertIn('id="resultCount">2 doctors found</p>', html)
+        self.assertIn(
+            'id="resultCount" role="status" aria-live="polite" aria-atomic="true">2 doctors found</p>',
+            html,
+        )
         self.assertIn('data-specialty="Cardiology"', html)
         self.assertIn('id="emptyState" hidden>', html)
         self.assertIn('class="clear-link" href="/doctors"', html)
@@ -54,7 +57,10 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn('value="aarav"', html)
         self.assertIn('<option value="Neurology" selected>Neurology</option>', html)
-        self.assertIn('id="resultCount">1 doctor found</p>', html)
+        self.assertIn(
+            'id="resultCount" role="status" aria-live="polite" aria-atomic="true">1 doctor found</p>',
+            html,
+        )
         self.assertIn('id="doctor-3"', html)
 
     def test_unknown_specialty_renders_empty_state_and_zero_count(self):
@@ -68,7 +74,10 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         model.search.assert_called_once_with("", "NotAReal")
         html = response.get_data(as_text=True)
-        self.assertIn('id="resultCount">0 doctors found</p>', html)
+        self.assertIn(
+            'id="resultCount" role="status" aria-live="polite" aria-atomic="true">0 doctors found</p>',
+            html,
+        )
         self.assertIn(
             '<p class="empty-state" id="emptyState">No doctors match that search.',
             html,
@@ -89,10 +98,10 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
         self.assertIn('id="specialty" name="specialty"', html)
         self.assertIn('id="doctorList"', html)
         self.assertIn('id="suggestions"', html)
-        self.assertIn(
-            'data-name="dr. aarav shrestha dr. aarav shrestha" data-specialty="Cardiology"',
-            html,
-        )
+        self.assertIn('data-name="dr. aarav shrestha dr. aarav shrestha"', html)
+        self.assertIn('data-specialty="Cardiology"', html)
+        self.assertIn('data-specialties="Cardiology"', html)
+        self.assertIn('data-available="true"', html)
         self.assertIn("js/doctor-search.js", html)
 
     def test_doctor_search_script_filters_cards_and_updates_count_and_empty_state(self):
@@ -101,12 +110,12 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
         )
         for snippet in (
             'const specialtySelect = document.getElementById("specialty");',
-            'specialtySelect.addEventListener("change", applySpecialtyFilter);',
-            "const matches = !specialty || card.dataset.specialty === specialty;",
+            'specialtySelect.addEventListener("change", () => {',
+            "const cardSpecialties = (card.dataset.specialties || card.dataset.specialty || \"\")",
             "card.hidden = !matches;",
             'resultCount.textContent = `${visible} doctor${visible === 1 ? "" : "s"} found`;',
-            "emptyState.hidden = visible > 0;",
-            "const matches = cards.filter((card) => card.dataset.name.includes(term));",
+            "if (emptyState) emptyState.hidden = visible > 0;",
+            'const haystack = (card.dataset.search || card.dataset.name || "").toLowerCase();',
             'specialtySelect.value = "";',
         ):
             self.assertIn(snippet, script)
