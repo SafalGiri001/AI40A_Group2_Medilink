@@ -147,3 +147,54 @@ Every admin route requires the `admin` role. Legacy links such as
 audit logs, MediBot logs, live QR management and hotline routing are not enabled
 yet.
 
+## Running the tests
+
+The automated tests use Python's built-in `unittest` module. Most route tests
+mock the database and external HTTP calls and use Flask's test client. The
+integration tests in `tests/test_model_mysql_integration.py` exercise the
+shared `Database` layer, `VaultModel` and `PrescriptionModel` against a real
+MySQL database; they run automatically when MySQL is reachable and the schema
+has been created with `python setup_db.py`, and skip otherwise.
+
+With the virtual environment active, run the whole suite from the project root:
+
+```
+python -m unittest discover -s tests -t . -q
+```
+
+To run a single module while working on one area:
+
+```
+python -m unittest tests.test_login_flow -v
+```
+
+### Continuous integration and coverage
+
+GitHub Actions runs the same test suite on every push and pull request
+(`.github/workflows/tests.yml`), provisioning a MySQL 8.0 service and running
+`python setup_db.py` first so the integration tests execute there too. To
+measure test coverage locally, install the development requirements and run
+the suite under `coverage`:
+
+```
+pip install -r requirements-dev.txt
+coverage run --source=app -m unittest discover -s tests -t . -q
+coverage report -m
+```
+
+## Licence and third-party notices
+
+MediLink's own code is released under the MIT License — see [LICENSE](LICENSE).
+Third-party libraries, CDN assets and data services (Flask, PyMySQL, Lucide,
+Leaflet, Google Fonts, OpenStreetMap, OSRM and others) remain under their own
+licenses; the full list with attributions is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Accessibility
+
+The shared layout (`app/templates/base.html`) includes a skip-to-content link
+to the focusable `#main-content` region, landmark elements and `aria-label`
+text on icon-only controls. Focus rings use `focus-visible` styling, colour
+contrast is defined through shared light and dark theme tokens, and animations
+respect the `prefers-reduced-motion` media query.
+
