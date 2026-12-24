@@ -4,9 +4,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import config
+from app import too_many_requests
 from app.models.user_model import UserModel
 from app.security import register_session_timeout
-from tests.test_owned_routes import create_owned_routes_app
+from tests.auth_helpers import create_auth_test_app
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ class PasswordStorageTests(unittest.TestCase):
 
 class SessionTimeoutTests(unittest.TestCase):
     def setUp(self):
-        self.app, self.auth_controller = create_owned_routes_app()
+        self.app, self.auth_controller = create_auth_test_app()
         register_session_timeout(self.app)
         self.client = self.app.test_client()
 
@@ -116,7 +117,7 @@ class SessionTimeoutTests(unittest.TestCase):
 
 class UnauthorizedAccessLoggingTests(unittest.TestCase):
     def setUp(self):
-        self.app, self.auth_controller = create_owned_routes_app()
+        self.app, self.auth_controller = create_auth_test_app()
         self.client = self.app.test_client()
 
     def test_failed_login_is_blocked_and_logged_without_the_password(self):
@@ -160,8 +161,6 @@ class UnauthorizedAccessLoggingTests(unittest.TestCase):
             self.assertNotIn("user_id", session)
 
     def test_rate_limited_requests_are_logged(self):
-        from app import too_many_requests
-
         with self.app.test_request_context(
             "/login", method="POST", environ_base={"REMOTE_ADDR": "203.0.113.5"}
         ), self.assertLogs("medilink.auth", level="WARNING") as captured:
@@ -190,6 +189,48 @@ class UnauthorizedAccessLoggingTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("not_signed_in", "\n".join(captured.output))
+
+
+class SecurityHeaderAndRateLimitTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.auth_controller = create_auth_test_app()
+        self.client = self.app.test_client()
+
+    def test_security_headers_are_added_to_responses(self):
+        response = self.client.get("/")
+
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertEqual(
+            response.headers["Referrer-Policy"], "strict-origin-when-cross-origin"
+        )
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", policy)
+        self.assertIn("frame-ancestors 'none'", policy)
+        self.assertIn("object-src 'none'", policy)
+
+    def test_rate_limit_handler_returns_json_for_api_requests(self):
+        with self.app.test_request_context(
+            "/api/register",
+            method="POST",
+            headers={"Accept": "application/json"},
+        ):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        self.assertIn("rate_limit", response.get_json()["errors"])
+
+    def test_rate_limit_handler_keeps_login_page_for_browser_posts(self):
+        with self.app.test_request_context("/login", method="POST"):
+            response, status = too_many_requests(None)
+
+        self.assertEqual(status, 429)
+        html = (
+            response
+            if isinstance(response, str)
+            else response.get_data(as_text=True)
+        )
+        self.assertIn("Too many login attempts", html)
 
 
 if __name__ == "__main__":

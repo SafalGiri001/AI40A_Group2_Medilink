@@ -112,6 +112,18 @@ def create_auth_test_app():
             [("/health-history", "index", "health-history")],
         )
     )
+    app.register_blueprint(
+        stub_blueprint("calendar", [("/calendar", "index", "calendar")])
+    )
+    app.register_blueprint(
+        stub_blueprint("feedback", [("/feedback", "index", "feedback")])
+    )
+    app.register_blueprint(
+        stub_blueprint(
+            "medicine_reminder",
+            [("/medicine-reminder", "index", "medicine-reminder")],
+        )
+    )
 
     auth_routes = AuthRoutes()
     auth_routes.register()

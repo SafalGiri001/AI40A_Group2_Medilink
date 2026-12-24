@@ -123,6 +123,69 @@ class LoginTests(unittest.TestCase):
             self.assertEqual(session["role"], "admin")
             self.assertEqual(session["user_id"], 1)
 
+    def test_admin_dashboard_redirects_to_admin_portal(self):
+        admin = {
+            "id": 1,
+            "name": "Safal Giri",
+            "email": "admin@example.com",
+            "password": "hashed",
+            "role": "admin",
+        }
+        self.auth_controller.user_model.find_by = lambda field, value: admin
+
+        with patch(
+            "app.controllers.auth_controller.check_password_hash", return_value=True
+        ):
+            response = self.client.post(
+                "/login",
+                data={
+                    "email": "admin@example.com",
+                    "password": "Secret123",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/admin")
+
+        with patch("app.controllers.admin_controller.UserModel") as user_model_class, patch(
+            "app.controllers.admin_controller.DoctorModel"
+        ) as doctor_model_class, patch(
+            "app.controllers.admin_controller.FacilityModel"
+        ) as facility_model_class, patch(
+            "app.controllers.admin_controller.EmergencyContactModel"
+        ) as contact_model_class, patch(
+            "app.controllers.admin_controller.FeedbackModel"
+        ) as feedback_model_class:
+            user_model_class.return_value.count_all.return_value = 1
+            user_model_class.return_value.find_all.return_value = []
+            doctor_model_class.return_value.count_all.return_value = 0
+            doctor_model_class.return_value.search.return_value = []
+            doctor_model_class.return_value.admin_reviews.return_value = []
+            facility_model_class.return_value.find_all_facilities.return_value = []
+            contact_model_class.return_value.count_all.return_value = 0
+            contact_model_class.return_value.find_all.return_value = []
+            feedback_model_class.STATUS_LABELS = {
+                "new": "New",
+                "reviewed": "Reviewed",
+                "resolved": "Resolved",
+            }
+            feedback_model_class.return_value.find_all.return_value = []
+
+            dashboard_response = self.client.get("/dashboard")
+            response = self.client.get("/admin")
+
+        self.assertEqual(dashboard_response.status_code, 302)
+        self.assertTrue(
+            dashboard_response.headers["Location"].endswith("/admin")
+        )
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertIn("Admin Console", html)
+        self.assertIn("Welcome to MediLink Administration!", html)
+        self.assertIn('class="admin-sidebar"', html)
+        self.assertIn('href="/admin/healthcare"', html)
+        self.assertNotIn("Good morning", html)
+
     def test_logout_requires_post_and_clears_the_session(self):
         with self.client.session_transaction() as session:
             session["user_id"] = 3

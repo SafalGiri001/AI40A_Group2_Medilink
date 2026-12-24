@@ -312,6 +312,18 @@ class DoctorPageTests(unittest.TestCase):
             self.client.post("/api/appointments", json={}).status_code, 401
         )
 
+    def test_doctor_pages_and_apis_require_login(self):
+        for path in ("/doctors", "/find-hospital", "/doctors/1"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/login", response.headers["Location"])
+
+        for path in ("/api/doctors/search", "/api/doctors/1"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 401)
+
 
 class AppointmentControllerTests(unittest.TestCase):
     def setUp(self):

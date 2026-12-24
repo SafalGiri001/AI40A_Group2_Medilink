@@ -253,6 +253,116 @@ class EmergencyFinderRouteTests(unittest.TestCase):
         self.assertIn("Closed now", html)
         self.assertRegex(html, r"Checked at \d{1,2}:\d{2} [AP]M NPT")
 
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_renders_in_the_shared_portal_shell(self, get_all):
+        get_all.return_value = [
+            {
+                "hospital_id": 4,
+                "num": 1,
+                "radio_id": "facility-4",
+                "detail_id": "detail-4",
+                "name": "Test Hospital",
+                "facility_type": "hospital",
+                "address": "Test address, Kathmandu",
+                "tags": "Emergency · Surgery",
+                "entrance": "Emergency entrance on the east side.",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency", "Surgery"],
+                "distance_km": 2.46,
+                "drive_mins": 7,
+                "phone": "+977-01-1234567",
+            }
+        ]
+
+        response = self.client.get("/emergencyfinder?radius=10&sort=distance")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        for marker in (
+            'class="portal-shell"',
+            'id="portalMenu"',
+            'id="portalMenuHandle"',
+            'class="top-header"',
+            'class="page-footer"',
+            "css/portal.css",
+            "css/emergency-finder.css",
+            "js/portal-menu.js",
+            "js/emergency-finder.js",
+            'id="finderFilterForm"',
+            'id="finderLocationNote"',
+            'id="useLocationBtn"',
+            'id="finderLat"',
+            'id="finderLng"',
+            'id="facility-4"',
+            'id="detail-4"',
+            "Location: Kathmandu area",
+            "Sorted by distance",
+            "1 facility nearby",
+            "Test Hospital",
+            "Open 24 hours",
+            "View hospital profile",
+            "Get directions",
+            "View profile",
+            "href=\"tel:+977011234567\"",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+
+        self.assertIn(
+            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            html,
+        )
+        self.assertNotIn('class="sidebar"', html)
+        self.assertNotIn('class="topbar"', html)
+        self.assertNotIn('href="#"', html)
+
+    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
+    def test_emergency_finder_hides_profile_links_for_pharmacies(self, get_all):
+        get_all.return_value = [
+            {
+                "hospital_id": 4,
+                "num": 1,
+                "radio_id": "facility-4",
+                "detail_id": "detail-4",
+                "name": "Test Hospital",
+                "facility_type": "hospital",
+                "address": "Test address, Kathmandu",
+                "tags": "Emergency",
+                "entrance": "",
+                "hours_badge": "Open 24 hours",
+                "services": ["Emergency"],
+                "distance_km": 1.2,
+                "drive_mins": 4,
+                "phone": "+977-01-1234567",
+            },
+            {
+                "hospital_id": 11,
+                "num": 2,
+                "radio_id": "facility-11",
+                "detail_id": "detail-11",
+                "name": "Seven To Seven Pharmacy",
+                "facility_type": "pharmacy",
+                "address": "Sinamangal, Kathmandu",
+                "tags": "Pharmacy",
+                "entrance": "",
+                "hours_badge": "Open 24 hours",
+                "services": [],
+                "distance_km": 2.4,
+                "drive_mins": 7,
+                "phone": "+977-01-4112233",
+            },
+        ]
+
+        response = self.client.get("/emergencyfinder")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('href="/hospitalprofile/4"', html)
+        self.assertIn("View hospital profile", html)
+        self.assertNotIn("/hospitalprofile/11", html)
+        self.assertIn("Seven To Seven Pharmacy", html)
+        self.assertIn("Get directions", html)
+
 
 class EmergencyFacilityModelTests(unittest.TestCase):
     def _fake_db(self):
@@ -451,11 +561,39 @@ class EmergencyFinderAssetTests(unittest.TestCase):
             ROOT / "app" / "static" / "css" / "emergency-finder.css"
         ).read_text(encoding="utf-8")
 
-        self.assertIn("dataset.detailTarget", script)
-        self.assertIn("dataset.detailId", script)
-        self.assertIn('classList.toggle("is-active"', script)
-        self.assertIn(".detail.is-active", styles)
+        for marker in (
+            "data-detail-id",
+            "data-detail-panel",
+            "is-active",
+            "panel.hidden = !isActive",
+            "getUserLocation",
+            "finderFilterForm",
+            "useLocationBtn",
+            "finderLat",
+            "finderLng",
+            "requestSubmit",
+            "dataset.detailTarget",
+            "dataset.detailId",
+            'classList.toggle("is-active"',
+        ):
+            with self.subTest(script_marker=marker):
+                self.assertIn(marker, script)
+
+        for marker in (
+            ".emergency-finder-page",
+            ".detail.is-active",
+            ".facility:has(input:checked)",
+            "@media (max-width: 960px)",
+            "@media (max-width: 640px)",
+            "prefers-reduced-motion: reduce",
+        ):
+            with self.subTest(style_marker=marker):
+                self.assertIn(marker, styles)
+
         self.assertNotIn("#f1:checked", styles)
+        self.assertNotIn("#detail-1", styles)
+        self.assertNotIn(".sidebar", styles)
+        self.assertNotIn("body {", styles)
 
 
 if __name__ == "__main__":

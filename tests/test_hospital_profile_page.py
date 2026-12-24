@@ -1,3 +1,4 @@
+import re
 import unittest
 from unittest.mock import patch
 
@@ -56,6 +57,14 @@ class HospitalProfilePageTests(unittest.TestCase):
         for snippet in (
             "Norvic International Hospital",
             "Hospital profile",
+            'class="portal-shell"',
+            'id="portalMenu"',
+            'id="portalMenuHandle"',
+            'class="top-header"',
+            'class="page-footer"',
+            "css/portal.css",
+            "css/hp_style.css",
+            "js/portal-menu.js",
             "Departments &amp; specialties",
             "Cardiology",
             "Dr. Aarav Shrestha",
@@ -65,9 +74,13 @@ class HospitalProfilePageTests(unittest.TestCase):
             "Open in Navigation",
             "map?lat=27.68994&amp;lng=85.3189355&amp;q=Norvic+International+Hospital",
             'href="tel:+977015970032"',
+            'href="tel:+977015970033"',
             "Open 24 hours",
             "Emergency contact",
             "+977-01-5970033",
+            "Find nearby emergency care",
+            'href="/emergencyfinder"',
+            'href="/hospitalsearch"',
         ):
             self.assertIn(snippet, html)
         self.assertIn('id="hospitalReviews"', html)
@@ -76,6 +89,22 @@ class HospitalProfilePageTests(unittest.TestCase):
         self.assertIn('id="hospitalReviewFormTitle">Edit your review</h3>', html)
         self.assertIn("Save changes", html)
         self.assertIn("js/hospital-reviews.js", html)
+        self.assertNotIn('href="/hospitalprofile" class="menu-link', html)
+        self.assertNotIn('class="sidebar"', html)
+        self.assertNotIn('class="topbar"', html)
+        self.assertNotIn('href="#"', html)
+        self.assertNotIn("google.com/maps", html)
+
+        navigation_link = re.search(
+            r'<a\s+href="([^"]+)"\s+class="btn-directions"\s*>',
+            html,
+        )
+        self.assertIsNotNone(navigation_link)
+        href = navigation_link.group(1).replace("&amp;", "&")
+        self.assertTrue(href.startswith("/map?"), href)
+        self.assertIn("lat=27.68994", href)
+        self.assertIn("lng=85.3189355", href)
+        self.assertIn("q=Norvic", href)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_reviews")
     @patch("app.controllers.hospital_controller.HospitalModel.get_default")
@@ -106,6 +135,75 @@ class HospitalProfilePageTests(unittest.TestCase):
         self.assertIn("Log in", html)
         self.assertNotIn('id="hospitalReviewForm"', html)
         self.assertIn("map?q=City+General+Hospital", html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
+    @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
+    def test_hospital_profile_renders_photo_from_static_assets(
+        self, get_by_id, get_reviews
+    ):
+        get_by_id.return_value = {
+            "id": 4,
+            "name": "Test Hospital",
+            "facility_type": "hospital",
+            "city": "Kathmandu",
+            "overview": "Overview",
+            "address": "Test address",
+            "phone": "123",
+            "opd_hours": "8-5",
+            "er_hours": "24 hours",
+            "emergency_phone": "911",
+            "photo": "images/hospitals/norvic-international-hospital.jpg",
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile/4")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn(
+            'class="hospital-cover hospital-cover-photo"',
+            html,
+        )
+        self.assertIn(
+            'src="/static/images/hospitals/norvic-international-hospital.jpg"',
+            html,
+        )
+        self.assertIn('alt="Photo of Test Hospital"', html)
+        self.assertNotIn('class="hospital-cover" aria-hidden="true"', html)
+
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
+    @patch("app.controllers.hospital_controller.HospitalModel.get_default")
+    def test_default_hospital_profile_renders_empty_states(
+        self, get_default, get_reviews
+    ):
+        get_default.return_value = {
+            "id": 1,
+            "name": "Default Hospital",
+            "facility_type": "hospital",
+            "city": "Lalitpur",
+            "overview": None,
+            "address": None,
+            "phone": None,
+            "opd_hours": None,
+            "er_hours": None,
+            "emergency_phone": None,
+            "departments": [],
+            "facilities": [],
+        }
+
+        response = self.client.get("/hospitalprofile")
+
+        self.assertEqual(response.status_code, 200)
+        get_default.assert_called_once_with()
+        html = response.get_data(as_text=True)
+        self.assertIn("Default Hospital", html)
+        self.assertIn("Overview not available yet.", html)
+        self.assertIn("Department details are not listed", html)
+        self.assertIn("Facility details are not listed", html)
+        self.assertIn("Contact local emergency services", html)
+        self.assertIn('class="hospital-cover" aria-hidden="true"', html)
+        self.assertNotIn("hospital-cover-photo", html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_trauma_by_id")
     @patch("app.controllers.hospital_controller.HospitalModel.get_reviews")

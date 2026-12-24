@@ -14,7 +14,7 @@ from app.models.auth_security_model import (
 from app.models.database import Database
 from app.models.user_model import UserModel
 from app.services.email_service import EmailDeliveryError
-from tests.test_owned_routes import create_owned_routes_app
+from tests.auth_helpers import create_auth_test_app
 from tests.test_profile_page import create_profile_app
 
 
@@ -77,7 +77,7 @@ class FakeMfaSecurityModel:
 
 class MfaLoginTests(unittest.TestCase):
     def setUp(self):
-        self.app, self.controller = create_owned_routes_app()
+        self.app, self.controller = create_auth_test_app()
         self.client = self.app.test_client()
         self.auth_security = FakeMfaSecurityModel()
         self.user_model = MagicMock()

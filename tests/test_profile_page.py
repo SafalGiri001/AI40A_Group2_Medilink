@@ -208,10 +208,30 @@ class ProfilePageTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/profile", response.headers["Location"])
+        user_model_class.return_value.email_exists.assert_called_once_with(exclude_id=1)
         user_model_class.return_value.update_profile.assert_called_once_with(1)
         with self.client.session_transaction() as session:
             self.assertEqual(session["user_name"], "Asha Rai")
             self.assertEqual(session["user_email"], "asha@example.com")
+
+    def test_profile_rejects_invalid_values(self):
+        self._log_in()
+
+        with patch("app.controllers.profile_controller.UserModel") as user_model_class:
+            response = self.client.post(
+                "/profile",
+                data={
+                    "name": "",
+                    "email": "not-an-email",
+                    "dob": "2099-01-01",
+                    "phone": "abc",
+                    "address": "",
+                },
+            )
+
+        self.assertEqual(response.status_code, 400)
+        user_model_class.return_value.email_exists.assert_not_called()
+        user_model_class.return_value.update_profile.assert_not_called()
 
     def test_profile_page_includes_change_password_form(self):
         self._log_in()
@@ -333,19 +353,6 @@ class ProfilePageTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/profile", response.headers["Location"])
         change_password.assert_called_once_with(1, "NewPass456")
-
-    def test_change_password_requires_a_server_session(self):
-        response = self.client.post(
-            "/profile/password",
-            data={
-                "currentPassword": "OldPass123",
-                "newPassword": "NewPass456",
-                "confirmPassword": "NewPass456",
-            },
-        )
-
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/login", response.headers["Location"])
 
     def test_overlong_profile_fields_are_rejected(self):
         self._log_in()

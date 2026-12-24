@@ -93,12 +93,6 @@ class DoctorProfilePageTests(unittest.TestCase):
         )
         self.assertNotIn('href="/hospitalprofile/7"', html)
 
-    def test_appointments_endpoints_require_login(self):
-        self.assertEqual(self.client.get("/api/appointments").status_code, 401)
-        self.assertEqual(
-            self.client.post("/api/appointments", json={}).status_code, 401
-        )
-
 
 class DoctorProfileScriptTests(unittest.TestCase):
     def setUp(self):

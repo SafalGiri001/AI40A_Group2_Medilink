@@ -125,6 +125,62 @@ class AdminPortalPageTests(unittest.TestCase):
         }
         feedback_model_class.return_value.find_all.return_value = []
 
+    @patch("app.controllers.admin_controller.FeedbackModel")
+    @patch("app.controllers.admin_controller.FacilityModel")
+    @patch("app.controllers.admin_controller.EmergencyContactModel")
+    @patch("app.controllers.admin_controller.DoctorModel")
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_admin_portal_renders_real_stats_and_registrations(
+        self,
+        user_model_class,
+        doctor_model_class,
+        contact_model_class,
+        facility_model_class,
+        feedback_model_class,
+    ):
+        feedback_model_class.STATUS_LABELS = {
+            "new": "New",
+            "reviewed": "Reviewed",
+            "resolved": "Resolved",
+        }
+        feedback_model_class.return_value.find_all.return_value = []
+        user_model_class.return_value.count_all.return_value = 3
+        user_model_class.return_value.find_all.return_value = [
+            {
+                "name": "Asha Rai",
+                "email": "asha@example.com",
+                "role": "admin",
+                "created_at": None,
+            }
+        ]
+        doctor_model_class.return_value.count_all.return_value = 7
+        contact_model_class.return_value.count_all.return_value = 4
+        facility_model_class.return_value.find_all_facilities.return_value = [
+            {"type": "hospital"},
+            {"type": "hospital"},
+            {"type": "trauma"},
+            {"type": "pharmacy"},
+        ]
+        self._login_as_admin()
+
+        response = self.client.get("/admin")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.data.decode()
+        self.assertRegex(html, r"Total Users</p>\s*<h2>3</h2>")
+        self.assertRegex(html, r"Hospitals</p>\s*<h2>2</h2>")
+        self.assertRegex(html, r"Doctors</p>\s*<h2>7</h2>")
+        self.assertIn("Asha Rai", html)
+        self.assertIn("Live totals across MediLink services and engagement.", html)
+        self.assertIn('class="platform-chart"', html)
+        self.assertIn('title="Users: 3"', html)
+        self.assertIn('title="Hospitals: 2"', html)
+        self.assertIn('title="Doctors: 7"', html)
+        self.assertIn('title="Trauma Centers: 1"', html)
+        self.assertIn('title="Pharmacies: 1"', html)
+        self.assertNotIn("2,480", html)
+        self.assertNotIn("Aarav Sharma", html)
+
     def test_admin_portal_pages_require_admin_role(self):
         for path in ADMIN_PAGES:
             with self.subTest(path=path):

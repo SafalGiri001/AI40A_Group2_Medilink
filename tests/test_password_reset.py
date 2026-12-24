@@ -8,7 +8,7 @@ from werkzeug.security import generate_password_hash
 import config
 from app.models.auth_security_model import hash_secret, utc_now
 from app.services.email_service import EmailDeliveryError
-from tests.test_owned_routes import create_owned_routes_app
+from tests.auth_helpers import create_auth_test_app
 
 
 USER = {
@@ -77,7 +77,7 @@ class FakeAuthSecurityModel:
 
 class PasswordResetTests(unittest.TestCase):
     def setUp(self):
-        self.app, self.controller = create_owned_routes_app()
+        self.app, self.controller = create_auth_test_app()
         self.client = self.app.test_client()
         self.auth_security = FakeAuthSecurityModel()
         self.user_model = MagicMock()
@@ -122,6 +122,14 @@ class PasswordResetTests(unittest.TestCase):
         self.assertIn('name="email"', html)
         self.assertIn('name="csrf_token"', html)
         self.assertNotIn("disabled", html)
+
+    def test_reset_code_page_redirects_to_forgot_password(self):
+        response = self.client.get("/reset-code")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            response.headers["Location"].endswith("/forgot-password")
+        )
 
     def test_invalid_emails_are_rejected_without_looking_up_accounts(self):
         for email in (

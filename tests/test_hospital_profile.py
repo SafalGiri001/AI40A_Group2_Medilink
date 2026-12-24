@@ -86,8 +86,9 @@ class HospitalProfileTests(unittest.TestCase):
         self.app = create_hospital_profile_app()
         self.client = self.app.test_client()
 
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_hospital_profile_uses_the_canonical_url(self, get_by_id):
+    def test_hospital_profile_uses_the_canonical_url(self, get_by_id, get_reviews):
         get_by_id.return_value = {
             "id": 4,
             "name": "Test Hospital",
@@ -106,6 +107,7 @@ class HospitalProfileTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         get_by_id.assert_called_once_with(4)
+        get_reviews.assert_called_once_with(4, None)
         self.assertIn(b"Test Hospital", response.data)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
@@ -259,6 +261,50 @@ class HospitalModelTests(unittest.TestCase):
         self.assertEqual(hospital["departments"], [])
         self.assertEqual(hospital["facilities"][0]["name"], "Pharmacy")
         self.assertNotIn("services_json", hospital)
+
+
+class HospitalProfileAssetTests(unittest.TestCase):
+    def test_hospital_profile_styles_are_scoped_and_responsive(self):
+        styles = (
+            ROOT / "app" / "static" / "css" / "hp_style.css"
+        ).read_text(encoding="utf-8")
+
+        for marker in (
+            ".hospital-profile-page",
+            ".hospital-cover-photo",
+            "object-fit: cover",
+            ".profile-grid",
+            ".dept-table",
+            ".facility-grid",
+            ".emergency-card",
+            "@media (max-width: 1000px)",
+            "@media (max-width: 720px)",
+            "prefers-reduced-motion: reduce",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, styles)
+
+        self.assertNotIn(".sidebar", styles)
+        self.assertNotRegex(styles, r"(?m)^body\s*\{")
+
+    def test_hospital_profile_navigation_uses_the_interactive_map(self):
+        template = (
+            ROOT / "app" / "templates" / "hospitalprofile.html"
+        ).read_text(encoding="utf-8")
+        script = (
+            ROOT / "app" / "static" / "js" / "map.js"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn("url_for('map.facility_map'", template)
+        self.assertNotIn("google.com/maps", template)
+        for marker in (
+            'parseCoordinate(params.get("lat"))',
+            'parseCoordinate(params.get("lng"))',
+            "findRequestedFacility(",
+            "focusFacility(target.id)",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, script)
 
 
 if __name__ == "__main__":
