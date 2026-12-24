@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-support.css') }}" />
 {% endblock %}
 
-{% block main_class %}support-content{% endblock %}
+{% block main_class %}support-shell{% endblock %}
 
 {% block content %}
         <header class="page-header page-header-split">
@@ -41,19 +41,46 @@
             <input
               type="search"
               id="searchInput"
-              placeholder="Search emergency contacts, hospitals, or hotlines..."
+              placeholder="Search emergency numbers, trauma centers, cities or services..."
               aria-label="Search emergency contacts"
+              autocomplete="off"
             />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              class="ec-clear-btn is-hidden"
+              aria-label="Clear search"
+            >
+              <i data-lucide="x" aria-hidden="true"></i>
+            </button>
           </div>
+          <button type="button" id="resetFiltersBtn" class="ec-reset-btn is-hidden">
+            Reset filters
+          </button>
         </section>
 
+        <div class="emergency-live" id="emergencyLive" role="status" aria-live="polite">
+          <span class="live-pulse" id="emergencyLivePulse" aria-hidden="true"></span>
+          <div class="emergency-live-copy">
+            <strong>Live emergency status</strong>
+            <span id="emergencyLiveSummary">Checking emergency numbers and trauma centers…</span>
+          </div>
+          <span class="emergency-live-time" id="emergencyLiveTime"></span>
+        </div>
+
+        <div id="emergencyMeta" class="emergency-meta" aria-live="polite"></div>
+
         <!-- Emergency Service Sections (populated by emergency-contact.js) -->
-        <div id="sectionsContainer" class="ec-sections" data-map-base="{{ url_for('map.facility_map') }}"></div>
+        <div
+          id="sectionsContainer"
+          class="ec-sections"
+          data-map-base="{{ url_for('map.facility_map') }}"
+        ></div>
 {% endblock %}
 
 {% block page_scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}
