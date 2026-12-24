@@ -224,6 +224,10 @@ def configure_logging(app):
 
 
 def create_app():
+    if not config.SECRET_KEY:
+        raise RuntimeError(
+            "SECRET_KEY is not set. Copy .env.example to .env and set a secret value."
+        )
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(
