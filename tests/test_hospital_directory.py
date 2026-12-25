@@ -642,10 +642,15 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
     def test_styles_include_directory_layout_and_responsive_rules(self):
         for marker in (
             ".find-care-tabs",
+            ".find-care-tab-icon",
+            ".find-care-tab-hint",
+            ".finder-status-row",
             ".facility-emergency",
             ".finder-search-controls",
             ".detail.is-active",
+            "@media (max-width: 1080px)",
             "@media (max-width: 960px)",
+            "@media (max-width: 720px)",
             "@media (max-width: 640px)",
             "prefers-reduced-motion: reduce",
         ):

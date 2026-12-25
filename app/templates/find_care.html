@@ -25,6 +25,32 @@
     </div>
   </header>
 
+  <div class="finder-status-row">
+    <div class="finder-live" id="finderLive" role="status" aria-live="polite">
+      <span class="live-pulse{{ ' is-closed' if facilities and not open_count else '' }}" aria-hidden="true"></span>
+      <div class="finder-live-copy">
+        <strong>Live availability</strong>
+        <span id="finderLiveSummary">
+          {% if facilities %}
+            {{ open_count }} of {{ facilities|length }} {{ result_noun }} open now
+          {% else %}
+            No facilities available to check right now.
+          {% endif %}
+        </span>
+      </div>
+      <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at }} NPT</span>
+    </div>
+
+    <div class="card emergency-alert" role="note">
+      <i data-lucide="triangle-alert" class="emergency-alert-icon" aria-hidden="true"></i>
+      <p>
+        Life-threatening emergency? Contact your local emergency services immediately.
+        Do not delay care to use this finder.
+      </p>
+      <a href="{{ url_for('emergency.emergency_support') }}" class="text-link">Emergency contacts</a>
+    </div>
+  </div>
+
   <nav class="find-care-tabs" aria-label="Find care options">
     {% for option in care_types %}
       <a
@@ -33,36 +59,17 @@
         data-care-type="{{ option.key }}"
         {% if option.active %}aria-current="page"{% endif %}
       >
-        <i data-lucide="{{ option.icon }}" aria-hidden="true"></i>
-        <span>{{ option.label }}</span>
+        <span class="find-care-tab-icon">
+          <i data-lucide="{{ option.icon }}" aria-hidden="true"></i>
+        </span>
+        <span class="find-care-tab-copy">
+          <span class="find-care-tab-label">{{ option.label }}</span>
+          <span class="find-care-tab-hint">{{ option.hint }}</span>
+        </span>
         <span class="find-care-tab-count">{{ option.count }}</span>
       </a>
     {% endfor %}
   </nav>
-
-  <div class="card emergency-alert" role="note">
-    <i data-lucide="triangle-alert" class="emergency-alert-icon" aria-hidden="true"></i>
-    <p>
-      Life-threatening emergency? Contact your local emergency services immediately.
-      Do not delay care to use this finder.
-    </p>
-    <a href="{{ url_for('emergency.emergency_support') }}" class="text-link">Emergency contacts</a>
-  </div>
-
-  <div class="finder-live" id="finderLive" role="status" aria-live="polite">
-    <span class="live-pulse{{ ' is-closed' if facilities and not open_count else '' }}" aria-hidden="true"></span>
-    <div class="finder-live-copy">
-      <strong>Live availability</strong>
-      <span id="finderLiveSummary">
-        {% if facilities %}
-          {{ open_count }} of {{ facilities|length }} {{ result_noun }} open now
-        {% else %}
-          No facilities available to check right now.
-        {% endif %}
-      </span>
-    </div>
-    <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at }} NPT</span>
-  </div>
 
   <div class="card finder-filters">
     <form

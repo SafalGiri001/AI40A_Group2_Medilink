@@ -25,6 +25,7 @@ TYPE_ALIASES = {
 TYPE_PRESETS = {
     "all": {
         "label": "All",
+        "hint": "Every facility in one list",
         "icon": "layout-grid",
         "badge_label": "Healthcare Directory",
         "badge_icon": "stethoscope",
@@ -39,7 +40,8 @@ TYPE_PRESETS = {
         "noun_plural": "facilities",
     },
     "hospital": {
-        "label": "Hospitals",
+        "label": "Find Hospital",
+        "hint": "General & specialty hospitals",
         "icon": "building-2",
         "badge_label": "Hospitals",
         "badge_icon": "building-2",
@@ -54,7 +56,8 @@ TYPE_PRESETS = {
         "noun_plural": "hospitals",
     },
     "emergency": {
-        "label": "Emergency",
+        "label": "Emergency Finder",
+        "hint": "Emergency-ready care nearby",
         "icon": "siren",
         "badge_label": "Emergency Care",
         "badge_icon": "siren",
@@ -66,7 +69,8 @@ TYPE_PRESETS = {
         "noun_plural": "emergency facilities",
     },
     "trauma": {
-        "label": "Trauma Centers",
+        "label": "Trauma Center",
+        "hint": "Dedicated trauma care",
         "icon": "heart-pulse",
         "badge_label": "Trauma Centers",
         "badge_icon": "heart-pulse",
@@ -348,6 +352,7 @@ class FindCareController(BaseController):
             {
                 "key": key,
                 "label": TYPE_PRESETS[key]["label"],
+                "hint": TYPE_PRESETS[key]["hint"],
                 "icon": TYPE_PRESETS[key]["icon"],
                 "count": counts[key],
                 "url": self._tab_url(key, *tab_args),

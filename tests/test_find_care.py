@@ -104,8 +104,13 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('id="finderFilterForm"', html)
         self.assertIn('action="/find-care"', html)
         self.assertIn('name="type" value="all"', html)
-        for label in ("All", "Hospitals", "Emergency", "Trauma Centers"):
-            self.assertIn(f"<span>{label}</span>", html)
+        for label in ("All", "Find Hospital", "Emergency Finder", "Trauma Center"):
+            self.assertIn(f'<span class="find-care-tab-label">{label}</span>', html)
+        self.assertLess(html.index('id="finderLive"'), html.index('class="find-care-tabs"'))
+        self.assertLess(
+            html.index('class="card emergency-alert"'),
+            html.index('class="find-care-tabs"'),
+        )
         self.assertRegex(
             html,
             r'class="find-care-tab is-active"[^>]*data-care-type="all"',
