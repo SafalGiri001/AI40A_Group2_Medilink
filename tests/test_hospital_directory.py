@@ -656,6 +656,8 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             ".care-picker",
             ".care-picker-menu",
             ".finder-toolbar",
+            ".finder-head",
+            ".finder-head-copy",
             ".finder-live-top",
             ".facility-emergency",
             ".facility-profile-link",

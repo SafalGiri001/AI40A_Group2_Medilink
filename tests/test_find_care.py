@@ -108,8 +108,12 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('name="type" value="all"', html)
         for label in ("All", "Find Hospital", "Emergency Finder", "Trauma Center"):
             self.assertIn(f'<span class="care-picker-option-label">{label}</span>', html)
-        self.assertLess(html.index('id="finderLive"'), html.index('class="page-header"'))
-        self.assertLess(html.index('id="finderLive"'), html.index('id="finderFilterForm"'))
+        self.assertIn('class="finder-head"', html)
+        self.assertIn('class="page-header"', html)
+        self.assertLess(html.index('class="finder-head"'), html.index('id="finderLive"'))
+        self.assertLess(html.index('class="finder-head"'), html.index('id="finderFilterForm"'))
+        self.assertLess(html.index('class="page-header"'), html.index('id="finderLive"'))
+        self.assertIn('class="finder-head-copy"', html)
         self.assertNotIn('class="card emergency-alert"', html)
         self.assertNotIn("Emergency contacts", html)
         self.assertNotIn('name="radius"', html)
@@ -162,6 +166,22 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertNotIn("Seven To Seven Pharmacy", html)
         self.assertIn("Chabahil, Kathmandu", html)
         self.assertIn("class=\"facility-emergency\">Emergency care available", html)
+
+    @patch("app.controllers.find_care_controller.is_open_now", return_value=False)
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_closed_hospitals_still_show_profile_links(self, search, _is_open_now):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?type=hospital")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("0 of 2 hospitals open now", html)
+        self.assertIn("Closed now", html)
+        self.assertIn('href="/hospitalprofile/7"', html)
+        self.assertIn('href="/hospitalprofile/8"', html)
+        self.assertIn("View profile", html)
+        self.assertIn("View hospital profile", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
     def test_emergency_option_only_renders_emergency_capable_care(self, search):

@@ -14,31 +14,33 @@
 {% block main_class %}emergency-finder-page find-care-page{% endblock %}
 
 {% block content %}
-  <div class="finder-live finder-live-top" id="finderLive" role="status" aria-live="polite">
-    <span class="live-pulse{{ ' is-closed' if facilities and not open_count else '' }}" aria-hidden="true"></span>
-    <div class="finder-live-copy">
-      <strong>Live availability</strong>
-      <span id="finderLiveSummary">
-        {% if facilities %}
-          {{ open_count }} of {{ facilities|length }} {{ result_noun }} open now
-        {% else %}
-          No facilities available to check right now.
-        {% endif %}
-      </span>
-    </div>
-    <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at }} NPT</span>
-  </div>
-
-  <header class="page-header">
-    <div>
-      <div class="pill-badge">
-        <i data-lucide="{{ badge_icon }}" class="pill-icon" aria-hidden="true"></i>
-        <span>{{ badge_label }}</span>
+  <div class="finder-head">
+    <header class="page-header">
+      <div class="finder-head-copy">
+        <div class="pill-badge">
+          <i data-lucide="{{ badge_icon }}" class="pill-icon" aria-hidden="true"></i>
+          <span>{{ badge_label }}</span>
+        </div>
+        <h1 class="page-title">{{ page_heading }}</h1>
+        <p class="page-subtitle">{{ page_subtitle }}</p>
       </div>
-      <h1 class="page-title">{{ page_heading }}</h1>
-      <p class="page-subtitle">{{ page_subtitle }}</p>
+    </header>
+
+    <div class="finder-live finder-live-top" id="finderLive" role="status" aria-live="polite">
+      <span class="live-pulse{{ ' is-closed' if facilities and not open_count else '' }}" aria-hidden="true"></span>
+      <div class="finder-live-copy">
+        <strong>Live availability</strong>
+        <span id="finderLiveSummary">
+          {% if facilities %}
+            {{ open_count }} of {{ facilities|length }} {{ result_noun }} open now
+          {% else %}
+            No facilities available to check right now.
+          {% endif %}
+        </span>
+      </div>
+      <span class="finder-live-time" id="finderLiveTime">Checked at {{ checked_at }} NPT</span>
     </div>
-  </header>
+  </div>
 
   <div class="card finder-filters">
     <form
