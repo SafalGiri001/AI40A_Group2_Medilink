@@ -1,4 +1,4 @@
-{% extends "portal_base.html" %}
+{% extends "base.html" %}
 {% set active_page = 'emergency' %}
 
 {% block title %}Emergency Contacts — MediLink{% endblock %}
@@ -10,9 +10,8 @@
 
 {% block body_class %}page-wrapper{% endblock %}
 
-{% block main_class %}emergency-shell{% endblock %}
-
 {% block content %}
+  <main class="page-shell emergency-shell">
   <header class="page-header emergency-hero">
     <div class="pill-badge">
       <i data-lucide="siren" class="pill-icon" aria-hidden="true"></i>
@@ -24,10 +23,6 @@
       the Kathmandu Valley. Call the right number when every second matters.
     </p>
     <div class="emergency-actions">
-      <a href="{{ url_for('emergency.emergency_finder') }}" class="btn-primary-sm">
-        <i data-lucide="navigation" class="icon-xs" aria-hidden="true"></i>
-        <span>Emergency Finder</span>
-      </a>
       <a href="{{ url_for('emergency.emergency_qr') }}" class="btn-outline-sm">
         <i data-lucide="qr-code" class="icon-xs" aria-hidden="true"></i>
         <span>Emergency QR Card</span>
@@ -75,9 +70,10 @@
     class="ec-sections"
     data-map-base="{{ url_for('map.facility_map') }}"
   ></div>
+  </main>
 {% endblock %}
 
-{% block page_scripts %}
+{% block scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
   <script>
     if (window.lucide) lucide.createIcons();

@@ -30,7 +30,7 @@
         <a href="{{ url_for('map.facility_map') }}" class="nav-link{% if active_page == 'map' %} active{% endif %}"{% if active_page == 'map' %} aria-current="page"{% endif %}>Facility Map</a>
         <a href="{{ url_for('emergency.emergency_finder') }}" class="nav-link{% if active_page == 'emergency_finder' %} active{% endif %}"{% if active_page == 'emergency_finder' %} aria-current="page"{% endif %}>Emergency Finder</a>
         <a href="{{ url_for('pages.first_aid') }}" class="nav-link{% if active_page == 'first_aid' %} active{% endif %}"{% if active_page == 'first_aid' %} aria-current="page"{% endif %}>First Aid</a>
-        <a href="{{ url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %}>Emergency</a>
+        <a href="{{ url_for('emergency.emergency_support') if session.get('user_id') else url_for('emergency.emergency_contact') }}" class="nav-link{% if active_page == 'emergency' %} active{% endif %}"{% if active_page == 'emergency' %} aria-current="page"{% endif %}>Emergency</a>
       {% endif %}
     </nav>
 

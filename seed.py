@@ -665,26 +665,26 @@ EMERGENCY_CONTACTS = [
         1,
         [
             ("National Ambulance Service", "24/7 emergency medical transport", "102", 1),
-            ("Red Cross Ambulance", "Emergency and medical transport", "4228094", 2),
-            ("Air Rescue Ambulance", "Critical air rescue and transport", "1142", 3),
+            ("Red Cross Ambulance", "Emergency and medical transport", "01-4228094", 2),
+            ("Air Rescue Ambulance", "Critical air rescue and transport", "9712082949", 3),
         ],
     ),
     (
         "Emergency & Trauma Care",
         2,
         [
-            ("Emergency Trauma Center", "Acute trauma and surgical care", "4221119", 1),
-            ("24/7 Cardiac Emergency", "Immediate cardiac care and support", "4412505", 2),
-            ("Pediatric Emergency Ward", "Specialized pediatric urgent care", "4411550", 3),
+            ("Emergency Trauma Center", "Acute trauma and surgical care", "01-5339161", 1),
+            ("24/7 Cardiac Emergency", "Immediate cardiac care and support", "01-4371322", 2),
+            ("Pediatric Emergency Ward", "Specialized pediatric urgent care", "01-4513398", 3),
         ],
     ),
     (
         "Blood & Poison Control",
         3,
         [
-            ("Central Blood Bank", "24/7 blood and plasma services", "4288485", 1),
-            ("Poison Control Helpline", "Emergency poison and toxicity support", "1166", 2),
-            ("24/7 Medical Helpline", "Instant medical advice and support", "1115", 3),
+            ("Central Blood Bank", "24/7 blood and plasma services", "01-4288485", 1),
+            ("Poison Control Helpline", "Emergency poison and toxicity support", "01-4502011", 2),
+            ("24/7 Red Cross blood & plasma services", "Blood and plasma donation support", "01-5427033", 3),
         ],
     ),
 ]
