@@ -136,6 +136,7 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('href="/hospitalprofile/7"', html)
         self.assertIn('href="/hospitalprofile/trauma/53"', html)
         self.assertNotIn("/hospitalprofile/11", html)
+        self.assertNotIn("Reset filters", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
     def test_hospitals_option_only_renders_hospitals(self, search):
@@ -217,6 +218,8 @@ class FindCareRouteTests(unittest.TestCase):
             'value="name" selected',
         ):
             self.assertIn(marker, html)
+        self.assertIn('href="/find-care?type=all"', html)
+        self.assertIn(">Reset filters</a>", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
     def test_legacy_hospital_url_defaults_to_hospitals(self, search):

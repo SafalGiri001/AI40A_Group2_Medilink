@@ -626,13 +626,18 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
     def test_location_and_directions_controls(self):
         self.assertIn("h.name ~ ' ' ~ h.address)|urlencode", self.template)
         self.assertIn('id="useLocationBtn"', self.template)
+        self.assertIn('class="location-action"', self.template)
         self.assertIn('id="finderLat"', self.template)
         self.assertIn('id="finderLng"', self.template)
+        self.assertIn('class="detail-profile-link"', self.template)
+        self.assertNotIn("Apply filters", self.template)
         for snippet in (
             "getUserLocation",
             "finderLat",
             "finderLng",
             "requestSubmit",
+            "submitFilters",
+            'event.key === "Enter"',
             "dataset.detailTarget",
             "dataset.detailId",
         ):
@@ -647,6 +652,9 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             ".finder-status-row",
             ".facility-emergency",
             ".finder-search-controls",
+            ".location-action",
+            ".detail-profile-link",
+            ".detail-actions",
             ".detail.is-active",
             "@media (max-width: 1080px)",
             "@media (max-width: 960px)",

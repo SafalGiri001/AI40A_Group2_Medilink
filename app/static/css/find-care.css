@@ -234,13 +234,68 @@
   flex: 1 1 260px;
 }
 
+.location-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-blue);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.location-action:hover {
+  color: var(--brand-blue-hover);
+}
+
+.location-action:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+.location-action:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.location-action svg {
+  width: 15px;
+  height: 15px;
+}
+
 .find-care-page .filter-controls {
   gap: 14px;
 }
 
-.find-care-page .filter-submit {
-  height: 44px;
-  padding: 0 18px;
+.find-care-page .detail-profile-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: var(--brand-blue);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.find-care-page .detail-profile-link:hover {
+  text-decoration: underline;
+}
+
+.find-care-page .detail-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.find-care-page .detail-actions > :only-child {
+  grid-column: 1 / -1;
 }
 
 .find-care-page .finder {
@@ -314,10 +369,6 @@
   .find-care-page .filter-select {
     width: 100%;
     min-width: 0;
-  }
-
-  .find-care-page .filter-submit {
-    width: 100%;
   }
 }
 

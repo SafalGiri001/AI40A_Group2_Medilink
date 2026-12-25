@@ -284,7 +284,7 @@ class EmergencyFinderRouteTests(unittest.TestCase):
             "Open 24 hours",
             "View hospital profile",
             "Get directions",
-            "View profile",
+            "Call",
             "href=\"tel:+977011234567\"",
         ):
             with self.subTest(marker=marker):
@@ -529,6 +529,9 @@ class EmergencyFinderAssetTests(unittest.TestCase):
             "finderLat",
             "finderLng",
             "requestSubmit",
+            "submitFilters",
+            'event.key === "Enter"',
+            'select, input[type="checkbox"]',
             "dataset.detailTarget",
             "dataset.detailId",
             'classList.toggle("is-active"',

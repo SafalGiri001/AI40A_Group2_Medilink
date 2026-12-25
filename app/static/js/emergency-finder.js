@@ -48,6 +48,31 @@
   const latInput = document.getElementById("finderLat");
   const lngInput = document.getElementById("finderLng");
 
+  const submitFilters = () => {
+    if (!form) return;
+    if (typeof form.requestSubmit === "function") {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  };
+
+  if (form) {
+    const searchInput = document.getElementById("finderSearchInput");
+    if (searchInput) {
+      searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submitFilters();
+        }
+      });
+    }
+
+    form
+      .querySelectorAll('select, input[type="checkbox"]')
+      .forEach((control) => control.addEventListener("change", submitFilters));
+  }
+
   if (!form || !locationBtn || !latInput || !lngInput) return;
 
   const locationLabel = locationBtn.querySelector("span");
@@ -71,11 +96,7 @@
       lngInput.value = coords.longitude.toFixed(6);
       if (locationNote) locationNote.textContent = "Distances from your location";
 
-      if (typeof form.requestSubmit === "function") {
-        form.requestSubmit();
-      } else {
-        form.submit();
-      }
+      submitFilters();
     } catch (error) {
       locationBtn.disabled = false;
       if (locationLabel) locationLabel.textContent = "Use my location";

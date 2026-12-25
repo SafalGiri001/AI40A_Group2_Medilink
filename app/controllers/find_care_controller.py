@@ -361,6 +361,14 @@ class FindCareController(BaseController):
             for key in FIND_CARE_TYPES
         ]
         reset_url = self._tab_url(selected_type, "", "", False, None, "distance", False, 0, 0)
+        has_active_filters = bool(
+            keyword
+            or selected_city
+            or open_24_7
+            or radius
+            or sort != "distance"
+            or using_user_location
+        )
         checked_at = datetime.now(NEPAL_TZ).strftime("%I:%M %p").lstrip("0")
         count = len(facilities)
         noun = preset["noun"]
@@ -393,4 +401,5 @@ class FindCareController(BaseController):
             checked_at=checked_at,
             page_action=request.path,
             reset_url=reset_url,
+            has_active_filters=has_active_filters,
         )
