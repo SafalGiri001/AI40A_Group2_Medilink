@@ -771,6 +771,14 @@ class CalendarAssetTests(unittest.TestCase):
         self.assertIn("window.MediLink.escapeHtml", self.script)
         self.assertIn("escapeHtml(event.title)", self.script)
 
+    def test_script_skips_closed_events_in_upcoming_sidebar(self):
+        self.assertIn("!isClosedStatus(event.status)", self.script)
+
+    def test_day_navigation_moves_focus_into_day_view(self):
+        self.assertIn("function focusDayView(", self.script)
+        self.assertIn("focusDayView();", self.script)
+        self.assertIn("Show all ${dayEvents.length} events on", self.script)
+
     def test_script_handles_forms_modals_and_persistence(self):
         self.assertIn("function fillForm(", self.script)
         self.assertIn("function openModal(", self.script)

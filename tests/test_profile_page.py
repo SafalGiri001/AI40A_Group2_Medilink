@@ -233,6 +233,27 @@ class ProfilePageTests(unittest.TestCase):
         user_model_class.return_value.email_exists.assert_not_called()
         user_model_class.return_value.update_profile.assert_not_called()
 
+    def test_failed_profile_update_keeps_mfa_status(self):
+        self._log_in()
+
+        response = self.client.post(
+            "/profile",
+            data={
+                "name": "Asha Rai",
+                "dob": "1998-04-12",
+                "email": "not-an-email",
+                "phone": "+977 9812345678",
+                "address": "Lalitpur",
+                "mfa_enabled": "1",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="mfa_action" value="disable"', html)
+        self.assertIn("mfa-status enabled", html)
+        self.assertIn('name="mfa_enabled" value="1"', html)
+
     def test_profile_page_includes_change_password_form(self):
         self._log_in()
         self.controller.user_model.find_by_id = lambda user_id: STORED_USER
@@ -246,6 +267,9 @@ class ProfilePageTests(unittest.TestCase):
         self.assertIn('name="newPassword"', html)
         self.assertIn('name="confirmPassword"', html)
         self.assertIn('name="csrf_token"', html)
+        self.assertEqual(html.count('id="currentPassword"'), 1)
+        self.assertIn('for="mfaCurrentPassword"', html)
+        self.assertIn('id="mfaCurrentPassword"', html)
 
     def test_change_password_requires_login(self):
         response = self.client.post(
@@ -282,6 +306,30 @@ class ProfilePageTests(unittest.TestCase):
             "Current password is incorrect.", response.get_data(as_text=True)
         )
         change_password.assert_not_called()
+
+    def test_failed_password_change_keeps_mfa_status(self):
+        self._log_in()
+        record = dict(
+            STORED_USER,
+            password=generate_password_hash("OldPass123"),
+            mfa_enabled=1,
+        )
+        self.controller.user_model.find_by_id = lambda user_id: record
+
+        response = self.client.post(
+            "/profile/password",
+            data={
+                "currentPassword": "WrongPass123",
+                "newPassword": "NewPass456",
+                "confirmPassword": "NewPass456",
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="mfa_action" value="disable"', html)
+        self.assertIn("mfa-status enabled", html)
+        self.assertIn('name="mfa_enabled" value="1"', html)
 
     def test_change_password_validates_new_password_rules(self):
         self._log_in()
