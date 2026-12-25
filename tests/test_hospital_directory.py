@@ -603,15 +603,16 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.controller)
 
-        self.assertIn("if h.category != 'pharmacy'", self.template)
+        self.assertNotIn("if h.category != 'pharmacy'", self.template)
         self.assertNotIn('category !== "pharmacy"', self.script)
         self.assertNotIn('category !== "trauma"', self.script)
 
-    def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
+    def test_profile_link_handles_hospitals_trauma_centers_and_pharmacies(self):
         self.assertIn("url_for('hospital.profile_trauma'", self.template)
         self.assertIn("url_for('hospital.profile_by_id'", self.template)
         self.assertIn("if h.is_trauma", self.template)
-        self.assertIn("if h.category != 'pharmacy'", self.template)
+        self.assertNotIn("if h.category != 'pharmacy'", self.template)
+        self.assertIn("View pharmacy profile", self.template)
         self.assertNotIn("/hospitalprofile/{{", self.template)
 
     def test_search_filters_use_shared_select_control(self):

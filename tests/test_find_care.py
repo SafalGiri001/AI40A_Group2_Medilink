@@ -142,8 +142,9 @@ class FindCareRouteTests(unittest.TestCase):
             self.assertIn(name, html)
         self.assertIn('href="/hospitalprofile/7"', html)
         self.assertIn('href="/hospitalprofile/trauma/53"', html)
-        self.assertNotIn("/hospitalprofile/11", html)
+        self.assertIn('href="/hospitalprofile/11"', html)
         self.assertIn("View profile", html)
+        self.assertIn("View pharmacy profile", html)
         self.assertNotIn("Reset filters", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
@@ -182,6 +183,20 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('href="/hospitalprofile/8"', html)
         self.assertIn("View profile", html)
         self.assertIn("View hospital profile", html)
+
+    @patch("app.controllers.find_care_controller.is_open_now", return_value=False)
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_closed_pharmacies_still_show_profile_links(self, search, _is_open_now):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?type=all")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("Closed now", html)
+        self.assertIn("Seven To Seven Pharmacy", html)
+        self.assertIn('href="/hospitalprofile/11"', html)
+        self.assertIn("View pharmacy profile", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
     def test_emergency_option_only_renders_emergency_capable_care(self, search):

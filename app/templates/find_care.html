@@ -200,16 +200,14 @@
                 <span class="facility-distance">
                   {{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}
                 </span>
-                {% if h.category != 'pharmacy' %}
-                  <a
-                    href="{% if h.is_trauma %}{{ url_for('hospital.profile_trauma', trauma_id=h.record_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.record_id) }}{% endif %}"
-                    class="text-link facility-profile-link"
-                    aria-label="View {{ h.name }} profile"
-                  >
-                    <span>View profile</span>
-                    <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
-                  </a>
-                {% endif %}
+                <a
+                  href="{% if h.is_trauma %}{{ url_for('hospital.profile_trauma', trauma_id=h.record_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.record_id) }}{% endif %}"
+                  class="text-link facility-profile-link"
+                  aria-label="View {{ h.name }} profile"
+                >
+                  <span>View profile</span>
+                  <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
+                </a>
               </div>
             </article>
           {% endfor %}
@@ -239,16 +237,20 @@
             <span class="pill">{{ 'Nearest result' if loop.first and sort == 'distance' else 'Facility details' }}</span>
             <h2>{{ h.name }}</h2>
             <p class="detail-type">{{ h.category_label }}</p>
-            {% if h.category != 'pharmacy' %}
-              <a
-                href="{% if h.is_trauma %}{{ url_for('hospital.profile_trauma', trauma_id=h.record_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.record_id) }}{% endif %}"
-                class="detail-profile-link"
-                aria-label="View {{ h.name }} profile"
-              >
-                {% if h.is_trauma %}View trauma center profile{% else %}View hospital profile{% endif %}
-                <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
-              </a>
-            {% endif %}
+            <a
+              href="{% if h.is_trauma %}{{ url_for('hospital.profile_trauma', trauma_id=h.record_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.record_id) }}{% endif %}"
+              class="detail-profile-link"
+              aria-label="View {{ h.name }} profile"
+            >
+              {% if h.is_trauma %}
+                View trauma center profile
+              {% elif h.category == 'pharmacy' %}
+                View pharmacy profile
+              {% else %}
+                View hospital profile
+              {% endif %}
+              <i data-lucide="arrow-right" class="icon-xs" aria-hidden="true"></i>
+            </a>
             <hr>
 
             <p class="label">Location</p>

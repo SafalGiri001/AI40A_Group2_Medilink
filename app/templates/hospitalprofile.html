@@ -1,10 +1,11 @@
 {% extends "portal_base.html" %}
 {% set active_page = 'hospitals' %}
 {% set is_trauma = hospital.is_trauma|default(false) %}
+{% set is_pharmacy = ((hospital.facility_type or '')|lower) == 'pharmacy' %}
 
 {% block title %}{{ hospital.name }} — MediLink{% endblock %}
 
-{% block meta_description %}{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %} for {{ hospital.name }} in {{ hospital.city }}, including departments, facilities, opening hours and emergency contact details.{% endblock %}
+{% block meta_description %}{% if is_trauma %}Trauma center profile{% elif is_pharmacy %}Pharmacy profile{% else %}Hospital profile{% endif %} for {{ hospital.name }} in {{ hospital.city }}, including {% if is_pharmacy %}location, opening hours and contact details.{% else %}departments, facilities, opening hours and emergency contact details.{% endif %}{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
@@ -21,9 +22,11 @@
   {% set hospital_photo = hospital.photo if hospital.photo is defined and hospital.photo else none %}
 
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="{{ url_for('map.hospital_search') }}">Find Hospitals</a>
+    <a href="{{ url_for('map.find_care') if is_pharmacy else url_for('map.hospital_search') }}">
+      {{ 'Find Care' if is_pharmacy else 'Find Hospitals' }}
+    </a>
     <span aria-hidden="true">/</span>
-    <span aria-current="page">{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</span>
+    <span aria-current="page">{% if is_trauma %}Trauma center profile{% elif is_pharmacy %}Pharmacy profile{% else %}Hospital profile{% endif %}</span>
   </nav>
 
   <section class="card hospital-head">
@@ -45,11 +48,11 @@
 
     <div class="head-body">
       <div class="hospital-logo" aria-hidden="true">
-        <i data-lucide="hospital"></i>
+        <i data-lucide="{{ 'pill' if is_pharmacy else 'hospital' }}"></i>
       </div>
 
       <div class="head-copy">
-        <p class="eyebrow">{% if is_trauma %}Trauma center profile{% else %}Hospital profile{% endif %}</p>
+        <p class="eyebrow">{% if is_trauma %}Trauma center profile{% elif is_pharmacy %}Pharmacy profile{% else %}Hospital profile{% endif %}</p>
         <h1>{{ hospital.name }}</h1>
         <p class="overview">{{ hospital.overview or hospital.specialty or "Overview not available yet." }}</p>
 
@@ -76,14 +79,14 @@
       </div>
 
       <div class="head-actions">
-        <a href="{{ url_for('map.hospital_search') }}" class="btn-call">
+        <a href="{{ url_for('map.find_care') if is_pharmacy else url_for('map.hospital_search') }}" class="btn-call">
           <i data-lucide="search" aria-hidden="true"></i>
-          Find hospitals
+          {{ 'Find care' if is_pharmacy else 'Find hospitals' }}
         </a>
         {% if hospital.phone %}
           <a href="tel:{{ phone_href }}" class="btn-call">
             <i data-lucide="phone" aria-hidden="true"></i>
-            Call reception
+            {{ 'Call pharmacy' if is_pharmacy else 'Call reception' }}
           </a>
         {% endif %}
       </div>
@@ -121,7 +124,7 @@
         </section>
       {% elif hospital.specialty or hospital.services or hospital.tags %}
         <section class="card section-card">
-          <h2>Services &amp; specialties</h2>
+          <h2>{{ 'Pharmacy services' if is_pharmacy else 'Services & specialties' }}</h2>
           {% if hospital.specialty %}
             <p class="section-sub">{{ hospital.specialty }}</p>
           {% endif %}
@@ -138,21 +141,33 @@
         </section>
       {% else %}
         <section class="card section-card">
-          <h2>Departments &amp; specialties</h2>
+          <h2>{{ 'Pharmacy services' if is_pharmacy else 'Departments & specialties' }}</h2>
           <p class="section-sub">
-            Find the right department and see its associated doctors.
+            {% if is_pharmacy %}
+              Products and services offered by this pharmacy.
+            {% else %}
+              Find the right department and see its associated doctors.
+            {% endif %}
           </p>
           <p class="empty-note">
-            Department details are not listed for this hospital yet.
+            {% if is_pharmacy %}
+              Service details are not listed for this pharmacy yet.
+            {% else %}
+              Department details are not listed for this hospital yet.
+            {% endif %}
           </p>
         </section>
       {% endif %}
 
       {% if facilities or not (hospital.specialty or hospital.services or hospital.tags) %}
         <section class="card section-card">
-          <h2>Hospital facilities</h2>
+          <h2>{{ 'Pharmacy details' if is_pharmacy else 'Hospital facilities' }}</h2>
           <p class="section-sub">
-            On-site services and amenities for patients and visitors.
+            {% if is_pharmacy %}
+              Additional information about this pharmacy.
+            {% else %}
+              On-site services and amenities for patients and visitors.
+            {% endif %}
           </p>
 
           {% if facilities %}
@@ -166,7 +181,11 @@
             </ul>
           {% else %}
             <p class="empty-note">
-              Facility details are not listed for this hospital yet.
+              {% if is_pharmacy %}
+                Additional details are not listed for this pharmacy yet.
+              {% else %}
+                Facility details are not listed for this hospital yet.
+              {% endif %}
             </p>
           {% endif %}
         </section>
@@ -183,7 +202,7 @@
             <dd>{{ hospital.address or "Not listed" }}</dd>
           </div>
           <div>
-            <dt>Main reception</dt>
+            <dt>{{ 'Phone' if is_pharmacy else 'Main reception' }}</dt>
             <dd>
               {% if hospital.phone %}
                 <a class="phone-link" href="tel:{{ phone_href }}">{{ hospital.phone }}</a>
@@ -212,12 +231,12 @@
           {% if hospital.phone %}
             <a href="tel:{{ phone_href }}" class="btn-call">
               <i data-lucide="phone" aria-hidden="true"></i>
-              Call reception
+              {{ 'Call pharmacy' if is_pharmacy else 'Call reception' }}
             </a>
           {% endif %}
-          <a href="{{ url_for('map.hospital_search') }}" class="btn-call">
+          <a href="{{ url_for('map.find_care') if is_pharmacy else url_for('map.hospital_search') }}" class="btn-call">
             <i data-lucide="search" aria-hidden="true"></i>
-            Browse hospital directory
+            {{ 'Browse care directory' if is_pharmacy else 'Browse hospital directory' }}
           </a>
         </div>
         <p class="disclaimer">Confirm availability and directions before traveling.</p>
@@ -231,6 +250,11 @@
             <div>
               <dt>Emergency department</dt>
               <dd>{{ hospital.er_hours or hospital.hours_badge or "Not listed" }}</dd>
+            </div>
+          {% elif is_pharmacy %}
+            <div>
+              <dt>Pharmacy hours</dt>
+              <dd>{{ hospital.hours_badge or hospital.opd_hours or "Not listed" }}</dd>
             </div>
           {% else %}
             <div>
@@ -282,7 +306,7 @@
           {% if review_count|default(0) %}
             Rated {{ '%.1f'|format(review_average|default(0)) }} out of 5 from {{ review_count }} review{{ '' if review_count == 1 else 's' }}.
           {% else %}
-            Share your experience at this hospital.
+            Share your experience at this {{ 'pharmacy' if is_pharmacy else 'hospital' }}.
           {% endif %}
         </p>
       </div>
@@ -335,7 +359,7 @@
             maxlength="1000"
             required
             aria-label="Your review"
-            placeholder="Share your experience at this hospital..."
+            placeholder="Share your experience at this {{ 'pharmacy' if is_pharmacy else 'hospital' }}..."
           >{{ own_review.comment if own_review else '' }}</textarea>
           <div class="review-form-actions">
             <button type="submit" class="review-submit-btn" id="hospitalSubmitReviewBtn">
@@ -352,7 +376,7 @@
         </form>
       </div>
       <p class="review-own-note" id="hospitalReviewOwnNote"{% if not own_review %} hidden{% endif %}>
-        You have already reviewed this hospital. Click your review to edit or delete it.
+        You have already reviewed this {{ 'pharmacy' if is_pharmacy else 'hospital' }}. Click your review to edit or delete it.
       </p>
       <div id="hospitalReviewStatus" class="review-status" role="status" aria-live="polite" hidden></div>
     {% else %}
@@ -369,6 +393,7 @@
     window.INITIAL_HOSPITAL_REVIEWS = {{ (reviews|default([])) | tojson }};
     window.HOSPITAL_REVIEW_SUMMARY = {{ {"rating_average": review_average|default(0), "review_count": review_count|default(0)} | tojson }};
     window.HOSPITAL_REVIEW_LOGGED_IN = {{ 'true' if session.get('user_id') else 'false' }};
+    window.HOSPITAL_FACILITY_LABEL = {{ ('pharmacy' if is_pharmacy else 'hospital') | tojson }};
     window.CSRF_TOKEN = {{ csrf_token() | tojson }};
   </script>
   <script src="{{ url_for('static', filename='js/hospital-reviews.js') }}"></script>
