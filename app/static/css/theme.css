@@ -2007,61 +2007,6 @@ html[data-theme="dark"] .slider-dot[aria-current="true"] {
   background-color: var(--brand-blue);
 }
 
-/* Maps */
-
-html[data-theme="dark"] .map-canvas {
-  background: #101214;
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.9);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-control-zoom a {
-  border-color: var(--border-color);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-control-zoom a:hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-bar {
-  border-color: var(--border-color);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-control-attribution {
-  background: rgba(21, 23, 26, 0.86);
-  color: var(--text-muted);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-control-attribution a {
-  color: var(--brand-blue-hover);
-}
-
-html[data-theme="dark"] .map-canvas .leaflet-popup-content-wrapper,
-html[data-theme="dark"] .map-canvas .leaflet-popup-tip {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
-}
-
-html[data-theme="dark"] .toggle-track {
-  background: var(--border-input);
-}
-
-html[data-theme="dark"] .toggle-track::after {
-  background: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-}
-
-html[data-theme="dark"] .proximity-toggle input:checked + .toggle-track {
-  background: var(--brand-blue);
-}
-
 @media print {
   html[data-theme="dark"] .qr-card,
   html[data-theme="dark"] .qr-code-frame {
