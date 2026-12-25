@@ -103,17 +103,20 @@ class FindCareRouteTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn('id="finderFilterForm"', html)
         self.assertIn('action="/find-care"', html)
+        self.assertIn('id="careTypePicker"', html)
+        self.assertIn('class="care-picker"', html)
         self.assertIn('name="type" value="all"', html)
         for label in ("All", "Find Hospital", "Emergency Finder", "Trauma Center"):
-            self.assertIn(f'<span class="find-care-tab-label">{label}</span>', html)
-        self.assertLess(html.index('id="finderLive"'), html.index('class="find-care-tabs"'))
-        self.assertLess(
-            html.index('class="card emergency-alert"'),
-            html.index('class="find-care-tabs"'),
-        )
+            self.assertIn(f'<span class="care-picker-option-label">{label}</span>', html)
+        self.assertLess(html.index('id="finderLive"'), html.index('class="page-header"'))
+        self.assertLess(html.index('id="finderLive"'), html.index('id="finderFilterForm"'))
+        self.assertNotIn('class="card emergency-alert"', html)
+        self.assertNotIn("Emergency contacts", html)
+        self.assertNotIn('name="radius"', html)
+        self.assertNotIn("Search radius", html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="all"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="all"',
         )
         self.assertIn(
             'data-care-type="all"', html
@@ -136,6 +139,7 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('href="/hospitalprofile/7"', html)
         self.assertIn('href="/hospitalprofile/trauma/53"', html)
         self.assertNotIn("/hospitalprofile/11", html)
+        self.assertIn("View profile", html)
         self.assertNotIn("Reset filters", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
@@ -149,7 +153,7 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('name="type" value="hospital"', html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="hospital"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="hospital"',
         )
         self.assertIn("2 hospitals", html)
         self.assertIn("Om Hospital", html)
@@ -170,7 +174,7 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('name="type" value="emergency"', html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="emergency"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="emergency"',
         )
         self.assertIn("2 emergency facilities", html)
         self.assertIn("Om Hospital", html)
@@ -189,7 +193,7 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn('name="type" value="trauma"', html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="trauma"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="trauma"',
         )
         self.assertIn("1 trauma center", html)
         self.assertIn("Bir Trauma Unit", html)
@@ -261,7 +265,7 @@ class FindCareRouteTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="trauma"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="trauma"',
         )
         self.assertIn("1 trauma center", html)
 
@@ -275,12 +279,12 @@ class FindCareRouteTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*data-care-type="all"',
+            r'class="care-picker-option is-active"[^>]*data-care-type="all"',
         )
         self.assertIn("4 facilities", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
-    def test_location_radius_and_sort_filters_are_applied(self, search):
+    def test_location_and_sort_filters_are_applied(self, search):
         search.return_value = [
             _facility_row(
                 7,
@@ -299,18 +303,20 @@ class FindCareRouteTests(unittest.TestCase):
         ]
 
         response = self.client.get(
-            "/find-care?type=hospital&lat=27.7&lng=85.3&radius=5&sort=name"
+            "/find-care?type=hospital&lat=27.7&lng=85.3&sort=name"
         )
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
         self.assertIn('name="lat" id="finderLat" value="27.7"', html)
         self.assertIn('name="lng" id="finderLng" value="85.3"', html)
+        self.assertNotIn('name="radius"', html)
         self.assertIn("Distances from your location", html)
         self.assertIn("Sorted by name (A–Z)", html)
-        self.assertIn("1 hospital", html)
+        self.assertIn("2 hospitals", html)
         self.assertIn("Near Hospital", html)
-        self.assertNotIn("Far Hospital", html)
+        self.assertIn("Far Hospital", html)
+        self.assertLess(html.index("Far Hospital"), html.index("Near Hospital"))
 
 
 if __name__ == "__main__":

@@ -1014,16 +1014,6 @@ html[data-theme="dark"] .cover {
 
 /* Emergency finder */
 
-html[data-theme="dark"] .emergency-alert {
-  border-color: var(--danger-border);
-  background-color: var(--emergency-bg);
-  color: var(--danger-red-hover);
-}
-
-html[data-theme="dark"] .emergency-alert .text-link {
-  color: var(--danger-red-hover);
-}
-
 html[data-theme="dark"] .facility:hover {
   border-color: var(--border-strong);
 }

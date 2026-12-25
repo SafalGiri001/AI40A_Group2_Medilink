@@ -39,7 +39,7 @@ class EmergencyFinderFlowTests(unittest.TestCase):
         self.client = self.app.test_client()
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
-    def test_finder_applies_radius_sort_and_user_location(self, search):
+    def test_finder_applies_sort_and_user_location(self, search):
         search.return_value = [
             _row(11, "Alka Hospital"),
             _row(
@@ -50,7 +50,7 @@ class EmergencyFinderFlowTests(unittest.TestCase):
             ),
         ]
         response = self.client.get(
-            "/emergencyfinder?lat=27.7172&lng=85.3240&radius=5&sort=name"
+            "/emergencyfinder?lat=27.7172&lng=85.3240&sort=name"
         )
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
@@ -59,7 +59,8 @@ class EmergencyFinderFlowTests(unittest.TestCase):
         self.assertIn('name="lng" id="finderLng" value="85.324"', html)
         self.assertIn("Sorted by name (A\u2013Z)", html)
         self.assertIn("Alka Hospital", html)
-        self.assertNotIn("Far Hospital", html)
+        self.assertIn("Far Hospital", html)
+        self.assertLess(html.index("Alka Hospital"), html.index("Far Hospital"))
         search.assert_called_once_with(q="", city="", open24=False)
 
         search.reset_mock()
@@ -127,14 +128,14 @@ class EmergencyFinderFlowTests(unittest.TestCase):
         ]
 
         response = self.client.get(
-            "/emergencyfinder?lat=999&lng=abc&radius=5"
+            "/emergencyfinder?lat=999&lng=abc"
         )
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
         self.assertIn("Location: Kathmandu area", html)
         self.assertIn("Nearby Hospital", html)
-        self.assertNotIn("Far Hospital", html)
+        self.assertIn("Far Hospital", html)
         self.assertIn('name="lat" id="finderLat" value=""', html)
         self.assertIn('name="lng" id="finderLng" value=""', html)
 

@@ -43,6 +43,7 @@
   }
 
   const form = document.getElementById("finderFilterForm");
+  const carePicker = document.getElementById("careTypePicker");
   const locationBtn = document.getElementById("useLocationBtn");
   const locationNote = document.getElementById("finderLocationNote");
   const latInput = document.getElementById("finderLat");
@@ -71,6 +72,21 @@
     form
       .querySelectorAll('select, input[type="checkbox"]')
       .forEach((control) => control.addEventListener("change", submitFilters));
+  }
+
+  if (carePicker) {
+    document.addEventListener("click", (event) => {
+      if (carePicker.open && !carePicker.contains(event.target)) {
+        carePicker.open = false;
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && carePicker.open) {
+        carePicker.open = false;
+        carePicker.querySelector("summary")?.focus();
+      }
+    });
   }
 
   if (!form || !locationBtn || !latInput || !lngInput) return;

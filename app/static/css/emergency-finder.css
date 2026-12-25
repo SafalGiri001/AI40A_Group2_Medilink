@@ -57,35 +57,6 @@
   white-space: nowrap;
 }
 
-.emergency-alert {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 13px 18px;
-  border-color: #f5c2c0;
-  background-color: #fdf1ef;
-  color: #8c231e;
-  font-size: 0.84rem;
-  line-height: 1.45;
-}
-
-.emergency-alert p {
-  flex: 1 1 280px;
-  margin: 0;
-}
-
-.emergency-alert-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.emergency-alert .text-link {
-  color: #8c231e;
-  text-decoration: underline;
-}
-
 .finder-filters {
   padding: 16px 18px;
 }

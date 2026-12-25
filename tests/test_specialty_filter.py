@@ -192,7 +192,7 @@ class HospitalDirectorySpecialtySearchTests(unittest.TestCase):
         html = response.get_data(as_text=True)
         self.assertIn("No facilities found", html)
         self.assertIn(
-            "No facilities match the selected filters. Try a different search or widen the search radius.",
+            "No facilities match the selected filters. Try a different search or adjust the filters.",
             html,
         )
 

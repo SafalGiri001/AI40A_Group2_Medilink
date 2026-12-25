@@ -197,6 +197,7 @@ class FindCareController(BaseController):
         token = identifier or f"{category}-{cls._record_id(row)}"
         return {
             **row,
+            "id": identifier or token,
             "category": category,
             "is_trauma": is_trauma,
             "is_emergency": is_emergency,
@@ -220,7 +221,6 @@ class FindCareController(BaseController):
         keyword,
         city,
         open_24_7,
-        radius,
         sort,
         using_user_location,
         latitude,
@@ -233,8 +233,6 @@ class FindCareController(BaseController):
             params.append(("city", city))
         if open_24_7:
             params.append(("open_24_7", "1"))
-        if radius:
-            params.append(("radius", radius))
         if sort and sort != "distance":
             params.append(("sort", sort))
         if using_user_location:
@@ -269,9 +267,6 @@ class FindCareController(BaseController):
             "on",
         )
 
-        radius = request.args.get("radius", type=int)
-        if radius not in (None, 5, 10, 20):
-            radius = None
         sort = request.args.get("sort", "distance")
         if sort not in ("distance", "name"):
             sort = "distance"
@@ -308,8 +303,6 @@ class FindCareController(BaseController):
                 )
             except (TypeError, ValueError):
                 distance_km = 0.0
-            if radius is not None and distance_km > radius:
-                continue
             candidates.append((row, distance_km))
 
         counts = {
@@ -342,7 +335,6 @@ class FindCareController(BaseController):
             keyword,
             selected_city,
             open_24_7,
-            radius,
             sort,
             using_user_location,
             latitude,
@@ -360,12 +352,14 @@ class FindCareController(BaseController):
             }
             for key in FIND_CARE_TYPES
         ]
-        reset_url = self._tab_url(selected_type, "", "", False, None, "distance", False, 0, 0)
+        selected_care_type = next(
+            option for option in care_types if option["active"]
+        )
+        reset_url = self._tab_url(selected_type, "", "", False, "distance", False, 0, 0)
         has_active_filters = bool(
             keyword
             or selected_city
             or open_24_7
-            or radius
             or sort != "distance"
             or using_user_location
         )
@@ -387,11 +381,11 @@ class FindCareController(BaseController):
             result_noun=result_noun,
             facilities=facilities,
             care_types=care_types,
+            selected_care_type=selected_care_type,
             cities=CITIES,
             keyword=keyword,
             selected_city=selected_city,
             open_24_7=open_24_7,
-            radius=radius,
             sort=sort,
             using_user_location=using_user_location,
             latitude=latitude,

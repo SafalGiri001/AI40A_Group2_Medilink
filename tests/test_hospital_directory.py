@@ -525,7 +525,8 @@ class HospitalDirectoryPageTests(unittest.TestCase):
             'value="om"',
             'value="Kathmandu" selected',
             'name="open_24_7" value="1" checked',
-            'class="find-care-tabs"',
+            'class="care-picker"',
+            'id="careTypePicker"',
             'data-care-type="hospital"',
             'class="page-header"',
             'class="filter-select select-control"',
@@ -573,13 +574,14 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             'id="finderSearchInput"',
             'id="finderCitySelect"',
             'id="finderOpen24Checkbox"',
-            'class="find-care-tabs"',
+            'class="care-picker"',
             'id="list-title"',
             'class="detail-wrap"',
             'data-detail-id=',
             'class="btn-directions"',
             'href="tel:',
-            "google.com/maps/search/?api=1&query=",
+            "directions=1",
+            "View profile",
             "Reset filters",
             "No {{ result_noun }} found",
         ):
@@ -617,19 +619,22 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             'class="filter-select select-control" name="city"', self.template
         )
         self.assertIn(
-            'class="filter-select select-control" name="radius"', self.template
-        )
-        self.assertIn(
             'class="filter-select select-control" name="sort"', self.template
         )
+        self.assertIn('id="careTypePicker"', self.template)
+        self.assertNotIn('name="radius"', self.template)
 
     def test_location_and_directions_controls(self):
-        self.assertIn("h.name ~ ' ' ~ h.address)|urlencode", self.template)
+        self.assertIn(
+            "url_for('map.facility_map', facility=h.id, directions=1)",
+            self.template,
+        )
         self.assertIn('id="useLocationBtn"', self.template)
         self.assertIn('class="location-action"', self.template)
         self.assertIn('id="finderLat"', self.template)
         self.assertIn('id="finderLng"', self.template)
         self.assertIn('class="detail-profile-link"', self.template)
+        self.assertIn("facility-profile-link", self.template)
         self.assertNotIn("Apply filters", self.template)
         for snippet in (
             "getUserLocation",
@@ -640,18 +645,20 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             'event.key === "Enter"',
             "dataset.detailTarget",
             "dataset.detailId",
+            "careTypePicker",
+            'event.key === "Escape"',
         ):
             with self.subTest(script=snippet):
                 self.assertIn(snippet, self.script)
 
     def test_styles_include_directory_layout_and_responsive_rules(self):
         for marker in (
-            ".find-care-tabs",
-            ".find-care-tab-icon",
-            ".find-care-tab-hint",
-            ".finder-status-row",
+            ".care-picker",
+            ".care-picker-menu",
+            ".finder-toolbar",
+            ".finder-live-top",
             ".facility-emergency",
-            ".finder-search-controls",
+            ".facility-profile-link",
             ".location-action",
             ".detail-profile-link",
             ".detail-actions",
