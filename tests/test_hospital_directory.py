@@ -485,6 +485,7 @@ class HospitalDirectoryPageTests(unittest.TestCase):
                 "phone": "+977-01-4566178",
                 "hours_text": "Open 24 hours",
                 "open_24_7": True,
+                "emergency_available": 1,
                 "lat": 27.7175,
                 "lng": 85.3455,
             }
@@ -497,33 +498,54 @@ class HospitalDirectoryPageTests(unittest.TestCase):
             "/hospitalsearch",
             query_string={
                 "keyword": "om",
-                "category": "pharmacy",
                 "city": "Kathmandu",
                 "open_24_7": "1",
             },
         )
 
         self.assertEqual(response.status_code, 200)
-        self.model.search_hospitals.assert_called_once_with()
+        self.model.search_hospitals.assert_called_once_with(
+            q="om", city="Kathmandu", open24=True
+        )
         html = response.get_data(as_text=True)
-        self.assertIn('class="portal-shell"', html)
-        self.assertIn('id="portalMenu"', html)
-        self.assertIn("js/portal-menu.js", html)
-        self.assertIn("js/hospitalsearch.js", html)
-        self.assertIn("css/portal.css", html)
-        self.assertIn("css/hospitalsearch.css", html)
-        self.assertIn('id="mlSearchForm"', html)
-        self.assertIn('action="/hospitalsearch"', html)
-        self.assertIn('value="om"', html)
-        self.assertIn('value="pharmacy" selected', html)
-        self.assertIn('value="Kathmandu" selected', html)
-        self.assertIn('name="open_24_7" value="1" checked', html)
-        self.assertIn('id="mlHospitals"', html)
-        self.assertIn("Om Hospital", html)
-        self.assertIn("Research Centre", html)
-        self.assertIn('data-profile-base="/hospitalprofile/"', html)
-        self.assertIn('class="page-header"', html)
-        self.assertIn('class="field select-control"', html)
+        for marker in (
+            'class="portal-shell"',
+            'id="portalMenu"',
+            "js/portal-menu.js",
+            "js/emergency-finder.js",
+            "css/portal.css",
+            "css/find-care.css",
+            "css/emergency-finder.css",
+            'id="finderFilterForm"',
+            'action="/hospitalsearch"',
+            'name="type" value="hospital"',
+            'id="finderSearchInput"',
+            'id="finderCitySelect"',
+            'id="finderOpen24Checkbox"',
+            'value="om"',
+            'value="Kathmandu" selected',
+            'name="open_24_7" value="1" checked',
+            'class="care-picker"',
+            'id="careTypePicker"',
+            'data-care-type="hospital"',
+            'class="page-header"',
+            'class="filter-select select-control"',
+            "Om Hospital",
+            "Research Centre",
+            'href="/hospitalprofile/7"',
+            "View hospital profile",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, html)
+
+        for removed in (
+            "js/hospitalsearch.js",
+            "css/hospitalsearch.css",
+            'id="mlHospitals"',
+            'id="mlSearchForm"',
+        ):
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, html)
 
     def test_standalone_route_is_part_of_map_blueprint(self):
         rules = {rule.rule: rule.endpoint for rule in self.app.url_map.iter_rules()}
@@ -533,83 +555,148 @@ class HospitalDirectoryPageTests(unittest.TestCase):
 class HospitalDirectoryAssetTests(unittest.TestCase):
     def setUp(self):
         self.template = (
-            ROOT / "app" / "templates" / "hospitalsearch.html"
+            ROOT / "app" / "templates" / "find_care.html"
+        ).read_text(encoding="utf-8")
+        self.controller = (
+            ROOT / "app" / "controllers" / "find_care_controller.py"
         ).read_text(encoding="utf-8")
         self.script = (
-            ROOT / "app" / "static" / "js" / "hospitalsearch.js"
+            ROOT / "app" / "static" / "js" / "emergency-finder.js"
         ).read_text(encoding="utf-8")
-        self.styles = (
-            ROOT / "app" / "static" / "css" / "hospitalsearch.css"
-        ).read_text(encoding="utf-8")
+        self.styles = "\n".join(
+            (ROOT / "app" / "static" / "css" / name).read_text(encoding="utf-8")
+            for name in ("find-care.css", "emergency-finder.css")
+        )
 
     def test_template_has_search_filters_detail_and_actions(self):
         for marker in (
-            'id="mlSearchInput"',
-            'id="mlCategorySelect"',
-            'id="mlCitySelect"',
-            'id="mlOpen24Checkbox"',
-            'id="mlDirectoryList"',
-            'id="mlDetailName"',
-            'id="mlDetailPhone"',
-            'id="mlDetailHours"',
-            'id="mlCallBtn"',
-            'id="mlDirectionsLink"',
-            'id="mlProfileLink"',
+            'id="finderFilterForm"',
+            'id="finderSearchInput"',
+            'id="finderCitySelect"',
+            'id="finderOpen24Checkbox"',
+            'class="care-picker"',
+            'id="list-title"',
+            'class="detail-wrap"',
+            'data-detail-id=',
+            'class="btn-directions"',
+            'href="tel:',
+            "directions=1",
+            "View profile",
+            "Reset filters",
+            "No {{ result_noun }} found",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.template)
 
-    def test_script_keeps_pharmacies_and_trauma_centers(self):
+    def test_finder_categories_are_strict_and_keep_pharmacies_in_all(self):
+        for token in (
+            "FIND_CARE_TYPES = (\"all\", \"hospital\", \"emergency\", \"trauma\")",
+            'def _is_trauma(row):',
+            'def _is_hospital(row):',
+            'def _is_emergency(cls, row):',
+            'def _matches_type(cls, row, finder_type):',
+            "if finder_type == \"hospital\":",
+            "if finder_type == \"emergency\":",
+            "if finder_type == \"trauma\":",
+            "return True",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.controller)
+
+        self.assertIn("if h.category != 'pharmacy'", self.template)
         self.assertNotIn('category !== "pharmacy"', self.script)
         self.assertNotIn('category !== "trauma"', self.script)
-        self.assertIn("row.open_24_7", self.script)
-        self.assertIn("row.emergency_24_7", self.script)
-        self.assertIn("h.tags.includes(selectedCategory)", self.script)
 
     def test_profile_link_handles_hospitals_and_trauma_centers_only(self):
-        self.assertIn(r"^hospital-(\d+)$", self.script)
-        self.assertIn(r"^trauma-(\d+)$", self.script)
-        self.assertIn("trauma/${traumaMatch[1]}", self.script)
-        self.assertIn('toLowerCase() === "pharmacy"', self.script)
-        self.assertIn("View Trauma Center Profile", self.script)
-        self.assertNotIn("/hospitalprofile/${encodeURIComponent(h.id)}", self.script)
-        self.assertIn("profileLink.classList.add", self.script)
+        self.assertIn("url_for('hospital.profile_trauma'", self.template)
+        self.assertIn("url_for('hospital.profile_by_id'", self.template)
+        self.assertIn("if h.is_trauma", self.template)
+        self.assertIn("if h.category != 'pharmacy'", self.template)
+        self.assertNotIn("/hospitalprofile/{{", self.template)
 
     def test_search_filters_use_shared_select_control(self):
         self.assertIn(
-            'id="mlCategorySelect" name="category" class="field select-control"',
-            self.template,
+            'class="filter-select select-control" name="city"', self.template
         )
         self.assertIn(
-            'id="mlCitySelect" name="city" class="field select-control"',
+            'class="filter-select select-control" name="sort"', self.template
+        )
+        self.assertIn('id="careTypePicker"', self.template)
+        self.assertNotIn('name="radius"', self.template)
+
+    def test_location_and_directions_controls(self):
+        self.assertIn(
+            "url_for('map.facility_map', facility=h.id, directions=1)",
             self.template,
         )
-
-    def test_directions_link_sends_coordinates_and_facility_name(self):
-        self.assertIn('params.set("lat"', self.script)
-        self.assertIn('params.set("lng"', self.script)
-        self.assertIn('params.set("q"', self.script)
+        self.assertIn('id="useLocationBtn"', self.template)
+        self.assertIn('class="location-action"', self.template)
+        self.assertIn('id="finderLat"', self.template)
+        self.assertIn('id="finderLng"', self.template)
+        self.assertIn('class="detail-profile-link"', self.template)
+        self.assertIn("facility-profile-link", self.template)
+        self.assertNotIn("Apply filters", self.template)
+        for snippet in (
+            "getUserLocation",
+            "finderLat",
+            "finderLng",
+            "requestSubmit",
+            "submitFilters",
+            'event.key === "Enter"',
+            "dataset.detailTarget",
+            "dataset.detailId",
+            "careTypePicker",
+            'event.key === "Escape"',
+        ):
+            with self.subTest(script=snippet):
+                self.assertIn(snippet, self.script)
 
     def test_styles_include_directory_layout_and_responsive_rules(self):
         for marker in (
-            ".search-bar",
-            ".map-layout",
-            ".facility-grid",
-            ".facility-item",
-            ".detail-card",
-            ".badge-pharmacy",
+            ".care-picker",
+            ".care-picker-menu",
+            ".finder-toolbar",
+            ".finder-live-top",
+            ".facility-emergency",
+            ".facility-profile-link",
+            ".location-action",
+            ".detail-profile-link",
+            ".detail-actions",
+            ".detail.is-active",
+            "@media (max-width: 1080px)",
             "@media (max-width: 960px)",
+            "@media (max-width: 720px)",
+            "@media (max-width: 640px)",
             "prefers-reduced-motion: reduce",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, self.styles)
+
+    def test_removed_directory_assets_are_not_referenced(self):
+        for token in (
+            "hospitalsearch.js",
+            "hospitalsearch.css",
+            "find_care_hospitals.html",
+            "find_care_nearby.html",
+            "mlHospitals",
+        ):
+            with self.subTest(token=token):
+                self.assertNotIn(token, self.template)
+                self.assertNotIn(token, self.controller)
+        self.assertFalse(
+            (ROOT / "app" / "static" / "js" / "hospitalsearch.js").exists()
+        )
+        self.assertFalse(
+            (ROOT / "app" / "static" / "css" / "hospitalsearch.css").exists()
+        )
 
     def test_homepage_find_hospitals_links_to_directory(self):
         homepage = (
             ROOT / "app" / "templates" / "homepage.html"
         ).read_text(encoding="utf-8")
 
-        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 2)
+        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 1)
+        self.assertEqual(homepage.count("url_for('map.find_care')"), 1)
         self.assertNotIn("url_for('map.facility_map')", homepage)
 
 

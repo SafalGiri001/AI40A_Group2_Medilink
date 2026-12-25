@@ -4,6 +4,26 @@ from unittest.mock import patch
 from tests.map_emergency_helpers import ROOT, create_map_emergency_app
 
 
+def _row(identifier, name, category, label, *, address="Kathmandu"):
+    return {
+        "id": identifier,
+        "name": name,
+        "category": category,
+        "category_label": label,
+        "specialty": "Emergency care",
+        "services_summary": "Emergency",
+        "city": "Kathmandu",
+        "address": address,
+        "phone": "+977-01-1234567",
+        "hours_text": "Open 24 hours",
+        "open_24_7": True,
+        "emergency_available": 1,
+        "emergency_available_flag": True,
+        "lat": 27.7172,
+        "lng": 85.3240,
+    }
+
+
 class TraumaCenterFinderFlowTests(unittest.TestCase):
     def setUp(self):
         self.app = create_map_emergency_app()
@@ -47,42 +67,96 @@ class HospitalDirectoryTraumaTests(unittest.TestCase):
         self.app = create_map_emergency_app()
         self.client = self.app.test_client()
 
-    @patch("app.controllers.map_controller.FacilityModel.search_hospitals")
-    def test_hospital_search_embeds_trauma_rows_for_the_directory(self, search):
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_hospital_search_only_renders_hospital_rows(self, search):
         search.return_value = [
-            {
-                "id": "trauma-19",
-                "name": "Alka Hospital",
-                "category": "trauma",
-                "category_label": "Trauma Center",
-                "city": "Lalitpur",
-                "address": "Jawalakhel, Lalitpur",
-                "lat": 27.674594,
-                "lng": 85.315102,
-            }
+            _row(
+                "hospital-7",
+                "Om Hospital",
+                "specialty",
+                "Specialty Hospital",
+                address="Chabahil, Kathmandu",
+            ),
+            _row(
+                "trauma-19",
+                "Alka Hospital Trauma Unit",
+                "trauma",
+                "Trauma Center",
+                address="Jawalakhel, Lalitpur",
+            ),
         ]
+
         response = self.client.get("/hospitalsearch")
+
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn('id="mlHospitals"', html)
-        self.assertIn('"id": "trauma-19"', html)
-        self.assertIn('value="trauma"', html)
-        self.assertIn('id="mlProfileLink"', html)
+        self.assertIn('action="/hospitalsearch"', html)
+        self.assertIn('name="type" value="hospital"', html)
+        self.assertIn("Om Hospital", html)
+        self.assertIn('href="/hospitalprofile/7"', html)
+        self.assertIn("View hospital profile", html)
+        self.assertNotIn("Alka Hospital Trauma Unit", html)
+        self.assertNotIn("/hospitalprofile/trauma/19", html)
 
-    def test_hospital_search_script_builds_hospital_and_trauma_profile_links(self):
-        script = (
-            ROOT / "app" / "static" / "js" / "hospitalsearch.js"
-        ).read_text(encoding="utf-8")
-        for snippet in (
-            "function profileHref(h)",
-            r"^hospital-(\d+)$",
-            r"^trauma-(\d+)$",
-            "`${base}${hospitalMatch[1]}`",
-            "`${base}trauma/${traumaMatch[1]}`",
-            "return traumaMatch ?",
-            'profileLink.classList.remove("is-hidden")',
-        ):
-            self.assertIn(snippet, script)
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_trauma_finder_only_renders_trauma_centers_and_links_profiles(self, search):
+        search.return_value = [
+            _row(
+                "hospital-7",
+                "Om Hospital",
+                "specialty",
+                "Specialty Hospital",
+                address="Chabahil, Kathmandu",
+            ),
+            _row(
+                "trauma-19",
+                "Alka Hospital Trauma Unit",
+                "trauma",
+                "Trauma Center",
+                address="Jawalakhel, Lalitpur",
+            ),
+        ]
+
+        response = self.client.get("/find-care?type=trauma")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="type" value="trauma"', html)
+        self.assertIn("1 trauma center", html)
+        self.assertIn("Alka Hospital Trauma Unit", html)
+        self.assertIn('id="facility-trauma-19"', html)
+        self.assertIn('id="detail-trauma-19"', html)
+        self.assertIn('href="/hospitalprofile/trauma/19"', html)
+        self.assertIn("View trauma center profile", html)
+        self.assertNotIn("Om Hospital", html)
+        self.assertNotIn("/hospitalprofile/7", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_all_mode_links_hospital_and_trauma_profiles(self, search):
+        search.return_value = [
+            _row(
+                "hospital-7",
+                "Om Hospital",
+                "specialty",
+                "Specialty Hospital",
+                address="Chabahil, Kathmandu",
+            ),
+            _row(
+                "trauma-19",
+                "Alka Hospital Trauma Unit",
+                "trauma",
+                "Trauma Center",
+                address="Jawalakhel, Lalitpur",
+            ),
+        ]
+
+        response = self.client.get("/find-care")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("2 facilities", html)
+        self.assertIn('href="/hospitalprofile/7"', html)
+        self.assertIn('href="/hospitalprofile/trauma/19"', html)
 
 
 if __name__ == "__main__":

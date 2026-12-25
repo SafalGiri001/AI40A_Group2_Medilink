@@ -1,6 +1,8 @@
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from app.models.facility_model import FacilityModel
+from tests.map_emergency_helpers import create_map_emergency_app
 from tests.profile_specialty_helpers import (
     ROOT,
     doctor_row,
@@ -122,16 +124,77 @@ class DoctorSpecialtyFilterTests(unittest.TestCase):
 
 
 class HospitalDirectorySpecialtySearchTests(unittest.TestCase):
-    def test_hospital_directory_keyword_search_covers_specialty_field(self):
-        script = (
-            ROOT / "app" / "static" / "js" / "hospitalsearch.js"
-        ).read_text(encoding="utf-8")
-        for snippet in (
-            "[h.name, h.address, h.city, h.specialty, h.services, h.phone]",
-            "No matching facilities found.",
-            '$("mlDetailSpecialty").textContent = h?.specialty || "—";',
-        ):
-            self.assertIn(snippet, script)
+    @patch("app.models.facility_model.Database")
+    def test_hospital_search_keyword_query_covers_specialty_field(self, database_cls):
+        class FakeDatabase:
+            def __init__(self):
+                self.queries = []
+
+            def fetch_all(self, query, params=None):
+                self.queries.append((query, params))
+                return []
+
+            def close(self):
+                pass
+
+        fake_db = FakeDatabase()
+        database_cls.return_value = fake_db
+
+        results = FacilityModel().search_hospitals(q="cardiology")
+
+        self.assertEqual(results, [])
+        self.assertEqual(len(fake_db.queries), 3)
+        for query, params in fake_db.queries:
+            self.assertIn("specialty LIKE %s", query)
+            self.assertIn("%cardiology%", params)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_find_care_renders_specialty_keyword_results(self, search):
+        search.return_value = [
+            {
+                "id": "hospital-7",
+                "name": "Om Hospital",
+                "category": "specialty",
+                "category_label": "Specialty Hospital",
+                "specialty": "Cardiology",
+                "services_summary": "Cardiology, Emergency",
+                "city": "Kathmandu",
+                "address": "Chabahil, Kathmandu",
+                "phone": "+977-01-4566178",
+                "hours_text": "Open 24 hours",
+                "open_24_7": True,
+                "emergency_available": 1,
+                "lat": 27.7175,
+                "lng": 85.3455,
+            }
+        ]
+        app = create_map_emergency_app()
+        client = app.test_client()
+
+        response = client.get("/find-care?q=cardiology&type=hospital")
+
+        self.assertEqual(response.status_code, 200)
+        search.assert_called_once_with(q="cardiology", city="", open24=False)
+        html = response.get_data(as_text=True)
+        self.assertIn("1 hospital", html)
+        self.assertIn("Om Hospital", html)
+        self.assertIn("Cardiology", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_find_care_shows_empty_state_for_unmatched_keyword(self, search):
+        search.return_value = []
+        app = create_map_emergency_app()
+        client = app.test_client()
+
+        response = client.get("/find-care?q=not-a-specialty")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn("No facilities found", html)
+        self.assertIn(
+            "No facilities match the selected filters. Try a different search or adjust the filters.",
+            html,
+        )
 
 
 if __name__ == "__main__":

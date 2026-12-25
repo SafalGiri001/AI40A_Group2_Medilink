@@ -74,14 +74,57 @@ def create_emergency_finder_app():
     return app
 
 
+def _emergency_row(
+    record_id,
+    name,
+    *,
+    category="specialty",
+    emergency_available=True,
+    hours_text="Open 24 hours",
+    city="Kathmandu",
+    address="Kathmandu",
+    specialty="Emergency care",
+    services_summary="Emergency care",
+    phone="+977-01-1234567",
+    latitude=27.7172,
+    longitude=85.3240,
+):
+    labels = {
+        "general": "General Hospital",
+        "specialty": "Specialty Hospital",
+        "trauma": "Trauma Center",
+        "pharmacy": "Pharmacy",
+    }
+    return {
+        "id": f"{'trauma' if category == 'trauma' else 'hospital'}-{record_id}",
+        "name": name,
+        "category": category,
+        "category_label": labels[category],
+        "tags": [category],
+        "specialty": specialty,
+        "services_summary": services_summary,
+        "city": city,
+        "address": address,
+        "phone": phone,
+        "hours_text": hours_text,
+        "open_24_7": "24" in hours_text,
+        "emergency_available": 1 if emergency_available else 0,
+        "emergency_available_flag": emergency_available,
+        "emergency_24_7": 1 if category == "trauma" and emergency_available else 0,
+        "trauma_level": "General Emergency Trauma" if category == "trauma" else "",
+        "lat": latitude,
+        "lng": longitude,
+    }
+
+
 class EmergencyFinderRouteTests(unittest.TestCase):
     def setUp(self):
         self.app = create_emergency_finder_app()
         self.client = self.app.test_client()
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_reflects_active_sort_label(self, get_all):
-        get_all.return_value = []
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_reflects_active_sort_label(self, search):
+        search.return_value = []
 
         response = self.client.get("/emergencyfinder?sort=name")
         self.assertEqual(response.status_code, 200)
@@ -91,88 +134,57 @@ class EmergencyFinderRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Sorted by distance", response.get_data(as_text=True))
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_shows_the_selected_facility_detail(self, get_all):
-        get_all.return_value = [
-            {
-                "hospital_id": 11,
-                "num": 1,
-                "radio_id": "facility-11",
-                "detail_id": "detail-11",
-                "name": "Norvic Hospital",
-                "facility_type": "Hospital",
-                "address": "Thapathali, Kathmandu",
-                "tags": "Emergency, Surgery",
-                "entrance": "Main gate",
-                "hours_badge": "Open 24 hours",
-                "services": ["Emergency care"],
-                "distance_km": 1.2,
-                "drive_mins": 4,
-            },
-            {
-                "hospital_id": 12,
-                "num": 2,
-                "radio_id": "facility-12",
-                "detail_id": "detail-12",
-                "name": "Patan Hospital",
-                "facility_type": "Hospital",
-                "address": "Lagankhel, Lalitpur",
-                "tags": "Emergency",
-                "entrance": "Emergency gate",
-                "hours_badge": "Open 24 hours",
-                "services": ["Emergency care"],
-                "distance_km": 3.4,
-                "drive_mins": 10,
-            },
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_shows_the_selected_facility_detail(self, search):
+        search.return_value = [
+            _emergency_row(
+                11,
+                "Norvic Hospital",
+                address="Thapathali, Kathmandu",
+                services_summary="Emergency care, Surgery",
+            ),
+            _emergency_row(
+                12,
+                "Patan Hospital",
+                address="Lagankhel, Lalitpur",
+                services_summary="Emergency care",
+            ),
         ]
 
         response = self.client.get("/emergencyfinder")
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
 
-        self.assertIn('data-detail-target="detail-11"', html)
-        self.assertIn('data-detail-target="detail-12"', html)
+        self.assertIn('data-detail-target="detail-hospital-11"', html)
+        self.assertIn('data-detail-target="detail-hospital-12"', html)
         self.assertRegex(
             html,
-            r'<article\s+class="card detail is-active"\s+id="detail-11"\s+'
-            r'data-detail-id="detail-11"\s+data-detail-panel="detail-11"\s*>',
+            r'<article\s+class="card detail is-active"\s+id="detail-hospital-11"\s+'
+            r'data-detail-id="detail-hospital-11"\s+data-detail-panel="detail-hospital-11"\s*>',
         )
         self.assertRegex(
             html,
-            r'<article\s+class="card detail"\s+id="detail-12"\s+'
-            r'data-detail-id="detail-12"\s+data-detail-panel="detail-12"\s+'
+            r'<article\s+class="card detail"\s+id="detail-hospital-12"\s+'
+            r'data-detail-id="detail-hospital-12"\s+data-detail-panel="detail-hospital-12"\s+'
             r'hidden\s*>',
         )
         self.assertIn("js/emergency-finder.js", html)
         self.assertIn(
-            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            'href="/find-care" class="menu-link active" aria-current="page"',
             html,
         )
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_links_trauma_centers_and_keeps_247_open(
-        self, get_all
-    ):
-        get_all.return_value = [
-            {
-                "id": "trauma-53",
-                "hospital_id": None,
-                "trauma_id": 53,
-                "num": 1,
-                "radio_id": "facility-trauma-53",
-                "detail_id": "detail-trauma-53",
-                "name": "Bir Trauma Unit",
-                "facility_type": "Trauma Center",
-                "address": "Mahaboudha, Kathmandu",
-                "tags": "Hospital · Trauma Center · Verified",
-                "entrance": "Emergency department",
-                "hours_badge": "Emergency hours",
-                "services": ["General Emergency Trauma", "24/7 Emergency Care"],
-                "distance_km": 0.8,
-                "drive_mins": 2,
-                "is_trauma": True,
-                "emergency_24_7": True,
-            }
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_links_trauma_centers_and_keeps_247_open(self, search):
+        search.return_value = [
+            _emergency_row(
+                53,
+                "Bir Trauma Unit",
+                category="trauma",
+                address="Mahaboudha, Kathmandu",
+                specialty="General Emergency Trauma",
+                services_summary="",
+            )
         ]
 
         response = self.client.get("/emergencyfinder")
@@ -183,95 +195,63 @@ class EmergencyFinderRouteTests(unittest.TestCase):
         self.assertIn('href="/hospitalprofile/trauma/53"', html)
         self.assertIn("View trauma center profile", html)
         self.assertIn("Open now", html)
-        self.assertIn("1 of 1 facility open now", html)
+        self.assertIn("1 of 1 emergency facility open now", html)
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_clamps_invalid_coordinates(self, get_all):
-        get_all.return_value = []
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_clamps_invalid_coordinates(self, search):
+        search.return_value = [_emergency_row(4, "Test Hospital")]
 
-        response = self.client.get("/emergencyfinder?lat=999&lng=-999")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertAlmostEqual(get_all.call_args.kwargs["latitude"], 27.7172)
-        self.assertAlmostEqual(get_all.call_args.kwargs["longitude"], 85.3240)
-
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_passes_filters_to_the_model(self, get_all):
-        get_all.return_value = []
-
-        response = self.client.get("/emergencyfinder?radius=5&sort=name")
+        response = self.client.get("/emergencyfinder?lat=999&lng=-999&radius=5")
 
         self.assertEqual(response.status_code, 200)
-        get_all.assert_called_once_with(
-            radius_km=5,
-            sort="name",
-            latitude=27.7172,
-            longitude=85.3240,
+        html = response.get_data(as_text=True)
+        self.assertIn("Location: Kathmandu area", html)
+        self.assertIn("Test Hospital", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_passes_search_filters_to_the_model(self, search):
+        search.return_value = [_emergency_row(4, "Test Hospital")]
+
+        response = self.client.get(
+            "/emergencyfinder?radius=5&sort=name&q=trauma&city=Lalitpur&open_24_7=1"
         )
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_renders_live_availability(self, get_all):
-        get_all.return_value = [
-            {
-                "hospital_id": 11,
-                "num": 1,
-                "radio_id": "facility-11",
-                "detail_id": "detail-11",
-                "name": "Norvic Hospital",
-                "facility_type": "Hospital",
-                "address": "Thapathali, Kathmandu",
-                "tags": "Emergency",
-                "entrance": "Main gate",
-                "hours_badge": "Open 24 hours",
-                "services": ["Emergency care"],
-                "distance_km": 1.2,
-                "drive_mins": 4,
-            },
-            {
-                "hospital_id": 12,
-                "num": 2,
-                "radio_id": "facility-12",
-                "detail_id": "detail-12",
-                "name": "Evening Clinic",
-                "facility_type": "Hospital",
-                "address": "Lagankhel, Lalitpur",
-                "tags": "Emergency",
-                "entrance": "Side gate",
-                "hours_badge": "",
-                "services": ["Emergency care"],
-                "distance_km": 3.4,
-                "drive_mins": 10,
-            },
+        self.assertEqual(response.status_code, 200)
+        search.assert_called_once_with(q="trauma", city="Lalitpur", open24=True)
+        html = response.get_data(as_text=True)
+        self.assertIn("Sorted by name (A\u2013Z)", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_renders_live_availability(self, search):
+        search.return_value = [
+            _emergency_row(11, "Norvic Hospital", hours_text="Open 24 hours"),
+            _emergency_row(
+                12,
+                "Evening Clinic",
+                emergency_available=True,
+                hours_text="",
+            ),
         ]
 
         response = self.client.get("/emergencyfinder")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn("1 of 2 facilities open now", html)
+        self.assertIn("1 of 2 emergency facilities open now", html)
         self.assertIn("Open now", html)
         self.assertIn("Closed now", html)
         self.assertRegex(html, r"Checked at \d{1,2}:\d{2} [AP]M NPT")
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_renders_in_the_shared_portal_shell(self, get_all):
-        get_all.return_value = [
-            {
-                "hospital_id": 4,
-                "num": 1,
-                "radio_id": "facility-4",
-                "detail_id": "detail-4",
-                "name": "Test Hospital",
-                "facility_type": "hospital",
-                "address": "Test address, Kathmandu",
-                "tags": "Emergency · Surgery",
-                "entrance": "Emergency entrance on the east side.",
-                "hours_badge": "Open 24 hours",
-                "services": ["Emergency", "Surgery"],
-                "distance_km": 2.46,
-                "drive_mins": 7,
-                "phone": "+977-01-1234567",
-            }
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_renders_in_the_shared_portal_shell(self, search):
+        search.return_value = [
+            _emergency_row(
+                4,
+                "Test Hospital",
+                category="general",
+                address="Test address, Kathmandu",
+                services_summary="Emergency, Surgery",
+            )
         ]
 
         response = self.client.get("/emergencyfinder?radius=10&sort=distance")
@@ -285,6 +265,7 @@ class EmergencyFinderRouteTests(unittest.TestCase):
             'class="top-header"',
             'class="page-footer"',
             "css/portal.css",
+            "css/find-care.css",
             "css/emergency-finder.css",
             "js/portal-menu.js",
             "js/emergency-finder.js",
@@ -293,75 +274,51 @@ class EmergencyFinderRouteTests(unittest.TestCase):
             'id="useLocationBtn"',
             'id="finderLat"',
             'id="finderLng"',
-            'id="facility-4"',
-            'id="detail-4"',
+            'id="facility-hospital-4"',
+            'id="detail-hospital-4"',
+            'name="type" value="emergency"',
             "Location: Kathmandu area",
             "Sorted by distance",
-            "1 facility nearby",
+            "1 emergency facility",
             "Test Hospital",
             "Open 24 hours",
             "View hospital profile",
             "Get directions",
-            "View profile",
+            "Call",
             "href=\"tel:+977011234567\"",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, html)
 
         self.assertIn(
-            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            'href="/find-care" class="menu-link active" aria-current="page"',
             html,
         )
         self.assertNotIn('class="sidebar"', html)
         self.assertNotIn('class="topbar"', html)
         self.assertNotIn('href="#"', html)
 
-    @patch("app.controllers.emergency_controller.FacilityModel.get_all")
-    def test_emergency_finder_hides_profile_links_for_pharmacies(self, get_all):
-        get_all.return_value = [
-            {
-                "hospital_id": 4,
-                "num": 1,
-                "radio_id": "facility-4",
-                "detail_id": "detail-4",
-                "name": "Test Hospital",
-                "facility_type": "hospital",
-                "address": "Test address, Kathmandu",
-                "tags": "Emergency",
-                "entrance": "",
-                "hours_badge": "Open 24 hours",
-                "services": ["Emergency"],
-                "distance_km": 1.2,
-                "drive_mins": 4,
-                "phone": "+977-01-1234567",
-            },
-            {
-                "hospital_id": 11,
-                "num": 2,
-                "radio_id": "facility-11",
-                "detail_id": "detail-11",
-                "name": "Seven To Seven Pharmacy",
-                "facility_type": "pharmacy",
-                "address": "Sinamangal, Kathmandu",
-                "tags": "Pharmacy",
-                "entrance": "",
-                "hours_badge": "Open 24 hours",
-                "services": [],
-                "distance_km": 2.4,
-                "drive_mins": 7,
-                "phone": "+977-01-4112233",
-            },
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_finder_excludes_pharmacies(self, search):
+        search.return_value = [
+            _emergency_row(4, "Test Hospital", category="general"),
+            _emergency_row(
+                11,
+                "Seven To Seven Pharmacy",
+                category="pharmacy",
+                emergency_available=True,
+                specialty="Pharmacy",
+                services_summary="",
+            ),
         ]
 
         response = self.client.get("/emergencyfinder")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn('href="/hospitalprofile/4"', html)
-        self.assertIn("View hospital profile", html)
+        self.assertIn("Test Hospital", html)
+        self.assertNotIn("Seven To Seven Pharmacy", html)
         self.assertNotIn("/hospitalprofile/11", html)
-        self.assertIn("Seven To Seven Pharmacy", html)
-        self.assertIn("Get directions", html)
 
 
 class EmergencyFacilityModelTests(unittest.TestCase):
@@ -525,7 +482,7 @@ class EmergencyFacilityModelTests(unittest.TestCase):
 class EmergencyFinderAssetTests(unittest.TestCase):
     def test_emergency_finder_uses_real_open_status(self):
         template = (
-            ROOT / "app" / "templates" / "emergencyfinder.html"
+            ROOT / "app" / "templates" / "find_care.html"
         ).read_text(encoding="utf-8")
         for token in (
             'id="finderLive"',
@@ -538,12 +495,12 @@ class EmergencyFinderAssetTests(unittest.TestCase):
         ):
             self.assertIn(token, template)
         controller = (
-            ROOT / "app" / "controllers" / "emergency_controller.py"
+            ROOT / "app" / "controllers" / "find_care_controller.py"
         ).read_text(encoding="utf-8")
         for token in (
             "from app.utils.opening_hours import NEPAL_TZ, is_open_now",
-            'bool(hospital.get("emergency_24_7"))',
-            'is_open_now(hospital.get("hours_badge") or "")',
+            'bool(row.get("emergency_24_7"))',
+            "is_open_now(hours)",
             "open_count=sum(",
         ):
             self.assertIn(token, controller)
@@ -572,6 +529,9 @@ class EmergencyFinderAssetTests(unittest.TestCase):
             "finderLat",
             "finderLng",
             "requestSubmit",
+            "submitFilters",
+            'event.key === "Enter"',
+            'select, input[type="checkbox"]',
             "dataset.detailTarget",
             "dataset.detailId",
             'classList.toggle("is-active"',
