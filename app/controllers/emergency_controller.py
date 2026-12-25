@@ -189,9 +189,9 @@ class EmergencyController(BaseController):
         return jsonify(groups)
 
     def emergency_finder(self):
-        """Legacy URL for the emergency mode of the unified find-care view."""
+        """Legacy URL that opens the finder with emergency care selected."""
         return self.find_care_controller.render(
-            mode="emergency", default_mode="emergency", active_page="emergency_finder"
+            default_type="emergency", active_page="find_care"
         )
 
     def emergency_qr(self):

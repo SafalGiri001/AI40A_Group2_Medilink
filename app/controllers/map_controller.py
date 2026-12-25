@@ -129,14 +129,12 @@ class MapController(BaseController):
         return render_template("map.html")
 
     def find_care(self):
-        return self.find_care_controller.render(
-            mode=request.args.get("mode"), default_mode="hospitals"
-        )
+        return self.find_care_controller.render(default_type="all")
 
     def hospital_search(self):
-        """Legacy URL for the hospital directory mode of the finder."""
+        """Legacy URL that opens the finder with hospitals selected."""
         return self.find_care_controller.render(
-            mode="hospitals", default_mode="hospitals", active_page="hospitals"
+            default_type="hospital", active_page="find_care"
         )
 
     def trauma_centers(self):

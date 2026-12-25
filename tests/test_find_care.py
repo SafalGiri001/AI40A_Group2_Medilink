@@ -4,48 +4,81 @@ from unittest.mock import patch
 from tests.map_emergency_helpers import create_map_emergency_app
 
 
-def _trauma_row():
+def _facility_row(
+    record_id,
+    name,
+    category,
+    *,
+    emergency_available=True,
+    hours_text="Open 24 hours",
+    city="Kathmandu",
+    address="Kathmandu",
+    specialty="General Medicine",
+    services_summary="Emergency, Diagnostics",
+    latitude=27.7172,
+    longitude=85.3240,
+):
     return {
-        "id": "trauma-53",
-        "hospital_id": None,
-        "trauma_id": 53,
-        "num": 1,
-        "radio_id": "facility-trauma-53",
-        "detail_id": "detail-trauma-53",
-        "name": "Bir Trauma Unit",
-        "facility_type": "Trauma Center",
-        "address": "Mahaboudha, Kathmandu",
-        "tags": "Trauma Center",
-        "entrance": "",
-        "hours_badge": "Open 24 hours",
-        "services": ["24/7 Emergency Care"],
-        "distance_km": 0.8,
-        "drive_mins": 2,
-        "is_trauma": True,
-        "emergency_24_7": True,
+        "id": f"{'trauma' if category == 'trauma' else 'hospital'}-{record_id}",
+        "name": name,
+        "category": category,
+        "category_label": {
+            "general": "General Hospital",
+            "specialty": "Specialty Hospital",
+            "trauma": "Trauma Center",
+            "pharmacy": "Pharmacy",
+        }[category],
+        "tags": [category],
+        "specialty": specialty,
+        "services_summary": services_summary,
+        "city": city,
+        "address": address,
+        "phone": "+977-01-1234567",
+        "hours_text": hours_text,
+        "open_24_7": "24" in hours_text,
+        "emergency_available": 1 if emergency_available else 0,
+        "emergency_available_flag": emergency_available,
+        "emergency_24_7": 1 if category == "trauma" and emergency_available else 0,
+        "trauma_level": "General Emergency Trauma" if category == "trauma" else "",
+        "lat": latitude,
+        "lng": longitude,
     }
 
 
-def _hospital_row():
-    return {
-        "id": "hospital-11",
-        "hospital_id": 11,
-        "trauma_id": None,
-        "num": 2,
-        "radio_id": "facility-11",
-        "detail_id": "detail-11",
-        "name": "Norvic Hospital",
-        "facility_type": "Hospital",
-        "address": "Thapathali, Kathmandu",
-        "tags": "Hospital",
-        "entrance": "",
-        "hours_badge": "Open 24 hours",
-        "services": ["Emergency Care"],
-        "distance_km": 1.2,
-        "drive_mins": 4,
-        "is_trauma": False,
-        "emergency_24_7": True,
-    }
+def _sample_rows():
+    return [
+        _facility_row(
+            7,
+            "Om Hospital",
+            "specialty",
+            specialty="Cardiology",
+            address="Chabahil, Kathmandu",
+        ),
+        _facility_row(
+            8,
+            "Community Clinic",
+            "general",
+            emergency_available=False,
+            hours_text="Sun-Fri, 9:00 AM - 5:00 PM",
+            services_summary="General Medicine",
+        ),
+        _facility_row(
+            53,
+            "Bir Trauma Unit",
+            "trauma",
+            address="Mahaboudha, Kathmandu",
+            specialty="Emergency care",
+            services_summary="",
+        ),
+        _facility_row(
+            11,
+            "Seven To Seven Pharmacy",
+            "pharmacy",
+            emergency_available=True,
+            specialty="Pharmacy",
+            services_summary="",
+        ),
+    ]
 
 
 class FindCareRouteTests(unittest.TestCase):
@@ -59,122 +92,217 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertEqual(rules["/hospitalsearch"], "map.hospital_search")
         self.assertEqual(rules["/emergencyfinder"], "emergency.emergency_finder")
 
-    @patch("app.models.facility_model.FacilityModel.search_hospitals")
-    def test_find_care_hospitals_mode_renders_directory_with_tabs(self, search):
-        search.return_value = [
-            {
-                "id": "hospital-7",
-                "name": "Om Hospital",
-                "category": "specialty",
-                "categoryLabel": "Specialty Hospital",
-                "city": "Kathmandu",
-                "address": "Chabahil",
-                "hours_text": "Open 24 hours",
-                "open_24_7": True,
-            }
-        ]
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_find_care_defaults_to_all_with_four_filter_options(self, search):
+        search.return_value = _sample_rows()
 
-        response = self.client.get("/find-care?mode=hospitals")
+        response = self.client.get("/find-care")
+
+        self.assertEqual(response.status_code, 200)
+        search.assert_called_once_with(q="", city="", open24=False)
+        html = response.get_data(as_text=True)
+        self.assertIn('id="finderFilterForm"', html)
+        self.assertIn('action="/find-care"', html)
+        self.assertIn('name="type" value="all"', html)
+        for label in ("All", "Hospitals", "Emergency", "Trauma Centers"):
+            self.assertIn(f"<span>{label}</span>", html)
+        self.assertRegex(
+            html,
+            r'class="find-care-tab is-active"[^>]*data-care-type="all"',
+        )
+        self.assertIn(
+            'data-care-type="all"', html
+        )
+        for count_marker in (
+            'data-care-type="all"',
+            'data-care-type="hospital"',
+            'data-care-type="emergency"',
+            'data-care-type="trauma"',
+        ):
+            self.assertIn(count_marker, html)
+        self.assertIn("4 facilities", html)
+        for name in (
+            "Om Hospital",
+            "Community Clinic",
+            "Bir Trauma Unit",
+            "Seven To Seven Pharmacy",
+        ):
+            self.assertIn(name, html)
+        self.assertIn('href="/hospitalprofile/7"', html)
+        self.assertIn('href="/hospitalprofile/trauma/53"', html)
+        self.assertNotIn("/hospitalprofile/11", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_hospitals_option_only_renders_hospitals(self, search):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?type=hospital")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn('id="mlSearchForm"', html)
-        self.assertIn('action="/find-care"', html)
-        self.assertIn('href="/find-care?mode=hospitals"', html)
-        self.assertIn('href="/find-care?mode=emergency"', html)
-        self.assertIn('href="/find-care?mode=trauma"', html)
+        self.assertIn('name="type" value="hospital"', html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*>\s*<i[^>]*></i>\s*'
-            r'<span>Find Hospitals</span>',
+            r'class="find-care-tab is-active"[^>]*data-care-type="hospital"',
         )
-        self.assertIn("js/hospitalsearch.js", html)
-        self.assertIn("css/hospitalsearch.css", html)
-        search.assert_called_once_with()
+        self.assertIn("2 hospitals", html)
+        self.assertIn("Om Hospital", html)
+        self.assertIn("Community Clinic", html)
+        self.assertNotIn("Bir Trauma Unit", html)
+        self.assertNotIn("Seven To Seven Pharmacy", html)
+        self.assertIn("Chabahil, Kathmandu", html)
+        self.assertIn("class=\"facility-emergency\">Emergency care available", html)
 
-    @patch("app.models.facility_model.FacilityModel.search_hospitals")
-    def test_find_care_legacy_hospital_url_uses_the_same_view(self, search):
-        search.return_value = []
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_emergency_option_only_renders_emergency_capable_care(self, search):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?type=emergency")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="type" value="emergency"', html)
+        self.assertRegex(
+            html,
+            r'class="find-care-tab is-active"[^>]*data-care-type="emergency"',
+        )
+        self.assertIn("2 emergency facilities", html)
+        self.assertIn("Om Hospital", html)
+        self.assertIn("Bir Trauma Unit", html)
+        self.assertNotIn("Community Clinic", html)
+        self.assertNotIn("Seven To Seven Pharmacy", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_trauma_option_only_renders_trauma_centers(self, search):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?type=trauma")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="type" value="trauma"', html)
+        self.assertRegex(
+            html,
+            r'class="find-care-tab is-active"[^>]*data-care-type="trauma"',
+        )
+        self.assertIn("1 trauma center", html)
+        self.assertIn("Bir Trauma Unit", html)
+        self.assertIn('href="/hospitalprofile/trauma/53"', html)
+        self.assertNotIn("Om Hospital", html)
+        self.assertNotIn("Community Clinic", html)
+        self.assertNotIn("Seven To Seven Pharmacy", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_tabs_show_category_counts_for_the_current_search(self, search):
+        search.return_value = _sample_rows()
+
+        response = self.client.get("/find-care?q=care&city=Kathmandu&open_24_7=1&sort=name")
+
+        self.assertEqual(response.status_code, 200)
+        search.assert_called_once_with(q="care", city="Kathmandu", open24=True)
+        html = response.get_data(as_text=True)
+        for marker in (
+            'data-care-type="all"',
+            'data-care-type="hospital"',
+            'data-care-type="emergency"',
+            'data-care-type="trauma"',
+            'value="care"',
+            'value="Kathmandu" selected',
+            'name="open_24_7" value="1" checked',
+            'value="name" selected',
+        ):
+            self.assertIn(marker, html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_legacy_hospital_url_defaults_to_hospitals(self, search):
+        search.return_value = _sample_rows()
 
         response = self.client.get("/hospitalsearch")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn("find-care-tabs", html)
         self.assertIn('action="/hospitalsearch"', html)
-        self.assertIn('name="mode" value="hospitals"', html)
+        self.assertIn('name="type" value="hospital"', html)
+        self.assertIn("2 hospitals", html)
+        self.assertNotIn("Bir Trauma Unit", html)
         self.assertIn(
             'href="/find-care" class="menu-link active" aria-current="page"', html
         )
 
-    @patch("app.models.facility_model.FacilityModel.get_all")
-    def test_find_care_emergency_mode_uses_location_and_live_status(self, get_all):
-        get_all.return_value = [_hospital_row()]
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_legacy_emergency_url_defaults_to_emergency(self, search):
+        search.return_value = _sample_rows()
 
-        response = self.client.get(
-            "/find-care?mode=emergency&lat=27.7&lng=85.3&radius=5&sort=name"
-        )
+        response = self.client.get("/emergencyfinder")
 
         self.assertEqual(response.status_code, 200)
-        get_all.assert_called_once_with(
-            radius_km=5,
-            sort="name",
-            latitude=27.7,
-            longitude=85.3,
-        )
         html = response.get_data(as_text=True)
-        self.assertIn('id="finderFilterForm"', html)
-        self.assertIn('action="/find-care"', html)
-        self.assertIn('name="mode" value="emergency"', html)
-        self.assertIn('name="lat" id="finderLat" value="27.7"', html)
-        self.assertIn("Sorted by name (A–Z)", html)
-        self.assertIn("1 facility nearby", html)
-        self.assertIn("js/emergency-finder.js", html)
-        self.assertRegex(
-            html,
-            r'class="find-care-tab is-active"[^>]*>\s*<i[^>]*></i>\s*'
-            r'<span>Emergency Finder</span>',
-        )
+        self.assertIn('action="/emergencyfinder"', html)
+        self.assertIn('name="type" value="emergency"', html)
+        self.assertIn("2 emergency facilities", html)
+        self.assertNotIn("Community Clinic", html)
+        self.assertNotIn("Seven To Seven Pharmacy", html)
 
-    @patch("app.models.facility_model.FacilityModel.get_all")
-    def test_find_care_trauma_mode_shows_only_trauma_centers(self, get_all):
-        get_all.return_value = [_hospital_row(), _trauma_row()]
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_mode_aliases_map_to_the_same_filter(self, search):
+        search.return_value = _sample_rows()
 
         response = self.client.get("/find-care?mode=trauma")
 
         self.assertEqual(response.status_code, 200)
-        get_all.assert_called_once_with(
-            radius_km=None,
-            sort="distance",
-            latitude=27.7172,
-            longitude=85.324,
-        )
         html = response.get_data(as_text=True)
-        self.assertIn("Bir Trauma Unit", html)
-        self.assertNotIn("Norvic Hospital", html)
-        self.assertIn("1 trauma center nearby", html)
-        self.assertIn("Trauma Centers", html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*>\s*<i[^>]*></i>\s*'
-            r'<span>Trauma Centers</span>',
+            r'class="find-care-tab is-active"[^>]*data-care-type="trauma"',
         )
-        self.assertIn("js/emergency-finder.js", html)
+        self.assertIn("1 trauma center", html)
 
-    @patch("app.models.facility_model.FacilityModel.search_hospitals")
-    def test_find_care_unknown_mode_falls_back_to_hospitals(self, search):
-        search.return_value = []
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_unknown_type_falls_back_to_all(self, search):
+        search.return_value = _sample_rows()
 
-        response = self.client.get("/find-care?mode=unknown")
+        response = self.client.get("/find-care?type=unknown")
 
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        self.assertIn('id="mlSearchForm"', html)
         self.assertRegex(
             html,
-            r'class="find-care-tab is-active"[^>]*>\s*<i[^>]*></i>\s*'
-            r'<span>Find Hospitals</span>',
+            r'class="find-care-tab is-active"[^>]*data-care-type="all"',
         )
+        self.assertIn("4 facilities", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_location_radius_and_sort_filters_are_applied(self, search):
+        search.return_value = [
+            _facility_row(
+                7,
+                "Near Hospital",
+                "specialty",
+                latitude=27.7172,
+                longitude=85.3240,
+            ),
+            _facility_row(
+                9,
+                "Far Hospital",
+                "general",
+                latitude=27.9,
+                longitude=85.5,
+            ),
+        ]
+
+        response = self.client.get(
+            "/find-care?type=hospital&lat=27.7&lng=85.3&radius=5&sort=name"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('name="lat" id="finderLat" value="27.7"', html)
+        self.assertIn('name="lng" id="finderLng" value="85.3"', html)
+        self.assertIn("Distances from your location", html)
+        self.assertIn("Sorted by name (A–Z)", html)
+        self.assertIn("1 hospital", html)
+        self.assertIn("Near Hospital", html)
+        self.assertNotIn("Far Hospital", html)
 
 
 if __name__ == "__main__":
