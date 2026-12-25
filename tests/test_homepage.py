@@ -44,12 +44,14 @@ class HomepageMediBotCardTests(unittest.TestCase):
         ):
             self.assertIn(token, styles)
 
-    def test_shared_header_and_homepage_only_promote_emergency_finder(self):
+    def test_shared_header_and_homepage_only_promote_find_care(self):
         header = read("app/templates/partials/site_header.html")
         homepage = read("app/templates/homepage.html")
 
         self.assertIn('href="/find-care"', header)
-        self.assertIn("url_for('emergency.emergency_finder')", homepage)
+        self.assertIn("url_for('map.find_care')", homepage)
+        self.assertNotIn("url_for('emergency.emergency_finder')", homepage)
+        self.assertIn("<span>Find Care</span>", homepage)
         for source in (header, homepage):
             with self.subTest(source=source[:40]):
                 self.assertNotIn("url_for('hospital.profile')", source)

@@ -680,7 +680,8 @@ class HospitalDirectoryAssetTests(unittest.TestCase):
             ROOT / "app" / "templates" / "homepage.html"
         ).read_text(encoding="utf-8")
 
-        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 2)
+        self.assertEqual(homepage.count("url_for('map.hospital_search')"), 1)
+        self.assertEqual(homepage.count("url_for('map.find_care')"), 1)
         self.assertNotIn("url_for('map.facility_map')", homepage)
 
 
