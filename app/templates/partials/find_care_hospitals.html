@@ -1,0 +1,103 @@
+<header class="page-header">
+  <div>
+    <div class="pill-badge">
+      <i data-lucide="building-2" class="pill-icon" aria-hidden="true"></i>
+      <span>Healthcare Directory</span>
+    </div>
+    <h1 class="page-title">{{ page_heading }}</h1>
+    <p class="page-subtitle">{{ page_subtitle }}</p>
+  </div>
+</header>
+
+<form
+  class="card search-bar"
+  id="mlSearchForm"
+  role="search"
+  method="get"
+  action="{{ page_action }}"
+>
+  <input type="hidden" name="mode" value="{{ mode }}" />
+  <div class="search-wrap">
+    <input
+      type="search"
+      id="mlSearchInput"
+      name="keyword"
+      class="field"
+      value="{{ keyword or '' }}"
+      placeholder="Search hospitals, pharmacies, specialties, or locations..."
+      aria-label="Search facilities"
+    />
+    <button type="button" id="mlClearSearchBtn" class="clear-btn is-hidden" aria-label="Clear search">
+      <i data-lucide="x" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <select id="mlCategorySelect" name="category" class="field select-control" aria-label="Filter by facility type">
+    <option value=""{% if not selected_category %} selected{% endif %}>All Facility Types</option>
+    <option value="pharmacy"{% if selected_category == 'pharmacy' %} selected{% endif %}>Pharmacy</option>
+    <option value="trauma"{% if selected_category == 'trauma' %} selected{% endif %}>Trauma Center</option>
+    <option value="specialty"{% if selected_category == 'specialty' %} selected{% endif %}>Specialty Hospital</option>
+  </select>
+
+  <select id="mlCitySelect" name="city" class="field select-control" aria-label="Filter by city">
+    <option value=""{% if not selected_city %} selected{% endif %}>All Cities</option>
+    {% for city in cities %}
+      <option value="{{ city }}"{% if city == selected_city %} selected{% endif %}>{{ city }}</option>
+    {% endfor %}
+  </select>
+
+  <label class="check">
+    <input type="checkbox" id="mlOpen24Checkbox" name="open_24_7" value="1"{% if open_24_7 %} checked{% endif %} />
+    <span>Open 24/7</span>
+  </label>
+
+  <button type="submit" class="btn-primary-sm">Search</button>
+</form>
+
+<section class="map-layout">
+  <div class="card list-card">
+    <div class="list-header">
+      <h2 class="section-heading">Hospitals, Clinics &amp; Pharmacies</h2>
+      <div class="list-header-meta">
+        <span id="mlResultCount" class="count-label" role="status">0 facilities</span>
+        <button type="button" id="mlResetFiltersBtn" class="btn-outline-sm is-hidden">Reset filters</button>
+      </div>
+    </div>
+    <div id="mlDirectoryList" class="facility-grid"></div>
+  </div>
+
+  <aside class="card detail-card" aria-live="polite">
+    <div>
+      <span id="mlDetailBadge" class="detail-badge badge-hospital">General Hospital</span>
+      <h2 id="mlDetailName" class="detail-title">Select a facility</h2>
+      <div class="detail-rows">
+        <div class="detail-row"><strong>Specialty</strong><span id="mlDetailSpecialty">—</span></div>
+        <div class="detail-row"><strong>City</strong><span id="mlDetailCity">—</span></div>
+        <div class="detail-row"><strong>Address</strong><span id="mlDetailAddress">—</span></div>
+        <div class="detail-row"><strong>Contact Number</strong><span id="mlDetailPhone">—</span></div>
+        <div class="detail-row"><strong>Hours</strong><span id="mlDetailHours">—</span></div>
+        <div class="detail-row"><strong>Services</strong><span id="mlDetailServices">—</span></div>
+      </div>
+      <div class="detail-actions">
+        <a id="mlCallBtn" href="#" class="btn-primary-sm">Call Facility</a>
+        <a
+          id="mlDirectionsLink"
+          href="{{ url_for('map.facility_map') }}"
+          class="btn-outline-sm"
+          data-map-base="{{ url_for('map.facility_map') }}"
+        >Get Directions</a>
+        <a
+          id="mlProfileLink"
+          href="{{ url_for('hospital.profile') }}"
+          class="btn-outline-sm"
+          data-profile-base="{{ url_for('hospital.profile') }}/"
+        >View Hospital Profile</a>
+      </div>
+    </div>
+  </aside>
+</section>
+
+<div id="mlToast" class="toast" role="status" aria-live="polite">
+  <div><strong id="mlToastTitle"></strong><p id="mlToastDesc"></p></div>
+  <button type="button" id="mlToastClose" class="clear-btn" aria-label="Close">✕</button>
+</div>

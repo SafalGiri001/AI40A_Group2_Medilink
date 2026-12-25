@@ -48,9 +48,10 @@ class HomepageMediBotCardTests(unittest.TestCase):
         header = read("app/templates/partials/site_header.html")
         homepage = read("app/templates/homepage.html")
 
+        self.assertIn('href="/find-care"', header)
+        self.assertIn("url_for('emergency.emergency_finder')", homepage)
         for source in (header, homepage):
             with self.subTest(source=source[:40]):
-                self.assertIn("url_for('emergency.emergency_finder')", source)
                 self.assertNotIn("url_for('hospital.profile')", source)
 
 

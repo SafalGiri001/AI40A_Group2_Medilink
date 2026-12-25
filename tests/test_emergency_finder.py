@@ -145,7 +145,7 @@ class EmergencyFinderRouteTests(unittest.TestCase):
         )
         self.assertIn("js/emergency-finder.js", html)
         self.assertIn(
-            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            'href="/find-care" class="menu-link active" aria-current="page"',
             html,
         )
 
@@ -309,7 +309,7 @@ class EmergencyFinderRouteTests(unittest.TestCase):
                 self.assertIn(marker, html)
 
         self.assertIn(
-            'href="/emergencyfinder" class="menu-link active" aria-current="page"',
+            'href="/find-care" class="menu-link active" aria-current="page"',
             html,
         )
         self.assertNotIn('class="sidebar"', html)
@@ -524,9 +524,13 @@ class EmergencyFacilityModelTests(unittest.TestCase):
 
 class EmergencyFinderAssetTests(unittest.TestCase):
     def test_emergency_finder_uses_real_open_status(self):
-        template = (
-            ROOT / "app" / "templates" / "emergencyfinder.html"
-        ).read_text(encoding="utf-8")
+        template = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in (
+                ROOT / "app" / "templates" / "find_care.html",
+                ROOT / "app" / "templates" / "partials" / "find_care_nearby.html",
+            )
+        )
         for token in (
             'id="finderLive"',
             "Live availability",
@@ -538,7 +542,7 @@ class EmergencyFinderAssetTests(unittest.TestCase):
         ):
             self.assertIn(token, template)
         controller = (
-            ROOT / "app" / "controllers" / "emergency_controller.py"
+            ROOT / "app" / "controllers" / "find_care_controller.py"
         ).read_text(encoding="utf-8")
         for token in (
             "from app.utils.opening_hours import NEPAL_TZ, is_open_now",

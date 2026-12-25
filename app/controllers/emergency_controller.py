@@ -3,7 +3,6 @@ import logging
 import re
 import struct
 import zlib
-from datetime import datetime
 
 import qrcode
 import qrcode.image.svg
@@ -21,10 +20,10 @@ from flask import (
 from itsdangerous import BadData, URLSafeSerializer
 
 from app.controllers.base_controller import BaseController
+from app.controllers.find_care_controller import FindCareController
 from app.models.emergency_contact_model import EmergencyContactModel
 from app.models.facility_model import FacilityModel
 from app.models.user_model import UserModel
-from app.utils.opening_hours import NEPAL_TZ, is_open_now
 
 BLOOD_GROUPS = ("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
 EMERGENCY_FIELDS = (
@@ -136,6 +135,7 @@ def _qr_png_bytes(matrix, scale=10):
 class EmergencyController(BaseController):
     def __init__(self):
         self.user_model = UserModel()
+        self.find_care_controller = FindCareController()
 
     def emergency_contact(self):
         return render_template("emergency-contact.html")
@@ -189,47 +189,9 @@ class EmergencyController(BaseController):
         return jsonify(groups)
 
     def emergency_finder(self):
-        radius = request.args.get("radius", type=int)
-        sort = request.args.get("sort", "distance")
-        latitude = request.args.get("lat", type=float)
-        longitude = request.args.get("lng", type=float)
-        valid_latitude = latitude is not None and -90 <= latitude <= 90
-        valid_longitude = longitude is not None and -180 <= longitude <= 180
-        using_user_location = valid_latitude and valid_longitude
-        if not valid_latitude:
-            latitude = 27.7172
-        if not valid_longitude:
-            longitude = 85.3240
-        if radius not in (None, 5, 10, 20):
-            radius = None
-        if sort not in ("distance", "name"):
-            sort = "distance"
-
-        hospitals = FacilityModel.get_all(
-            radius_km=radius,
-            sort=sort,
-            latitude=latitude,
-            longitude=longitude,
-        )
-        hospitals = [
-            {
-                **hospital,
-                "open_now": bool(hospital.get("emergency_24_7"))
-                or is_open_now(hospital.get("hours_badge") or ""),
-            }
-            for hospital in hospitals
-        ]
-        checked_at = datetime.now(NEPAL_TZ).strftime("%I:%M %p").lstrip("0")
-        return render_template(
-            "emergencyfinder.html",
-            hospitals=hospitals,
-            radius=radius,
-            sort=sort,
-            using_user_location=using_user_location,
-            latitude=latitude,
-            longitude=longitude,
-            open_count=sum(1 for hospital in hospitals if hospital["open_now"]),
-            checked_at=checked_at,
+        """Legacy URL for the emergency mode of the unified find-care view."""
+        return self.find_care_controller.render(
+            mode="emergency", default_mode="emergency", active_page="emergency_finder"
         )
 
     def emergency_qr(self):

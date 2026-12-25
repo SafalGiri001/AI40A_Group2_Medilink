@@ -5,6 +5,7 @@ ADMIN_PORTAL_PATHS = (
     ("/doctors", "admin.healthcare"),
     ("/find-hospital", "admin.healthcare"),
     ("/map", "admin.map"),
+    ("/find-care", "admin.healthcare"),
     ("/hospitalsearch", "admin.healthcare"),
     ("/hospitalprofile", "admin.healthcare"),
     ("/prescriptions", "admin.users"),

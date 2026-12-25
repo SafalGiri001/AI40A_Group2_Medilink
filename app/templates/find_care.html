@@ -1,0 +1,63 @@
+{% extends "portal_base.html" %}
+{% set active_page = active_page|default('hospitals') %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block meta_description %}Search hospitals, emergency care and trauma centers across the Kathmandu Valley from one finder.{% endblock %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/find-care.css') }}" />
+  {% if mode == 'hospitals' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hospitalsearch.css') }}" />
+  {% else %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/emergency-finder.css') }}" />
+  {% endif %}
+{% endblock %}
+
+{% block main_class %}{% if mode == 'hospitals' %}hospital-search-page{% else %}emergency-finder-page{% endif %}{% endblock %}
+{% block main_attributes %}{% if mode == 'hospitals' %} id="hospitals"{% endif %}{% endblock %}
+
+{% block content %}
+  <nav class="find-care-tabs" aria-label="Find care options">
+    <a
+      href="/find-care?mode=hospitals"
+      class="find-care-tab{% if mode == 'hospitals' %} is-active{% endif %}"
+      {% if mode == 'hospitals' %}aria-current="page"{% endif %}
+    >
+      <i data-lucide="building-2" aria-hidden="true"></i>
+      <span>Find Hospitals</span>
+    </a>
+    <a
+      href="/find-care?mode=emergency"
+      class="find-care-tab{% if mode == 'emergency' %} is-active{% endif %}"
+      {% if mode == 'emergency' %}aria-current="page"{% endif %}
+    >
+      <i data-lucide="siren" aria-hidden="true"></i>
+      <span>Emergency Finder</span>
+    </a>
+    <a
+      href="/find-care?mode=trauma"
+      class="find-care-tab{% if mode == 'trauma' %} is-active{% endif %}"
+      {% if mode == 'trauma' %}aria-current="page"{% endif %}
+    >
+      <i data-lucide="heart-pulse" aria-hidden="true"></i>
+      <span>Trauma Centers</span>
+    </a>
+  </nav>
+
+  {% if mode == 'hospitals' %}
+    {% include "partials/find_care_hospitals.html" %}
+  {% else %}
+    {% include "partials/find_care_nearby.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block page_scripts %}
+  {% if mode == 'hospitals' %}
+    <script type="application/json" id="mlHospitals">{{ hospitals|tojson }}</script>
+    <script src="{{ url_for('static', filename='js/hospitalsearch.js') }}"></script>
+  {% else %}
+    <script src="{{ url_for('static', filename='js/emergency-finder.js') }}"></script>
+  {% endif %}
+{% endblock %}

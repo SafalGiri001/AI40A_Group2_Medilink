@@ -8,6 +8,7 @@ from flask import current_app, jsonify, render_template, request
 
 import config
 from app.controllers.base_controller import BaseController
+from app.controllers.find_care_controller import FindCareController
 from app.models.facility_model import FacilityModel
 from app.models.trauma_center_model import TraumaCenterModel
 
@@ -120,30 +121,22 @@ class MapController(BaseController):
     def __init__(self):
         self.facility_model = FacilityModel()
         self.trauma_center_model = TraumaCenterModel()
+        self.find_care_controller = FindCareController(
+            facility_model=self.facility_model
+        )
 
     def facility_map(self):
         return render_template("map.html")
 
-    def hospital_search(self):
-        """Standalone hospital directory served from the canonical tables."""
-        keyword = (request.args.get("keyword") or request.args.get("q") or "").strip()
-        selected_category = (request.args.get("category") or "").strip().lower()
-        selected_city = (request.args.get("city") or "").strip()
-        open_24_7 = (request.args.get("open_24_7") or "").strip().lower() in (
-            "1",
-            "true",
-            "yes",
-            "on",
+    def find_care(self):
+        return self.find_care_controller.render(
+            mode=request.args.get("mode"), default_mode="hospitals"
         )
-        hospitals = self.facility_model.search_hospitals()
-        return render_template(
-            "hospitalsearch.html",
-            hospitals=hospitals,
-            cities=("Kathmandu", "Lalitpur", "Bhaktapur"),
-            keyword=keyword,
-            selected_category=selected_category,
-            selected_city=selected_city,
-            open_24_7=open_24_7,
+
+    def hospital_search(self):
+        """Legacy URL for the hospital directory mode of the finder."""
+        return self.find_care_controller.render(
+            mode="hospitals", default_mode="hospitals", active_page="hospitals"
         )
 
     def trauma_centers(self):

@@ -532,9 +532,13 @@ class HospitalDirectoryPageTests(unittest.TestCase):
 
 class HospitalDirectoryAssetTests(unittest.TestCase):
     def setUp(self):
-        self.template = (
-            ROOT / "app" / "templates" / "hospitalsearch.html"
-        ).read_text(encoding="utf-8")
+        self.template = "\n".join(
+            path.read_text(encoding="utf-8")
+            for path in (
+                ROOT / "app" / "templates" / "find_care.html",
+                ROOT / "app" / "templates" / "partials" / "find_care_hospitals.html",
+            )
+        )
         self.script = (
             ROOT / "app" / "static" / "js" / "hospitalsearch.js"
         ).read_text(encoding="utf-8")
