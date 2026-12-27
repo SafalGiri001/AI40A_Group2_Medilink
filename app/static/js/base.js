@@ -52,6 +52,10 @@
 
     prefersReducedMotion,
 
+    scrollBehavior() {
+      return prefersReducedMotion() ? "auto" : "smooth";
+    },
+
     /* Toggle a button's busy look while keeping its label and icon markup. */
     setLoading(element, loading) {
       if (!element) return;
@@ -578,7 +582,7 @@
       backToTop.addEventListener("click", () => {
         window.scrollTo({
           top: 0,
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          behavior: MediLink.scrollBehavior(),
         });
       });
     }

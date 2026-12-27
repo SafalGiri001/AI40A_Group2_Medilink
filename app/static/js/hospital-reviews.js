@@ -146,7 +146,7 @@
 
     if (editingReviewId === review.id) {
       if (reviewFormWrap) {
-        reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        reviewFormWrap.scrollIntoView({ behavior: window.MediLink?.scrollBehavior?.() ?? "smooth", block: "nearest" });
       }
       if (reviewComment) reviewComment.focus();
       return;
@@ -164,7 +164,7 @@
     if (reviewStatus) reviewStatus.hidden = true;
     renderReviews();
     if (reviewFormWrap) {
-      reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      reviewFormWrap.scrollIntoView({ behavior: window.MediLink?.scrollBehavior?.() ?? "smooth", block: "nearest" });
     }
     if (reviewComment) reviewComment.focus();
   }

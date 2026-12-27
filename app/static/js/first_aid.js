@@ -32,7 +32,7 @@ function filterCategory(category) {
 
     const guides = document.getElementById("guides");
     if (guides) {
-        guides.scrollIntoView({ behavior: "smooth" });
+        guides.scrollIntoView({ behavior: window.MediLink?.scrollBehavior?.() ?? "smooth" });
     }
 }
 

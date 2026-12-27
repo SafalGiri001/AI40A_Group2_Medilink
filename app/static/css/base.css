@@ -92,10 +92,6 @@
     --skeleton-shine: rgba(255, 255, 255, 0.75);
 }
 
-html {
-    scroll-behavior: smooth;
-}
-
 body {
     font-family: var(--font-sans);
     /* Soft ambient mesh wash: layered blue tones over the page colour, light
