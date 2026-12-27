@@ -34,8 +34,13 @@
 
 .medibot-launcher:hover {
   background-color: var(--brand-blue-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(47, 104, 184, 0.36);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .medibot-launcher:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(47, 104, 184, 0.36);
+  }
 }
 
 .medibot-launcher:active {

@@ -421,10 +421,12 @@
   transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), filter var(--motion-fast) var(--ease-standard);
 }
 
-.month-event-chip:hover {
-  filter: brightness(0.98);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(22, 34, 56, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .month-event-chip:hover {
+    filter: brightness(0.98);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(22, 34, 56, 0.1);
+  }
 }
 
 .month-event-chip.is-past {
@@ -849,9 +851,11 @@
   transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
-.day-event-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(22, 34, 56, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(22, 34, 56, 0.1);
+  }
 }
 
 .day-event-card.is-past {
@@ -860,9 +864,11 @@
   box-shadow: none;
 }
 
-.day-event-card.is-past:hover {
-  transform: none;
-  box-shadow: 0 4px 12px rgba(22, 34, 56, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card.is-past:hover {
+    transform: none;
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.06);
+  }
 }
 
 .day-event-icon {
@@ -970,8 +976,10 @@
   height: 18px;
 }
 
-.day-event-card:hover .day-event-chevron {
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card:hover .day-event-chevron {
+    transform: translateX(2px);
+  }
 }
 
 .day-empty {
@@ -1175,8 +1183,10 @@
   color: var(--brand-blue);
 }
 
-.nextup-body:hover .nextup-arrow {
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .nextup-body:hover .nextup-arrow {
+    transform: translateX(2px);
+  }
 }
 
 .nextup-empty {

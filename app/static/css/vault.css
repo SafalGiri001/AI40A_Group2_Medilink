@@ -114,7 +114,12 @@
 
 .vault-upload-btn:hover {
   background: var(--bg-subtle);
-  transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vault-upload-btn:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .vault-upload-btn svg {

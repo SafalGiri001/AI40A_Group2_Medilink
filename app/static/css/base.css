@@ -1067,7 +1067,12 @@ body select.select-control {
 
 .back-to-top:hover {
     background: var(--brand-blue-soft);
-    transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .back-to-top:hover {
+        transform: translateY(-2px);
+    }
 }
 
 .back-to-top svg {
