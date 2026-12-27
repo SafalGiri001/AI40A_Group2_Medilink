@@ -236,17 +236,53 @@ class HospitalProfilePageTests(unittest.TestCase):
         self.assertIn("Find nearby emergency care", html)
         self.assertIn('href="/emergencyfinder"', html)
 
-    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews")
+    @patch("app.controllers.hospital_controller.HospitalModel.get_reviews", return_value=[])
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
-    def test_pharmacy_facility_profile_returns_404(self, get_by_id, get_reviews):
+    def test_pharmacy_facility_profile_renders_with_pharmacy_labels(
+        self, get_by_id, get_reviews
+    ):
         hospital = sample_hospital()
-        hospital["facility_type"] = "pharmacy"
+        hospital.update(
+            {
+                "id": 12,
+                "name": "Life Style Medical Hall",
+                "facility_type": "pharmacy",
+                "specialty": "Prescription medicines & health supplies",
+                "services": [],
+                "tags": "",
+                "departments": [],
+                "facilities": [],
+                "opd_hours": "",
+                "er_hours": "",
+                "hours_badge": "Open daily, 7:30 AM - 8:30 PM",
+                "emergency_phone": None,
+            }
+        )
         get_by_id.return_value = hospital
 
         response = self.client.get("/hospitalprofile/12")
 
-        self.assertEqual(response.status_code, 404)
-        get_reviews.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        get_by_id.assert_called_once_with(12)
+        get_reviews.assert_called_once_with(12, None)
+        html = response.get_data(as_text=True)
+        for snippet in (
+            "Pharmacy profile",
+            "Life Style Medical Hall",
+            "Pharmacy services",
+            "Prescription medicines &amp; health supplies",
+            "Pharmacy hours",
+            "Open daily, 7:30 AM - 8:30 PM",
+            "Call pharmacy",
+            "Find Care",
+            'href="/find-care"',
+            "Browse care directory",
+            "Share your experience at this pharmacy.",
+            "Open in Navigation",
+        ):
+            self.assertIn(snippet, html)
+        self.assertNotIn("Outpatient clinics", html)
+        self.assertNotIn("Emergency department", html)
 
     @patch("app.controllers.hospital_controller.HospitalModel.get_by_id")
     def test_missing_hospital_profile_returns_404(self, get_by_id):

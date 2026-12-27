@@ -204,11 +204,28 @@ class EmergencyContactsPageMarkupTests(unittest.TestCase):
             'id="sectionsContainer"',
             'data-map-base="/map"',
             'class="card ec-toolbar"',
-            "Emergency Finder",
             "Emergency QR Card",
             'class="page-header emergency-hero"',
         ):
             self.assertIn(expected, html)
+        self.assertNotIn("<span>Emergency Finder</span>", html)
+        self.assertNotIn('id="portalMenu"', html)
+        self.assertNotIn("js/portal-menu.js", html)
+        self.assertIn(
+            'href="/emergency-support" class="nav-link active"', html
+        )
+
+    def test_guest_emergency_nav_opens_contact_page_without_portal_menu(self):
+        self.client = self.app.test_client()
+
+        response = self.client.get("/emergency-contact")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn(
+            'href="/emergency-contact" class="nav-link active"', html
+        )
+        self.assertNotIn('id="portalMenu"', html)
 
     def test_emergency_script_handles_trauma_centers_and_filters(self):
         script = (

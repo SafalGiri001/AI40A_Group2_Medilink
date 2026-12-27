@@ -511,8 +511,9 @@
       });
 
       if (dayEvents.length > MAX_MONTH_EVENTS) {
+        const hiddenCount = dayEvents.length - MAX_MONTH_EVENTS;
         parts.push(
-          `<button type="button" class="month-more" data-more-date="${isoDate}">+${dayEvents.length - MAX_MONTH_EVENTS} more</button>`
+          `<button type="button" class="month-more" data-more-date="${isoDate}" aria-label="Show all ${dayEvents.length} events on ${escapeHtml(formatLongDate(date))}">+${hiddenCount} more</button>`
         );
       }
 
@@ -776,7 +777,10 @@
 
   function renderSidebar(now) {
     const upcoming = state.events
-      .filter((event) => !isEventPast(event, now))
+      .filter(
+        (event) =>
+          !isEventPast(event, now) && !isClosedStatus(event.status)
+      )
       .sort((first, second) => {
         const byStart = eventStartAt(first) - eventStartAt(second);
         return byStart !== 0 ? byStart : first.title.localeCompare(second.title);
@@ -1339,6 +1343,11 @@
     openModal(els.formModal, "#eventTitle");
   }
 
+  function focusDayView() {
+    const target = els.view.querySelector("[data-back-to-calendar]");
+    if (target) target.focus();
+  }
+
   function openFormForDate(isoDate, presetType) {
     state.cursor = parseISODate(isoDate) || state.cursor;
     fillForm(null, presetType);
@@ -1520,6 +1529,7 @@
         state.cursor = date;
         state.view = "day";
         render();
+        focusDayView();
       }
       return;
     }
@@ -1531,6 +1541,7 @@
         state.cursor = date;
         state.view = "day";
         render();
+        focusDayView();
       }
       return;
     }

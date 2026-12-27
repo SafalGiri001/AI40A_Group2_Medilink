@@ -61,6 +61,7 @@ def create_profile_specialty_app():
             "map",
             [
                 ("/map", "facility_map", "map"),
+                ("/find-care", "find_care", "find-care"),
                 ("/hospitalsearch", "hospital_search", "hospitalsearch"),
             ],
         )

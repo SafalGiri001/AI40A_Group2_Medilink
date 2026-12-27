@@ -72,7 +72,7 @@
     if (!summaryEl) return;
     summaryEl.textContent = summary.review_count
       ? `Rated ${summary.rating_average.toFixed(1)} out of 5 from ${summary.review_count} review${summary.review_count === 1 ? "" : "s"}.`
-      : "Share your experience at this hospital.";
+      : `Share your experience at this ${window.HOSPITAL_FACILITY_LABEL || "hospital"}.`;
   }
 
   function updateReviewFormState() {

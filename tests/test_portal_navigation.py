@@ -19,9 +19,8 @@ EXPECTED_DESTINATIONS = [
     ("dashboard.dashboard", "Dashboard"),
     ("calendar.index", "Calendar"),
     ("doctors.search", "Find a Doctor"),
-    ("map.hospital_search", "Find Hospitals"),
+    ("/find-care", "Find Care"),
     ("map.facility_map", "Facility Map"),
-    ("emergency.emergency_finder", "Emergency Finder"),
     ("prescription_records.dashboard", "Prescription Records"),
     ("prescriptions.checker", "Prescription Checker"),
     ("medicine_reminder.index", "Medicine Reminder"),
@@ -50,9 +49,8 @@ PORTAL_TEMPLATES = (
     "emergency-support.html",
     "vault.html",
     "emergency-qr.html",
-    "hospitalsearch.html",
+    "find_care.html",
     "hospitalprofile.html",
-    "emergencyfinder.html",
     "prescription-checker.html",
     "doctor-search.html",
     "doctor-profile.html",
@@ -231,7 +229,7 @@ class PortalNavigationTests(unittest.TestCase):
         with self.app.test_request_context():
             for endpoint, label in EXPECTED_DESTINATIONS:
                 with self.subTest(destination=label):
-                    href = url_for(endpoint)
+                    href = endpoint if endpoint.startswith("/") else url_for(endpoint)
                     if endpoint == "auth.logout":
                         form = re.search(
                             r'<form[^>]*action="([^"]*)"[^>]*>(.*?)</form>', html, re.S
@@ -276,9 +274,10 @@ class PortalNavigationTests(unittest.TestCase):
             ("dashboard", "Dashboard"),
             ("calendar", "Calendar"),
             ("doctors", "Find a Doctor"),
-            ("hospitals", "Find Hospitals"),
+            ("hospitals", "Find Care"),
             ("map", "Facility Map"),
-            ("emergency_finder", "Emergency Finder"),
+            ("emergency_finder", "Find Care"),
+            ("find_care", "Find Care"),
             ("prescriptions", "Prescription Records"),
             ("checker", "Prescription Checker"),
             ("medicine_reminder", "Medicine Reminder"),
@@ -368,7 +367,7 @@ class PortalNavigationTests(unittest.TestCase):
             re.S,
         )
         self.assertIsNotNone(match)
-        self.assertIn("Emergency Finder", match.group(1))
+        self.assertIn("Find Care", match.group(1))
         self.assertIn('aria-current="page"', match.group(0))
         self.assertEqual(html.count('aria-current="page"'), 1)
 
@@ -383,7 +382,7 @@ class PortalNavigationTests(unittest.TestCase):
     def test_active_page_falls_back_for_emergency_qr_and_hospital_directory(self):
         for path, label in (
             ("/emergency-qr", "Emergency QR"),
-            ("/hospitalsearch", "Find Hospitals"),
+            ("/hospitalsearch", "Find Care"),
         ):
             with self.subTest(path=path):
                 with self.app.test_request_context(path):

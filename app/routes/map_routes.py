@@ -10,6 +10,7 @@ class MapRoutes:
 
     def register(self):
         self.bp.add_url_rule("/map", "facility_map", self.controller.facility_map)
+        self.bp.add_url_rule("/find-care", "find_care", self.controller.find_care)
         self.bp.add_url_rule(
             "/hospitalsearch", "hospital_search", self.controller.hospital_search
         )

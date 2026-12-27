@@ -156,15 +156,24 @@
     renderMapAndList();
 
     const focusId = params.get("facility");
+    let target = null;
     if (focusId) {
       focusFacility(focusId);
+      target = facilities.find((f) => String(f.id) === String(focusId)) || null;
     } else {
-      const target = findRequestedFacility(
+      target = findRequestedFacility(
         requestedLatitude,
         requestedLongitude,
         params.get("q") || ""
       );
       if (target) focusFacility(target.id);
+    }
+
+    const shouldRoute = ["1", "true", "yes"].includes(
+      (params.get("directions") || "").toLowerCase()
+    );
+    if (shouldRoute && target) {
+      drawRouteToFacility(target);
     }
   }
 

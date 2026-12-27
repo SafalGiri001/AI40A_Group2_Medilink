@@ -43,10 +43,51 @@
   }
 
   const form = document.getElementById("finderFilterForm");
+  const carePicker = document.getElementById("careTypePicker");
   const locationBtn = document.getElementById("useLocationBtn");
   const locationNote = document.getElementById("finderLocationNote");
   const latInput = document.getElementById("finderLat");
   const lngInput = document.getElementById("finderLng");
+
+  const submitFilters = () => {
+    if (!form) return;
+    if (typeof form.requestSubmit === "function") {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  };
+
+  if (form) {
+    const searchInput = document.getElementById("finderSearchInput");
+    if (searchInput) {
+      searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submitFilters();
+        }
+      });
+    }
+
+    form
+      .querySelectorAll('select, input[type="checkbox"]')
+      .forEach((control) => control.addEventListener("change", submitFilters));
+  }
+
+  if (carePicker) {
+    document.addEventListener("click", (event) => {
+      if (carePicker.open && !carePicker.contains(event.target)) {
+        carePicker.open = false;
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && carePicker.open) {
+        carePicker.open = false;
+        carePicker.querySelector("summary")?.focus();
+      }
+    });
+  }
 
   if (!form || !locationBtn || !latInput || !lngInput) return;
 
@@ -71,11 +112,7 @@
       lngInput.value = coords.longitude.toFixed(6);
       if (locationNote) locationNote.textContent = "Distances from your location";
 
-      if (typeof form.requestSubmit === "function") {
-        form.requestSubmit();
-      } else {
-        form.submit();
-      }
+      submitFilters();
     } catch (error) {
       locationBtn.disabled = false;
       if (locationLabel) locationLabel.textContent = "Use my location";

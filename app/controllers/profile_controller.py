@@ -60,7 +60,11 @@ class ProfileController(BaseController):
             if errors:
                 for error in errors:
                     flash(error, "error")
-                return self._render_profile(profile, 400)
+                return self._render_profile(
+                    profile,
+                    400,
+                    mfa_enabled=request.form.get("mfa_enabled") == "1",
+                )
 
             user = UserModel(
                 profile["name"],
@@ -76,7 +80,11 @@ class ProfileController(BaseController):
                     "That email address is already associated with an account.",
                     "error",
                 )
-                return self._render_profile(profile, 400)
+                return self._render_profile(
+                    profile,
+                    400,
+                    mfa_enabled=request.form.get("mfa_enabled") == "1",
+                )
 
             stored_photo = None
             if has_upload:
@@ -238,7 +246,11 @@ class ProfileController(BaseController):
         if errors:
             for error in errors:
                 flash(error, "error")
-            return self._render_profile(self._profile_form_data(record), 400)
+            return self._render_profile(
+                self._profile_form_data(record),
+                400,
+                mfa_enabled=bool(record.get("mfa_enabled")),
+            )
 
         self.user_model.change_password(user_id, new_password)
         flash("Your password has been updated.", "success")
@@ -294,6 +306,7 @@ class ProfileController(BaseController):
                 profile=context,
                 photo_max_mb=config.PROFILE_PHOTO_MAX_UPLOAD_MB,
                 mfa_enabled=bool(mfa_enabled),
+                today=date.today().isoformat(),
             ),
             status,
         )
