@@ -51,6 +51,8 @@ def add_security_headers(response):
         response.headers.setdefault(header, value)
     path = request.path or ""
     is_static = path.startswith("/static/")
+    if is_static and request.args.get("v") and response.status_code == 200:
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     is_sensitive = session.get("user_id") is not None or path.startswith(
         SENSITIVE_PATH_PREFIXES
     )
@@ -223,6 +225,14 @@ def configure_logging(app):
     return configured[0]
 
 
+def add_static_version(endpoint, values):
+    """Put the file's modified time in static URLs so browsers can cache them."""
+    if endpoint == "static" and "filename" in values:
+        file_path = os.path.join(current_app.static_folder, values["filename"])
+        if os.path.isfile(file_path):
+            values["v"] = int(os.path.getmtime(file_path))
+
+
 def create_app():
     if not config.SECRET_KEY:
         raise RuntimeError(
@@ -240,6 +250,7 @@ def create_app():
     app.config["SESSION_TIMEOUT_MINUTES"] = config.SESSION_TIMEOUT_MINUTES
     app.config["LOG_LEVEL"] = config.LOG_LEVEL
     app.config["LOG_FILE"] = config.LOG_FILE
+    app.url_defaults(add_static_version)
     app.after_request(add_security_headers)
     register_session_timeout(app)
     app.after_request(create_action_notification)

@@ -263,28 +263,6 @@ body select.select-control {
     box-shadow: var(--shadow-card-hover);
 }
 
-/* Smooth page-to-page fades where the browser supports cross-document view
-   transitions; pages without support still get the .page-shell entrance. */
-@view-transition {
-    navigation: auto;
-}
-
-::view-transition-old(root) {
-    animation: view-fade-out var(--motion-fast) var(--ease-in) both;
-}
-
-::view-transition-new(root) {
-    animation: view-fade-in var(--motion-base) var(--ease-out) both;
-}
-
-@keyframes view-fade-out {
-    to { opacity: 0; }
-}
-
-@keyframes view-fade-in {
-    from { opacity: 0; transform: translateY(4px); }
-}
-
 @keyframes message-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: none; }
@@ -337,25 +315,6 @@ body select.select-control {
     max-width: var(--container-max);
     margin: 0 auto;
     padding: var(--space-6) var(--container-pad) var(--space-7);
-    animation: page-fade-in var(--motion-slow) var(--ease-out) both;
-}
-
-@supports (view-transition-name: root) {
-    .page-shell {
-        animation: none;
-    }
-}
-
-@keyframes page-fade-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-
-    to {
-        opacity: 1;
-        transform: none;
-    }
 }
 
 .page-header {
