@@ -124,7 +124,6 @@
   flex-direction: column;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
-  transition: width var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .portal-menu.is-collapsed {
@@ -154,8 +153,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  transition: max-width var(--menu-speed) ease, opacity 200ms ease,
-    padding var(--menu-speed) ease;
+  transition: opacity var(--motion-base) var(--ease-standard);
 }
 
 .menu-group-label:first-child {
@@ -179,9 +177,9 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: background-color 0.2s ease, color 0.2s ease,
-    box-shadow 0.2s ease,
-    gap var(--menu-speed) ease, padding var(--menu-speed) ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .menu-link:hover {
@@ -243,7 +241,7 @@
   height: 18px;
   flex-shrink: 0;
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color var(--motion-base) var(--ease-standard);
 }
 
 .menu-link:hover .menu-icon,
@@ -255,7 +253,7 @@
   max-width: 200px;
   overflow: hidden;
   white-space: nowrap;
-  transition: max-width var(--menu-speed) ease, opacity 200ms ease;
+  transition: opacity var(--motion-base) var(--ease-standard);
 }
 
 /* Collapsed rail: icons only, centred in the narrower column. */

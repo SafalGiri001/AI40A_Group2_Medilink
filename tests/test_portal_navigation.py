@@ -548,8 +548,9 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("z-index: 90", narrow)
         self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
 
-    def test_stylesheet_slides_the_menu_by_changing_its_width(self):
-        self.assertIn("transition: width var(--menu-speed)", self.styles)
+    def test_stylesheet_snaps_desktop_width_instead_of_animating_layout(self):
+        self.assertNotIn("transition: width", self.styles)
+        self.assertIn("transition: transform var(--menu-speed)", self.styles)
         self.assertIn(".portal-menu.is-collapsed", self.styles)
         self.assertIn("--menu-open-w: 248px", self.styles)
         self.assertIn("--menu-closed-w: 64px", self.styles)
