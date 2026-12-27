@@ -19,8 +19,8 @@
     background: var(--bg-surface);
     color: var(--text-primary);
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease,
-        transform 0.15s ease;
+    transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard),
+        transform var(--motion-fast) var(--ease-standard);
 }
 
 .notification-bell:hover,
@@ -98,7 +98,7 @@
     background: var(--bg-surface);
     box-shadow: 0 24px 64px rgba(22, 34, 56, 0.18),
         0 4px 16px rgba(22, 34, 56, 0.08);
-    animation: notification-panel-in 0.18s ease both;
+    animation: notification-panel-in var(--motion-base) var(--ease-standard) both;
 }
 
 .notification-panel[hidden] {
@@ -154,7 +154,7 @@
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .notification-read-all svg {
@@ -221,7 +221,7 @@
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease;
+    transition: color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .notification-tab:hover {
@@ -293,7 +293,7 @@
     height: 100%;
     border-radius: 999px;
     background: #cbd5e1;
-    transition: background 0.18s ease;
+    transition: background var(--motion-base) var(--ease-standard);
 }
 
 .notification-switch-track::after {
@@ -306,7 +306,7 @@
     border-radius: 50%;
     background: #ffffff;
     box-shadow: 0 1px 3px rgba(22, 34, 56, 0.25);
-    transition: transform 0.18s ease;
+    transition: transform var(--motion-base) var(--ease-standard);
 }
 
 .notification-switch input:checked + .notification-switch-track {
@@ -406,8 +406,8 @@
     border: 1px solid #e4ecf6;
     border-radius: 14px;
     background: #ffffff;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease,
-        background 0.15s ease;
+    transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard),
+        background var(--motion-fast) var(--ease-standard);
 }
 
 .notification-card.is-unread {
@@ -534,8 +534,8 @@
     font-size: 0.69rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease,
-        border-color 0.15s ease;
+    transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard),
+        border-color var(--motion-fast) var(--ease-standard);
 }
 
 .notification-mark-read {
@@ -592,7 +592,7 @@
     font-size: 0.72rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .notification-group-toggle svg {
@@ -659,7 +659,7 @@
     background: #ffffff;
     box-shadow: 0 16px 40px rgba(22, 34, 56, 0.16),
         0 2px 8px rgba(22, 34, 56, 0.08);
-    animation: notification-banner-in 0.2s ease both;
+    animation: notification-banner-in var(--motion-base) var(--ease-standard) both;
 }
 
 @keyframes notification-banner-in {
@@ -722,7 +722,7 @@
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .notification-banner-close svg {

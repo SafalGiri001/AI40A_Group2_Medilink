@@ -28,14 +28,19 @@
   letter-spacing: -0.01em;
   cursor: pointer;
   box-shadow: 0 10px 26px rgba(47, 104, 184, 0.32);
-  transition: background-color 0.2s ease, transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .medibot-launcher:hover {
   background-color: var(--brand-blue-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(47, 104, 184, 0.36);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .medibot-launcher:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(47, 104, 184, 0.36);
+  }
 }
 
 .medibot-launcher:active {
@@ -132,7 +137,7 @@
   background-color: transparent;
   color: inherit;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color var(--motion-base) var(--ease-standard);
 }
 
 .medibot-close:hover {
@@ -277,7 +282,12 @@
   height: 6px;
   border-radius: 50%;
   background-color: var(--text-muted);
-  animation: medibot-bounce 1.2s infinite ease-in-out;
+  animation: medibot-bounce 1.2s infinite var(--ease-standard);
+  animation-play-state: paused;
+}
+
+.medibot-panel:not([hidden]) .medibot-typing-dot {
+  animation-play-state: running;
 }
 
 .medibot-typing-dot:nth-child(2) {
@@ -420,7 +430,7 @@
   background-color: var(--brand-blue);
   color: #ffffff;
   cursor: pointer;
-  transition: background-color 0.2s ease, opacity 0.2s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), opacity var(--motion-base) var(--ease-standard);
 }
 
 .medibot-send:hover:not(:disabled) {

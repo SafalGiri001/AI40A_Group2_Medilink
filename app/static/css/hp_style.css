@@ -372,7 +372,7 @@
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .btn-directions {
@@ -625,7 +625,7 @@
 .star-choice span {
   font-size: 25px;
   color: #d5dbe5;
-  transition: color 0.12s ease;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
 .star-choice:hover span,
@@ -671,7 +671,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background var(--motion-fast);
 }
 
 .review-submit-btn:hover { background: var(--blue-dark); }
@@ -695,7 +695,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
 }
 
 .review-delete-btn:hover {
@@ -732,7 +732,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--motion-fast), border-color var(--motion-fast);
 }
 
 .review-cancel-btn:hover {

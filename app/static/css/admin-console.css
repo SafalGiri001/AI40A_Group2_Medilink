@@ -115,7 +115,7 @@
     font-size: 0.875rem;
     font-weight: 500;
     text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard);
 }
 
 .admin-nav-link i {
@@ -155,7 +155,7 @@
     font-size: 0.875rem;
     font-weight: 500;
     text-decoration: none;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard);
 }
 
 .admin-site-link:hover {
@@ -289,7 +289,7 @@
     color: var(--text-primary);
     font: inherit;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .admin-user-toggle:hover,
@@ -338,7 +338,7 @@
     width: 15px;
     height: 15px;
     color: var(--text-secondary);
-    transition: transform 0.15s ease;
+    transition: transform var(--motion-fast) var(--ease-standard);
 }
 
 .admin-user-toggle[aria-expanded="true"] .admin-user-chevron {
@@ -490,12 +490,14 @@
     border-left: 4px solid var(--brand-blue);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-card);
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    transition: transform var(--motion-slow) var(--ease-standard), box-shadow var(--motion-slow) var(--ease-standard);
 }
 
-.admin-content .stat-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-card-hover);
+@media (hover: hover) and (pointer: fine) {
+    .admin-content .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-card-hover);
+    }
 }
 
 .admin-content .card-icon {
@@ -617,7 +619,6 @@
     width: 100%;
     min-height: 4px;
     border-radius: 10px 10px 4px 4px;
-    transition: height 0.4s ease;
 }
 
 .chart-bar-blue {
@@ -798,7 +799,7 @@
         left: 0;
         top: 0;
         transform: translateX(-100%);
-        transition: transform var(--menu-speed, 260ms) cubic-bezier(0.4, 0, 0.2, 1);
+        transition: transform var(--motion-menu) var(--ease-standard);
         box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
         z-index: 200;
     }
@@ -902,5 +903,21 @@
 
     .chart-label {
         font-size: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-nav-link,
+    .admin-site-link,
+    .admin-user-toggle,
+    .admin-user-chevron,
+    .admin-content .stat-card,
+    .chart-bar,
+    .admin-sidebar {
+        transition: none;
+    }
+
+    .admin-content .stat-card:hover {
+        transform: none;
     }
 }

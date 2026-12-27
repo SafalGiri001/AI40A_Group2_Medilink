@@ -168,7 +168,7 @@
     if (pendingEl) pendingEl.textContent = String(pending);
     if (skippedMeta) skippedMeta.textContent = skipped + " skipped";
     if (adherenceEl) adherenceEl.textContent = adherence + "%";
-    if (progressBar) progressBar.style.width = adherence + "%";
+    if (progressBar) progressBar.style.transform = `scaleX(${adherence / 100})`;
   }
 
   function reminderMarkup(item) {

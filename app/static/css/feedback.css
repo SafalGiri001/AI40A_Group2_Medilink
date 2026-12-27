@@ -61,8 +61,8 @@
   background-color: #f7fafc;
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
-  transition: border-color 0.2s ease, background-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .feedback-type-option:hover .feedback-type-content {
@@ -114,8 +114,8 @@
   line-height: 1.5;
   color: var(--text-primary);
   resize: vertical;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease,
-    background-color 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard);
 }
 
 .feedback-message-field textarea:hover {
@@ -231,5 +231,12 @@
 @media (max-width: 640px) {
   .feedback-type-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-type-content,
+  .feedback-message-field textarea {
+    transition: none;
   }
 }

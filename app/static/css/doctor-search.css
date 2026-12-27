@@ -125,7 +125,7 @@
 }
 
 .result-count.is-ticking {
-  animation: count-pop 260ms var(--ease-out);
+  animation: count-pop var(--motion-slow) var(--ease-out);
 }
 
 @keyframes count-pop {
@@ -175,26 +175,34 @@
 }
 
 .live-dot {
+  position: relative;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--success-green);
   flex-shrink: 0;
-  box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.42);
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(4, 120, 87, 0.38);
+  pointer-events: none;
   animation: status-pulse 2.2s var(--ease-out) infinite;
 }
 
 @keyframes status-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0.42);
+    transform: scale(0.85);
+    opacity: 0.85;
   }
 
-  70% {
-    box-shadow: 0 0 0 5px rgba(4, 120, 87, 0);
-  }
-
+  70%,
   100% {
-    box-shadow: 0 0 0 0 rgba(4, 120, 87, 0);
+    transform: scale(1.95);
+    opacity: 0;
   }
 }
 
@@ -227,13 +235,8 @@
   }
 }
 
-@keyframes skeleton-shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
-
 .doctor-list.is-updating {
-  animation: list-fade 180ms ease-out;
+  animation: list-fade var(--motion-base) var(--ease-out);
 }
 
 .doctor-card {
@@ -243,14 +246,13 @@
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
-  animation: list-fade var(--motion-base) var(--ease-out) both;
-  transition: box-shadow 160ms ease, border-color 160ms ease,
-    transform 160ms var(--ease-out);
+  transition: box-shadow var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .doctor-list.is-revealing .doctor-card {
-  animation: card-reveal 320ms var(--ease-out) both;
-  animation-delay: calc(var(--reveal-index, 0) * 42ms);
+  animation: card-reveal var(--motion-slow) var(--ease-out) both;
+  animation-delay: calc(min(var(--reveal-index, 0), 8) * 42ms);
 }
 
 .skeleton-card {
@@ -269,14 +271,6 @@
   display: block;
   height: 12px;
   border-radius: var(--radius-pill);
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 25%,
-    #f8fbff 50%,
-    var(--skeleton-base) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.2s linear infinite;
 }
 
 .skeleton-line-title {
@@ -397,7 +391,7 @@
 }
 
 .favorite-btn.is-pop {
-  animation: heart-pop 360ms var(--ease-out);
+  animation: heart-pop var(--motion-slow) var(--ease-out);
 }
 
 @keyframes heart-pop {
@@ -476,7 +470,20 @@
 }
 
 .badge-available::before {
-  animation: status-pulse 1.8s var(--ease-out) infinite;
+  animation: badge-pulse 1.8s var(--ease-out) infinite;
+}
+
+@keyframes badge-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
 }
 
 .badge-unavailable {
@@ -528,8 +535,10 @@
   .doctor-list.is-revealing .doctor-card,
   .suggestions:not([hidden]),
   .skeleton-line,
+  .skeleton-line::after,
   .badge-available::before,
   .live-dot,
+  .live-dot::after,
   .result-count.is-ticking,
   .favorite-btn.is-pop {
     animation: none;

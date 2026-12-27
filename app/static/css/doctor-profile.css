@@ -87,7 +87,7 @@
   font-size: 13px;
   color: var(--ink);
   outline: none;
-  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .search-input::placeholder {
@@ -125,7 +125,7 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background var(--motion-fast) var(--ease-standard);
 }
 
 .search-result-item:last-child {
@@ -238,7 +238,7 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .appointments-btn:hover {
@@ -650,7 +650,7 @@
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .date-card:hover {
@@ -706,7 +706,7 @@
   gap: 1px;
   line-height: 1.2;
   text-align: center;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .time-slot-btn:hover:not(:disabled) {
@@ -819,7 +819,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard);
 }
 
 .btn-book:hover {
@@ -1126,7 +1126,7 @@
 .star-choice span {
   font-size: 26px;
   color: #d5dbe5;
-  transition: color 0.12s ease;
+  transition: color var(--motion-fast) var(--ease-standard);
 }
 
 .star-choice:hover span,
@@ -1194,7 +1194,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .review-cancel-btn:hover {
@@ -1217,7 +1217,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
 .review-delete-btn:hover {

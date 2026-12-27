@@ -11,6 +11,9 @@
     "[tabindex]:not([tabindex='-1'])",
   ].join(",");
 
+  /* Fallback timers mirror the shared CSS motion tokens for animationend misses. */
+  const MOTION_FALLBACK_MS = { fast: 120, base: 200, slow: 300 };
+
   const hideTimers = new WeakMap();
   const overlayStates = new WeakMap();
   const overlayStack = [];
@@ -51,6 +54,10 @@
     },
 
     prefersReducedMotion,
+
+    scrollBehavior() {
+      return prefersReducedMotion() ? "auto" : "smooth";
+    },
 
     /* Toggle a button's busy look while keeping its label and icon markup. */
     setLoading(element, loading) {
@@ -98,7 +105,7 @@
           if (event.target === element) finish();
         };
         element.addEventListener("animationend", onEnd);
-        hideTimers.set(element, setTimeout(finish, 180));
+        hideTimers.set(element, setTimeout(finish, MOTION_FALLBACK_MS.fast));
       });
     },
 
@@ -203,7 +210,7 @@
             if (event.target === toast) finish();
           };
           toast.addEventListener("animationend", onEnd);
-          setTimeout(finish, 220);
+          setTimeout(finish, MOTION_FALLBACK_MS.base);
         }
         if (typeof options.onDismiss === "function") options.onDismiss();
       };
@@ -336,7 +343,7 @@
       }
       overlay.classList.add("is-closing");
       overlay.addEventListener("animationend", onEnd);
-      hideTimers.set(overlay, setTimeout(finish, 220));
+      hideTimers.set(overlay, setTimeout(finish, MOTION_FALLBACK_MS.fast));
     },
 
     isOverlayOpen(overlay) {
@@ -516,7 +523,7 @@
       if (prefersReducedMotion()) {
         remove();
       } else {
-        setTimeout(remove, 180);
+        setTimeout(remove, MOTION_FALLBACK_MS.base);
       }
     };
 
@@ -578,7 +585,7 @@
       backToTop.addEventListener("click", () => {
         window.scrollTo({
           top: 0,
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          behavior: MediLink.scrollBehavior(),
         });
       });
     }

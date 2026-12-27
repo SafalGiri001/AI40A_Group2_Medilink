@@ -109,12 +109,17 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 8px 18px rgba(4, 20, 34, 0.22);
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
 
 .vault-upload-btn:hover {
   background: var(--bg-subtle);
-  transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vault-upload-btn:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .vault-upload-btn svg {
@@ -344,7 +349,7 @@
   font-family: inherit;
   font-size: 0.8125rem;
   color: var(--text-primary);
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .vault-search-box input:focus {
@@ -495,7 +500,7 @@
 .vault-record-row {
   border-bottom: 1px solid var(--border-color);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
 .vault-record-row:hover {

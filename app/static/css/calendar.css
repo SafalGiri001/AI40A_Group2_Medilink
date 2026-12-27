@@ -201,7 +201,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), border-color var(--motion-base) var(--ease-standard);
 }
 
 .cal-today-btn:hover {
@@ -228,7 +228,7 @@
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard);
 }
 
 .cal-icon-btn + .cal-icon-btn {
@@ -271,7 +271,7 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .view-tab:hover {
@@ -325,7 +325,7 @@
   border-bottom: 1px solid var(--cal-grid-line);
   background: var(--bg-surface);
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
 .month-cell:nth-child(7n) {
@@ -379,7 +379,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .month-day-btn:hover {
@@ -418,13 +418,15 @@
   line-height: 1.25;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), filter var(--motion-fast) var(--ease-standard);
 }
 
-.month-event-chip:hover {
-  filter: brightness(0.98);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 6px rgba(22, 34, 56, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .month-event-chip:hover {
+    filter: brightness(0.98);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(22, 34, 56, 0.1);
+  }
 }
 
 .month-event-chip.is-past {
@@ -528,7 +530,7 @@
   color: var(--text-primary);
   font: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
 .week-day-btn:hover {
@@ -629,7 +631,7 @@
   text-align: left;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(22, 34, 56, 0.06);
-  transition: box-shadow 0.15s ease, z-index 0s;
+  transition: box-shadow var(--motion-fast) var(--ease-standard), z-index 0s;
 }
 
 .week-event:hover {
@@ -846,12 +848,14 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
-.day-event-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(22, 34, 56, 0.1);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(22, 34, 56, 0.1);
+  }
 }
 
 .day-event-card.is-past {
@@ -860,9 +864,11 @@
   box-shadow: none;
 }
 
-.day-event-card.is-past:hover {
-  transform: none;
-  box-shadow: 0 4px 12px rgba(22, 34, 56, 0.06);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card.is-past:hover {
+    transform: none;
+    box-shadow: 0 4px 12px rgba(22, 34, 56, 0.06);
+  }
 }
 
 .day-event-icon {
@@ -962,7 +968,7 @@
   flex-shrink: 0;
   color: var(--ev-accent);
   opacity: 0.65;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-standard);
 }
 
 .day-event-chevron svg {
@@ -970,8 +976,10 @@
   height: 18px;
 }
 
-.day-event-card:hover .day-event-chevron {
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .day-event-card:hover .day-event-chevron {
+    transform: translateX(2px);
+  }
 }
 
 .day-empty {
@@ -1132,7 +1140,7 @@
   font-size: 0.86rem;
   font-weight: 700;
   line-height: 1.3;
-  transition: color 0.15s ease;
+  transition: color var(--motion-fast) var(--ease-standard);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -1162,7 +1170,7 @@
 .nextup-arrow {
   display: inline-flex;
   color: var(--text-muted);
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .nextup-arrow svg {
@@ -1175,8 +1183,10 @@
   color: var(--brand-blue);
 }
 
-.nextup-body:hover .nextup-arrow {
-  transform: translateX(2px);
+@media (hover: hover) and (pointer: fine) {
+  .nextup-body:hover .nextup-arrow {
+    transform: translateX(2px);
+  }
 }
 
 .nextup-empty {
@@ -1216,7 +1226,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard);
 }
 
 .coming-item:hover {
@@ -1389,7 +1399,7 @@ body.cal-modal-open {
   padding: 20px;
   background: rgba(15, 23, 42, 0.48);
   backdrop-filter: blur(3px);
-  animation: cal-fade 0.18s ease both;
+  animation: cal-fade var(--motion-base) var(--ease-standard) both;
 }
 
 .cal-modal-backdrop[hidden] {
@@ -1404,7 +1414,7 @@ body.cal-modal-open {
   border-radius: 20px;
   background: var(--bg-surface);
   box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
-  animation: cal-pop 0.2s ease both;
+  animation: cal-pop var(--motion-base) var(--ease-standard) both;
 }
 
 .cal-form-modal {
@@ -1450,7 +1460,7 @@ body.cal-modal-open {
   background: rgba(255, 255, 255, 0.72);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .cal-modal-close:hover {
@@ -1747,7 +1757,7 @@ body.cal-modal-open {
   color: var(--text-primary);
   font: inherit;
   font-size: 0.85rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .cal-field input,
@@ -1811,7 +1821,7 @@ body.cal-modal-open {
   font-size: 0.82rem;
   font-weight: 600;
   box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
-  animation: cal-toast-in 0.22s ease both;
+  animation: cal-toast-in var(--motion-base) var(--ease-standard) both;
 }
 
 .cal-toast[hidden] {
@@ -1990,7 +2000,9 @@ body.cal-modal-open {
   }
 
   .day-event-card:hover,
-  .month-event-chip:hover {
+  .month-event-chip:hover,
+  .day-event-card:hover .day-event-chevron,
+  .nextup-body:hover .nextup-arrow {
     transform: none;
   }
 }

@@ -6,7 +6,6 @@
   --emergency-bg: #fef2f2;
   --menu-open-w: 248px;
   --menu-closed-w: 64px;
-  --menu-speed: 260ms;
 }
 
 .portal-shell {
@@ -48,7 +47,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
 /* Static cards stay still; only the surface responds so dense pages do not
@@ -124,7 +123,7 @@
   flex-direction: column;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
-  transition: width var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--motion-menu) var(--ease-smooth);
 }
 
 .portal-menu.is-collapsed {
@@ -154,8 +153,9 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  transition: max-width var(--menu-speed) ease, opacity 200ms ease,
-    padding var(--menu-speed) ease;
+  transition: max-width var(--motion-menu) var(--ease-smooth),
+    opacity var(--motion-base) var(--ease-standard),
+    padding var(--motion-menu) var(--ease-smooth);
 }
 
 .menu-group-label:first-child {
@@ -179,9 +179,11 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: background-color 0.2s ease, color 0.2s ease,
-    box-shadow 0.2s ease,
-    gap var(--menu-speed) ease, padding var(--menu-speed) ease;
+  transition: background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    gap var(--motion-menu) var(--ease-smooth),
+    padding var(--motion-menu) var(--ease-smooth);
 }
 
 .menu-link:hover {
@@ -243,7 +245,7 @@
   height: 18px;
   flex-shrink: 0;
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color var(--motion-base) var(--ease-standard);
 }
 
 .menu-link:hover .menu-icon,
@@ -255,7 +257,8 @@
   max-width: 200px;
   overflow: hidden;
   white-space: nowrap;
-  transition: max-width var(--menu-speed) ease, opacity 200ms ease;
+  transition: max-width var(--motion-menu) var(--ease-smooth),
+    opacity var(--motion-base) var(--ease-standard);
 }
 
 /* Collapsed rail: icons only, centred in the narrower column. */
@@ -308,8 +311,8 @@
   color: var(--text-primary);
   box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease,
-    border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .menu-handle:hover {
@@ -328,7 +331,7 @@
   width: 17px;
   height: 17px;
   stroke-width: 2.2;
-  transition: transform var(--menu-speed) ease;
+  transition: transform var(--motion-menu) var(--ease-smooth);
 }
 
 .portal-menu.is-collapsed .handle-icon {
@@ -358,8 +361,8 @@
     width: var(--menu-open-w);
     transform: translateX(0);
     box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
-    transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow var(--menu-speed) ease;
+    transition: transform var(--motion-menu) var(--ease-smooth),
+      box-shadow var(--motion-menu) var(--ease-smooth);
   }
 
   .portal-menu.is-collapsed {

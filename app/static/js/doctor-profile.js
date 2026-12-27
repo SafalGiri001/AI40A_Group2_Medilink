@@ -401,7 +401,7 @@
 
     if (editingReviewId === review.id) {
       if (reviewFormWrap) {
-        reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        reviewFormWrap.scrollIntoView({ behavior: window.MediLink?.scrollBehavior?.() ?? "smooth", block: "nearest" });
       }
       if (reviewComment) reviewComment.focus();
       return;
@@ -420,7 +420,7 @@
     if (reviewStatus) reviewStatus.hidden = true;
     renderReviews(activeProfile);
     if (reviewFormWrap) {
-      reviewFormWrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      reviewFormWrap.scrollIntoView({ behavior: window.MediLink?.scrollBehavior?.() ?? "smooth", block: "nearest" });
     }
     if (reviewComment) reviewComment.focus();
   }
@@ -833,11 +833,11 @@
   });
 
   document.getElementById("prevDatesBtn")?.addEventListener("click", () => {
-    dateCardsContainer.scrollBy({ left: -140, behavior: "smooth" });
+    dateCardsContainer.scrollBy({ left: -140, behavior: window.MediLink?.scrollBehavior?.() ?? "smooth" });
   });
 
   document.getElementById("nextDatesBtn")?.addEventListener("click", () => {
-    dateCardsContainer.scrollBy({ left: 140, behavior: "smooth" });
+    dateCardsContainer.scrollBy({ left: 140, behavior: window.MediLink?.scrollBehavior?.() ?? "smooth" });
   });
 
   openAppointmentsBtn?.addEventListener("click", (e) => {
