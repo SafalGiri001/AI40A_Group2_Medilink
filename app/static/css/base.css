@@ -339,6 +339,12 @@ body select.select-control {
     animation: page-fade-in var(--motion-slow) var(--ease-out) both;
 }
 
+@supports (view-transition-name: root) {
+    .page-shell {
+        animation: none;
+    }
+}
+
 @keyframes page-fade-in {
     from {
         opacity: 0;
