@@ -548,7 +548,7 @@
   border-radius: 999px;
   background-color: #cbd5e1;
   cursor: pointer;
-  transition: width var(--motion-base) var(--ease-standard), background-color var(--motion-base) var(--ease-standard);
+  transition: background-color var(--motion-base) var(--ease-standard);
 }
 
 .slider-dot[aria-current="true"] {
