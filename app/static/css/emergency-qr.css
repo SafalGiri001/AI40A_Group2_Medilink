@@ -382,7 +382,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-input);
   border-radius: var(--radius-md);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
 
 .qr-field textarea {

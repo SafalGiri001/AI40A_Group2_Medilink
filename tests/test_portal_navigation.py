@@ -550,7 +550,7 @@ class NavigationAssetTests(unittest.TestCase):
 
     def test_stylesheet_snaps_desktop_width_instead_of_animating_layout(self):
         self.assertNotIn("transition: width", self.styles)
-        self.assertIn("transition: transform var(--menu-speed)", self.styles)
+        self.assertIn("transition: transform var(--motion-menu)", self.styles)
         self.assertIn(".portal-menu.is-collapsed", self.styles)
         self.assertIn("--menu-open-w: 248px", self.styles)
         self.assertIn("--menu-closed-w: 64px", self.styles)

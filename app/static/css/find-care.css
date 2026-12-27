@@ -232,7 +232,7 @@
   height: 14px;
   color: var(--text-muted);
   flex-shrink: 0;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-fast) var(--ease-standard);
 }
 
 .care-picker[open] .care-picker-chevron {

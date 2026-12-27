@@ -151,7 +151,7 @@
   font-weight: 400;
   color: var(--text-primary);
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
 .rx-field textarea {

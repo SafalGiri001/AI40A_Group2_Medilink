@@ -196,7 +196,7 @@ color: var(--brand-blue);
 font-size: var(--text-sm);
 font-weight: 700;
 cursor: pointer;
-transition: color 0.2s;
+transition: color var(--motion-base);
 }
 
 .text-button:hover {

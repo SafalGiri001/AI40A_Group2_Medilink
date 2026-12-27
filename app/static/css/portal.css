@@ -6,7 +6,6 @@
   --emergency-bg: #fef2f2;
   --menu-open-w: 248px;
   --menu-closed-w: 64px;
-  --menu-speed: 260ms;
 }
 
 .portal-shell {
@@ -48,7 +47,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
 /* Static cards stay still; only the surface responds so dense pages do not
@@ -306,8 +305,8 @@
   color: var(--text-primary);
   box-shadow: 0 1px 2px rgba(22, 34, 56, 0.08), 0 4px 12px rgba(22, 34, 56, 0.14);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease,
-    border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard);
 }
 
 .menu-handle:hover {
@@ -326,7 +325,7 @@
   width: 17px;
   height: 17px;
   stroke-width: 2.2;
-  transition: transform var(--menu-speed) ease;
+  transition: transform var(--motion-menu) var(--ease-standard);
 }
 
 .portal-menu.is-collapsed .handle-icon {
@@ -356,8 +355,8 @@
     width: var(--menu-open-w);
     transform: translateX(0);
     box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
-    transition: transform var(--menu-speed) cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow var(--menu-speed) ease;
+    transition: transform var(--motion-menu) var(--ease-standard),
+      box-shadow var(--motion-menu) var(--ease-standard);
   }
 
   .portal-menu.is-collapsed {

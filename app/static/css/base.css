@@ -83,6 +83,7 @@
     --motion-fast: 120ms;
     --motion-base: 200ms;
     --motion-slow: 300ms;
+    --motion-menu: 260ms;
     --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -194,7 +195,7 @@ summary:focus-visible,
 :where(input, select, textarea)[aria-invalid="true"] {
     border-color: var(--danger-red);
     box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
-    animation: field-shake 260ms var(--ease-standard);
+    animation: field-shake var(--motion-slow) var(--ease-standard);
 }
 
 /* Shared button motion: zero-specificity so page button styles keep their
@@ -787,7 +788,7 @@ body select.select-control {
     color: inherit;
     cursor: pointer;
     opacity: 0.7;
-    transition: opacity 0.15s ease, background-color 0.15s ease;
+    transition: opacity var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
 }
 
 .flash-close:hover {
@@ -813,7 +814,7 @@ body select.select-control {
 }
 
 .flash.is-leaving {
-    animation: flash-out 180ms var(--ease-in) both;
+    animation: flash-out var(--motion-base) var(--ease-in) both;
 }
 
 @keyframes flash-out {
@@ -854,7 +855,7 @@ body select.select-control {
 }
 
 .toast.is-leaving {
-    animation: toast-out 180ms var(--ease-in) both;
+    animation: toast-out var(--motion-base) var(--ease-in) both;
     pointer-events: none;
 }
 
@@ -1293,7 +1294,7 @@ body select.select-control {
         var(--skeleton-shine) 50%,
         transparent 100%
     );
-    animation: skeleton-shimmer 1.3s ease-in-out infinite;
+    animation: skeleton-shimmer 1.3s var(--ease-standard) infinite;
 }
 
 @keyframes skeleton-shimmer {
@@ -1402,7 +1403,7 @@ body select.select-control {
 
 .live-pulse::before {
     background: rgba(22, 163, 74, 0.4);
-    animation: live-pulse-ring 2s ease-out infinite;
+    animation: live-pulse-ring 2s var(--ease-out) infinite;
 }
 
 .live-pulse::after {
