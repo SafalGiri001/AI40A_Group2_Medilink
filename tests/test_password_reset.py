@@ -61,6 +61,8 @@ class FakeAuthSecurityModel:
         for token in self.tokens:
             if token["id"] == token_id and token["used_at"] is None:
                 token["used_at"] = now
+                return True
+        return False
 
     def invalidate_password_reset_tokens(self, user_id, now=None):
         now = now or utc_now()
@@ -352,6 +354,21 @@ class PasswordResetTests(unittest.TestCase):
     def test_invalid_token_post_is_blocked_and_logged(self):
         with self.assertLogs("medilink.auth", level="WARNING") as logs:
             response = self.submit_reset("forged-token")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("invalid or has expired", response.get_data(as_text=True))
+        self.assertIn("invalid_or_expired_token", "\n".join(logs.output))
+        self.user_model.change_password.assert_not_called()
+
+    def test_concurrent_token_use_does_not_change_the_password(self):
+        self.request_reset()
+        token = self.token_from_last_email()
+        self.auth_security.consume_password_reset_token = MagicMock(
+            return_value=False
+        )
+
+        with self.assertLogs("medilink.auth", level="WARNING") as logs:
+            response = self.submit_reset(token)
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("invalid or has expired", response.get_data(as_text=True))

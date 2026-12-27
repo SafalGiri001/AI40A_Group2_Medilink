@@ -115,20 +115,22 @@ class UserModel(BaseModel):
         finally:
             db.close()
 
-    def update_profile(self, user_id, update_password=False):
+    def update_profile(
+        self, user_id, update_password=False, email_changed=False
+    ):
         """Update profile details and keep the emergency health profile in sync."""
         db = Database()
         try:
             allergies = self.allergies or ""
+            verified_clause = ", email_verified=0" if email_changed else ""
             with db.transaction():
                 if update_password:
                     db.execute(
-                        """
-                        UPDATE users
-                        SET name=%s, email=%s, password=%s, date_of_birth=%s,
-                            phone=%s, address=%s, allergies=%s
-                        WHERE id=%s
-                        """,
+                        "UPDATE users "
+                        "SET name=%s, email=%s, password=%s, date_of_birth=%s, "
+                        "phone=%s, address=%s, allergies=%s"
+                        + verified_clause
+                        + " WHERE id=%s",
                         (
                             self.name,
                             self.email,
@@ -142,12 +144,11 @@ class UserModel(BaseModel):
                     )
                 else:
                     db.execute(
-                        """
-                        UPDATE users
-                        SET name=%s, email=%s, date_of_birth=%s, phone=%s,
-                            address=%s, allergies=%s
-                        WHERE id=%s
-                        """,
+                        "UPDATE users "
+                        "SET name=%s, email=%s, date_of_birth=%s, phone=%s, "
+                        "address=%s, allergies=%s"
+                        + verified_clause
+                        + " WHERE id=%s",
                         (
                             self.name,
                             self.email,

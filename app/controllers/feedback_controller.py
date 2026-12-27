@@ -1,6 +1,8 @@
 from flask import flash, redirect, render_template, request, url_for
 
+import config
 from app.controllers.base_controller import BaseController
+from app.extensions import limiter
 from app.models.feedback_model import FEEDBACK_TYPES, STATUS_LABELS, FeedbackModel
 
 
@@ -44,6 +46,7 @@ class FeedbackController(BaseController):
             status,
         )
 
+    @limiter.limit(config.FEEDBACK_RATE_LIMIT, methods=["POST"])
     def feedback(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(

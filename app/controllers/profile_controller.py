@@ -17,9 +17,11 @@ from werkzeug.security import check_password_hash
 import config
 from app.controllers.base_controller import BaseController
 from app.extensions import limiter
+from app.models.email_verification_model import EmailVerificationModel
 from app.models.user_model import UserModel
 from app.models.vault_model import VaultModel
 from app.utils import profile_photos
+from app.utils.mailer import Mailer
 from app.utils.profile_photos import UploadError
 
 auth_logger = logging.getLogger("medilink.auth")
@@ -93,8 +95,15 @@ class ProfileController(BaseController):
                 )
 
             old_photo = None
+            current_email = (session.get("user_email") or "").strip().lower()
+            email_changed = bool(current_email) and (
+                profile["email"] != current_email
+            )
             try:
-                user.update_profile(user_id)
+                if email_changed:
+                    user.update_profile(user_id, email_changed=True)
+                else:
+                    user.update_profile(user_id)
                 if stored_photo:
                     old_photo = user.replace_profile_photo(user_id, stored_photo)
                 elif remove_photo:
@@ -112,6 +121,32 @@ class ProfileController(BaseController):
                 if old_photo:
                     profile_photos.delete_photo(old_photo)
                 session.pop("user_photo", None)
+
+            if email_changed:
+                session.clear()
+                session["pending_verify_user_id"] = user_id
+                session["pending_verify_email"] = profile["email"]
+                try:
+                    code = EmailVerificationModel().issue_code(user_id)
+                    Mailer.send_verification_code(
+                        profile["email"], profile["name"], code
+                    )
+                    flash(
+                        f"We sent a 6-digit verification code to {profile['email']}. "
+                        "Verify it to continue using your account.",
+                        "success",
+                    )
+                except Exception:
+                    auth_logger.exception(
+                        "Could not send profile email verification to %s",
+                        profile["email"],
+                    )
+                    flash(
+                        "Your email was updated, but we could not send a "
+                        "verification code. Please request a new code.",
+                        "error",
+                    )
+                return redirect(url_for("auth.verify_email"))
 
             session["user_name"] = profile["name"]
             session["user_email"] = profile["email"]
@@ -159,6 +194,7 @@ class ProfileController(BaseController):
             mfa_enabled=bool(profile_row.get("mfa_enabled")),
         )
 
+    @limiter.limit(config.PASSWORD_RATE_LIMIT, methods=["POST"])
     def update_mfa(self):
         if not self.is_logged_in():
             return self.flash_and_redirect(

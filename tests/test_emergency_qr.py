@@ -628,6 +628,37 @@ class EmergencyQRTests(unittest.TestCase):
         )
         self.assertEqual(calls[1][1], (7, ""))
 
+    def test_update_profile_with_changed_email_resets_verification(self):
+        calls = []
+
+        class FakeDatabase:
+            def __init__(self):
+                self.transaction_entered = False
+
+            @contextmanager
+            def transaction(self):
+                self.transaction_entered = True
+                yield self
+
+            def execute(self, query, params=None):
+                calls.append((query, params))
+
+            def close(self):
+                pass
+
+        user = UserModel(
+            name="Asha Rai",
+            email="new-asha@example.com",
+            allergies="Penicillin",
+        )
+        with patch("app.models.user_model.Database", return_value=FakeDatabase()):
+            user.update_profile(7, email_changed=True)
+
+        query = " ".join(calls[0][0].split())
+        self.assertIn("email_verified=0", query)
+        self.assertEqual(calls[0][1][1], "new-asha@example.com")
+        self.assertIn("INSERT INTO patient_health_profiles", calls[1][0])
+
     def test_rotate_emergency_token_increments_version_in_database(self):
         calls = []
 

@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 
 from werkzeug.security import check_password_hash
 
+import config as app_config
 from app.models.auth_security_model import (
     AuthSecurityModel,
     hash_secret,
@@ -79,14 +80,26 @@ class PasswordResetTokenModelTests(unittest.TestCase):
     @patch("app.models.auth_security_model.Database")
     def test_consuming_a_token_marks_it_used(self, database_class):
         db = database_class.return_value
+        db.execute_rowcount.return_value = 1
         now = datetime(2026, 12, 22, 10, 5)
 
-        AuthSecurityModel().consume_password_reset_token(3, now=now)
+        consumed = AuthSecurityModel().consume_password_reset_token(3, now=now)
 
-        query, params = db.execute.call_args.args
+        self.assertTrue(consumed)
+        query, params = db.execute_rowcount.call_args.args
         self.assertIn("SET used_at=%s", query)
         self.assertIn("used_at IS NULL", query)
         self.assertEqual(params, (now, 3))
+        db.close.assert_called_once()
+
+    @patch("app.models.auth_security_model.Database")
+    def test_consuming_an_already_used_token_reports_failure(self, database_class):
+        db = database_class.return_value
+        db.execute_rowcount.return_value = 0
+
+        consumed = AuthSecurityModel().consume_password_reset_token(3)
+
+        self.assertFalse(consumed)
         db.close.assert_called_once()
 
     def test_schema_creates_the_password_reset_tokens_table(self):
@@ -113,6 +126,67 @@ class ChangePasswordTests(unittest.TestCase):
         self.assertTrue(stored_hash.startswith(("scrypt:", "pbkdf2:")))
         self.assertTrue(check_password_hash(stored_hash, "NewPass#2026"))
         db.close.assert_called_once()
+
+
+class EmailConfigTests(unittest.TestCase):
+    def test_smtp_settings_are_shared_with_legacy_mail_aliases(self):
+        settings = app_config.email_settings(
+            {
+                "SMTP_HOST": "smtp.example.com",
+                "SMTP_PORT": "465",
+                "SMTP_USER": "mailer@example.com",
+                "SMTP_PASSWORD": "app-password",
+                "SMTP_FROM": "MediLink <no-reply@example.com>",
+                "SMTP_USE_TLS": "0",
+                "SMTP_USE_SSL": "1",
+                "SMTP_TIMEOUT": "15",
+            }
+        )
+
+        self.assertEqual(settings["host"], "smtp.example.com")
+        self.assertEqual(settings["port"], 465)
+        self.assertEqual(settings["username"], "mailer@example.com")
+        self.assertEqual(settings["password"], "app-password")
+        self.assertEqual(settings["sender"], "MediLink <no-reply@example.com>")
+        self.assertFalse(settings["use_tls"])
+        self.assertTrue(settings["use_ssl"])
+        self.assertEqual(settings["timeout"], 15.0)
+
+    def test_legacy_mail_settings_are_used_when_smtp_values_are_absent(self):
+        settings = app_config.email_settings(
+            {
+                "MAIL_SERVER": "mail.example.com",
+                "MAIL_PORT": "2525",
+                "MAIL_USERNAME": "legacy@example.com",
+                "MAIL_PASSWORD": "legacy-password",
+                "MAIL_USE_TLS": "false",
+                "MAIL_USE_SSL": "1",
+            }
+        )
+
+        self.assertEqual(settings["host"], "mail.example.com")
+        self.assertEqual(settings["port"], 2525)
+        self.assertEqual(settings["username"], "legacy@example.com")
+        self.assertEqual(settings["sender"], "legacy@example.com")
+        self.assertFalse(settings["use_tls"])
+        self.assertTrue(settings["use_ssl"])
+        self.assertEqual(app_config.SMTP_HOST, app_config.MAIL_SERVER)
+        self.assertEqual(app_config.SMTP_PORT, app_config.MAIL_PORT)
+        self.assertEqual(app_config.SMTP_USER, app_config.MAIL_USERNAME)
+        self.assertEqual(app_config.SMTP_FROM, app_config.MAIL_DEFAULT_SENDER)
+
+    def test_smtp_settings_take_precedence_when_both_groups_exist(self):
+        settings = app_config.email_settings(
+            {
+                "SMTP_HOST": "smtp.example.com",
+                "MAIL_SERVER": "mail.example.com",
+                "SMTP_USER": "smtp-user",
+                "MAIL_USERNAME": "mail-user",
+            }
+        )
+
+        self.assertEqual(settings["host"], "smtp.example.com")
+        self.assertEqual(settings["username"], "smtp-user")
 
 
 class EmailServiceTests(unittest.TestCase):

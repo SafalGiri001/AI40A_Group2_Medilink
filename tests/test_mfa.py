@@ -116,6 +116,20 @@ class MfaLoginTests(unittest.TestCase):
             self.assertEqual(session["user_id"], 7)
             self.assertNotIn("pending_mfa_user_id", session)
 
+    def test_unverified_mfa_user_is_sent_to_verification_before_mfa(self):
+        self.user["email_verified"] = 0
+
+        response = self.log_in()
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/verify-email", response.headers["Location"])
+        self.send_mfa_email.assert_not_called()
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+            self.assertNotIn("pending_mfa_user_id", session)
+            self.assertEqual(session["pending_verify_user_id"], 7)
+            self.assertEqual(session["pending_verify_email"], "asha@example.com")
+
     def test_mfa_login_sends_a_hashed_six_digit_code_and_holds_the_session(self):
         response = self.log_in()
 
@@ -350,6 +364,18 @@ class MfaLoginTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertIn("/login", response.headers["Location"])
+
+    def test_unverified_user_id_in_pending_session_cannot_verify(self):
+        with self.client.session_transaction() as session:
+            session["pending_mfa_user_id"] = 7
+        self.user["email_verified"] = 0
+
+        response = self.client.post("/mfa", data={"code": "123456"})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
 
 
 class MfaModelAndSchemaTests(unittest.TestCase):

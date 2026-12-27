@@ -4,6 +4,48 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def _first_env(environ, *names, default=""):
+    for name in names:
+        value = environ.get(name)
+        if value is not None and value.strip():
+            return value.strip()
+    return default
+
+
+def _env_bool(environ, *names, default=False):
+    value = _first_env(environ, *names, default="")
+    if not value:
+        return default
+    return value.lower() not in ("0", "false", "no", "off")
+
+
+def email_settings(environ=None):
+    environ = os.environ if environ is None else environ
+    username = _first_env(environ, "SMTP_USER", "MAIL_USERNAME")
+    sender = (
+        _first_env(environ, "SMTP_FROM", "MAIL_DEFAULT_SENDER")
+        or username
+        or "no-reply@medilink.local"
+    )
+    return {
+        "host": _first_env(environ, "SMTP_HOST", "MAIL_SERVER"),
+        "port": int(_first_env(environ, "SMTP_PORT", "MAIL_PORT", default="587")),
+        "use_tls": _env_bool(
+            environ, "SMTP_USE_TLS", "MAIL_USE_TLS", default=True
+        ),
+        "use_ssl": _env_bool(
+            environ, "SMTP_USE_SSL", "MAIL_USE_SSL", default=False
+        ),
+        "username": username,
+        "password": _first_env(environ, "SMTP_PASSWORD", "MAIL_PASSWORD"),
+        "sender": sender,
+        "timeout": float(
+            _first_env(environ, "SMTP_TIMEOUT", "MAIL_TIMEOUT_SECONDS", default="10")
+        ),
+    }
+
+
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
@@ -27,6 +69,7 @@ SESSION_TIMEOUT_MINUTES = int(os.getenv("SESSION_TIMEOUT_MINUTES", "30"))
 LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "5 per minute")
 PASSWORD_RATE_LIMIT = os.getenv("PASSWORD_RATE_LIMIT", "5 per minute")
 SIGNUP_RATE_LIMIT = os.getenv("SIGNUP_RATE_LIMIT", "10 per minute")
+FEEDBACK_RATE_LIMIT = os.getenv("FEEDBACK_RATE_LIMIT", "5 per minute")
 PASSWORD_RESET_RATE_LIMIT = os.getenv("PASSWORD_RESET_RATE_LIMIT", "5 per minute")
 PASSWORD_RESET_EXPIRY_MINUTES = int(
     os.getenv("PASSWORD_RESET_EXPIRY_MINUTES", "30")
@@ -41,18 +84,19 @@ FLASK_DEBUG = os.getenv("FLASK_DEBUG") == "1"
 # Leave off for local HTTP development; set to 1 when the app is served over HTTPS.
 SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "0") == "1"
 
-# Outgoing account emails (password resets and two-step verification codes).
-# When MAIL_SERVER is empty, emails are written to LOG_FILE for local development.
-MAIL_SERVER = os.getenv("MAIL_SERVER", "")
-MAIL_PORT = int(os.getenv("MAIL_PORT", "587"))
-MAIL_USE_TLS = os.getenv("MAIL_USE_TLS", "1") == "1"
-MAIL_USE_SSL = os.getenv("MAIL_USE_SSL", "0") == "1"
-MAIL_USERNAME = os.getenv("MAIL_USERNAME", "")
-MAIL_PASSWORD = os.getenv("MAIL_PASSWORD", "")
-MAIL_DEFAULT_SENDER = os.getenv(
-    "MAIL_DEFAULT_SENDER", MAIL_USERNAME or "no-reply@medilink.local"
-)
-MAIL_TIMEOUT_SECONDS = int(os.getenv("MAIL_TIMEOUT_SECONDS", "10"))
+# Outgoing account emails: signup verification, password reset links and
+# two-step verification codes all share one SMTP configuration. SMTP_* takes
+# precedence, with MAIL_* kept as backward-compatible aliases. When no host is
+# configured, emails are logged locally instead of sent.
+_EMAIL = email_settings()
+SMTP_HOST = MAIL_SERVER = _EMAIL["host"]
+SMTP_PORT = MAIL_PORT = _EMAIL["port"]
+SMTP_USE_TLS = MAIL_USE_TLS = _EMAIL["use_tls"]
+SMTP_USE_SSL = MAIL_USE_SSL = _EMAIL["use_ssl"]
+SMTP_USER = MAIL_USERNAME = _EMAIL["username"]
+SMTP_PASSWORD = MAIL_PASSWORD = _EMAIL["password"]
+SMTP_FROM = MAIL_DEFAULT_SENDER = _EMAIL["sender"]
+SMTP_TIMEOUT = MAIL_TIMEOUT_SECONDS = _EMAIL["timeout"]
 
 # Uploaded prescriptions stay outside the static folder so they are never
 # served without an ownership check.
@@ -105,16 +149,9 @@ OSRM_CAR_URL = os.getenv(
 ).rstrip("/")
 ROUTE_REQUEST_TIMEOUT = float(os.getenv("ROUTE_REQUEST_TIMEOUT", "10"))
 
-# Signup verification and password reset email. Leave SMTP_HOST empty to print
-# codes to the server console instead of emailing them (local development only).
-SMTP_HOST = os.getenv("SMTP_HOST", "")
-SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
-SMTP_USER = os.getenv("SMTP_USER", "")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
-SMTP_FROM = os.getenv("SMTP_FROM", "") or SMTP_USER
-SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "1").lower() not in ("0", "false", "no")
-SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "0").lower() not in ("0", "false", "no")
-SMTP_TIMEOUT = float(os.getenv("SMTP_TIMEOUT", "10"))
+# Signup verification and password reset codes use the shared SMTP_* settings
+# above. Leave SMTP_HOST empty to print codes to the server console instead of
+# sending them (local development only).
 VERIFICATION_CODE_TTL_MINUTES = int(
     os.getenv("VERIFICATION_CODE_TTL_MINUTES") or "15"
 )

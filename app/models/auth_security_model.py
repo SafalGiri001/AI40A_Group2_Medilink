@@ -63,11 +63,12 @@ class AuthSecurityModel(BaseModel):
         now = now or utc_now()
         db = Database()
         try:
-            db.execute(
+            affected = db.execute_rowcount(
                 "UPDATE password_reset_tokens SET used_at=%s "
                 "WHERE id=%s AND used_at IS NULL",
                 (now, token_id),
             )
+            return int(affected or 0) > 0
         finally:
             db.close()
 
