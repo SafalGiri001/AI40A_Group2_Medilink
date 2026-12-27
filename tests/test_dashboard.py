@@ -385,7 +385,7 @@ class DashboardSliderAssetTests(unittest.TestCase):
         self.assertIn('element.setAttribute("tabindex", "-1")', self.script)
 
     def test_script_scales_transition_time_with_distance(self):
-        self.assertIn("SLIDE_DURATION_MS = 480", self.script)
+        self.assertIn("SLIDE_DURATION_MS = 650", self.script)
         self.assertIn('"--slider-duration"', self.script)
         self.assertIn("SLIDE_DURATION_MS * steps", self.script)
 
@@ -404,9 +404,12 @@ class DashboardSliderAssetTests(unittest.TestCase):
         )
         self.assertIn("flex: 0 0 100%", self.styles)
         self.assertIn(".slider-track.is-instant", self.styles)
-        self.assertIn("--slider-duration: 480ms", self.styles)
+        self.assertIn("--slider-duration: 650ms", self.styles)
         self.assertIn(
-            "transition: transform var(--slider-duration) var(--ease-standard)",
+            "--slider-ease: cubic-bezier(0.65, 0, 0.35, 1)", self.styles
+        )
+        self.assertIn(
+            "transition: transform var(--slider-duration) var(--slider-ease)",
             self.styles,
         )
 

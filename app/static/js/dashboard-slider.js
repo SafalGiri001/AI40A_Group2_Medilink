@@ -3,7 +3,7 @@
   "use strict";
 
   const SWIPE_THRESHOLD_PX = 40;
-  const SLIDE_DURATION_MS = 480;
+  const SLIDE_DURATION_MS = 650;
 
   const slider = document.getElementById("dashboardSlider");
   if (!slider) return;

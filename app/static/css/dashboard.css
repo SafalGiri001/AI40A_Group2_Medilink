@@ -448,10 +448,11 @@
 }
 
 .slider-track {
-  --slider-duration: 480ms;
+  --slider-duration: 650ms;
+  --slider-ease: cubic-bezier(0.65, 0, 0.35, 1);
   display: flex;
   transform: translateX(calc(var(--slider-index, 0) * -100%));
-  transition: transform var(--slider-duration) var(--ease-standard);
+  transition: transform var(--slider-duration) var(--slider-ease);
 }
 
 .slider-track.is-instant {
