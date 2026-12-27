@@ -1429,6 +1429,12 @@ body select.select-control {
         scroll-behavior: auto;
     }
 
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none !important;
+    }
+
     .page-shell {
         animation: none;
     }

@@ -593,6 +593,10 @@
   .facility-item {
     transition: none;
   }
+
+  .facility-item:hover {
+    transform: none;
+  }
 }
 
 /* Detail Panel */

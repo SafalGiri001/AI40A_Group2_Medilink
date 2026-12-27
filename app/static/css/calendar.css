@@ -1990,7 +1990,9 @@ body.cal-modal-open {
   }
 
   .day-event-card:hover,
-  .month-event-chip:hover {
+  .month-event-chip:hover,
+  .day-event-card:hover .day-event-chevron,
+  .nextup-body:hover .nextup-arrow {
     transform: none;
   }
 }
