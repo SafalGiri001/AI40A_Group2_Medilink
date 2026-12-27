@@ -904,3 +904,19 @@
         font-size: 10px;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-nav-link,
+    .admin-site-link,
+    .admin-user-toggle,
+    .admin-user-chevron,
+    .admin-content .stat-card,
+    .chart-bar,
+    .admin-sidebar {
+        transition: none;
+    }
+
+    .admin-content .stat-card:hover {
+        transform: none;
+    }
+}

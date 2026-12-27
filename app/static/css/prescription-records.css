@@ -331,3 +331,10 @@
     align-items: stretch;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .rx-field input,
+  .rx-field textarea {
+    transition: none;
+  }
+}
