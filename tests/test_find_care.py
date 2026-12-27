@@ -319,6 +319,30 @@ class FindCareRouteTests(unittest.TestCase):
         self.assertIn("4 facilities", html)
 
     @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
+    def test_facilities_without_coordinates_sort_last_with_unavailable_distance(
+        self, search
+    ):
+        search.return_value = [
+            _facility_row(
+                99,
+                "No Coordinates Clinic",
+                "general",
+                latitude=None,
+                longitude=None,
+            ),
+            _facility_row(7, "Near Hospital", "specialty"),
+        ]
+
+        response = self.client.get("/find-care?type=all")
+
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertLess(html.index("Near Hospital"), html.index("No Coordinates Clinic"))
+        self.assertIn("Distance unavailable", html)
+        self.assertIn("Location coordinates are not listed", html)
+        self.assertIn("Nearest result", html)
+
+    @patch("app.controllers.find_care_controller.FacilityModel.search_hospitals")
     def test_location_and_sort_filters_are_applied(self, search):
         search.return_value = [
             _facility_row(

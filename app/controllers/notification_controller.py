@@ -3,6 +3,7 @@ import time
 
 from flask import Response, current_app, jsonify, request, stream_with_context
 
+import config
 from app.controllers.base_controller import BaseController
 from app.models.notification_model import (
     NOTIFICATION_CATEGORIES,
@@ -100,6 +101,11 @@ class NotificationController(BaseController):
     def create_notification(self):
         if not self.is_logged_in():
             return jsonify({"error": "Please log in."}), 401
+
+        if not (
+            current_app.debug or current_app.testing or config.FLASK_DEBUG
+        ):
+            return jsonify({"error": "Not found."}), 404
 
         user_id = self.get_current_user_id()
         category = (self._request_value("category") or "direct").strip().lower()

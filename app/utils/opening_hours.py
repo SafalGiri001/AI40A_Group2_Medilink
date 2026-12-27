@@ -14,6 +14,15 @@ TIME_RANGE_PATTERN = re.compile(
     r"(\d{1,2}:\d{2}\s*[AP]M)\s*[-–]\s*(\d{1,2}:\d{2}\s*[AP]M)", re.IGNORECASE
 )
 TIME_PATTERN = re.compile(r"(\d{1,2}):(\d{2})\s*([AP]M)", re.IGNORECASE)
+OPEN_24_HOURS_PATTERN = re.compile(
+    r"\b24[\s-]*(?:/\s*7|hours?|hrs?)\b|\bround[- ]the[- ]clock\b",
+    re.IGNORECASE,
+)
+
+
+def is_open_24_hours(hours_text):
+    """Return True only for explicit 24-hour/24-7 wording, not any '24'."""
+    return bool(OPEN_24_HOURS_PATTERN.search((hours_text or "").strip()))
 
 
 def _parse_days(text):
@@ -68,7 +77,7 @@ def is_open_now(hours_text, now=None):
         if lowered.startswith("closed"):
             continue
 
-        has_24_hours = bool(re.search(r"\b24\s*hours?\b|\b24/7\b", lowered))
+        has_24_hours = is_open_24_hours(lowered)
         ranges = TIME_RANGE_PATTERN.findall(segment)
         days = set(range(7)) if "daily" in lowered else _parse_days(segment)
         if not days and (has_24_hours or ranges):

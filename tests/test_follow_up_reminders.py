@@ -11,6 +11,7 @@ from app.routes.calendar_routes import CalendarRoutes
 from app.routes.dashboard_routes import DashboardRoutes
 from app.utils.follow_up_reminders import (
     FOLLOW_UP_TYPE,
+    event_window,
     format_clock,
     reminder_timing,
 )
@@ -259,6 +260,32 @@ class FollowUpTimingTests(unittest.TestCase):
         self.assertEqual(format_clock("10:00"), "10:00 AM")
         self.assertEqual(format_clock("2026-12-22T14:05:00"), "2:05 PM")
         self.assertEqual(format_clock(""), "")
+
+    def test_invalid_end_time_is_rejected_instead_of_silently_shifted(self):
+        self.assertEqual(
+            event_window("2026-12-22", "10:00", "09:30"), (None, None)
+        )
+        self.assertEqual(
+            event_window("2026-12-22", "10:00", "10:00"), (None, None)
+        )
+
+        timing = reminder_timing(
+            {
+                "type": FOLLOW_UP_TYPE,
+                "date": "2026-12-22",
+                "start": "10:00",
+                "end": "09:30",
+                "reminder": "At time",
+                "status": "Active",
+            },
+            datetime(2026, 12, 22, 10, 0),
+        )
+        self.assertFalse(timing["active"])
+        self.assertFalse(timing["due"])
+
+    def test_missing_end_time_defaults_to_thirty_minutes(self):
+        start_dt, end_dt = event_window("2026-12-22", "10:00", "")
+        self.assertEqual(end_dt - start_dt, timedelta(minutes=30))
 
 
 class FollowUpModelTests(unittest.TestCase):

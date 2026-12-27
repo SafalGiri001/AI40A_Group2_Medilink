@@ -198,7 +198,11 @@
               </label>
               <div class="facility-footer">
                 <span class="facility-distance">
-                  {{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}
+                  {% if h.distance_km is not none %}
+                    {{ "%.1f"|format(h.distance_km) }} km &nbsp;·&nbsp; Approx. {{ h.drive_mins }} min drive from {{ origin_label }}
+                  {% else %}
+                    Distance unavailable from {{ origin_label }}
+                  {% endif %}
                 </span>
                 <a
                   href="{% if h.is_trauma %}{{ url_for('hospital.profile_trauma', trauma_id=h.record_id) }}{% else %}{{ url_for('hospital.profile_by_id', hospital_id=h.record_id) }}{% endif %}"
@@ -234,7 +238,7 @@
             data-detail-panel="{{ h.detail_id }}"
             {% if not loop.first %}hidden{% endif %}
           >
-            <span class="pill">{{ 'Nearest result' if loop.first and sort == 'distance' else 'Facility details' }}</span>
+            <span class="pill">{{ 'Nearest result' if loop.first and sort == 'distance' and h.distance_km is not none else 'Facility details' }}</span>
             <h2>{{ h.name }}</h2>
             <p class="detail-type">{{ h.category_label }}</p>
             <a
@@ -259,8 +263,13 @@
               <p class="muted">{{ h.city }}</p>
             {% endif %}
 
-            <p class="big-distance">{{ "%.1f"|format(h.distance_km) }} km away</p>
-            <p class="muted">Approx. {{ h.drive_mins }} min drive from {{ origin_label }}</p>
+            {% if h.distance_km is not none %}
+              <p class="big-distance">{{ "%.1f"|format(h.distance_km) }} km away</p>
+              <p class="muted">Approx. {{ h.drive_mins }} min drive from {{ origin_label }}</p>
+            {% else %}
+              <p class="big-distance">Distance unavailable</p>
+              <p class="muted">Location coordinates are not listed for this facility.</p>
+            {% endif %}
 
             <p class="label">Hours</p>
             <p class="value">{{ h.hours_text or "Hours not listed" }}</p>

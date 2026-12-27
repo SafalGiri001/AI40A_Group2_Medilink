@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 
-from app.utils.opening_hours import NEPAL_TZ, is_open_now
+from app.utils.opening_hours import NEPAL_TZ, is_open_24_hours, is_open_now
 
 
 NOW = datetime(2026, 12, 17, 14, 0, tzinfo=NEPAL_TZ)
@@ -47,6 +47,29 @@ class OpeningHoursTests(unittest.TestCase):
         self.assertFalse(is_open_now("", NOW))
         self.assertFalse(is_open_now(None, NOW))
         self.assertFalse(is_open_now("Hours not listed", NOW))
+
+    def test_24_hour_detection_requires_explicit_overnight_wording(self):
+        for hours in (
+            "Open 24 hours",
+            "24/7",
+            "Emergency open 24 hours",
+            "24-hour emergency service",
+            "Open 24 hrs",
+            "Round-the-clock care",
+        ):
+            with self.subTest(hours=hours):
+                self.assertTrue(is_open_24_hours(hours))
+
+        for hours in (
+            "",
+            None,
+            "24 beds",
+            "Room 24, 9:00 AM - 5:00 PM",
+            "Open daily, 9:00 AM - 5:00 PM",
+            "Closed 24 Dec",
+        ):
+            with self.subTest(hours=hours):
+                self.assertFalse(is_open_24_hours(hours))
 
 
 if __name__ == "__main__":

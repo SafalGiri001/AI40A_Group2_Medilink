@@ -40,6 +40,7 @@ def create_notification_app(csrf_enabled=False):
         static_folder=str(ROOT_PATH / "app" / "static"),
     )
     app.secret_key = "test-secret"
+    app.testing = True
     app.config["WTF_CSRF_ENABLED"] = csrf_enabled
     app.config["RATELIMIT_ENABLED"] = False
     csrf.init_app(app)
@@ -160,6 +161,21 @@ class NotificationTestCase(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 401)
+        self.model.create.assert_not_called()
+
+    def test_create_notification_is_unavailable_outside_development(self):
+        login(self.client)
+        self.app.testing = False
+        self.app.debug = False
+
+        with patch("app.controllers.notification_controller.config.FLASK_DEBUG", False):
+            response = self.client.post(
+                "/api/notifications/test",
+                json={"message": "Should not be created."},
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.get_json(), {"error": "Not found."})
         self.model.create.assert_not_called()
 
     def test_create_notification_applies_defaults(self):
@@ -337,6 +353,10 @@ class NotificationModelTests(unittest.TestCase):
 
         self.assertEqual(total, 4)
         db.fetch_one.assert_called_once()
+        query, params = db.fetch_one.call_args.args
+        self.assertIn("WHERE user_id = %s", query)
+        self.assertIn("created_at <= NOW()", query)
+        self.assertEqual(params, (7,))
         db.close.assert_called_once_with()
 
     def test_create_normalizes_and_truncates_values(self):
@@ -846,6 +866,7 @@ class NotificationAcceptanceFlowTests(unittest.TestCase):
             static_folder=str(ROOT_PATH / "app" / "static"),
         )
         app.secret_key = "test-secret"
+        app.testing = True
         app.config["WTF_CSRF_ENABLED"] = False
         app.config["RATELIMIT_ENABLED"] = False
         csrf.init_app(app)

@@ -28,6 +28,13 @@ def _create_guard_app():
     app.add_url_rule(
         "/vault/shared/<token>", "shared_vault", lambda token: "shared"
     )
+    app.add_url_rule("/vault", "vault.vault", lambda: "vault")
+    app.add_url_rule(
+        "/vault/records/<int:record_id>",
+        "vault.records",
+        lambda record_id: "vault record",
+    )
+    app.add_url_rule("/my-health", "my_health.my_health", lambda: "health")
     app.add_url_rule("/admin", "admin.admin", lambda: "admin")
     app.add_url_rule("/admin/healthcare", "admin.healthcare", lambda: "admin")
     app.add_url_rule("/admin/map", "admin.map", lambda: "admin")
@@ -76,7 +83,6 @@ class AdminPortalGuardTests(unittest.TestCase):
         cases = (
             ("/doctors/42", "admin.healthcare"),
             ("/prescriptions/7/edit", "admin.users"),
-            ("/vault/records/12", "admin.users"),
             ("/emergency-qr/rotate", "admin.emergency"),
         )
         for path, endpoint in cases:
@@ -98,7 +104,15 @@ class AdminPortalGuardTests(unittest.TestCase):
 
     def test_admin_dashboard_and_public_pages_are_not_redirected(self):
         self._login_as("admin")
-        for path in ("/dashboard", "/", "/about", "/vault/shared/secret"):
+        for path in (
+            "/dashboard",
+            "/",
+            "/about",
+            "/vault",
+            "/vault/records/12",
+            "/vault/shared/secret",
+            "/my-health",
+        ):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
