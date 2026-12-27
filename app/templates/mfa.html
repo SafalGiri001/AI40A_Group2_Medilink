@@ -67,6 +67,6 @@
 
 
 {% block scripts %}
-  <script>lucide.createIcons();</script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">lucide.createIcons();</script>
   <script src="{{ url_for('static', filename='js/mfa.js') }}" defer></script>
 {% endblock %}

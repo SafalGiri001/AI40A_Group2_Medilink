@@ -167,10 +167,19 @@
     });
   }
 
+  function setupChartBars() {
+    document.querySelectorAll(".chart-bar[data-chart-height]").forEach((bar) => {
+      const pct = Number(bar.dataset.chartHeight);
+      if (!Number.isFinite(pct)) return;
+      bar.style.height = `${Math.min(Math.max(pct, 0), 100)}%`;
+    });
+  }
+
   function init() {
     setupCurrentDate();
     setupSidebar();
     setupUserMenu();
+    setupChartBars();
     document.querySelectorAll("[data-filter-input]").forEach(setupTableFilter);
     document
       .querySelectorAll("[data-category-filter]")

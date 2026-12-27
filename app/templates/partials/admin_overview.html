@@ -67,7 +67,7 @@
                     <div class="chart-column" title="{{ item.label }}: {{ item.value }}">
                         <span class="chart-value">{{ item.value }}</span>
                         <div class="chart-track">
-                            <div class="chart-bar chart-bar-{{ item.tone }}" style="height: {{ item.pct }}%;"></div>
+                            <div class="chart-bar chart-bar-{{ item.tone }}" data-chart-height="{{ item.pct }}"></div>
                         </div>
                         <span class="chart-label">{{ item.label }}</span>
                     </div>

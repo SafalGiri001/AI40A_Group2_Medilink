@@ -139,13 +139,13 @@
 {% endblock %}
 
 {% block page_scripts %}
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     window.CSRF_TOKEN = "{{ csrf_token() }}";
     window.INITIAL_FOLLOW_UP_REMINDERS = {{ reminders | tojson }};
   </script>
   <script src="{{ url_for('static', filename='js/follow-up-page.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/follow-up-reminders.js') }}" defer></script>
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     lucide.createIcons();
   </script>
 {% endblock %}

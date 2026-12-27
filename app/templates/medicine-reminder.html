@@ -263,7 +263,7 @@
 {% endblock %}
 
 {% block page_scripts %}
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     window.INITIAL_MEDICINE_REMINDERS = {{ initial_reminders | tojson }};
     window.INITIAL_MEDICINE_HISTORY = {{ initial_history | tojson }};
     window.CSRF_TOKEN = "{{ csrf_token() }}";

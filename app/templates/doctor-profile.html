@@ -71,7 +71,6 @@
                   src="{{ doc.image_url }}"
                   alt="{{ doc.full_name }}"
                   class="doctor-photo"
-                  onerror="this.src='{{ url_for('static', filename='images/doctors/default-doctor.svg') }}'"
                 />
               </div>
 
@@ -389,14 +388,14 @@
 {% endblock %}
 
 {% block page_scripts %}
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     window.INITIAL_DOCTOR_PROFILE = {{ profile | tojson }};
     window.ALL_DOCTORS_SUMMARY = {{ all_doctors | tojson }};
     window.CSRF_TOKEN = "{{ csrf_token() }}";
     window.DOCTOR_FALLBACK_IMAGE = "{{ url_for('static', filename='images/doctors/default-doctor.svg') }}";
   </script>
   <script src="{{ url_for('static', filename='js/doctor-profile.js') }}"></script>
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     lucide.createIcons();
   </script>
 {% endblock %}

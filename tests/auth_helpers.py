@@ -4,7 +4,7 @@ from pathlib import Path
 from flask import Blueprint, Flask
 
 import config
-from app import add_security_headers
+from app import add_security_headers, csp_nonce
 from app.extensions import csrf, limiter
 from app.routes.admin_routes import AdminRoutes
 from app.routes.auth_routes import AuthRoutes
@@ -28,7 +28,7 @@ def stub_blueprint(name, routes):
 
 
 def inject_current_year():
-    return {"current_year": 2026}
+    return {"current_year": 2026, "csp_nonce": csp_nonce}
 
 
 def create_auth_test_app():

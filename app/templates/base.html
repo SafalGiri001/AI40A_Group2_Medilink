@@ -9,7 +9,7 @@
   <meta name="description" content="{% block meta_description %}MediLink — find hospitals, pharmacies and trauma centers, manage health records, and get emergency support in one place.{% endblock %}">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
   <meta name="theme-color" content="#2563eb">
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     (function () {
       try {
         var theme = localStorage.getItem("medilink.theme");
@@ -66,7 +66,7 @@
     <script src="{{ url_for('static', filename='js/medibot.js') }}"></script>
   {% endif %}
   {% if session.get('user_id') %}
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     window.MEDILINK_SESSION_TIMEOUT = {{ session_timeout_seconds|default(1800)|int }};
     window.MEDILINK_LOGOUT_URL = "{{ url_for('auth.logout') }}";
     window.MEDILINK_CSRF_TOKEN = "{{ csrf_token() }}";
