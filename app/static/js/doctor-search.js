@@ -43,8 +43,6 @@
   }
 
   function restartReveal() {
-    list.classList.remove("is-updating", "is-revealing");
-    void list.offsetWidth; // force a reflow so the reveal replays on every update
     list.classList.add("is-updating", "is-revealing");
   }
 
@@ -88,7 +86,7 @@
       const matches = matchesFilters(card);
       card.hidden = !matches;
       if (matches) {
-        card.style.setProperty("--reveal-index", String(visible));
+        card.style.setProperty("--reveal-index", String(Math.min(visible, 8)));
         visible += 1;
       }
     });
@@ -103,13 +101,13 @@
     if (filterTimer) clearTimeout(filterTimer);
     filterTimer = setTimeout(() => {
       filterTimer = null;
-      applyFilters({ animate: true, reveal: true });
+      applyFilters({ animate: true, reveal: false });
     }, 130);
   }
 
   if (specialtySelect) {
     specialtySelect.addEventListener("change", () => {
-      applyFilters({ animate: true, reveal: true });
+      applyFilters({ animate: true, reveal: false });
     });
   }
 
@@ -118,7 +116,7 @@
       availableOnly = !availableOnly;
       availableToggle.setAttribute("aria-pressed", String(availableOnly));
       availableToggle.classList.toggle("is-active", availableOnly);
-      applyFilters({ animate: true, reveal: true });
+      applyFilters({ animate: true, reveal: false });
     });
   }
 

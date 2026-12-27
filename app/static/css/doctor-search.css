@@ -253,7 +253,7 @@
 
 .doctor-list.is-revealing .doctor-card {
   animation: card-reveal 320ms var(--ease-out) both;
-  animation-delay: calc(var(--reveal-index, 0) * 42ms);
+  animation-delay: calc(min(var(--reveal-index, 0), 8) * 42ms);
 }
 
 .skeleton-card {
