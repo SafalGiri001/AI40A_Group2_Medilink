@@ -373,7 +373,16 @@ class DashboardSliderAssetTests(unittest.TestCase):
         self.assertIn("removeAttribute(\"aria-current\")", self.script)
 
     def test_script_wraps_in_both_directions(self):
-        self.assertIn("(nextIndex + slides.length) % slides.length", self.script)
+        self.assertIn("cloneNode(true)", self.script)
+        self.assertIn("track.prepend(createClone(slides[count - 1]))", self.script)
+        self.assertIn("track.append(createClone(slides[0]))", self.script)
+        self.assertIn('addEventListener("transitionend"', self.script)
+        self.assertIn("is-instant", self.script)
+
+    def test_script_hides_cloned_slides_from_assistive_technology(self):
+        self.assertIn('clone.setAttribute("aria-hidden", "true")', self.script)
+        self.assertIn('clone.setAttribute("inert", "")', self.script)
+        self.assertIn('element.setAttribute("tabindex", "-1")', self.script)
 
     def test_script_does_not_autoplay(self):
         self.assertNotIn("setInterval", self.script)
@@ -389,9 +398,13 @@ class DashboardSliderAssetTests(unittest.TestCase):
             "translateX(calc(var(--slider-index, 0) * -100%))", self.styles
         )
         self.assertIn("flex: 0 0 100%", self.styles)
+        self.assertIn(".slider-track.is-instant", self.styles)
 
     def test_stylesheet_marks_the_current_dot(self):
         self.assertIn('.slider-dot[aria-current="true"]', self.styles)
+
+    def test_stylesheet_does_not_animate_the_dot_width(self):
+        self.assertNotIn("transition: width", self.styles)
 
     def test_stylesheet_honours_reduced_motion(self):
         reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]

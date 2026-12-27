@@ -453,6 +453,10 @@
   transition: transform var(--motion-slow) var(--ease-standard);
 }
 
+.slider-track.is-instant {
+  transition: none;
+}
+
 .slider-slide {
   flex: 0 0 100%;
   min-width: 0;
