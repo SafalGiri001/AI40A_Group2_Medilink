@@ -548,12 +548,22 @@ class NavigationAssetTests(unittest.TestCase):
         self.assertIn("z-index: 90", narrow)
         self.assertIn("--menu-open-w: min(248px, 82vw)", narrow)
 
-    def test_stylesheet_snaps_desktop_width_instead_of_animating_layout(self):
-        self.assertNotIn("transition: width", self.styles)
+    def test_stylesheet_animates_desktop_width_smoothly(self):
+        self.assertIn(
+            "transition: width var(--motion-menu) var(--ease-smooth)",
+            self.styles,
+        )
         self.assertIn("transition: transform var(--motion-menu)", self.styles)
         self.assertIn(".portal-menu.is-collapsed", self.styles)
         self.assertIn("--menu-open-w: 248px", self.styles)
         self.assertIn("--menu-closed-w: 64px", self.styles)
+
+    def test_stylesheet_animates_menu_labels_and_icons(self):
+        self.assertIn(
+            "max-width var(--motion-menu) var(--ease-smooth)", self.styles
+        )
+        self.assertIn("gap var(--motion-menu) var(--ease-smooth)", self.styles)
+        self.assertIn("padding var(--motion-menu) var(--ease-smooth)", self.styles)
 
     def test_handle_is_a_round_button_that_toggles_the_menu(self):
         self.assertIn(".menu-handle", self.styles)
@@ -573,6 +583,32 @@ class NavigationAssetTests(unittest.TestCase):
                 self.assertIn(selector, reduced)
 
         self.assertIn("transition-duration: 0.01ms !important", reduced)
+
+
+class PageTransitionAssetTests(unittest.TestCase):
+    def setUp(self):
+        self.styles = (ROOT / "app" / "static" / "css" / "base.css").read_text(
+            encoding="utf-8"
+        )
+
+    def test_pages_use_slow_smooth_transitions_between_navigations(self):
+        self.assertIn("@view-transition", self.styles)
+        self.assertIn("navigation: auto", self.styles)
+        self.assertIn("::view-transition-old(root)", self.styles)
+        self.assertIn("::view-transition-new(root)", self.styles)
+        self.assertIn("--motion-page: 460ms", self.styles)
+        self.assertIn("--ease-smooth: cubic-bezier(0.65, 0, 0.35, 1)", self.styles)
+        self.assertIn(
+            "animation: page-fade-in var(--motion-page) var(--ease-smooth) both",
+            self.styles,
+        )
+
+    def test_page_transitions_are_disabled_for_reduced_motion(self):
+        reduced = self.styles.split("prefers-reduced-motion: reduce", 1)[1]
+        self.assertIn("::view-transition-old(*)", reduced)
+        self.assertIn("::view-transition-new(*)", reduced)
+        self.assertIn("animation: none !important", reduced)
+        self.assertIn(".page-shell", reduced)
 
 
 if __name__ == "__main__":

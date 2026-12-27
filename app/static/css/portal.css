@@ -123,6 +123,7 @@
   flex-direction: column;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
+  transition: width var(--motion-menu) var(--ease-smooth);
 }
 
 .portal-menu.is-collapsed {
@@ -152,7 +153,9 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-muted);
-  transition: opacity var(--motion-base) var(--ease-standard);
+  transition: max-width var(--motion-menu) var(--ease-smooth),
+    opacity var(--motion-base) var(--ease-standard),
+    padding var(--motion-menu) var(--ease-smooth);
 }
 
 .menu-group-label:first-child {
@@ -178,7 +181,9 @@
   color: var(--text-secondary);
   transition: background-color var(--motion-base) var(--ease-standard),
     color var(--motion-base) var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-standard);
+    box-shadow var(--motion-base) var(--ease-standard),
+    gap var(--motion-menu) var(--ease-smooth),
+    padding var(--motion-menu) var(--ease-smooth);
 }
 
 .menu-link:hover {
@@ -252,7 +257,8 @@
   max-width: 200px;
   overflow: hidden;
   white-space: nowrap;
-  transition: opacity var(--motion-base) var(--ease-standard);
+  transition: max-width var(--motion-menu) var(--ease-smooth),
+    opacity var(--motion-base) var(--ease-standard);
 }
 
 /* Collapsed rail: icons only, centred in the narrower column. */
@@ -325,7 +331,7 @@
   width: 17px;
   height: 17px;
   stroke-width: 2.2;
-  transition: transform var(--motion-menu) var(--ease-standard);
+  transition: transform var(--motion-menu) var(--ease-smooth);
 }
 
 .portal-menu.is-collapsed .handle-icon {
@@ -355,8 +361,8 @@
     width: var(--menu-open-w);
     transform: translateX(0);
     box-shadow: 4px 0 24px rgba(22, 34, 56, 0.16);
-    transition: transform var(--motion-menu) var(--ease-standard),
-      box-shadow var(--motion-menu) var(--ease-standard);
+    transition: transform var(--motion-menu) var(--ease-smooth),
+      box-shadow var(--motion-menu) var(--ease-smooth);
   }
 
   .portal-menu.is-collapsed {

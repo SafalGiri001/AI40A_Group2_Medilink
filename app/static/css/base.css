@@ -83,10 +83,12 @@
     --motion-fast: 120ms;
     --motion-base: 200ms;
     --motion-slow: 300ms;
-    --motion-menu: 260ms;
+    --motion-menu: 400ms;
+    --motion-page: 460ms;
     --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
     --lift-sm: -1px;
     --lift-md: -2px;
     --skeleton-base: #e8eef6;
@@ -263,6 +265,36 @@ body select.select-control {
     box-shadow: var(--shadow-card-hover);
 }
 
+/* Smooth page-to-page fades where the browser supports cross-document view
+   transitions; pages without support still get the .page-shell entrance. */
+@view-transition {
+    navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--motion-page);
+    animation-timing-function: var(--ease-smooth);
+    animation-fill-mode: both;
+}
+
+::view-transition-old(root) {
+    animation-name: page-fade-out;
+}
+
+::view-transition-new(root) {
+    animation-name: page-fade-in;
+}
+
+@keyframes page-fade-out {
+    to { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes page-fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes message-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: none; }
@@ -315,6 +347,13 @@ body select.select-control {
     max-width: var(--container-max);
     margin: 0 auto;
     padding: var(--space-6) var(--container-pad) var(--space-7);
+    animation: page-fade-in var(--motion-page) var(--ease-smooth) both;
+}
+
+@supports (view-transition-name: root) {
+    .page-shell {
+        animation: none;
+    }
 }
 
 .page-header {
