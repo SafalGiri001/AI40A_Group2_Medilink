@@ -3,6 +3,7 @@
   "use strict";
 
   const SWIPE_THRESHOLD_PX = 40;
+  const SLIDE_DURATION_MS = 480;
 
   const slider = document.getElementById("dashboardSlider");
   if (!slider) return;
@@ -59,8 +60,15 @@
     });
   }
 
-  function placeTrack(position, animate) {
-    if (!animate) track.classList.add("is-instant");
+  function placeTrack(position, animate, steps = 1) {
+    if (!animate) {
+      track.classList.add("is-instant");
+    } else {
+      track.style.setProperty(
+        "--slider-duration",
+        `${SLIDE_DURATION_MS * steps}ms`
+      );
+    }
     track.style.setProperty("--slider-index", position);
     if (!animate) {
       void track.offsetWidth;
@@ -100,7 +108,7 @@
 
     trackPosition = endPosition;
     markCurrentSlide();
-    placeTrack(trackPosition, true);
+    placeTrack(trackPosition, true, steps);
   }
 
   function show(nextIndex) {

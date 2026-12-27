@@ -384,6 +384,11 @@ class DashboardSliderAssetTests(unittest.TestCase):
         self.assertIn('clone.setAttribute("inert", "")', self.script)
         self.assertIn('element.setAttribute("tabindex", "-1")', self.script)
 
+    def test_script_scales_transition_time_with_distance(self):
+        self.assertIn("SLIDE_DURATION_MS = 480", self.script)
+        self.assertIn('"--slider-duration"', self.script)
+        self.assertIn("SLIDE_DURATION_MS * steps", self.script)
+
     def test_script_does_not_autoplay(self):
         self.assertNotIn("setInterval", self.script)
         self.assertNotIn("setTimeout", self.script)
@@ -399,6 +404,11 @@ class DashboardSliderAssetTests(unittest.TestCase):
         )
         self.assertIn("flex: 0 0 100%", self.styles)
         self.assertIn(".slider-track.is-instant", self.styles)
+        self.assertIn("--slider-duration: 480ms", self.styles)
+        self.assertIn(
+            "transition: transform var(--slider-duration) var(--ease-standard)",
+            self.styles,
+        )
 
     def test_stylesheet_marks_the_current_dot(self):
         self.assertIn('.slider-dot[aria-current="true"]', self.styles)

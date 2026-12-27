@@ -448,9 +448,10 @@
 }
 
 .slider-track {
+  --slider-duration: 480ms;
   display: flex;
   transform: translateX(calc(var(--slider-index, 0) * -100%));
-  transition: transform var(--motion-slow) var(--ease-standard);
+  transition: transform var(--slider-duration) var(--ease-standard);
 }
 
 .slider-track.is-instant {
