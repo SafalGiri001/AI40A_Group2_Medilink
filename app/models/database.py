@@ -216,6 +216,19 @@ class Database:
             self.__connection.rollback()
             raise
 
+    def execute_rowcount(self, query, params=None):
+        """Run a modifying query and return how many rows it affected."""
+        try:
+            with self.__connection.cursor() as cursor:
+                cursor.execute(query, params)
+                affected = cursor.rowcount
+            if not self.__in_transaction:
+                self.__connection.commit()
+            return affected
+        except Exception:
+            self.__connection.rollback()
+            raise
+
     @contextmanager
     def transaction(self):
         """Group several writes so they all succeed or all roll back together."""

@@ -1,6 +1,8 @@
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
+import config
 from app.controllers.base_controller import BaseController
+from app.extensions import limiter
 from app.models.feedback_model import FeedbackModel
 from app.models.first_aid_model import FirstAidModel
 
@@ -15,6 +17,7 @@ class PagesController(BaseController):
     def about(self):
         return render_template("about.html")
 
+    @limiter.limit(config.FEEDBACK_RATE_LIMIT, methods=["POST"])
     def submit_feedback(self):
         name = request.form.get("name", "").strip() or session.get("user_name", "")
         email = request.form.get("email", "").strip() or session.get("user_email", "")

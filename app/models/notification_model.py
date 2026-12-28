@@ -91,7 +91,8 @@ class NotificationModel(BaseModel):
         db = Database()
         try:
             row = db.fetch_one(
-                "SELECT COUNT(*) AS total FROM notifications WHERE user_id = %s",
+                "SELECT COUNT(*) AS total FROM notifications "
+                "WHERE user_id = %s AND created_at <= NOW()",
                 (int(user_id),),
             )
             return int(row["total"] if row else 0)

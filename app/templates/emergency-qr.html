@@ -73,7 +73,7 @@
             </div>
 
             <div class="qr-actions">
-              <button type="button" class="qr-btn qr-btn-primary" onclick="window.print()">
+              <button type="button" class="qr-btn qr-btn-primary" id="qrPrintBtn">
                 <i data-lucide="printer" class="icon-sm" aria-hidden="true"></i>
                 <span>Print card</span>
               </button>
@@ -174,7 +174,7 @@
 
 {% block page_scripts %}
   <script src="{{ url_for('static', filename='js/emergency-qr.js') }}"></script>
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}

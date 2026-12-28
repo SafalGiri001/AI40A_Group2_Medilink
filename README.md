@@ -46,9 +46,10 @@ security features cannot work.
 - Failed logins, rate limits, expired sessions and unauthorized access attempts
   are logged to `LOG_FILE` under the `medilink.auth` logger.
 
-Set the `MAIL_*` variables in `.env` to send password reset links and MFA
-codes over SMTP. When `MAIL_SERVER` is empty during local development, those
-emails are written to `LOG_FILE` instead so the flows can be tested locally.
+Signup verification, password reset and MFA emails all share the `SMTP_*`
+settings in `.env` (legacy `MAIL_*` names are accepted as aliases). When
+`SMTP_HOST` is empty during local development, signup codes are printed to the
+server console and reset/MFA emails are written to `LOG_FILE` instead.
 Run `python setup_db.py` once after pulling this update to create
 `password_reset_tokens`, `mfa_codes`, `email_verification_codes` and the
 `users.mfa_enabled` / `users.profile_photo` / `users.email_verified` columns.
@@ -113,8 +114,9 @@ says so. The same data is available as JSON from
 
 ## Signup verification emails
 
-Signup sends a 6-digit verification code through SMTP (see `SMTP_*` in
-`.env.example`). For local development it can use a Mailtrap sandbox inbox:
+Signup sends a 6-digit verification code through the shared SMTP settings (see
+`SMTP_*` in `.env.example`). For local development it can use a Mailtrap
+sandbox inbox:
 
 ```
 SMTP_HOST=sandbox.smtp.mailtrap.io

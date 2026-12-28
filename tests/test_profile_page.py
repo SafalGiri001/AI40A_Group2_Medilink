@@ -105,7 +105,12 @@ def create_profile_app():
     app.register_blueprint(
         _stub_blueprint(
             "auth",
-            [("/login", "login"), ("/signup", "signup"), ("/logout", "logout")],
+            [
+                ("/login", "login"),
+                ("/signup", "signup"),
+                ("/logout", "logout"),
+                ("/verify-email", "verify_email"),
+            ],
         )
     )
 
@@ -213,6 +218,87 @@ class ProfilePageTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertEqual(session["user_name"], "Asha Rai")
             self.assertEqual(session["user_email"], "asha@example.com")
+
+    def test_changing_email_logs_out_and_sends_a_verification_code(self):
+        self._log_in()
+        with self.client.session_transaction() as session:
+            session["user_email"] = "asha@example.com"
+
+        with patch(
+            "app.controllers.profile_controller.UserModel"
+        ) as user_model_class, patch(
+            "app.controllers.profile_controller.EmailVerificationModel"
+        ) as verification_class, patch(
+            "app.controllers.profile_controller.Mailer.send_verification_code"
+        ) as send_code:
+            user_model_class.return_value.email_exists.return_value = False
+            verification_class.return_value.issue_code.return_value = "123456"
+
+            response = self.client.post(
+                "/profile",
+                data={
+                    "name": "Asha Rai",
+                    "dob": "1998-04-12",
+                    "email": "new-asha@example.com",
+                    "phone": "+977 9812345678",
+                    "address": "Lalitpur",
+                    "allergies": "Penicillin",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/verify-email", response.headers["Location"])
+        user_model_class.return_value.update_profile.assert_called_once_with(
+            1, email_changed=True
+        )
+        verification_class.return_value.issue_code.assert_called_once_with(1)
+        send_code.assert_called_once_with(
+            "new-asha@example.com", "Asha Rai", "123456"
+        )
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+            self.assertEqual(session["pending_verify_user_id"], 1)
+            self.assertEqual(session["pending_verify_email"], "new-asha@example.com")
+
+    def test_email_change_still_requires_verification_when_delivery_fails(self):
+        self._log_in()
+        with self.client.session_transaction() as session:
+            session["user_email"] = "asha@example.com"
+
+        with patch(
+            "app.controllers.profile_controller.UserModel"
+        ) as user_model_class, patch(
+            "app.controllers.profile_controller.EmailVerificationModel"
+        ) as verification_class, patch(
+            "app.controllers.profile_controller.Mailer.send_verification_code",
+            side_effect=RuntimeError("smtp down"),
+        ), self.assertLogs("medilink.auth", level="ERROR") as logs:
+            user_model_class.return_value.email_exists.return_value = False
+            verification_class.return_value.issue_code.return_value = "123456"
+
+            response = self.client.post(
+                "/profile",
+                data={
+                    "name": "Asha Rai",
+                    "dob": "1998-04-12",
+                    "email": "new-asha@example.com",
+                    "phone": "+977 9812345678",
+                    "address": "Lalitpur",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/verify-email", response.headers["Location"])
+        self.assertIn(
+            "Could not send profile email verification", "\n".join(logs.output)
+        )
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+            self.assertEqual(session["pending_verify_user_id"], 1)
+            flashes = session.get("_flashes", [])
+        self.assertTrue(
+            any("could not send a verification code" in message for _, message in flashes)
+        )
 
     def test_profile_rejects_invalid_values(self):
         self._log_in()

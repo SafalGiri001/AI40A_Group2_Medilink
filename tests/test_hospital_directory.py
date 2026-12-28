@@ -327,6 +327,22 @@ class HospitalDirectorySearchTests(unittest.TestCase):
         self.assertIn("hours_badge LIKE %s OR er_hours LIKE %s", query)
         self.assertEqual(params, ("%seven%",) * 4 + ("%Kathmandu%", "%24%", "%24%"))
 
+    def test_open24_filter_ignores_unrelated_24_in_hours_text(self):
+        row = _hospital_row(
+            name="Twenty Four Bed Hospital",
+            hours_badge="24 beds, Open daily 9:00 AM - 5:00 PM",
+            er_hours="24 beds",
+        )
+        fake_db = _FakeFacilityDB(hospitals=[row])
+        with patch("app.models.facility_model.Database", return_value=fake_db):
+            unfiltered = FacilityModel().search_hospitals()
+            filtered = FacilityModel().search_hospitals(open24=True)
+
+        self.assertEqual(len(unfiltered), 1)
+        self.assertIs(unfiltered[0]["open_24_7"], False)
+        self.assertEqual(unfiltered[0]["emergency_available"], 0)
+        self.assertEqual(filtered, [])
+
     def test_duplicate_exact_names_prefer_the_verified_trauma_row(self):
         fake_db = _FakeFacilityDB(
             hospitals=[

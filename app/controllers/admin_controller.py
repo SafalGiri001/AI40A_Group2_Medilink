@@ -1,6 +1,6 @@
 from re import fullmatch
 
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from app.controllers.base_controller import BaseController
@@ -40,7 +40,26 @@ class AdminController(BaseController):
             return self.flash_and_redirect(
                 "You do not have access to that page.", "error", "dashboard.dashboard"
             )
+        account = self._current_account()
+        if account is None:
+            session.clear()
+            self.log_unauthorized_access("admin_account_missing")
+            return self.flash_and_redirect(
+                "Please log in first.", "error", "auth.login"
+            )
+        account_role = str(account.get("role") or "user").strip().lower() or "user"
+        if account_role != "admin":
+            session["role"] = account_role
+            self.log_unauthorized_access("admin_role_revoked")
+            return self.flash_and_redirect(
+                "You do not have access to that page.", "error", "dashboard.dashboard"
+            )
         return None
+
+    def _current_account(self):
+        if not hasattr(g, "_admin_account"):
+            g._admin_account = UserModel().find_by_id(self.get_current_user_id())
+        return g._admin_account
 
     def _admin_context(self):
         admin_name = (session.get("user_name") or "Admin").strip() or "Admin"
@@ -381,7 +400,7 @@ class AdminController(BaseController):
             return guard
 
         user_id = self.get_current_user_id()
-        account = UserModel().find_by_id(user_id)
+        account = self._current_account()
         if request.method == "POST":
             return self._update_profile(user_id, account)
 

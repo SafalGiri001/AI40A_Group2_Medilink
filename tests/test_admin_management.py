@@ -126,11 +126,60 @@ class AdminManagementAccessTests(unittest.TestCase):
             with self.subTest(path=path):
                 self._assert_admin_only(method, path)
 
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_demoted_admin_session_is_denied_and_downgraded(self, user_model_class):
+        user_model_class.return_value.find_by_id.return_value = {
+            "id": 1,
+            "name": "Safal Giri",
+            "role": "user",
+        }
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["role"] = "admin"
+            session["user_name"] = "Safal Giri"
+
+        with self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.get("/admin/users")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/dashboard", response.headers["Location"])
+        self.assertIn("admin_role_revoked", "\n".join(captured.output))
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["role"], "user")
+
+    @patch("app.controllers.admin_controller.UserModel")
+    def test_deleted_admin_account_is_signed_out(self, user_model_class):
+        user_model_class.return_value.find_by_id.return_value = None
+        with self.client.session_transaction() as session:
+            session["user_id"] = 1
+            session["role"] = "admin"
+            session["user_name"] = "Safal Giri"
+
+        with self.assertLogs("medilink.auth", level="WARNING") as captured:
+            response = self.client.get("/admin/users")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+        self.assertIn("admin_account_missing", "\n".join(captured.output))
+        with self.client.session_transaction() as session:
+            self.assertNotIn("user_id", session)
+
 
 class AdminManagementPageTests(unittest.TestCase):
     def setUp(self):
         self.app = create_admin_management_app()
         self.client = self.app.test_client()
+        self.user_model_patch = patch("app.controllers.admin_controller.UserModel")
+        self.user_model_class = self.user_model_patch.start()
+        self.user_model_class.return_value.find_by_id.return_value = {
+            "id": 1,
+            "name": "Safal Giri",
+            "email": "admin@medilink.com",
+            "role": "admin",
+        }
+
+    def tearDown(self):
+        self.user_model_patch.stop()
 
     def _login_as_admin(self):
         with self.client.session_transaction() as session:
@@ -198,6 +247,11 @@ class AdminManagementPageTests(unittest.TestCase):
         contact_model_class,
         feedback_model_class,
     ):
+        user_model_class.return_value.find_by_id.return_value = {
+            "id": 1,
+            "name": "Safal Giri",
+            "role": "admin",
+        }
         user_model_class.return_value.count_all.return_value = 1
         user_model_class.return_value.find_all.return_value = []
         facility_model_class.return_value.find_all_facilities.return_value = (

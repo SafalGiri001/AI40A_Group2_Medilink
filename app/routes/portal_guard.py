@@ -11,8 +11,6 @@ ADMIN_PORTAL_PATHS = (
     ("/prescriptions", "admin.users"),
     ("/prescription-checker", "admin.users"),
     ("/health-history", "admin.users"),
-    ("/vault", "admin.users"),
-    ("/my-health", "admin.users"),
     ("/profile", "admin.profile"),
     ("/emergency-support", "admin.emergency"),
     ("/emergency-contact", "admin.emergency"),

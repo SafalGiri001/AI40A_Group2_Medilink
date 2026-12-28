@@ -302,7 +302,7 @@ class FindCareController(BaseController):
                     1,
                 )
             except (TypeError, ValueError):
-                distance_km = 0.0
+                distance_km = None
             candidates.append((row, distance_km))
 
         counts = {
@@ -324,7 +324,10 @@ class FindCareController(BaseController):
         else:
             facilities.sort(
                 key=lambda facility: (
-                    facility["distance_km"],
+                    facility["distance_km"] is None,
+                    facility["distance_km"]
+                    if facility["distance_km"] is not None
+                    else 0.0,
                     facility["name"].lower(),
                 )
             )

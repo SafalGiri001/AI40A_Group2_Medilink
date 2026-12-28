@@ -2,9 +2,10 @@ from datetime import datetime, timedelta
 import logging
 from logging.handlers import RotatingFileHandler
 import os
+import secrets
 
 import click
-from flask import Flask, current_app, jsonify, render_template, request, session
+from flask import Flask, current_app, g, jsonify, render_template, request, session
 from flask_wtf.csrf import CSRFError
 from pymysql.err import OperationalError, ProgrammingError
 
@@ -14,19 +15,28 @@ from app.models.database import close_request_connection
 from app.security import register_session_timeout, session_timeout_seconds
 
 
-CONTENT_SECURITY_POLICY = (
-    "default-src 'self'; "
-    "script-src 'self' 'unsafe-inline' https://unpkg.com; "
-    "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; "
-    "font-src 'self' https://fonts.gstatic.com data:; "
-    "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
-    "connect-src 'self' https://router.project-osrm.org "
-    "https://*.tile.openstreetmap.org; "
-    "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-)
+def csp_nonce():
+    nonce = getattr(g, "csp_nonce", None)
+    if not nonce:
+        nonce = secrets.token_urlsafe(16)
+        g.csp_nonce = nonce
+    return nonce
+
+
+def content_security_policy(nonce):
+    return (
+        "default-src 'self'; "
+        f"script-src 'self' 'nonce-{nonce}' https://unpkg.com; "
+        "style-src 'self' https://unpkg.com https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
+        "connect-src 'self' https://router.project-osrm.org "
+        "https://*.tile.openstreetmap.org; "
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    )
+
 
 SECURITY_HEADERS = {
-    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -47,7 +57,11 @@ SENSITIVE_PATH_PREFIXES = (
 
 
 def add_security_headers(response):
-    for header, value in SECURITY_HEADERS.items():
+    headers = {
+        **SECURITY_HEADERS,
+        "Content-Security-Policy": content_security_policy(csp_nonce()),
+    }
+    for header, value in headers.items():
         response.headers.setdefault(header, value)
     path = request.path or ""
     is_static = path.startswith("/static/")
@@ -265,6 +279,7 @@ def create_app():
         return {
             "current_year": datetime.now().year,
             "session_timeout_seconds": session_timeout_seconds(),
+            "csp_nonce": csp_nonce,
         }
 
     app.register_error_handler(429, too_many_requests)

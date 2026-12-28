@@ -110,6 +110,11 @@ class AdminPortalPageTests(unittest.TestCase):
         contact_model_class,
         feedback_model_class,
     ):
+        user_model_class.return_value.find_by_id.return_value = {
+            "id": 1,
+            "name": "Safal Giri",
+            "role": "admin",
+        }
         user_model_class.return_value.count_all.return_value = 0
         user_model_class.return_value.find_all.return_value = []
         doctor_model_class.return_value.count_all.return_value = 0
@@ -144,6 +149,11 @@ class AdminPortalPageTests(unittest.TestCase):
             "resolved": "Resolved",
         }
         feedback_model_class.return_value.find_all.return_value = []
+        user_model_class.return_value.find_by_id.return_value = {
+            "id": 1,
+            "name": "Safal Giri",
+            "role": "admin",
+        }
         user_model_class.return_value.count_all.return_value = 3
         user_model_class.return_value.find_all.return_value = [
             {

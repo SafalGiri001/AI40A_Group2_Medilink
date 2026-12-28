@@ -9,7 +9,7 @@ from app.models.trauma_center_model import (
     VERIFICATION_LABELS,
     trauma_facility_tags,
 )
-from app.utils.opening_hours import is_open_now
+from app.utils.opening_hours import is_open_24_hours, is_open_now
 
 
 TYPE_LABELS = {
@@ -288,7 +288,14 @@ class FacilityModel(BaseModel):
                     conditions.append("(hours_badge LIKE %s OR er_hours LIKE %s)")
                     params.extend(["%24%", "%24%"])
 
-                results.extend(fetch_hospital_rows("hospital", conditions, params))
+                hospital_rows = fetch_hospital_rows("hospital", conditions, params)
+                if open24:
+                    hospital_rows = [
+                        facility
+                        for facility in hospital_rows
+                        if facility["open_24_7"]
+                    ]
+                results.extend(hospital_rows)
 
             if category in ("", "all", "pharmacy"):
                 conditions = ["facility_type = 'pharmacy'"]
@@ -306,7 +313,14 @@ class FacilityModel(BaseModel):
                     conditions.append("(hours_badge LIKE %s OR er_hours LIKE %s)")
                     params.extend(["%24%", "%24%"])
 
-                results.extend(fetch_hospital_rows("pharmacy", conditions, params))
+                pharmacy_rows = fetch_hospital_rows("pharmacy", conditions, params)
+                if open24:
+                    pharmacy_rows = [
+                        facility
+                        for facility in pharmacy_rows
+                        if facility["open_24_7"]
+                    ]
+                results.extend(pharmacy_rows)
 
             if category in ("", "all", "trauma", "hospital"):
                 conditions = ["1 = 1"]
@@ -441,7 +455,7 @@ class FacilityModel(BaseModel):
             tags = ["hospital"] + (["specialty"] if category == "specialty" else [])
         hours_badge = row["hours_badge"] or ""
         er_hours = row["er_hours"] or ""
-        is_24 = "24" in hours_badge or "24" in er_hours
+        is_24 = is_open_24_hours(hours_badge) or is_open_24_hours(er_hours)
         services = FacilityModel._decode_json(row["services"])
         services_summary = ", ".join(
             service if isinstance(service, str) else service.get("name", "")

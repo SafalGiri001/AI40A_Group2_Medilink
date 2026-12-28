@@ -2,6 +2,10 @@
   const card = document.getElementById("qrCard");
   const button = document.getElementById("qrDownloadBtn");
   const regenerateForm = document.getElementById("qrRegenerateForm");
+  const printButton = document.getElementById("qrPrintBtn");
+  if (printButton) {
+    printButton.addEventListener("click", () => window.print());
+  }
   if (regenerateForm) {
     regenerateForm.addEventListener("submit", (event) => {
       const confirmed = window.confirm(

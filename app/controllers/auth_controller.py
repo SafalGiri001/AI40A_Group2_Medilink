@@ -119,9 +119,6 @@ class AuthController(BaseController):
                     "Wrong email or password.", "error", "auth.login"
                 )
 
-            if user.get("mfa_enabled"):
-                return self._begin_mfa_login(user, request.form.get("remember"))
-
             if not user.get("email_verified", 1):
                 self._remember_pending_verification(user["id"], user["email"])
                 return self.flash_and_redirect(
@@ -130,6 +127,9 @@ class AuthController(BaseController):
                     "error",
                     "auth.verify_email",
                 )
+
+            if user.get("mfa_enabled"):
+                return self._begin_mfa_login(user, request.form.get("remember"))
 
             session.clear()
             # Remembered logins get a persistent cookie; others last for the browser session.
@@ -574,8 +574,13 @@ class AuthController(BaseController):
                 400,
             )
 
+        if not self.auth_security_model.consume_password_reset_token(token_row["id"]):
+            auth_logger.warning(
+                "Password reset blocked reason=invalid_or_expired_token ip=%s",
+                request.remote_addr,
+            )
+            return self._invalid_reset_response()
         self.user_model.change_password(user["id"], password)
-        self.auth_security_model.consume_password_reset_token(token_row["id"])
         self.auth_security_model.invalidate_password_reset_tokens(user["id"])
         self.auth_security_model.invalidate_mfa_codes(user["id"])
         session.clear()
@@ -630,7 +635,11 @@ class AuthController(BaseController):
         if not user_id:
             return None
         user = self.user_model.find_by_id(user_id)
-        if not user or not user.get("mfa_enabled"):
+        if (
+            not user
+            or not user.get("mfa_enabled")
+            or not user.get("email_verified", 1)
+        ):
             return None
         return user
 

@@ -114,7 +114,7 @@ def event_window(event_date, start_time, end_time=None):
             event_day.year, event_day.month, event_day.day, end_hour, end_minute
         )
         if end_dt <= start_dt:
-            end_dt = start_dt + timedelta(minutes=30)
+            return None, None
     else:
         end_dt = start_dt + timedelta(minutes=30)
     return start_dt, end_dt

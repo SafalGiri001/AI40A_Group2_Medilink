@@ -1,3 +1,4 @@
+import re
 import time
 import unittest
 from pathlib import Path
@@ -5,6 +6,9 @@ from unittest.mock import patch
 
 import config
 from app import too_many_requests
+from app.controllers.feedback_controller import FeedbackController
+from app.controllers.pages_controller import PagesController
+from app.controllers.profile_controller import ProfileController
 from app.models.user_model import UserModel
 from app.security import register_session_timeout
 from tests.auth_helpers import create_auth_test_app
@@ -197,7 +201,7 @@ class SecurityHeaderAndRateLimitTests(unittest.TestCase):
         self.client = self.app.test_client()
 
     def test_security_headers_are_added_to_responses(self):
-        response = self.client.get("/")
+        response = self.client.get("/login")
 
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(response.headers["X-Frame-Options"], "DENY")
@@ -208,6 +212,31 @@ class SecurityHeaderAndRateLimitTests(unittest.TestCase):
         self.assertIn("default-src 'self'", policy)
         self.assertIn("frame-ancestors 'none'", policy)
         self.assertIn("object-src 'none'", policy)
+        self.assertNotIn("unsafe-inline", policy)
+        nonce = re.search(r"'nonce-([^']+)'", policy)
+        self.assertIsNotNone(nonce)
+        self.assertIn(f'nonce="{nonce.group(1)}"', response.get_data(as_text=True))
+
+    def test_templates_use_nonces_for_inline_scripts_and_no_inline_handlers(self):
+        templates = ROOT / "app" / "templates"
+        for path in sorted(templates.rglob("*.html")):
+            text = path.read_text(encoding="utf-8")
+            for tag in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>", text, re.I):
+                self.assertIn("nonce=", tag, f"{path.name}: {tag}")
+            self.assertNotRegex(
+                text,
+                r"\son(?:click|error|load|submit|change|input)\s*=",
+                f"{path.name} contains an inline event handler",
+            )
+        doctor_profile = (
+            ROOT / "app" / "static" / "js" / "doctor-profile.js"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn('onerror="', doctor_profile)
+        calendar_js = (
+            ROOT / "app" / "static" / "js" / "calendar.js"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn('style="', calendar_js)
+        self.assertIn("applyWeekLayout()", calendar_js)
 
     def test_rate_limit_handler_returns_json_for_api_requests(self):
         with self.app.test_request_context(
@@ -231,6 +260,17 @@ class SecurityHeaderAndRateLimitTests(unittest.TestCase):
             else response.get_data(as_text=True)
         )
         self.assertIn("Too many login attempts", html)
+
+    def test_sensitive_profile_and_feedback_posts_are_rate_limited(self):
+        for method in (
+            ProfileController.update_mfa,
+            PagesController.submit_feedback,
+            FeedbackController.feedback,
+        ):
+            with self.subTest(method=method.__name__):
+                self.assertTrue(
+                    hasattr(method, "__wrapper-limiter-instance")
+                )
 
 
 if __name__ == "__main__":

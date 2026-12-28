@@ -34,9 +34,26 @@
   const reviewComment = document.getElementById("reviewComment");
   const submitReviewBtn = document.getElementById("submitReviewBtn");
   const reviewStatus = document.getElementById("reviewStatus");
+  const doctorPhoto = document.getElementById("doctorPhoto");
 
   function fallbackImage() {
     return window.DOCTOR_FALLBACK_IMAGE || "/static/images/doctors/default-doctor.svg";
+  }
+
+  function setDoctorPhoto(src) {
+    if (!doctorPhoto) return;
+    const applyFallback = () => {
+      if (doctorPhoto.dataset.fallbackApplied === "true") return;
+      doctorPhoto.dataset.fallbackApplied = "true";
+      doctorPhoto.onerror = null;
+      doctorPhoto.src = fallbackImage();
+    };
+    doctorPhoto.dataset.fallbackApplied = "false";
+    doctorPhoto.onerror = applyFallback;
+    doctorPhoto.src = src || fallbackImage();
+    if (doctorPhoto.complete && doctorPhoto.naturalWidth === 0) {
+      applyFallback();
+    }
   }
 
   function escapeHtml(value) {
@@ -131,7 +148,6 @@
               src="${escapeHtml(doc.image_url || fallbackImage())}"
               alt="${escapeHtml(doc.full_name)}"
               class="search-thumb"
-              onerror="this.onerror=null;this.src='${escapeHtml(fallbackImage())}'"
             />
             <div class="search-result-info">
               <div class="search-result-name">${escapeHtml(doc.full_name)}</div>
@@ -144,6 +160,16 @@
       .join("");
 
     showDropdown();
+
+    searchDropdown.querySelectorAll(".search-thumb").forEach((image) => {
+      image.addEventListener(
+        "error",
+        () => {
+          image.src = fallbackImage();
+        },
+        { once: true }
+      );
+    });
 
     searchDropdown.querySelectorAll(".search-result-item").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -192,12 +218,8 @@
     document.getElementById("breadcrumbDoctor").textContent = doc.short_name;
 
     const photoEl = document.getElementById("doctorPhoto");
-    photoEl.onerror = () => {
-      photoEl.onerror = null;
-      photoEl.src = fallbackImage();
-    };
-    photoEl.src = doc.image_url || fallbackImage();
-    photoEl.alt = doc.full_name;
+    setDoctorPhoto(doc.image_url);
+    if (photoEl) photoEl.alt = doc.full_name;
 
     document.getElementById("doctorFullName").textContent = doc.full_name;
     document.getElementById("doctorSpecialty").textContent = doc.specialty;
@@ -854,6 +876,10 @@
   });
 
   // Initialize date/slot handlers for initial server-rendered doctor
+  if (activeProfile && activeProfile.doctor) {
+    setDoctorPhoto(activeProfile.doctor.image_url);
+  }
+
   if (activeProfile && activeProfile.dates && activeProfile.dates.length) {
     attachDateHandlers(activeProfile.dates);
     const activeSlot = activeProfile.dates[0].slots.find((s) => s.status === "available");

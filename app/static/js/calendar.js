@@ -592,7 +592,7 @@
     const timelineHeight = (range.endHour - range.startHour) * HOUR_HEIGHT;
     const parts = [
       '<div class="week-scroll">' +
-        `<div class="week-board" style="--hour-h:${HOUR_HEIGHT}px;--timeline-height:${timelineHeight}px;">` +
+        `<div class="week-board" data-hour-height="${HOUR_HEIGHT}" data-timeline-height="${timelineHeight}">` +
         '<div class="week-corner" aria-hidden="true"></div>',
     ];
 
@@ -616,7 +616,7 @@
     for (let hour = range.startHour; hour < range.endHour; hour += 1) {
       const top = (hour - range.startHour) * HOUR_HEIGHT;
       parts.push(
-        `<span class="week-time-label" style="top:${top}px">${formatHour(hour)}</span>`
+        `<span class="week-time-label" data-top="${top}">${formatHour(hour)}</span>`
       );
     }
     parts.push("</div>");
@@ -652,7 +652,8 @@
 
         parts.push(
           `<button type="button" class="${classes}" data-event-id="${escapeHtml(event.id)}" ` +
-            `style="top:${top.toFixed(1)}px;height:${height.toFixed(1)}px;left:calc(${leftPercent.toFixed(2)}% + 3px);width:calc(${widthPercent.toFixed(2)}% - 6px);" ` +
+            `data-top="${top.toFixed(1)}" data-height="${height.toFixed(1)}" ` +
+            `data-left="${leftPercent.toFixed(2)}" data-width="${widthPercent.toFixed(2)}" ` +
             `aria-label="${escapeHtml(accessible)}">` +
             `<span class="week-event-time">${escapeHtml(formatTime(event.start))}</span>` +
             `<span class="week-event-title">${escapeHtml(event.title)}</span>` +
@@ -665,6 +666,24 @@
 
     parts.push("</div></div>");
     return parts.join("");
+  }
+
+  function applyWeekLayout() {
+    const board = els.view.querySelector(".week-board");
+    if (!board) return;
+    board.style.setProperty("--hour-h", `${board.dataset.hourHeight}px`);
+    board.style.setProperty("--timeline-height", `${board.dataset.timelineHeight}px`);
+    els.view.querySelectorAll(".week-time-label[data-top]").forEach((label) => {
+      label.style.top = `${label.dataset.top}px`;
+    });
+    els.view.querySelectorAll(".week-event").forEach((eventEl) => {
+      const { top, height, left, width } = eventEl.dataset;
+      if (!top || !height || !left || !width) return;
+      eventEl.style.top = `${top}px`;
+      eventEl.style.height = `${height}px`;
+      eventEl.style.left = `calc(${left}% + 3px)`;
+      eventEl.style.width = `calc(${width}% - 6px)`;
+    });
   }
 
   function dayCardHtml(event, now, isToday) {
@@ -884,6 +903,7 @@
 
     if (state.view === "week") {
       els.view.innerHTML = weekHtml(now);
+      applyWeekLayout();
     } else if (state.view === "day") {
       els.view.innerHTML = dayHtml(now);
     } else {

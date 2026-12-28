@@ -75,7 +75,7 @@
 
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/emergency-contact.js') }}"></script>
-  <script>
+  <script nonce="{{ csp_nonce() if csp_nonce is defined else '' }}">
     if (window.lucide) lucide.createIcons();
   </script>
 {% endblock %}

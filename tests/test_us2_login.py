@@ -156,6 +156,7 @@ class LoginTests(unittest.TestCase):
         ) as contact_model_class, patch(
             "app.controllers.admin_controller.FeedbackModel"
         ) as feedback_model_class:
+            user_model_class.return_value.find_by_id.return_value = admin
             user_model_class.return_value.count_all.return_value = 1
             user_model_class.return_value.find_all.return_value = []
             doctor_model_class.return_value.count_all.return_value = 0
